@@ -193,7 +193,7 @@ export function TelegramWorkspace() {
     const allowedTools = Array.isArray((session?.user as any)?.allowedTools)
         ? ((session?.user as any)?.allowedTools as string[])
         : [];
-    const hasAccess = allowedTools.includes("media-studio") || allowedTools.includes("pdf-to-pdf");
+    const hasAccess = allowedTools.includes("media-studio");
 
     const [dashboard, setDashboard] = useState<TelegramDashboard | null>(null);
     const [userConnection, setUserConnection] = useState<TelegramUserConnectionState | null>(null);

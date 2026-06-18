@@ -37,12 +37,12 @@ export const PRISMA_SAFE_CONNECTION_LIMIT = clampToMinimum(
 
 export const PRISMA_POOL_TIMEOUT_SECONDS = parsePositiveInt(
     process.env.PRISMA_POOL_TIMEOUT_SECONDS,
-    3
+    20
 );
 
 export const PRISMA_CONNECT_TIMEOUT_SECONDS = parsePositiveInt(
     process.env.PRISMA_CONNECT_TIMEOUT_SECONDS,
-    10
+    30
 );
 
 function buildRuntimeDatabaseUrl() {

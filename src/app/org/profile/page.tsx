@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import OrganizationProfileClient from "@/app/org/profile/client";
+import { PageSection, PageShell } from "@/components/ui/PageShell";
 
 export default async function OrganizationProfilePage() {
     const session = await getServerSession(authOptions);
@@ -14,7 +15,13 @@ export default async function OrganizationProfilePage() {
     }
 
     if (!organizationId) {
-        return <p className="text-sm text-slate-500">No organization is assigned to this account.</p>;
+        return (
+            <PageShell>
+                <PageSection tone="premium" padding="lg">
+                    <p className="text-sm text-slate-500">No organization is assigned to this account.</p>
+                </PageSection>
+            </PageShell>
+        );
     }
 
     const organization = await prisma.organization.findUnique({
@@ -53,8 +60,18 @@ export default async function OrganizationProfilePage() {
     });
 
     if (!organization) {
-        return <p className="text-sm text-slate-500">Organization not found.</p>;
+        return (
+            <PageShell>
+                <PageSection tone="premium" padding="lg">
+                    <p className="text-sm text-slate-500">Organization not found.</p>
+                </PageSection>
+            </PageShell>
+        );
     }
 
-    return <OrganizationProfileClient organization={organization} />;
+    return (
+        <PageShell>
+            <OrganizationProfileClient organization={organization} />
+        </PageShell>
+    );
 }

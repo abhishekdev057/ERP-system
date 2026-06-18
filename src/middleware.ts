@@ -1,5 +1,6 @@
 import { withAuth } from "next-auth/middleware";
 import { NextResponse } from "next/server";
+import { hasAnyToolAccess, routeToolRequirements } from "@/lib/tool-registry";
 
 export default withAuth(
     function middleware(req) {
@@ -34,6 +35,11 @@ export default withAuth(
             return NextResponse.redirect(new URL("/", req.url));
         }
 
+        const requiredTools = routeToolRequirements(path);
+        if (!isSystemAdmin && requiredTools && !hasAnyToolAccess(token?.allowedTools, requiredTools)) {
+            return NextResponse.redirect(new URL("/", req.url));
+        }
+
         return NextResponse.next();
     },
     {
@@ -45,6 +51,6 @@ export default withAuth(
 
 export const config = {
     matcher: [
-        "/((?!api|auth|_next/|favicon.ico|uploads).*)",
+        "/((?!api|auth|_next/|favicon.ico|uploads|.*\\.(?:png|jpg|jpeg|webp|gif|svg|ico|css|js|map|txt|xml|json)$).*)",
     ],
 };

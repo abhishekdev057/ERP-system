@@ -5,19 +5,52 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import UserAvatar from "@/components/ui/UserAvatar";
+import { cn } from "@/lib/utils";
+import {
+    Bell,
+    BookOpen,
+    Building2,
+    ChevronDown,
+    ChevronRight,
+    FileText,
+    Gauge,
+    LayoutDashboard,
+    Search,
+    ShieldCheck,
+    UserCircle2,
+    Users,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { INSTITUTE_SUITE_TOOL_IDS } from "@/lib/tool-registry";
 
-const navItems = [
-    { id: "profile", href: "/profile", label: "Profile" },
-    { id: "dashboard", href: "/", label: "Dashboard" },
-    { id: "pdf-to-pdf", href: "/content-studio", label: "Institute Suite" },
-    { id: "library", href: "/books", label: "Library" },
-    { id: "whiteboard", href: "/whiteboard", label: "Whiteboard" },
+type NavItem = {
+    id: string;
+    href: string;
+    label: string;
+    icon: LucideIcon;
+};
+
+const memberNavItems: NavItem[] = [
+    { id: "dashboard", href: "/", label: "Dashboard", icon: LayoutDashboard },
+    { id: "pdf-to-pdf", href: "/content-studio", label: "Institute Suite", icon: Gauge },
+    { id: "library", href: "/books", label: "Library Stack", icon: BookOpen },
+    { id: "students", href: "/content-studio/students", label: "Students", icon: Users },
+    { id: "members", href: "/content-studio/members", label: "Members", icon: UserCircle2 },
 ];
 
-const adminNavItems = [
-    { id: "admin-analytics", href: "/admin/dashboard", label: "Platform Analytics" },
-    { id: "admin-institutes", href: "/admin/workspaces", label: "Institutes" },
-    { id: "admin-users", href: "/admin/users", label: "Users" },
+const orgAdminNavItems: NavItem[] = [
+    { id: "dashboard", href: "/", label: "Dashboard", icon: LayoutDashboard },
+    { id: "pdf-to-pdf", href: "/content-studio", label: "Institute Suite", icon: Gauge },
+    { id: "library", href: "/books", label: "Library Stack", icon: BookOpen },
+    { id: "students", href: "/content-studio/students", label: "Students", icon: Users },
+    { id: "members", href: "/content-studio/members", label: "Members", icon: UserCircle2 },
+    { id: "reports", href: "/profile", label: "Reports", icon: FileText },
+];
+
+const adminNavItems: NavItem[] = [
+    { id: "admin-analytics", href: "/admin/dashboard", label: "Platform Analytics", icon: ShieldCheck },
+    { id: "admin-institutes", href: "/admin/workspaces", label: "Institutes", icon: Building2 },
+    { id: "admin-users", href: "/admin/users", label: "Users", icon: Users },
 ];
 
 function isItemActive(pathname: string, href: string) {
@@ -31,6 +64,7 @@ export default function AppNavbar() {
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const isWhiteboardRoute = pathname === "/whiteboard" || pathname.startsWith("/whiteboard/");
     const isOnboardingRoute = pathname.startsWith("/onboarding");
+    const isInstituteSuiteRoute = pathname === "/content-studio" || pathname.startsWith("/content-studio/");
 
     const role = (session?.user as any)?.role;
     const onboardingDone = (session?.user as any)?.onboardingDone;
@@ -38,12 +72,13 @@ export default function AppNavbar() {
         ? ((session?.user as any)?.allowedTools as string[])
         : [];
     const allowedToolsSet = new Set(allowedTools);
-    const hasContentStudioAccess =
-        allowedToolsSet.has("pdf-to-pdf") || allowedToolsSet.has("media-studio");
+    const hasInstituteSuiteAccess = INSTITUTE_SUITE_TOOL_IDS.some((toolId) => allowedToolsSet.has(toolId));
 
     const isToolAllowed = (id: string) => {
         if (id === "dashboard" || id === "profile") return true;
-        if (id === "pdf-to-pdf") return hasContentStudioAccess;
+        if (id === "pdf-to-pdf") return hasInstituteSuiteAccess;
+        if (id === "students" || id === "members") return allowedToolsSet.has(id);
+        if (id === "reports") return true;
         return allowedToolsSet.has(id);
     };
 
@@ -69,14 +104,11 @@ export default function AppNavbar() {
         }
 
         if (role === "ORG_ADMIN") {
-            return [
-                { id: "org", href: "/org", label: "My Org" },
-                ...navItems.filter((item) => isToolAllowed(item.id)),
-            ];
+            return orgAdminNavItems.filter((item) => isToolAllowed(item.id));
         }
 
-        return navItems.filter((item) => isToolAllowed(item.id));
-    }, [role, hasContentStudioAccess, allowedTools]);
+        return memberNavItems.filter((item) => isToolAllowed(item.id));
+    }, [role, hasInstituteSuiteAccess, allowedTools]);
 
     const activeNavLabel = useMemo(
         () => primaryNavItems.find((item) => isItemActive(pathname, item.href))?.label || "Workspace",
@@ -91,6 +123,7 @@ export default function AppNavbar() {
                 : (session?.user as any)?.organizationId
                     ? "Workspace Member"
                     : "No Workspace";
+    const organizationName = (session?.user as any)?.organizationName || "Sigma Institute";
 
     if (isWhiteboardRoute || isOnboardingRoute || status !== "authenticated") {
         return null;
@@ -98,8 +131,8 @@ export default function AppNavbar() {
 
     return (
         <header className="top-nav">
-            <div className="top-nav-inner">
-                <div className="top-nav-shell">
+            <div className={cn("top-nav-inner", isInstituteSuiteRoute && "top-nav-inner-wide")}>
+                <div className={`top-nav-shell ${isInstituteSuiteRoute ? "top-nav-shell-wide" : ""}`}>
                     <div className="top-nav-brand">
                         <Link href="/" className="top-nav-brand-link">
                             <span className="brand-mark">N</span>
@@ -108,25 +141,18 @@ export default function AppNavbar() {
                                 <p className="text-[10px] text-slate-500 uppercase tracking-[0.17em] font-semibold">Institute Management</p>
                             </div>
                         </Link>
-                        <div className="top-nav-brand-graphic" aria-hidden="true">
-                            <span className="top-nav-brand-graphic-line top-nav-brand-graphic-line-a" />
-                            <span className="top-nav-brand-graphic-line top-nav-brand-graphic-line-b" />
-                            <span className="top-nav-brand-graphic-line top-nav-brand-graphic-line-c" />
-                            <span className="top-nav-brand-graphic-dot" />
-                        </div>
+                        <button
+                            type="button"
+                            className="top-nav-app-switcher"
+                            aria-label="Open app switcher"
+                            onClick={() => window.dispatchEvent(new CustomEvent("open-command-palette"))}
+                        >
+                            <LayoutDashboard className="h-4 w-4" />
+                        </button>
                     </div>
 
                     <div className="top-nav-desktop">
-                        <button
-                            type="button"
-                            className="top-nav-hint top-nav-hint-compact"
-                            onClick={() => window.dispatchEvent(new CustomEvent("open-command-palette"))}
-                        >
-                            <span className="top-nav-hint-badge">K</span>
-                            <span>Ctrl/Cmd + K</span>
-                        </button>
-
-                        <div className="top-nav-nav-shell">
+                        <div className={`top-nav-nav-shell ${isInstituteSuiteRoute ? "top-nav-nav-shell-wide" : ""}`}>
                             <nav className="nav-links" aria-label="Primary">
                                 {primaryNavItems.map((item) => (
                                     <Link
@@ -134,14 +160,42 @@ export default function AppNavbar() {
                                         href={item.href}
                                         className={`nav-link ${isItemActive(pathname, item.href) ? "nav-link-active" : ""}`}
                                     >
+                                        <item.icon className="h-4 w-4" aria-hidden="true" />
                                         {item.label}
                                     </Link>
                                 ))}
                             </nav>
                         </div>
 
+                        {role !== "SYSTEM_ADMIN" && (
+                            <Link href="/org" className="top-nav-org-card">
+                                <span className="top-nav-org-icon">
+                                    <Building2 className="h-4 w-4" />
+                                </span>
+                                <span className="top-nav-org-copy">
+                                    <strong>{organizationName}</strong>
+                                    <small>Jaipur, Rajasthan</small>
+                                </span>
+                                <ChevronDown className="h-4 w-4 text-slate-400" />
+                            </Link>
+                        )}
+
+                        <button
+                            type="button"
+                            className="top-nav-command-button"
+                            onClick={() => window.dispatchEvent(new CustomEvent("open-command-palette"))}
+                        >
+                            <Search className="h-4 w-4" />
+                            <span>⌘K</span>
+                        </button>
+
+                        <button type="button" className="top-nav-notify-button" aria-label="Notifications">
+                            <Bell className="h-4 w-4" />
+                            <span>3</span>
+                        </button>
+
                         {session ? (
-                            <div className="top-nav-session top-nav-session-card">
+                            <div className={`top-nav-session top-nav-session-card ${isInstituteSuiteRoute ? "top-nav-session-card-wide" : ""}`}>
                                 <div className="top-nav-session-copy">
                                     <div className="top-nav-session-meta">
                                         <span className="top-nav-session-kicker">Signed in</span>
@@ -188,14 +242,6 @@ export default function AppNavbar() {
                     </div>
 
                     <div className="top-nav-mobile-actions">
-                        <button
-                            type="button"
-                            className="top-nav-icon-btn"
-                            aria-label="Open command palette"
-                            onClick={() => window.dispatchEvent(new CustomEvent("open-command-palette"))}
-                        >
-                            <span className="font-bold text-[11px]">K</span>
-                        </button>
                         <button
                             type="button"
                             className={`top-nav-icon-btn ${isMobileMenuOpen ? "is-active" : ""}`}
@@ -279,24 +325,14 @@ export default function AppNavbar() {
                                 className={`top-nav-mobile-link ${isItemActive(pathname, item.href) ? "is-active" : ""}`}
                                 onClick={() => setIsMobileMenuOpen(false)}
                             >
-                                <span>{item.label}</span>
-                                <span className="top-nav-mobile-link-arrow">/</span>
+                                <span className="inline-flex min-w-0 items-center gap-2">
+                                    <item.icon className="h-4 w-4 flex-none" aria-hidden="true" />
+                                    <span className="truncate">{item.label}</span>
+                                </span>
+                                <ChevronRight className="top-nav-mobile-link-arrow h-4 w-4" aria-hidden="true" />
                             </Link>
                         ))}
                     </nav>
-
-                    <div className="top-nav-mobile-actions-list">
-                        <button
-                            type="button"
-                            className="btn btn-secondary text-xs"
-                            onClick={() => {
-                                setIsMobileMenuOpen(false);
-                                window.dispatchEvent(new CustomEvent("open-command-palette"));
-                            }}
-                        >
-                            Open Command K
-                        </button>
-                    </div>
                 </div>
             </div>
         </header>

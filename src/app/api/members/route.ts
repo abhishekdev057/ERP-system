@@ -28,7 +28,7 @@ const MEMBERS_CACHE_TTL_MS = 10_000;
 
 export async function GET(request: NextRequest) {
     try {
-        const auth = await enforceToolAccess("pdf-to-pdf");
+        const auth = await enforceToolAccess("members");
 
         const cacheKey = auth.organizationId || "global";
         const cached = membersCache.get(cacheKey);

@@ -40,6 +40,19 @@ const OUTPUT_SCOPE_OPTIONS: Array<{ value: OutputQuestionScope; label: string }>
     { value: "range", label: "Question Range" },
 ];
 
+const EXTRACTION_SUBJECT_OPTIONS = [
+    "Chemistry",
+    "Physics",
+    "Biology",
+    "Mathematics",
+    "Agriculture",
+    "English",
+    "Hindi",
+    "Reasoning",
+    "General Knowledge",
+    "Other",
+] as const;
+
 const QUESTION_TYPE_OPTIONS: Array<{ value: QuestionType; label: string }> = [
     { value: "MCQ", label: "MCQ" },
     { value: "FIB", label: "Fill in the Blank" },
@@ -55,6 +68,7 @@ type SourceImageMeta = {
     imagePath: string;
     imageName: string;
     originalImagePath?: string;
+    subject?: string;
     questionCount: number;
     processed?: boolean;
     failed?: boolean;
@@ -81,6 +95,54 @@ type DeckMergeBasketPage = {
     questionNumbers: string[];
     questions: Question[];
 };
+
+function isQuestionLayoutLine(value: string): boolean {
+    const raw = String(value || "");
+    const trimmed = raw.trim();
+    if (!trimmed) return false;
+    if (/^(?:[0-9\u0966-\u096F]+\s{2,})+[0-9\u0966-\u096F]+$/.test(trimmed)) return true;
+    if (/^[|¦:;=+\-–—\s]+$/.test(trimmed) && /[|¦=]/.test(trimmed)) return true;
+
+    const hasChemicalToken = /(?:[A-Z][a-z]?\d+|[A-Z][a-z]?[₀-₉]+|COOH|COO|CH\d*|NH\d*|OH|H₂O|CO₂)/.test(trimmed);
+    const hasLayoutSpacing = /^\s{2,}/.test(raw) || /\s{2,}/.test(trimmed);
+    const mostlyFormulaChars = /^[A-Za-z0-9₀-₉(){}\[\]|¦=+\-–—.,:\s]+$/.test(trimmed);
+    const hasFormulaOperator = /[|¦=+→↔⇌]/.test(trimmed) || /\s[-–—]\s/.test(trimmed);
+    const hasFormulaIndex = /[0-9₀-₉]/.test(trimmed);
+
+    return hasChemicalToken && mostlyFormulaChars && hasLayoutSpacing && (hasFormulaOperator || hasFormulaIndex);
+}
+
+function QuestionTextPreview({
+    text,
+    muted = false,
+}: {
+    text: string;
+    muted?: boolean;
+}) {
+    const lines = String(text || "")
+        .replace(/\r\n?/g, "\n")
+        .split("\n");
+
+    return (
+        <div className={`space-y-1 text-sm leading-6 ${muted ? "text-slate-600" : "font-semibold text-slate-900"}`}>
+            {lines.map((line, index) => {
+                const isLayout = isQuestionLayoutLine(line);
+                return (
+                    <div
+                        key={`${index}-${line}`}
+                        className={
+                            isLayout
+                                ? "whitespace-pre font-mono text-[13px] leading-5 tracking-[0.02em] text-slate-800"
+                                : "whitespace-pre-wrap"
+                        }
+                    >
+                        {line || " "}
+                    </div>
+                );
+            })}
+        </div>
+    );
+}
 
 type DeckTargetDocument = {
     id: string;
@@ -1044,6 +1106,7 @@ function normalizeLoadedSourceImages(value: unknown): SourceImageMeta[] {
             imagePath,
             originalImagePath: originalImagePath || undefined,
             imageName: String(source.imageName || "image").trim() || "image",
+            subject: String(source.subject || "").trim() || undefined,
             questionCount,
             processed,
             failed,
@@ -1089,10 +1152,12 @@ function normalizeLoadedQuestions(value: unknown): Question[] {
                 question.answerKey ||
                 ""
             ).trim();
+            const subjectCandidate = String(question.subject || "").trim();
 
             return {
                 ...(question as unknown as Question),
                 number: String(question.number || index + 1).trim() || String(index + 1),
+                ...(subjectCandidate ? { subject: subjectCandidate } : {}),
                 questionHindi: String(question.questionHindi || "").trim(),
                 questionEnglish: String(question.questionEnglish || "").trim(),
                 ...(answerCandidate ? { answer: answerCandidate } : {}),
@@ -1144,6 +1209,7 @@ function deriveSourceImagesFromQuestions(questions: Question[]): SourceImageMeta
         {
             imagePath: string;
             imageName: string;
+            subject?: string;
             questionCount: number;
             diagramCount: number;
         }
@@ -1164,6 +1230,7 @@ function deriveSourceImagesFromQuestions(questions: Question[]): SourceImageMeta
             buckets.set(key, {
                 imagePath,
                 imageName,
+                subject: String(question.subject || "").trim() || undefined,
                 questionCount: 1,
                 diagramCount:
                     question.diagramImagePath || question.autoDiagramImagePath ? 1 : 0,
@@ -1178,6 +1245,9 @@ function deriveSourceImagesFromQuestions(questions: Question[]): SourceImageMeta
         if (question.diagramImagePath || question.autoDiagramImagePath) {
             existing.diagramCount += 1;
         }
+        if (!existing.subject && question.subject) {
+            existing.subject = String(question.subject || "").trim() || undefined;
+        }
     }
 
     return Array.from(buckets.values())
@@ -1186,6 +1256,7 @@ function deriveSourceImagesFromQuestions(questions: Question[]): SourceImageMeta
             imagePath: item.imagePath,
             originalImagePath: item.imagePath,
             imageName: item.imageName,
+            subject: item.subject,
             questionCount: item.questionCount,
             processed: item.questionCount > 0,
             failed: false,
@@ -1336,6 +1407,7 @@ function PdfToPdfContent() {
             .catch(console.error);
     }, []);
     const [sourceImages, setSourceImages] = useState<SourceImageMeta[]>([]);
+    const [pageSubjectDraft, setPageSubjectDraft] = useState("");
     const [selectedQuestionIndex, setSelectedQuestionIndex] = useState(0);
     const [outputLanguageMode, setOutputLanguageMode] = useState<OutputLanguageMode>("both");
     const [outputQuestionScope, setOutputQuestionScope] = useState<OutputQuestionScope>("all");
@@ -1505,6 +1577,24 @@ function PdfToPdfContent() {
             console.warn("[extractor] Failed to persist deck basket:", error);
         }
     }, [deckMergeBasket]);
+
+    useEffect(() => {
+        const selectedPageSubject =
+            selectedPageImageIndex !== null
+                ? sourceImages[selectedPageImageIndex]?.subject
+                : undefined;
+        const selectedSubjects = Array.from(selectedImageIndices)
+            .map((index) => sourceImages[index]?.subject || "")
+            .filter(Boolean);
+        const sharedSelectedSubject =
+            selectedSubjects.length > 0 && selectedSubjects.every((subject) => subject === selectedSubjects[0])
+                ? selectedSubjects[0]
+                : "";
+
+        setPageSubjectDraft(
+            String(selectedPageSubject || sharedSelectedSubject || pdfData.subject || "").trim()
+        );
+    }, [pdfData.subject, selectedImageIndices, selectedPageImageIndex, sourceImages]);
 
     useEffect(() => {
         if (isDocxModalOpen) {
@@ -2360,6 +2450,7 @@ function PdfToPdfContent() {
             body: JSON.stringify({
                 title: pdfData.title,
                 date: pdfData.date,
+                subject: pdfData.subject,
                 instituteName: pdfData.instituteName,
                 templateId: pdfData.templateId || DEFAULT_EXTRACTOR_TEMPLATE_ID,
                 previewResolution: normalizePreviewResolutionValue(
@@ -2483,6 +2574,7 @@ function PdfToPdfContent() {
         return {
             imagePath,
             imageName: file.name,
+            subject: String(pdfData.subject || "").trim() || undefined,
             questionCount: 0,
             processed: false,
             failed: false,
@@ -3327,7 +3419,7 @@ function PdfToPdfContent() {
                     id: `${documentId || "draft"}::${image.imageName}`,
                     sourceDocumentId: documentId,
                     sourceDocumentTitle: String(pdfData.title || "Extracted Question Set").trim() || "Extracted Question Set",
-                    sourceDocumentSubject: String(pdfData.subject || "").trim() || undefined,
+                    sourceDocumentSubject: String(image.subject || pdfData.subject || "").trim() || undefined,
                     sourceDocumentDate: String(pdfData.date || "").trim() || undefined,
                     sourcePageIndex: index,
                     imageName: image.imageName,
@@ -3673,6 +3765,24 @@ function PdfToPdfContent() {
 
         const pollWorkspace = async () => {
             try {
+                const metaResponse = await fetch(`/api/documents/${documentId}?meta=true`, {
+                    cache: "no-store",
+                });
+                if (!metaResponse.ok) {
+                    throw new Error("Failed to check extraction progress.");
+                }
+
+                const metaPayload = (await metaResponse.json().catch(() => ({}))) as {
+                    document?: {
+                        updatedAt?: string;
+                    };
+                };
+                const remoteUpdatedAt = metaPayload.document?.updatedAt || null;
+                if (remoteUpdatedAt && loadedDocumentUpdatedAtRef.current === remoteUpdatedAt) {
+                    setIsExtracting(true);
+                    return;
+                }
+
                 const result = await syncWorkspaceFromServer(documentId, {
                     resetSelection: false,
                     forceEditorPanel: false,
@@ -3813,6 +3923,58 @@ function PdfToPdfContent() {
 
     const handleSaveToDb = async () => {
         await saveWorkspaceState(pdfData, sourceImages, false);
+    };
+
+    const submitExamPdfBrowserDownload = (payload: Record<string, unknown>) => {
+        const frameName = `exam-export-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        const iframe = document.createElement("iframe");
+        iframe.name = frameName;
+        iframe.style.display = "none";
+
+        const form = document.createElement("form");
+        form.method = "POST";
+        form.action = "/api/generate-exam";
+        form.target = frameName;
+        form.style.display = "none";
+
+        const appendField = (name: string, value: unknown) => {
+            if (value === undefined || value === null) return;
+
+            const input = document.createElement("input");
+            input.type = "hidden";
+            input.name = name;
+            input.value = Array.isArray(value) ? value.join(",") : String(value);
+            form.appendChild(input);
+        };
+
+        Object.entries(payload).forEach(([name, value]) => {
+            appendField(name, value);
+        });
+
+        const cleanup = () => {
+            window.setTimeout(() => {
+                iframe.remove();
+                form.remove();
+            }, 120000);
+        };
+
+        iframe.addEventListener("load", () => {
+            try {
+                const bodyText = iframe.contentDocument?.body?.textContent?.trim();
+                if (!bodyText || !bodyText.startsWith("{")) return;
+
+                const parsed = JSON.parse(bodyText) as { error?: string; details?: string };
+                toast.dismiss("exam-pdf");
+                toast.error(parsed.details || parsed.error || "Failed to generate exam PDF");
+            } catch {
+                // Browser download responses won't produce readable iframe documents.
+            }
+        });
+
+        document.body.appendChild(iframe);
+        document.body.appendChild(form);
+        form.submit();
+        cleanup();
     };
 
     const buildExportData = (options?: {
@@ -4076,6 +4238,69 @@ function PdfToPdfContent() {
         if (successMessage) {
             toast.success(successMessage);
         }
+    };
+
+    const applySubjectToPages = async (scope: "selected" | "current" | "all") => {
+        const subject = pageSubjectDraft.trim();
+        if (!subject) {
+            toast.error("Enter a subject before applying it to pages.");
+            return;
+        }
+
+        const normalizedSelection = Array.from(selectedImageIndices)
+            .map((index) => Number.parseInt(String(index), 10))
+            .filter((index) => Number.isFinite(index) && index >= 0 && index < sourceImages.length)
+            .sort((left, right) => left - right);
+
+        const targetIndices =
+            scope === "all"
+                ? sourceImages.map((_, index) => index)
+                : scope === "current"
+                    ? selectedPageImageIndex !== null
+                        ? [selectedPageImageIndex]
+                        : []
+                    : normalizedSelection.length > 0
+                        ? normalizedSelection
+                        : selectedPageImageIndex !== null
+                            ? [selectedPageImageIndex]
+                            : [];
+
+        if (targetIndices.length === 0) {
+            toast.error("Select a page first.");
+            return;
+        }
+
+        const targetIndexSet = new Set(targetIndices);
+        const targetImageNames = new Set(
+            targetIndices
+                .map((index) => sourceImages[index]?.imageName || "")
+                .filter(Boolean)
+        );
+        const nextImages = sourceImages.map((image, index) =>
+            targetIndexSet.has(index) ? { ...image, subject } : image
+        );
+        const nextQuestions = pdfData.questions.map((question) =>
+            targetImageNames.has(String(question.sourceImageName || "").trim())
+                ? { ...question, subject }
+                : question
+        );
+        const nextData: PdfData = {
+            ...pdfData,
+            subject: pdfData.subject || subject,
+            questions: nextQuestions,
+            sourceImages: nextImages,
+        };
+
+        setSourceImages(nextImages);
+        setPdfData(nextData);
+        debouncedPreview(nextData);
+        await saveWorkspaceState(nextData, nextImages, true);
+
+        toast.success(
+            scope === "all"
+                ? `Subject applied to all ${targetIndices.length} page(s).`
+                : `Subject applied to ${targetIndices.length} page(s).`
+        );
     };
 
     const reorderPages = (movingIndices: number[], targetIndex: number) => {
@@ -4820,7 +5045,7 @@ function PdfToPdfContent() {
     };
 
     return (
-        <div className="page-container workspace-mobile-page pb-24" style={{ width: "min(1700px, calc(100% - 1.5rem))" }}>
+        <div className="page-container page-container-editor workspace-mobile-page pb-24">
             <StudioWorkspaceHero
                 theme="extractor"
                 compact
@@ -5701,6 +5926,47 @@ function PdfToPdfContent() {
                                             <p className="text-[11px] text-slate-500 mt-0.5">
                                                 Drag one page or a selected page block to a new position. Question numbering updates automatically to match the new page order.
                                             </p>
+                                            <div className="mt-3 flex flex-wrap items-end gap-2 rounded-2xl border border-slate-200 bg-white/80 px-3 py-3 shadow-sm">
+                                                <label className="flex min-w-[220px] flex-1 flex-col gap-1 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500">
+                                                    Page Subject
+                                                    <input
+                                                        list="extractor-subject-options"
+                                                        value={pageSubjectDraft}
+                                                        onChange={(event) => setPageSubjectDraft(event.target.value)}
+                                                        placeholder="Chemistry"
+                                                        className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold normal-case tracking-normal text-slate-900 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+                                                    />
+                                                    <datalist id="extractor-subject-options">
+                                                        {EXTRACTION_SUBJECT_OPTIONS.map((subject) => (
+                                                            <option key={subject} value={subject} />
+                                                        ))}
+                                                    </datalist>
+                                                </label>
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-secondary h-10 px-3 text-xs"
+                                                    onClick={() => applySubjectToPages("selected")}
+                                                    disabled={sourceImages.length === 0}
+                                                >
+                                                    Apply Selected
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-secondary h-10 px-3 text-xs"
+                                                    onClick={() => applySubjectToPages("current")}
+                                                    disabled={selectedPageImageIndex === null || sourceImages.length === 0}
+                                                >
+                                                    Apply Current
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-secondary h-10 px-3 text-xs"
+                                                    onClick={() => applySubjectToPages("all")}
+                                                    disabled={sourceImages.length === 0}
+                                                >
+                                                    Apply All
+                                                </button>
+                                            </div>
                                             {deckMergeBasketPageCount > 0 && (
                                                 <div className="mt-3 rounded-2xl border border-indigo-100 bg-indigo-50/70 px-4 py-3">
                                                     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -5830,6 +6096,11 @@ function PdfToPdfContent() {
                                                                     <p className="text-[10px] uppercase tracking-wide text-slate-500 font-semibold">
                                                                         {questionCount} Questions
                                                                     </p>
+                                                                    {img.subject && (
+                                                                        <p className="mx-auto max-w-full truncate rounded-full border border-blue-100 bg-blue-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-blue-700">
+                                                                            {img.subject}
+                                                                        </p>
+                                                                    )}
                                                                 </div>
                                                                 {extractionState === "extracted" ? (
                                                                     <div className="flex items-center justify-center gap-1.5 bg-emerald-50 border border-emerald-200 rounded-md px-2 py-1">
@@ -6460,15 +6731,11 @@ function PdfToPdfContent() {
                                                                                     </span>
                                                                                 )}
                                                                             </div>
-                                                                            <p className="text-sm font-semibold leading-6 text-slate-900 whitespace-pre-wrap">
-                                                                                {questionText}
-                                                                            </p>
+                                                                            <QuestionTextPreview text={questionText} />
                                                                             {outputLanguageMode === "both" &&
                                                                                 localizedQuestion.questionEnglish &&
                                                                                 localizedQuestion.questionEnglish !== localizedQuestion.questionHindi && (
-                                                                                    <p className="text-sm leading-6 text-slate-600 whitespace-pre-wrap">
-                                                                                        {localizedQuestion.questionEnglish}
-                                                                                    </p>
+                                                                                    <QuestionTextPreview text={localizedQuestion.questionEnglish} muted />
                                                                                 )}
                                                                         </div>
 
@@ -6780,7 +7047,7 @@ function PdfToPdfContent() {
                                                                         onChange={(e) =>
                                                                             updateQuestionField("questionHindi", e.target.value)
                                                                         }
-                                                                        className="textarea min-h-[92px] bg-slate-50 shadow-inner border-slate-200 focus:bg-white focus:ring-indigo-500 focus:border-indigo-500 border-2 border-transparent transition-all resize-y"
+                                                                        className="textarea min-h-[92px] bg-slate-50 font-mono leading-7 shadow-inner border-slate-200 focus:bg-white focus:ring-indigo-500 focus:border-indigo-500 border-2 border-transparent transition-all resize-y"
                                                                         placeholder="हिंदी प्रश्न"
                                                                     />
                                                                 </div>
@@ -6790,7 +7057,7 @@ function PdfToPdfContent() {
                                                                     <textarea
                                                                         value={selectedQuestion.questionEnglish}
                                                                         onChange={(e) => updateQuestionField("questionEnglish", e.target.value)}
-                                                                        className="textarea min-h-[92px] bg-slate-50 shadow-inner border-slate-200 focus:bg-white focus:ring-indigo-500 focus:border-indigo-500 border-2 border-transparent transition-all resize-y"
+                                                                        className="textarea min-h-[92px] bg-slate-50 font-mono leading-7 shadow-inner border-slate-200 focus:bg-white focus:ring-indigo-500 focus:border-indigo-500 border-2 border-transparent transition-all resize-y"
                                                                         placeholder="English question"
                                                                     />
                                                                 </div>
@@ -7892,27 +8159,63 @@ function PdfToPdfContent() {
                                     onClick={async () => {
                                         setIsDocxModalOpen(false);
                                         try {
-                                            const exportData = buildExportData({
-                                                selectedIndices: outputSelectedQuestionIndices || undefined,
-                                                titleOverride: exportTitle,
-                                                shuffleQuestions: exportShuffleQuestions,
-                                            });
-
-                                            if (exportData.questions.length === 0) {
-                                                throw new Error("No valid questions available for export.");
-                                            }
-
                                             if (selectedDocxFormat === "4") {
                                                 // Format 4 → server-side PDF
                                                 toast.loading("Generating exam PDF…", { id: "exam-pdf" });
-                                                const res = await fetch("/api/generate-exam", {
-                                                    method: "POST",
-                                                    headers: { "Content-Type": "application/json" },
-                                                    body: JSON.stringify({
+                                                const selectedIndices = outputSelectedQuestionIndices
+                                                    ? Array.from(outputSelectedQuestionIndices).sort((left, right) => left - right)
+                                                    : null;
+                                                const shouldUseDocumentBackedExport =
+                                                    (documentId && documentId !== "offline") ||
+                                                    (selectedIndices ? selectedIndices.length : pdfData.questions.length) > 250;
+
+                                                let requestBody: Record<string, unknown>;
+
+                                                if (shouldUseDocumentBackedExport) {
+                                                    const savedDocumentId =
+                                                        (await saveWorkspaceState(pdfData, sourceImages, true)) ||
+                                                        documentId;
+
+                                                    if (!savedDocumentId || savedDocumentId === "offline") {
+                                                        throw new Error("Please save this workspace once before exporting such a large exam paper.");
+                                                    }
+
+                                                    requestBody = {
+                                                        documentId: savedDocumentId,
+                                                        selectedIndices,
+                                                        titleOverride: exportTitle,
+                                                        shuffleQuestions: exportShuffleQuestions,
+                                                        outputLanguageMode,
+                                                        includeAnswers: examPaperAnswerMode === "with-answers",
+                                                        includeSections: false,
+                                                    };
+
+                                                    submitExamPdfBrowserDownload(requestBody);
+                                                    toast.dismiss("exam-pdf");
+                                                    toast.success("Exam PDF generation started. The browser download will begin automatically.");
+                                                    return;
+                                                } else {
+                                                    const exportData = buildExportData({
+                                                        selectedIndices: outputSelectedQuestionIndices || undefined,
+                                                        titleOverride: exportTitle,
+                                                        shuffleQuestions: exportShuffleQuestions,
+                                                    });
+
+                                                    if (exportData.questions.length === 0) {
+                                                        throw new Error("No valid questions available for export.");
+                                                    }
+
+                                                    requestBody = {
                                                         ...exportData,
                                                         includeAnswers: examPaperAnswerMode === "with-answers",
                                                         includeSections: false,
-                                                    }),
+                                                    };
+                                                }
+
+                                                const res = await fetch("/api/generate-exam", {
+                                                    method: "POST",
+                                                    headers: { "Content-Type": "application/json" },
+                                                    body: JSON.stringify(requestBody),
                                                 });
                                                 toast.dismiss("exam-pdf");
                                                 if (!res.ok) {
@@ -7925,15 +8228,27 @@ function PdfToPdfContent() {
                                                 a.href = url;
                                                 const cd = res.headers.get("Content-Disposition") || "";
                                                 const fname = cd.match(/filename\*=UTF-8''(.+)/)?.[1];
-                                                a.download = fname ? decodeURIComponent(fname) : `${exportData.title || "exam"}-paper.pdf`;
+                                                const fallbackExamTitle =
+                                                    String(exportTitle || pdfData.title || "").trim() || "exam";
+                                                a.download = fname ? decodeURIComponent(fname) : `${fallbackExamTitle}-paper.pdf`;
                                                 a.click();
                                                 URL.revokeObjectURL(url);
                                                 toast.success("Exam PDF downloaded!");
                                             } else {
+                                                const exportData = buildExportData({
+                                                    selectedIndices: outputSelectedQuestionIndices || undefined,
+                                                    titleOverride: exportTitle,
+                                                    shuffleQuestions: exportShuffleQuestions,
+                                                });
+
+                                                if (exportData.questions.length === 0) {
+                                                    throw new Error("No valid questions available for export.");
+                                                }
                                                 await exportToDocx(exportData, selectedDocxFormat);
                                                 toast.success("DOCX downloaded");
                                             }
                                         } catch (err: any) {
+                                            toast.dismiss("exam-pdf");
                                             console.error("Export failed:", err);
                                             toast.error(err?.message || "Export failed");
                                         }

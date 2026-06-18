@@ -188,7 +188,7 @@ export function SocialWorkspace({ platform }: SocialWorkspaceProps) {
     const allowedTools = Array.isArray((session?.user as any)?.allowedTools)
         ? ((session?.user as any)?.allowedTools as string[])
         : [];
-    const hasAccess = allowedTools.includes("media-studio") || allowedTools.includes("pdf-to-pdf");
+    const hasAccess = allowedTools.includes("media-studio");
 
     const [dashboard, setDashboard] = useState<SocialDashboard | null>(null);
     const [loading, setLoading] = useState(true);

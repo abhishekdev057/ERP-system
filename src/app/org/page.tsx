@@ -13,6 +13,7 @@ import {
     buildOrganizationAiContext,
     computeOrganizationProfileCompletion,
 } from "@/lib/organization-profile";
+import { PageSection, PageShell } from "@/components/ui/PageShell";
 
 const TOOL_LABELS: Record<string, string> = {
     "pdf-to-pdf": "Institute Suite",
@@ -34,15 +35,15 @@ export default async function OrgOverviewPage() {
 
     if (!org) {
         return (
-            <div className="page-container">
-                <section className="surface surface-premium p-8">
+            <PageShell>
+                <PageSection padding="lg" tone="premium">
                     <span className="eyebrow">Organization</span>
                     <h1 className="heading-xl mt-4">Organization not found</h1>
                     <p className="text-sm text-muted mt-3">
                         We could not load your workspace organization details right now.
                     </p>
-                </section>
-            </div>
+                </PageSection>
+            </PageShell>
         );
     }
 
@@ -87,7 +88,7 @@ export default async function OrgOverviewPage() {
     ];
 
     return (
-        <div className="page-container">
+        <PageShell>
             <section className="dashboard-hero surface-premium fade-in-up">
                 <div className="dashboard-hero-copy">
                     <span className="eyebrow">Organization</span>
@@ -278,6 +279,6 @@ export default async function OrgOverviewPage() {
                     <p className="kpi-footnote">Library items that can feed context into media and other AI-assisted tools.</p>
                 </article>
             </section>
-        </div>
+        </PageShell>
     );
 }

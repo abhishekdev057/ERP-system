@@ -4,7 +4,7 @@ import { enforceToolAccess } from "@/lib/api-auth";
 
 export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
     try {
-        const auth = await enforceToolAccess("pdf-to-pdf");
+        const auth = await enforceToolAccess("members");
         const body = await request.json();
 
         const member = await prisma.user.findUnique({
@@ -59,7 +59,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
 
 export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
     try {
-        const auth = await enforceToolAccess("pdf-to-pdf");
+        const auth = await enforceToolAccess("members");
 
         const member = await prisma.user.findUnique({
             where: { id: params.id },

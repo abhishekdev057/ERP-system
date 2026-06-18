@@ -125,6 +125,12 @@ function normalizeConfidence(value: unknown): number | undefined {
     return Number(numeric.toFixed(4));
 }
 
+function normalizeScaleOverride(value: unknown, min = 0.7, max = 1.35): number | undefined {
+    const numeric = Number(value);
+    if (!Number.isFinite(numeric)) return undefined;
+    return Number(Math.min(max, Math.max(min, numeric)).toFixed(3));
+}
+
 function inferQuestionTypeFromContent(
     questionHindi: string,
     questionEnglish: string,
@@ -283,10 +289,30 @@ function normalizeQuestion(raw: unknown, index: number): Question {
         normalizedOptions.length,
         true
     );
+    const rawSlideOverrides =
+        question.slideOverrides && typeof question.slideOverrides === "object"
+            ? (question.slideOverrides as Record<string, unknown>)
+            : {};
+    const slideOverrides = {
+        questionScale: normalizeScaleOverride(rawSlideOverrides.questionScale),
+        optionScale: normalizeScaleOverride(rawSlideOverrides.optionScale),
+        structureScale: normalizeScaleOverride(rawSlideOverrides.structureScale),
+        diagramScale: normalizeScaleOverride(rawSlideOverrides.diagramScale, 0.55, 1.8),
+        diagramTransparentBg:
+            typeof rawSlideOverrides.diagramTransparentBg === "boolean"
+                ? rawSlideOverrides.diagramTransparentBg
+                : undefined,
+        diagramTintToText:
+            typeof rawSlideOverrides.diagramTintToText === "boolean"
+                ? rawSlideOverrides.diagramTintToText
+                : undefined,
+    };
+    const hasSlideOverrides = Object.values(slideOverrides).some((value) => value !== undefined);
 
     return {
         clientId: normalizeSingleLine(question.clientId) || undefined,
         number: String(index + 1),
+        subject: truncate(normalizeSingleLine(question.subject), 120) || undefined,
         questionHindi,
         questionEnglish,
         options: normalizedOptions,
@@ -314,6 +340,7 @@ function normalizeQuestion(raw: unknown, index: number): Question {
         diagramCaptionEnglish:
             truncate(normalizeMultiline(question.diagramCaptionEnglish), 500) || undefined,
         extractionConfidence: normalizeConfidence(question.extractionConfidence),
+        slideOverrides: hasSlideOverrides ? slideOverrides : undefined,
     };
 }
 
@@ -350,6 +377,7 @@ function normalizeSourceImages(value: unknown): NonNullable<PdfInput["sourceImag
                 imagePath,
                 imageName: truncate(normalizeSingleLine(source.imageName), 160) || "image",
                 originalImagePath: normalizePublicAssetPath(source.originalImagePath),
+                subject: truncate(normalizeSingleLine(source.subject), 120) || undefined,
                 questionCount: Math.max(0, Number.parseInt(String(source.questionCount ?? 0), 10) || 0),
                 processed:
                     typeof source.processed === "boolean" ? source.processed : undefined,

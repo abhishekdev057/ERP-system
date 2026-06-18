@@ -1,14 +1,17 @@
 "use client";
 
 import { Suspense } from "react";
-import { StudioWorkspaceHero } from "@/components/content-studio/StudioWorkspaceHero";
+import {
+    WorkspaceRouteFallback,
+    WorkspaceRouteShell,
+} from "@/components/content-studio/WorkspaceRouteShell";
 import { YouTubeCommentsWorkspace } from "@/components/media/YouTubeCommentsWorkspace";
 import { YouTubeSectionNav } from "@/components/media/youtube/YouTubeSectionNav";
 
-function YouTubeCommentsPageContent() {
+export default function YouTubeCommentsPage() {
     return (
-        <div className="page-container" style={{ width: "min(1540px, calc(100% - 2rem))" }}>
-            <StudioWorkspaceHero
+        <Suspense fallback={<WorkspaceRouteFallback label="Loading YouTube Comment Desk..." />}>
+            <WorkspaceRouteShell
                 theme="youtube"
                 eyebrow="Institute Suite · Comment Desk"
                 title="YouTube Comment Desk"
@@ -19,17 +22,10 @@ function YouTubeCommentsPageContent() {
                     { href: "/content-studio/youtube/polls", label: "Poll Command", tone: "ghost" },
                     { href: "/org", label: "My Org", tone: "ghost" },
                 ]}
-            />
-            <YouTubeSectionNav />
-            <YouTubeCommentsWorkspace />
-        </div>
-    );
-}
-
-export default function YouTubeCommentsPage() {
-    return (
-        <Suspense fallback={<div className="page-container">Loading YouTube Comment Desk...</div>}>
-            <YouTubeCommentsPageContent />
+                beforeContent={<YouTubeSectionNav />}
+            >
+                <YouTubeCommentsWorkspace />
+            </WorkspaceRouteShell>
         </Suspense>
     );
 }

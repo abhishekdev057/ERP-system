@@ -1,14 +1,17 @@
 "use client";
 
 import { Suspense } from "react";
-import { StudioWorkspaceHero } from "@/components/content-studio/StudioWorkspaceHero";
+import {
+    WorkspaceRouteFallback,
+    WorkspaceRouteShell,
+} from "@/components/content-studio/WorkspaceRouteShell";
 import { YouTubeSectionNav } from "@/components/media/youtube/YouTubeSectionNav";
 import { YouTubeWorkspace } from "@/components/media/YouTubeWorkspace";
 
-function YouTubeWorkspacePageContent() {
+export default function YouTubeWorkspacePage() {
     return (
-        <div className="page-container" style={{ width: "min(1540px, calc(100% - 2rem))" }}>
-            <StudioWorkspaceHero
+        <Suspense fallback={<WorkspaceRouteFallback label="Loading YouTube Workspace..." />}>
+            <WorkspaceRouteShell
                 theme="youtube"
                 eyebrow="Institute Suite · Publishing"
                 title="YouTube Workspace"
@@ -20,18 +23,10 @@ function YouTubeWorkspacePageContent() {
                     { href: "/content-studio/youtube/comments", label: "Comment Desk", tone: "ghost" },
                     { href: "/content-studio/media", label: "Media Studio", tone: "ghost" },
                 ]}
-            />
-
-            <YouTubeSectionNav />
-            <YouTubeWorkspace />
-        </div>
-    );
-}
-
-export default function YouTubeWorkspacePage() {
-    return (
-        <Suspense fallback={<div className="page-container">Loading YouTube Workspace...</div>}>
-            <YouTubeWorkspacePageContent />
+                beforeContent={<YouTubeSectionNav />}
+            >
+                <YouTubeWorkspace />
+            </WorkspaceRouteShell>
         </Suspense>
     );
 }

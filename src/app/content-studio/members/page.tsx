@@ -1,13 +1,16 @@
 "use client";
 
 import { Suspense } from "react";
-import { StudioWorkspaceHero } from "@/components/content-studio/StudioWorkspaceHero";
+import {
+    WorkspaceRouteFallback,
+    WorkspaceRouteShell,
+} from "@/components/content-studio/WorkspaceRouteShell";
 import { MembersWorkspace } from "@/components/members/MembersWorkspace";
 
-function MembersWorkspacePageContent() {
+export default function MembersWorkspacePage() {
     return (
-        <div className="page-container" style={{ width: "min(1540px, calc(100% - 2rem))" }}>
-            <StudioWorkspaceHero
+        <Suspense fallback={<WorkspaceRouteFallback label="Loading Members Hub..." />}>
+            <WorkspaceRouteShell
                 theme="members"
                 eyebrow="Organization · People"
                 title="Staff Management"
@@ -17,16 +20,9 @@ function MembersWorkspacePageContent() {
                     { href: "/content-studio", label: "Tool Hub", tone: "secondary" },
                     { href: "/content-studio/students", label: "Students Hub", tone: "ghost" },
                 ]}
-            />
-            <MembersWorkspace />
-        </div>
-    );
-}
-
-export default function MembersWorkspacePage() {
-    return (
-        <Suspense fallback={<div className="page-container">Loading Members Hub...</div>}>
-            <MembersWorkspacePageContent />
+            >
+                <MembersWorkspace />
+            </WorkspaceRouteShell>
         </Suspense>
     );
 }

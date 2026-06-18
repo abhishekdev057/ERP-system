@@ -5,7 +5,7 @@ import { scheduleKnowledgeIndexRefresh } from "@/lib/knowledge-index";
 
 export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
     try {
-        const auth = await enforceToolAccess("pdf-to-pdf");
+        const auth = await enforceToolAccess("students");
         const body = await request.json();
         
         const { channel, remark, date } = body;

@@ -25,6 +25,8 @@ function buildCreateUserErrorMessage(errorCode?: string) {
             return "A user with this email already exists. Use a different email or edit the existing account.";
         case "username-exists":
             return "This username is already in use for the selected institute. Choose a different username.";
+        case "org-required":
+            return "Workspace admins and members must be assigned to an institute.";
         default:
             return "";
     }
@@ -79,9 +81,20 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
         const session = await getServerSession(authOptions);
         if (session?.user?.id === userId && role !== "SYSTEM_ADMIN") return;
 
+        const target = await prisma.user.findUnique({
+            where: { id: userId },
+            select: { organizationId: true },
+        });
+        if (role !== "SYSTEM_ADMIN" && !target?.organizationId) {
+            redirect("/admin/users?error=org-required");
+        }
+
         await prisma.user.update({
             where: { id: userId },
-            data: { role }
+            data: {
+                role,
+                ...(role === "SYSTEM_ADMIN" ? { organizationId: null, allowedTools: [] } : {}),
+            }
         });
 
         revalidatePath("/admin/users");
@@ -96,9 +109,14 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
         const username = (formData.get("username") as string)?.trim();
         const rawPassword = (formData.get("password") as string)?.trim();
         const role = formData.get("role") as "SYSTEM_ADMIN" | "ORG_ADMIN" | "MEMBER";
+        const designation = (formData.get("designation") as string)?.trim();
 
         // Must have at least an email or (orgId + username + password)
         if (!email && (!orgId || !username || !rawPassword)) return;
+
+        if (role !== "SYSTEM_ADMIN" && !orgId) {
+            redirect("/admin/users?error=org-required");
+        }
 
         if (email) {
             const existingUser = await prisma.user.findUnique({
@@ -124,11 +142,13 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
         let data: any = {
             role: role || "MEMBER",
             name: name || undefined,
+            designation: designation || undefined,
+            allowedTools: [],
         };
 
         if (email) {
             data.email = email;
-            if (orgId) data.organizationId = orgId;
+            if (role !== "SYSTEM_ADMIN" && orgId) data.organizationId = orgId;
         } else {
             const hashedPassword = await bcrypt.hash(rawPassword, 10);
             data = {
@@ -212,6 +232,11 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
                                                         {isSelf && <span className="px-2 pl-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold uppercase tracking-wider">You</span>}
                                                     </div>
                                                     <div className="text-sm text-slate-500">{user.email || user.username}</div>
+                                                    {user.designation ? (
+                                                        <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
+                                                            {user.designation}
+                                                        </div>
+                                                    ) : null}
                                                 </div>
                                             </div>
                                         </td>

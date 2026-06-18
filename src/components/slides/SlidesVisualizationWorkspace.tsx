@@ -726,7 +726,7 @@ export function SlidesVisualizationWorkspace() {
     const activeIsGenerating = Boolean(activeQuestion && generatingKeys.includes(activeQuestion.key));
 
     return (
-        <div className="page-container" style={{ width: "min(1600px, calc(100% - 2rem))" }}>
+        <div className="page-container page-container-workspace">
             <StudioWorkspaceHero
                 theme="slides"
                 eyebrow="Institute Suite · Slides Visuals"

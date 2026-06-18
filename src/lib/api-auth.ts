@@ -5,6 +5,7 @@
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { NextResponse } from "next/server";
+import { normalizeToolIds } from "@/lib/tool-registry";
 
 export type AuthedSession = {
     userId: string;
@@ -28,7 +29,7 @@ export async function requireSession(): Promise<AuthedSession> {
         userId: (session.user as any).id,
         role: (session.user as any).role || "MEMBER",
         organizationId: (session.user as any).organizationId || null,
-        allowedTools: (session.user as any).allowedTools || [],
+        allowedTools: normalizeToolIds((session.user as any).allowedTools),
     };
 }
 
@@ -53,7 +54,7 @@ export async function enforceToolAccess(toolNames: string | string[]): Promise<A
     const requiredTools = Array.isArray(toolNames) ? toolNames : [toolNames];
 
     const hasAccess = requiredTools.some((tool) => auth.allowedTools.includes(tool));
-    const hasImplicitAdminAccess = auth.role === "SYSTEM_ADMIN" || auth.role === "ORG_ADMIN";
+    const hasImplicitAdminAccess = auth.role === "SYSTEM_ADMIN";
 
     if (!hasAccess && !hasImplicitAdminAccess) {
         throw NextResponse.json({ error: `Forbidden: Access denied.` }, { status: 403 });

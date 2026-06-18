@@ -32,82 +32,6 @@ type StudioWorkspaceHeroProps = {
     helperText?: string;
 };
 
-type ThemeStyles = {
-    shellGradient: string;
-    borderTone: string;
-    glowPrimary: string;
-    glowSecondary: string;
-};
-
-const HERO_THEME_STYLES: Record<WorkspaceHeroTheme, ThemeStyles> = {
-    slides: {
-        shellGradient: "from-cyan-50 via-white to-blue-50",
-        borderTone: "border-cyan-200/70",
-        glowPrimary: "bg-cyan-300/35",
-        glowSecondary: "bg-blue-300/25",
-    },
-    extractor: {
-        shellGradient: "from-emerald-50 via-white to-teal-50",
-        borderTone: "border-emerald-200/70",
-        glowPrimary: "bg-emerald-300/35",
-        glowSecondary: "bg-teal-300/25",
-    },
-    media: {
-        shellGradient: "from-sky-50 via-white to-indigo-50",
-        borderTone: "border-sky-200/70",
-        glowPrimary: "bg-sky-300/35",
-        glowSecondary: "bg-indigo-300/25",
-    },
-    youtube: {
-        shellGradient: "from-rose-50 via-white to-orange-50",
-        borderTone: "border-rose-200/70",
-        glowPrimary: "bg-rose-300/35",
-        glowSecondary: "bg-orange-300/25",
-    },
-    whatsapp: {
-        shellGradient: "from-green-50 via-white to-emerald-50",
-        borderTone: "border-green-200/70",
-        glowPrimary: "bg-green-300/35",
-        glowSecondary: "bg-emerald-300/25",
-    },
-    telegram: {
-        shellGradient: "from-cyan-50 via-white to-sky-50",
-        borderTone: "border-cyan-200/70",
-        glowPrimary: "bg-cyan-300/35",
-        glowSecondary: "bg-sky-300/25",
-    },
-    instagram: {
-        shellGradient: "from-pink-50 via-white to-orange-50",
-        borderTone: "border-pink-200/70",
-        glowPrimary: "bg-pink-300/35",
-        glowSecondary: "bg-orange-300/25",
-    },
-    facebook: {
-        shellGradient: "from-blue-50 via-white to-indigo-50",
-        borderTone: "border-blue-200/70",
-        glowPrimary: "bg-blue-300/35",
-        glowSecondary: "bg-indigo-300/25",
-    },
-    x: {
-        shellGradient: "from-slate-100 via-white to-zinc-100",
-        borderTone: "border-slate-200/70",
-        glowPrimary: "bg-slate-300/30",
-        glowSecondary: "bg-zinc-300/22",
-    },
-    students: {
-        shellGradient: "from-violet-50 via-white to-purple-50",
-        borderTone: "border-violet-200/70",
-        glowPrimary: "bg-violet-300/35",
-        glowSecondary: "bg-purple-300/25",
-    },
-    members: {
-        shellGradient: "from-blue-50 via-white to-cyan-50",
-        borderTone: "border-blue-200/70",
-        glowPrimary: "bg-blue-300/35",
-        glowSecondary: "bg-cyan-300/25",
-    },
-};
-
 function WorkspaceArt({ theme, compact = false }: { theme: WorkspaceHeroTheme; compact?: boolean }) {
     const baseCard = compact ? "h-[150px] w-[220px]" : "h-[180px] w-[250px]";
 
@@ -351,40 +275,25 @@ export function StudioWorkspaceHero({
     compact = false,
     helperText,
 }: StudioWorkspaceHeroProps) {
-    const styles = HERO_THEME_STYLES[theme];
-
     return (
-        <section
-            className={`relative overflow-hidden rounded-[34px] border ${styles.borderTone} bg-gradient-to-br ${styles.shellGradient} shadow-[0_28px_80px_-40px_rgba(15,23,42,0.34)] ${compact ? "mb-4 px-4 py-4 md:px-5" : "mb-5 px-5 py-5 md:px-6 md:py-6"}`}
-        >
-            <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.35),rgba(255,255,255,0.08))]" />
-            <div className={`absolute -left-10 top-12 h-40 w-40 rounded-full blur-3xl ${styles.glowPrimary}`} />
-            <div className={`absolute bottom-0 right-0 h-40 w-40 rounded-full blur-3xl ${styles.glowSecondary}`} />
+        <section className={`workspace-hero-shell ${compact ? "is-compact" : ""}`} data-theme={theme}>
+            <div className={`workspace-hero-grid ${compact ? "is-compact" : ""}`}>
+                <div className="workspace-hero-copy">
+                    <p className="suite-kicker">{eyebrow}</p>
+                    <h1>{title}</h1>
+                    <p>{description}</p>
 
-            <div className={`relative grid gap-5 ${compact ? "xl:grid-cols-[minmax(0,1.2fr)_280px]" : "xl:grid-cols-[minmax(0,1.05fr)_340px]"} xl:items-center`}>
-                <div className="space-y-4">
-                    <div>
-                        <span className="eyebrow">{eyebrow}</span>
-                        <h1 className={`${compact ? "mt-2 text-[1.75rem]" : "heading-xl mt-3"} font-extrabold tracking-tight text-slate-950`}>
-                            {title}
-                        </h1>
-                        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-600">
-                            {description}
-                        </p>
-                    </div>
-
-                    <div className="flex flex-wrap gap-2">
+                    <div className="workspace-hero-highlights">
                         {highlights.map((highlight) => (
                             <span
                                 key={`${theme}-${highlight}`}
-                                className="rounded-full border border-white/85 bg-white/80 px-3 py-1 text-[11px] font-semibold text-slate-600 shadow-[0_12px_30px_-24px_rgba(15,23,42,0.22)]"
                             >
                                 {highlight}
                             </span>
                         ))}
                     </div>
 
-                    <div className="flex flex-wrap gap-2">
+                    <div className="workspace-hero-actions">
                         {actions.map((action) => (
                             <Link key={`${theme}-${action.href}-${action.label}`} href={action.href} className={buttonToneClass(action.tone)}>
                                 {action.label}
@@ -393,13 +302,13 @@ export function StudioWorkspaceHero({
                     </div>
 
                     {helperText && (
-                        <p className="text-xs text-slate-500">
+                        <p className="workspace-hero-helper">
                             {helperText}
                         </p>
                     )}
                 </div>
 
-                <div className={`${compact ? "hidden lg:block" : "hidden xl:block"}`}>
+                <div className="workspace-hero-art" aria-hidden="true">
                     <WorkspaceArt theme={theme} compact={compact} />
                 </div>
             </div>

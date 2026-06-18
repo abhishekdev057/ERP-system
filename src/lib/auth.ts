@@ -5,21 +5,11 @@ import GoogleProvider from "next-auth/providers/google";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prisma, runPrismaWithReconnect } from "@/lib/prisma";
+import { TOOL_IDS, normalizeToolIds } from "@/lib/tool-registry";
 
 const SYSTEM_ADMIN_EMAIL = "abhishekdev057@gmail.com";
 const AUTH_STATE_REFRESH_MS = 15 * 60 * 1000;
-const ALL_TOOLS = ["pdf-to-pdf", "media-studio", "whiteboard", "library"] as const;
-
-function normalizeAllowedTools(tools: string[] | undefined | null): string[] {
-    const source = Array.isArray(tools) ? tools : [];
-    const normalized = source.map((tool) => {
-        if (tool === "json-to-pdf" || tool === "image-to-pdf") {
-            return "pdf-to-pdf";
-        }
-        return tool;
-    });
-    return Array.from(new Set(normalized.filter((tool) => ALL_TOOLS.includes(tool as typeof ALL_TOOLS[number]))));
-}
+const ALL_TOOLS = TOOL_IDS;
 
 async function authDb<T>(operation: (client: typeof prisma) => Promise<T>) {
     return runPrismaWithReconnect(operation, {
@@ -235,8 +225,8 @@ export const authOptions: NextAuthOptions = {
                 token.onboardingDone = token.role === "SYSTEM_ADMIN" ? true : false;
             }
 
-            if (!Array.isArray((token as any).allowedTools) && (token.role === "SYSTEM_ADMIN" || token.role === "ORG_ADMIN")) {
-                token.allowedTools = [...ALL_TOOLS];
+            if (!Array.isArray((token as any).allowedTools)) {
+                token.allowedTools = token.role === "SYSTEM_ADMIN" ? [...ALL_TOOLS] : [];
             }
 
             const cachedRole = typeof token.role === "string" && token.role.length > 0;
@@ -298,14 +288,15 @@ export const authOptions: NextAuthOptions = {
                     (token as any).organizationName = dbUser.organization?.name || null;
                     token.onboardingDone = dbUser.onboardingDone;
 
-                    if (dbUser.role === "SYSTEM_ADMIN" || dbUser.role === "ORG_ADMIN") {
+                    const orgTools = normalizeToolIds(dbUser.organization?.allowedTools || []);
+
+                    if (dbUser.role === "SYSTEM_ADMIN") {
                         token.allowedTools = [...ALL_TOOLS];
+                    } else if (dbUser.role === "ORG_ADMIN") {
+                        token.allowedTools = orgTools;
                     } else {
-                        const orgTools = normalizeAllowedTools(dbUser.organization?.allowedTools || [...ALL_TOOLS]);
-                        const userTools = normalizeAllowedTools(dbUser.allowedTools);
-                        token.allowedTools = userTools.length > 0
-                            ? orgTools.filter((t: string) => userTools.includes(t))
-                            : orgTools;
+                        const userTools = normalizeToolIds(dbUser.allowedTools);
+                        token.allowedTools = orgTools.filter((tool) => userTools.includes(tool));
                     }
                 }
 

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Trash2, Plus, Mail, Key, Eye, EyeOff, RefreshCw } from "lucide-react";
 import UserAvatar from "@/components/ui/UserAvatar";
+import { getToolLabel } from "@/lib/tool-registry";
 
 type Member = {
     id: string;
@@ -35,22 +36,14 @@ function generatePassword(length = 12) {
 }
 
 type Props = {
-    orgId: string;
     orgName: string;
     members: Member[];
     orgAllowedTools: string[];
+    canManageMembers: boolean;
     addMemberByEmail: (fd: FormData) => Promise<void>;
     addMemberByCredentials: (fd: FormData) => Promise<void>;
     removeMember: (fd: FormData) => Promise<void>;
 };
-
-function getToolLabel(toolId: string): string {
-    if (toolId === "pdf-to-pdf") return "Institute Suite";
-    if (toolId === "media-studio") return "Media Studio";
-    if (toolId === "whiteboard") return "Whiteboard";
-    if (toolId === "library") return "Library";
-    return toolId;
-}
 
 function formatDate(value: string | null): string {
     if (!value) return "Not set";
@@ -69,10 +62,10 @@ function formatSalary(value: number | null): string {
 }
 
 export function OrgMembersClient({
-    orgId,
     orgName,
     members,
     orgAllowedTools,
+    canManageMembers,
     addMemberByEmail,
     addMemberByCredentials,
     removeMember,
@@ -96,6 +89,7 @@ export function OrgMembersClient({
             </div>
 
             {/* Add Member Card */}
+            {canManageMembers ? (
             <div className="bg-white rounded-2xl ring-1 ring-slate-200 p-6">
                 <div className="flex items-center justify-between mb-5">
                     <h2 className="font-semibold text-slate-900">Add New Member</h2>
@@ -116,19 +110,22 @@ export function OrgMembersClient({
                         <input type="text" name="designation" placeholder="Designation (e.g. Teacher)" className="col-span-2 sm:col-span-1 px-4 py-2 border border-slate-200 rounded-xl text-sm" />
                         <input type="date" name="dateOfJoining" className="col-span-2 sm:col-span-1 px-4 py-2 border border-slate-200 rounded-xl text-sm" />
                         <input type="number" name="salaryMonthly" min={0} step={1} placeholder="Monthly Salary (INR)" className="col-span-2 sm:col-span-1 px-4 py-2 border border-slate-200 rounded-xl text-sm" />
-                        <select name="role" className="col-span-2 sm:col-span-1 px-4 py-2 border border-slate-200 rounded-xl text-sm bg-white">
-                            <option value="MEMBER">Member</option>
-                            <option value="ORG_ADMIN">Org Admin</option>
-                        </select>
+                        <div className="col-span-2 sm:col-span-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2">
+                            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">Role</p>
+                            <p className="text-sm font-semibold text-slate-800">Workspace Member</p>
+                        </div>
                         <div className="col-span-2 border border-slate-200 rounded-xl p-3 bg-slate-50">
                             <p className="text-xs font-semibold text-slate-600 mb-2">Tool Access</p>
                             <div className="flex flex-wrap gap-2">
                                 {orgAllowedTools.map((toolId) => (
                                     <label key={toolId} className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700">
-                                        <input type="checkbox" name="tools" value={toolId} defaultChecked />
+                                        <input type="checkbox" name="tools" value={toolId} />
                                         {getToolLabel(toolId)}
                                     </label>
                                 ))}
+                                {orgAllowedTools.length === 0 && (
+                                    <span className="text-xs text-slate-500">No organization tools are enabled yet.</span>
+                                )}
                             </div>
                         </div>
                         <button type="submit" className="col-span-2 sm:col-span-1 bg-slate-900 text-white rounded-xl py-2 text-sm font-semibold hover:bg-slate-800 transition flex items-center justify-center gap-2">
@@ -144,10 +141,9 @@ export function OrgMembersClient({
                             </div>
                             <div>
                                 <label className="block text-xs font-semibold text-slate-600 mb-1">Role</label>
-                                <select name="role" className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm bg-white">
-                                    <option value="MEMBER">Member</option>
-                                    <option value="ORG_ADMIN">Org Admin</option>
-                                </select>
+                                <div className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-800">
+                                    Workspace Member
+                                </div>
                             </div>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -189,10 +185,13 @@ export function OrgMembersClient({
                             <div className="flex flex-wrap gap-2">
                                 {orgAllowedTools.map((toolId) => (
                                     <label key={toolId} className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700">
-                                        <input type="checkbox" name="tools" value={toolId} defaultChecked />
+                                        <input type="checkbox" name="tools" value={toolId} />
                                         {getToolLabel(toolId)}
                                     </label>
                                 ))}
+                                {orgAllowedTools.length === 0 && (
+                                    <span className="text-xs text-slate-500">No organization tools are enabled yet.</span>
+                                )}
                             </div>
                         </div>
                         <button type="submit" className="w-full bg-slate-900 text-white rounded-xl py-2.5 text-sm font-semibold hover:bg-slate-800 transition flex items-center justify-center gap-2">
@@ -201,6 +200,11 @@ export function OrgMembersClient({
                     </form>
                 )}
             </div>
+            ) : (
+                <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
+                    Member creation is available only to the organization admin of this workspace.
+                </div>
+            )}
 
             {/* Members Table */}
             <div className="bg-white rounded-2xl ring-1 ring-slate-200 overflow-hidden">
@@ -254,13 +258,15 @@ export function OrgMembersClient({
                                             </button>
                                         </div>
                                     )}
-                                    <form action={removeMember}>
-                                        <input type="hidden" name="userId" value={m.id} />
-                                        <button type="submit" onClick={(e) => { if (!confirm(`Remove ${m.name || m.username}?`)) e.preventDefault(); }}
-                                            className="text-red-400 hover:text-red-600 transition">
-                                            <Trash2 className="w-4 h-4" />
-                                        </button>
-                                    </form>
+                                    {canManageMembers && m.role !== "ORG_ADMIN" && (
+                                        <form action={removeMember}>
+                                            <input type="hidden" name="userId" value={m.id} />
+                                            <button type="submit" onClick={(e) => { if (!confirm(`Remove ${m.name || m.username}?`)) e.preventDefault(); }}
+                                                className="text-red-400 hover:text-red-600 transition">
+                                                <Trash2 className="w-4 h-4" />
+                                            </button>
+                                        </form>
+                                    )}
                                 </div>
                             </div>
                         ))}

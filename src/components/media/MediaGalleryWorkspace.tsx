@@ -32,7 +32,7 @@ type MediaResult = {
 };
 
 type SavedMediaPageInfo = {
-    total: number;
+    total: number | null;
     offset: number;
     limit: number;
     hasMore: boolean;
@@ -63,7 +63,7 @@ function prettyModeLabel(mode: MediaMode) {
 export function MediaGalleryWorkspace() {
     const [results, setResults] = useState<MediaResult[]>([]);
     const [pageInfo, setPageInfo] = useState<SavedMediaPageInfo>({
-        total: 0,
+        total: null,
         offset: 0,
         limit: 36,
         hasMore: false,
@@ -100,7 +100,10 @@ export function MediaGalleryWorkspace() {
                 return [...current, ...nextItems.filter((item) => !seen.has(item.id))];
             });
             setPageInfo({
-                total: Number(data.savedMediaPageInfo?.total || 0),
+                total:
+                    typeof data.savedMediaPageInfo?.total === "number"
+                        ? data.savedMediaPageInfo.total
+                        : null,
                 offset: Number(data.savedMediaPageInfo?.offset || offset),
                 limit: Number(data.savedMediaPageInfo?.limit || 36),
                 hasMore: Boolean(data.savedMediaPageInfo?.hasMore),
@@ -145,7 +148,7 @@ export function MediaGalleryWorkspace() {
     }, [results]);
 
     return (
-        <div className="page-container" style={{ width: "min(1580px, calc(100% - 2rem))" }}>
+        <div className="page-container page-container-studio">
             <StudioWorkspaceHero
                 theme="media"
                 eyebrow="Institute Suite · Gallery"
@@ -188,7 +191,13 @@ export function MediaGalleryWorkspace() {
                         <div className="rounded-[24px] border border-slate-200 bg-white p-4">
                             <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">Loaded Now</p>
                             <p className="mt-2 text-2xl font-bold text-slate-950">{results.length}</p>
-                            <p className="mt-1 text-xs text-slate-500">of {pageInfo.total} total saved outputs</p>
+                            <p className="mt-1 text-xs text-slate-500">
+                                {pageInfo.total === null
+                                    ? pageInfo.hasMore
+                                        ? "More outputs are available as you scroll."
+                                        : "All currently saved outputs are loaded."
+                                    : `of ${pageInfo.total} total saved outputs`}
+                            </p>
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                             <div className="rounded-[24px] border border-slate-200 bg-white p-4">

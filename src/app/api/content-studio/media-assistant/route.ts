@@ -9,6 +9,7 @@ import {
     setGeminiRateBlocked,
 } from "@/lib/gemini-usage";
 import { loadMediaKnowledgeContextForPrompt } from "@/lib/media-rag";
+import { classifyMediaPromptRoute } from "@/lib/media-prompt-router";
 import { buildOrganizationAiContext } from "@/lib/organization-profile";
 import { prisma } from "@/lib/prisma";
 
@@ -229,6 +230,15 @@ export async function POST(request: NextRequest) {
                   totalIndexedItems: 0,
                   indexSummary: null,
               };
+        const routing = classifyMediaPromptRoute({
+            prompt: message,
+            currentMode:
+                mode === "text_to_video" ||
+                mode === "image_from_reference" ||
+                mode === "video_from_reference"
+                    ? (mode as "text_to_video" | "image_from_reference" | "video_from_reference")
+                    : "text_to_image",
+        });
 
         const genAI = new GoogleGenerativeAI(apiKey);
         const model = genAI.getGenerativeModel({
@@ -258,9 +268,11 @@ Rules:
 - Use the institute context and retrieved knowledge below.
 - Answer in the same language/style as the user whenever possible.
 - Help with two things: (1) questions about the institute's resources/knowledge base, and (2) improving or planning a media-generation brief.
+- Prompt-routing signal: ${routing.action} using ${routing.mode}. Reason: ${routing.reason}
 - Stay grounded in the retrieved knowledge. If the answer is not clearly supported, say that briefly instead of inventing facts.
 - Do not claim that a resource contains something unless it is present in the retrieved context.
 - If the user is asking for a better creative prompt, you may include a short suggested prompt.
+- If the routing signal points to generation, treat the message like a creative brief or prompt-planning task unless the user is clearly asking for factual institute data.
 - If the message is ambiguous, could refer to multiple people/documents, or needs one missing detail, ask 1 to 3 clear clarifying questions instead of guessing.
 - When the user asks about students, staff, leads, remarks, timelines, follow-ups, books, PDFs, documents, whiteboards, or "what is inside" a resource, prefer retrieved facts over generic advice.
 - Keep the response practical and concise, but format it cleanly in sections when useful.
@@ -334,6 +346,10 @@ Return:
             clarificationQuestions,
             sections,
             knowledgeReferences: knowledge.references,
+            recommendedAction: routing.action,
+            recommendedMode: routing.mode,
+            routingConfidence: routing.confidence,
+            routingReason: routing.reason,
             availableBookCount: knowledge.availableBookCount,
             availableDocumentCount: knowledge.availableDocumentCount,
             availableMemberCount: knowledge.availableMemberCount,

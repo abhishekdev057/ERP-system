@@ -7,6 +7,7 @@ export interface QuestionOption {
 
 export type OptionDisplayOrder = "hindi-first" | "english-first";
 export type PreviewResolution = "default" | "1920x1080";
+export type ExtractionProfile = "standard" | "topic_answer_key";
 export type QuestionType =
     | "MCQ"
     | "FIB"
@@ -38,10 +39,12 @@ export interface ImageBounds {
 export interface Question {
     clientId?: string;
     number: string;
+    subject?: string;
     questionHindi: string;
     questionEnglish: string;
     options: QuestionOption[];
     answer?: string;
+    answerSource?: "visible_marker" | "topic_answer_key" | string;
     solution?: string;
     solutionHindi?: string;
     solutionEnglish?: string;
@@ -50,6 +53,9 @@ export interface Question {
     answerKey?: string;
     sourceImagePath?: string;
     sourceImageName?: string;
+    sourceQuestionNumber?: string;
+    sourceSectionTitle?: string;
+    extractionProfile?: ExtractionProfile;
     diagramImagePath?: string;
     autoDiagramImagePath?: string;
     diagramDetected?: boolean;
@@ -61,6 +67,14 @@ export interface Question {
     diagramCaptionHindi?: string;
     diagramCaptionEnglish?: string;
     extractionConfidence?: number;
+    slideOverrides?: {
+        questionScale?: number;
+        optionScale?: number;
+        structureScale?: number;
+        diagramScale?: number;
+        diagramTransparentBg?: boolean;
+        diagramTintToText?: boolean;
+    };
 }
 
 export interface PdfData {
@@ -80,12 +94,16 @@ export interface PdfData {
         imagePath: string;
         imageName: string;
         originalImagePath?: string;
+        subject?: string;
         questionCount: number;
         processed?: boolean;
         failed?: boolean;
         extractionError?: string;
         diagramCount?: number;
         extractionMode?: "original" | "enhanced";
+        extractionProfile?: ExtractionProfile;
+        sectionTitle?: string;
+        answerKeyCount?: number;
         averageConfidence?: number;
         qualityIssues?: string[];
     }>;
@@ -108,12 +126,16 @@ export interface PdfInput {
         imagePath: string;
         imageName: string;
         originalImagePath?: string;
+        subject?: string;
         questionCount: number;
         processed?: boolean;
         failed?: boolean;
         extractionError?: string;
         diagramCount?: number;
         extractionMode?: "original" | "enhanced";
+        extractionProfile?: ExtractionProfile;
+        sectionTitle?: string;
+        answerKeyCount?: number;
         averageConfidence?: number;
         qualityIssues?: string[];
     }>;

@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { PageSection, PageShell } from "@/components/ui/PageShell";
+import { getToolLabel, INSTITUTE_SUITE_TOOL_IDS, normalizeToolIds, TOOL_IDS } from "@/lib/tool-registry";
 
 function formatDate(date: Date | null): string {
     if (!date) return "Not set";
@@ -30,13 +32,6 @@ function formatRole(role: string) {
     if (role === "SYSTEM_ADMIN") return "System Admin";
     return role;
 }
-
-const TOOL_LABELS: Record<string, string> = {
-    "pdf-to-pdf": "Institute Suite",
-    "media-studio": "Media Studio",
-    whiteboard: "Whiteboard",
-    library: "Library",
-};
 
 export default async function ProfilePage() {
     const session = await getServerSession(authOptions);
@@ -72,21 +67,27 @@ export default async function ProfilePage() {
 
     if (!user) {
         return (
-            <div className="page-container">
-                <section className="surface surface-premium p-8">
+            <PageShell>
+                <PageSection padding="lg" tone="premium">
                     <span className="eyebrow">Profile</span>
                     <h1 className="heading-xl mt-4">Profile not found</h1>
-                </section>
-            </div>
+                </PageSection>
+            </PageShell>
         );
     }
 
+    if (user.role === "ORG_ADMIN") {
+        redirect("/org/profile");
+    }
+
+    const orgAllowedTools = normalizeToolIds(user.organization?.allowedTools || []);
+    const explicitUserTools = normalizeToolIds(user.allowedTools);
     const effectiveTools =
-        user.role === "SYSTEM_ADMIN" || user.role === "ORG_ADMIN"
-            ? ["pdf-to-pdf", "media-studio", "whiteboard", "library"]
-            : user.allowedTools.length > 0
-                ? user.allowedTools
-                : user.organization?.allowedTools || [];
+        user.role === "SYSTEM_ADMIN"
+            ? TOOL_IDS
+            : explicitUserTools.filter((toolId) => orgAllowedTools.includes(toolId));
+    const hasInstituteSuiteAccess = effectiveTools.some((toolId) => INSTITUTE_SUITE_TOOL_IDS.includes(toolId));
+    const hasOrganizationAccess = false;
 
     const initials = String(user.name || user.email || "N")
         .split(/\s+/)
@@ -96,7 +97,7 @@ export default async function ProfilePage() {
         .join("");
 
     return (
-        <div className="page-container">
+        <PageShell>
             <section className="dashboard-hero surface-premium fade-in-up">
                 <div className="dashboard-hero-copy">
                     <span className="eyebrow">Member Profile</span>
@@ -140,21 +141,27 @@ export default async function ProfilePage() {
                     </div>
 
                     <div className="dashboard-quick-grid mt-6">
-                        <Link href="/content-studio" className="dashboard-quick-card">
-                            <span className="dashboard-quick-kicker">Workspace</span>
-                            <strong>Open Institute Suite</strong>
-                            <span>Jump straight into extractor, media, YouTube, WhatsApp, and Telegram workspaces.</span>
-                        </Link>
-                        <Link href="/org" className="dashboard-quick-card">
-                            <span className="dashboard-quick-kicker">Organization</span>
-                            <strong>View organization overview</strong>
-                            <span>See institute context, AI readiness, members, and workspace status.</span>
-                        </Link>
-                        <Link href="/books" className="dashboard-quick-card">
-                            <span className="dashboard-quick-kicker">Library</span>
-                            <strong>Browse the reference library</strong>
-                            <span>Open your institution materials and source references in one place.</span>
-                        </Link>
+                        {hasInstituteSuiteAccess && (
+                            <Link href="/content-studio" className="dashboard-quick-card">
+                                <span className="dashboard-quick-kicker">Workspace</span>
+                                <strong>Open Institute Suite</strong>
+                                <span>Jump into the exact tool hub your organization has access to right now.</span>
+                            </Link>
+                        )}
+                        {hasOrganizationAccess && (
+                            <Link href="/org" className="dashboard-quick-card">
+                                <span className="dashboard-quick-kicker">Organization</span>
+                                <strong>View organization overview</strong>
+                                <span>See institute context, AI readiness, members, and workspace status.</span>
+                            </Link>
+                        )}
+                        {effectiveTools.includes("library") && (
+                            <Link href="/books" className="dashboard-quick-card">
+                                <span className="dashboard-quick-kicker">Library</span>
+                                <strong>Browse the reference library</strong>
+                                <span>Open your institution materials and source references in one place.</span>
+                            </Link>
+                        )}
                     </div>
                 </div>
 
@@ -166,7 +173,7 @@ export default async function ProfilePage() {
                         <div className="mt-4 flex flex-wrap gap-2">
                             {effectiveTools.map((toolId) => (
                                 <span key={toolId} className="status-badge bg-white/10 text-slate-100 border-white/10">
-                                    {TOOL_LABELS[toolId] || toolId}
+                                    {getToolLabel(toolId)}
                                 </span>
                             ))}
                         </div>
@@ -243,19 +250,23 @@ export default async function ProfilePage() {
                         </div>
                         <p className="text-xs text-slate-400 mt-2">Organization ID: {user.organization?.id || "N/A"}</p>
                         <div className="mt-4 flex flex-wrap gap-2">
-                            {(user.organization?.allowedTools || []).map((toolId) => (
+                            {orgAllowedTools.map((toolId) => (
                                 <span key={toolId} className="status-badge bg-white/10 text-slate-100 border-white/10">
-                                    {TOOL_LABELS[toolId] || toolId}
+                                    {getToolLabel(toolId)}
                                 </span>
                             ))}
                         </div>
                         <div className="mt-5 flex flex-wrap gap-2">
-                            <Link href="/org" className="btn btn-secondary text-xs">
-                                View Organization
-                            </Link>
-                            <Link href="/org/tools" className="btn btn-ghost text-xs text-slate-200">
-                                Tool Policies
-                            </Link>
+                            {hasOrganizationAccess && (
+                                <Link href="/org" className="btn btn-secondary text-xs">
+                                    View Organization
+                                </Link>
+                            )}
+                            {hasOrganizationAccess && (
+                                <Link href="/org/tools" className="btn btn-ghost text-xs text-slate-200">
+                                    Tool Policies
+                                </Link>
+                            )}
                         </div>
                     </div>
                 </article>
@@ -294,24 +305,30 @@ export default async function ProfilePage() {
                 <article className="surface surface-premium p-5">
                     <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">Quick Profile Actions</p>
                     <div className="mt-4 space-y-3">
-                        <Link href="/content-studio/extractor" className="dashboard-quick-card min-h-0">
-                            <span className="dashboard-quick-kicker">Extractor</span>
-                            <strong>Resume question workflows</strong>
-                            <span>Jump back into structured question documents and review decks.</span>
-                        </Link>
-                        <Link href="/books" className="dashboard-quick-card min-h-0">
-                            <span className="dashboard-quick-kicker">Library</span>
-                            <strong>Open reference materials</strong>
-                            <span>Browse institute books, notes, and PDFs without leaving profile context.</span>
-                        </Link>
-                        <Link href="/whiteboard" className="dashboard-quick-card min-h-0">
-                            <span className="dashboard-quick-kicker">Whiteboard</span>
-                            <strong>Continue saved boards</strong>
-                            <span>Open whiteboard sessions with autosave, document restore, and board history.</span>
-                        </Link>
+                        {effectiveTools.includes("pdf-to-pdf") && (
+                            <Link href="/content-studio/extractor" className="dashboard-quick-card min-h-0">
+                                <span className="dashboard-quick-kicker">Extractor</span>
+                                <strong>Resume question workflows</strong>
+                                <span>Jump back into structured question documents and review decks.</span>
+                            </Link>
+                        )}
+                        {effectiveTools.includes("library") && (
+                            <Link href="/books" className="dashboard-quick-card min-h-0">
+                                <span className="dashboard-quick-kicker">Library</span>
+                                <strong>Open reference materials</strong>
+                                <span>Browse institute books, notes, and PDFs without leaving profile context.</span>
+                            </Link>
+                        )}
+                        {effectiveTools.includes("whiteboard") && (
+                            <Link href="/whiteboard" className="dashboard-quick-card min-h-0">
+                                <span className="dashboard-quick-kicker">Whiteboard</span>
+                                <strong>Continue saved boards</strong>
+                                <span>Open whiteboard sessions with autosave, document restore, and board history.</span>
+                            </Link>
+                        )}
                     </div>
                 </article>
             </section>
-        </div>
+        </PageShell>
     );
 }

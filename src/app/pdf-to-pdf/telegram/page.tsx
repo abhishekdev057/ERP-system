@@ -1,13 +1,16 @@
 "use client";
 
 import { Suspense } from "react";
-import { StudioWorkspaceHero } from "@/components/content-studio/StudioWorkspaceHero";
+import {
+    WorkspaceRouteFallback,
+    WorkspaceRouteShell,
+} from "@/components/content-studio/WorkspaceRouteShell";
 import { TelegramWorkspace } from "@/components/media/TelegramWorkspace";
 
-function TelegramWorkspacePageContent() {
+export default function TelegramWorkspacePage() {
     return (
-        <div className="page-container" style={{ width: "min(1540px, calc(100% - 2rem))" }}>
-            <StudioWorkspaceHero
+        <Suspense fallback={<WorkspaceRouteFallback label="Loading Telegram Workspace..." />}>
+            <WorkspaceRouteShell
                 theme="telegram"
                 eyebrow="Institute Suite · Messaging"
                 title="Telegram Workspace"
@@ -19,17 +22,9 @@ function TelegramWorkspacePageContent() {
                     { href: "/content-studio/media", label: "Media Studio", tone: "ghost" },
                     { href: "/content-studio/youtube", label: "YouTube Workspace", tone: "ghost" },
                 ]}
-            />
-
-            <TelegramWorkspace />
-        </div>
-    );
-}
-
-export default function TelegramWorkspacePage() {
-    return (
-        <Suspense fallback={<div className="page-container">Loading Telegram Workspace...</div>}>
-            <TelegramWorkspacePageContent />
+            >
+                <TelegramWorkspace />
+            </WorkspaceRouteShell>
         </Suspense>
     );
 }

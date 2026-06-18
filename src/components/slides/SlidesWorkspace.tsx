@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
     ArrowUpRight,
     BookImage,
@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { StudioWorkspaceHero } from "@/components/content-studio/StudioWorkspaceHero";
+import { SLIDE_MANUAL_EDITOR_STORAGE_KEY } from "@/lib/slides-manual-editor";
 import {
     PDF_TEMPLATE_IDS,
     PDF_TEMPLATES,
@@ -31,7 +32,7 @@ import {
     type PdfTemplateId,
     getPdfTemplateEntries,
 } from "@/lib/pdf-templates";
-import { downloadBlobAsFile, formatDateTime } from "@/lib/utils";
+import { formatDateTime } from "@/lib/utils";
 import type { MatchColumns, PreviewResolution, Question } from "@/types/pdf";
 
 type WorkspaceStats = {
@@ -166,6 +167,32 @@ function getDocumentQuestions(document: SlidesDocumentDetail | null): Array<Reco
     if (!document || typeof document.jsonData !== "object" || !document.jsonData) return [];
     const rawQuestions = (document.jsonData as { questions?: unknown }).questions;
     return Array.isArray(rawQuestions) ? rawQuestions.filter((item): item is Record<string, unknown> => !!item && typeof item === "object") : [];
+}
+
+function hasSlidesRenderableText(value: unknown): boolean {
+    return String(value || "").trim().length > 0;
+}
+
+function hasRenderableSlidesQuestion(question: Record<string, unknown>): boolean {
+    const options = Array.isArray(question.options) ? question.options : [];
+    const matchColumns =
+        question.matchColumns && typeof question.matchColumns === "object"
+            ? (question.matchColumns as { left?: unknown; right?: unknown })
+            : null;
+
+    return Boolean(
+        hasSlidesRenderableText(question.questionHindi) ||
+        hasSlidesRenderableText(question.questionEnglish) ||
+        hasSlidesRenderableText(question.diagramImagePath) ||
+        hasSlidesRenderableText(question.autoDiagramImagePath) ||
+        (Array.isArray(matchColumns?.left) && matchColumns.left.length > 0) ||
+        (Array.isArray(matchColumns?.right) && matchColumns.right.length > 0) ||
+        options.some((option) => {
+            if (!option || typeof option !== "object") return false;
+            const entry = option as { english?: unknown; hindi?: unknown };
+            return hasSlidesRenderableText(entry.english) || hasSlidesRenderableText(entry.hindi);
+        })
+    );
 }
 
 function templateTone(templateId: PdfTemplateId) {
@@ -363,12 +390,13 @@ export function SlidesWorkspace() {
     const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(null);
     const [selectedDocument, setSelectedDocument] = useState<SlidesDocumentDetail | null>(null);
     const [documentLoading, setDocumentLoading] = useState(false);
+    const [documentLanguageOverrides, setDocumentLanguageOverrides] = useState<Record<string, OutputLanguageMode>>({});
     const [customTemplates, setCustomTemplates] = useState<SavedSlidesTemplate[]>([]);
     const [selectedTemplateId, setSelectedTemplateId] = useState("builtin:board");
     const [templateDraft, setTemplateDraft] = useState<CustomPdfTemplateConfig>(buildCustomTemplate("board", "Green Board Studio"));
     const [templateNote, setTemplateNote] = useState("");
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-    const [previewBlob, setPreviewBlob] = useState<Blob | null>(null);
+    const [previewDownloadUrl, setPreviewDownloadUrl] = useState<string | null>(null);
     const [previewSignature, setPreviewSignature] = useState<string>("");
     const [previewLoading, setPreviewLoading] = useState(false);
     const [previewGeneratedAt, setPreviewGeneratedAt] = useState<string | null>(null);
@@ -381,14 +409,6 @@ export function SlidesWorkspace() {
         setCustomTemplates(readStoredTemplates());
         setVisualIdeas(readStoredVisualIdeas());
     }, []);
-
-    useEffect(() => {
-        return () => {
-            if (previewUrl) {
-                window.URL.revokeObjectURL(previewUrl);
-            }
-        };
-    }, [previewUrl]);
 
     useEffect(() => {
         let cancelled = false;
@@ -413,17 +433,18 @@ export function SlidesWorkspace() {
                 }
                 if (cancelled) return;
 
-                setDocuments(data.documents || []);
+                const nextDocuments = data.documents || [];
+                setDocuments(nextDocuments);
                 setPagination((previous) => ({
                     ...data.pagination,
                     page: data.pagination?.page || previous.page,
                 }));
 
-                const candidateId =
-                    selectedDocumentId && data.documents.some((document) => document.id === selectedDocumentId)
-                        ? selectedDocumentId
-                        : data.documents[0]?.id || null;
-                setSelectedDocumentId(candidateId);
+                setSelectedDocumentId((current) =>
+                    current && nextDocuments.some((document) => document.id === current)
+                        ? current
+                        : nextDocuments[0]?.id || null
+                );
             } catch (error) {
                 console.error(error);
                 if (!cancelled) {
@@ -442,7 +463,7 @@ export function SlidesWorkspace() {
         return () => {
             cancelled = true;
         };
-    }, [appliedQuery, pagination.page, selectedDocumentId]);
+    }, [appliedQuery, pagination.page]);
 
     useEffect(() => {
         if (!selectedDocumentId) {
@@ -533,18 +554,35 @@ export function SlidesWorkspace() {
         [documents, selectedDocumentId]
     );
 
-    const activeQuestionCount = useMemo(() => getDocumentQuestions(selectedDocument).length, [selectedDocument]);
-    const outputLanguageMode = useMemo(
+    const activeQuestionCount = useMemo(
+        () => getDocumentQuestions(selectedDocument).filter(hasRenderableSlidesQuestion).length,
+        [selectedDocument]
+    );
+    const inferredOutputLanguageMode = useMemo(
         () => inferSlidesOutputLanguageMode(selectedDocument),
         [selectedDocument]
     );
+    const [outputLanguageMode, setOutputLanguageMode] = useState<OutputLanguageMode>("both");
+
+    useEffect(() => {
+        const documentId = selectedDocument?.id;
+        if (!documentId) {
+            setOutputLanguageMode(inferredOutputLanguageMode);
+            return;
+        }
+
+        setOutputLanguageMode(documentLanguageOverrides[documentId] || inferredOutputLanguageMode);
+    }, [documentLanguageOverrides, inferredOutputLanguageMode, selectedDocument?.id]);
 
     const previewPayload = useMemo(() => {
         if (!selectedDocument?.jsonData) return null;
         const rawPayload = selectedDocument.jsonData as Record<string, unknown>;
         const rawQuestions = Array.isArray(rawPayload.questions) ? rawPayload.questions : [];
-        const localizedQuestions = rawQuestions.map((question) =>
-            applyLanguageModeToSlidesQuestion(question as Question, outputLanguageMode)
+        const renderableQuestions = rawQuestions.filter(
+            (question): question is Record<string, unknown> => !!question && typeof question === "object" && hasRenderableSlidesQuestion(question as Record<string, unknown>)
+        );
+        const localizedQuestions = renderableQuestions.map((question) =>
+            applyLanguageModeToSlidesQuestion(question as unknown as Question, outputLanguageMode)
         );
 
         return {
@@ -602,13 +640,13 @@ export function SlidesWorkspace() {
         }));
     };
 
-    const setPreviewObjectUrl = (blob: Blob | null) => {
-        setPreviewUrl((previous) => {
-            if (previous) {
-                window.URL.revokeObjectURL(previous);
-            }
-            return blob ? window.URL.createObjectURL(blob) : null;
-        });
+    const triggerPreviewDownload = (url: string, filename: string) => {
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = filename;
+        document.body.appendChild(anchor);
+        anchor.click();
+        document.body.removeChild(anchor);
     };
 
     const runPreviewRequest = async (mode: "preview" | "download") => {
@@ -617,14 +655,14 @@ export function SlidesWorkspace() {
             return;
         }
 
-        if (mode === "download" && previewBlob && previewSignature === currentPreviewSignature) {
-            downloadBlobAsFile(previewBlob, `${selectedDocument.title}-slides.pdf`);
+        if (mode === "download" && previewDownloadUrl && previewSignature === currentPreviewSignature) {
+            triggerPreviewDownload(previewDownloadUrl, `${selectedDocument.title}-slides.pdf`);
             return;
         }
 
         setPreviewLoading(true);
         try {
-            const response = await fetch("/api/generate", {
+            const response = await fetch("/api/content-studio/slides-preview", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
@@ -640,16 +678,26 @@ export function SlidesWorkspace() {
                 throw new Error(errorPayload.error || errorPayload.details || "Failed to render slide preview.");
             }
 
-            const blob = await response.blob();
-            setPreviewBlob(blob);
+            const data = (await response.json()) as {
+                previewUrl?: string;
+                downloadUrl?: string;
+                filename?: string;
+                questionCount?: number;
+            };
+
+            if (!data.previewUrl || !data.downloadUrl) {
+                throw new Error("Slide preview was generated but no preview URL was returned.");
+            }
+
             setPreviewSignature(currentPreviewSignature);
             setPreviewGeneratedAt(new Date().toISOString());
-            setPreviewObjectUrl(blob);
+            setPreviewUrl(data.previewUrl);
+            setPreviewDownloadUrl(data.downloadUrl);
 
             if (mode === "download") {
-                downloadBlobAsFile(blob, `${selectedDocument.title}-slides.pdf`);
+                triggerPreviewDownload(data.downloadUrl, data.filename || `${selectedDocument.title}-slides.pdf`);
             } else {
-                toast.success("Slide preview is ready.");
+                toast.success(`Full slide preview is ready with ${data.questionCount || previewPayload.questions.length} slides.`);
             }
         } catch (error) {
             console.error(error);
@@ -657,6 +705,23 @@ export function SlidesWorkspace() {
         } finally {
             setPreviewLoading(false);
         }
+    };
+
+    const openManualEditor = () => {
+        if (!previewPayload || !selectedDocument) {
+            toast.error("Select a deck before opening manual editor.");
+            return;
+        }
+
+        window.localStorage.setItem(
+            SLIDE_MANUAL_EDITOR_STORAGE_KEY,
+            JSON.stringify({
+                payload: previewPayload,
+                documentTitle: selectedDocument.title,
+                savedAt: new Date().toISOString(),
+            })
+        );
+        window.open("/content-studio/slides/editor", "_blank", "noopener,noreferrer");
     };
 
     const saveCurrentTemplate = () => {
@@ -751,92 +816,35 @@ export function SlidesWorkspace() {
     const builtinTemplateCount = PDF_TEMPLATE_IDS.length;
 
     return (
-        <div className="page-container" style={{ width: "min(1580px, calc(100% - 2rem))" }}>
+        <div className="page-container page-container-studio">
             <StudioWorkspaceHero
                 theme="slides"
                 eyebrow="Institute Suite · Slides"
                 title="Slides Workspace"
-                description="Load your structured documents, style them into richer slide decks, preview them in HD, and run a small AI design lab for visual direction without leaving the studio."
-                highlights={["Document slide hub", "Custom slide templates", "Preview + download PDF", "Question + topic visualization"]}
+                description="Load a saved deck, tune the slide system, preview it in HD, and deliver the final PDF from one cleaner workspace."
+                highlights={["Deck browser", "Template lab", "HD preview", "Visualizer handoff"]}
                 actions={[
                     { href: "/content-studio", label: "Tool Hub", tone: "secondary" },
                     { href: "/content-studio/extractor", label: "Question Extractor", tone: "ghost" },
                     { href: selectedDocumentId ? `/content-studio/slides/visualize?documentId=${selectedDocumentId}` : "/content-studio/slides/visualize", label: "Visualize Slides", tone: "ghost" },
                     { href: "/content-studio/media", label: "Media Studio", tone: "ghost" },
                 ]}
-                helperText="Slides uses the same PDF engine as Extractor, but gives you a dedicated deck management surface to load documents, tune themes, preview, and deliver."
+                helperText="Slides runs on the same PDF engine as Extractor, but gives you a dedicated deck browser, theme surface, preview lane, and visualizer handoff."
+                compact
             />
 
-            <section className="mb-5 grid gap-4 xl:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)]">
-                <div className="rounded-[30px] border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-5 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.26)]">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                            <span className="eyebrow">Slides Command Deck</span>
-                            <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-950">Document-to-slides manager</h2>
-                            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">
-                                Choose any saved extractor document, apply a built-in or custom slide theme, preview in HD, and export the deck straight from here.
-                            </p>
-                        </div>
-                        <div className="rounded-[26px] border border-sky-100 bg-[linear-gradient(180deg,#eff6ff,#fff)] px-4 py-3 text-right shadow-[0_18px_50px_-38px_rgba(59,130,246,0.35)]">
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-sky-600">Active Studio</p>
-                            <p className="mt-2 text-xl font-bold text-slate-900">{statsSummary.totalDocuments}</p>
-                            <p className="text-xs text-slate-500">slide-ready documents</p>
-                        </div>
-                    </div>
-
-                    <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                        {[
-                            {
-                                label: "Documents",
-                                value: statsSummary.totalDocuments,
-                                detail: "Loaded from your saved extractor decks.",
-                                icon: FileStack,
-                            },
-                            {
-                                label: "Pages",
-                                value: statsSummary.totalPages,
-                                detail: "Source pages represented in the current browser.",
-                                icon: BookOpen,
-                            },
-                            {
-                                label: "Questions",
-                                value: statsSummary.totalQuestions,
-                                detail: "Structured questions available, with topic-note visuals handled in the visualizer.",
-                                icon: Sparkles,
-                            },
-                            {
-                                label: "Templates",
-                                value: templateChoices.length,
-                                detail: `${builtinTemplateCount} built-in + ${customTemplates.length} saved custom themes.`,
-                                icon: SwatchBook,
-                            },
-                        ].map((stat) => {
-                            const Icon = stat.icon;
-                            return (
-                                <div key={stat.label} className="rounded-[24px] border border-slate-200 bg-white p-4 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.28)]">
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">{stat.label}</span>
-                                        <Icon className="h-4 w-4 text-sky-500" />
-                                    </div>
-                                    <p className="mt-3 text-[1.85rem] font-bold tracking-tight text-slate-950">{stat.value}</p>
-                                    <p className="mt-1 text-xs leading-relaxed text-slate-500">{stat.detail}</p>
-                                </div>
-                            );
-                        })}
-                    </div>
-                </div>
-
-                <div className="rounded-[30px] border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-5 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.26)]">
-                    <div className="flex items-start justify-between gap-3">
-                        <div>
-                            <span className="eyebrow">Selected Deck</span>
-                            <h3 className="mt-2 text-xl font-bold tracking-tight text-slate-950">
-                                {selectedDocumentCard?.title || "Load a document from the left rail"}
-                            </h3>
-                            <p className="mt-2 text-sm leading-relaxed text-slate-600">
+            <section className="mb-5 grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_360px]">
+                <div className="rounded-[30px] border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-5 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.24)]">
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                        <div className="min-w-0">
+                            <span className="eyebrow">Slides Control Surface</span>
+                            <h2 className="mt-2 text-[2rem] font-bold tracking-tight text-slate-950">
+                                {selectedDocumentCard?.title || "Pick a saved document to start"}
+                            </h2>
+                            <p className="mt-2 max-w-3xl text-sm text-slate-600">
                                 {selectedDocumentCard
-                                    ? `${selectedDocumentCard.subject} · ${selectedDocumentCard.date}`
-                                    : "Slides workspace works best with already-structured extractor documents. Choose one to start styling the deck."}
+                                    ? `${selectedDocumentCard.subject} · ${selectedDocumentCard.date} · ${activeQuestionCount} questions · ${getLayoutFamilyLabel(templateDraft.baseTemplateId)} layout`
+                                    : "Choose a saved extractor deck, then preview, style, and deliver the complete slide pack from here."}
                             </p>
                         </div>
                         <div className="flex flex-wrap gap-2">
@@ -858,80 +866,165 @@ export function SlidesWorkspace() {
                                 <Download className="mr-2 h-4 w-4" />
                                 Download PDF
                             </button>
-                        </div>
-                    </div>
-
-                    <div className="mt-5 grid gap-3 md:grid-cols-4">
-                        <MetricChip label="Workspace Type" value={selectedDocumentCard?.workspaceType || "Slides"} />
-                        <MetricChip label="Pages" value={String(selectedDocumentCard?.workspaceStats?.pageCount || 0)} />
-                        <MetricChip label="Questions" value={String(selectedDocumentCard?.workspaceStats?.questionCount || activeQuestionCount)} />
-                        <MetricChip label="Marks" value={String(selectedDocumentCard?.correctionMarkCount || 0)} />
-                    </div>
-
-                    <div className="mt-5 rounded-[26px] border border-slate-200 bg-white p-4 shadow-[0_18px_50px_-42px_rgba(15,23,42,0.28)]">
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                            <div>
-                                <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-slate-500">Current theme in play</p>
-                                <h4 className="mt-2 text-lg font-bold text-slate-950">{templateDraft.name}</h4>
-                                <p className="mt-1 text-sm text-slate-500">
-                                    Layout family: {getLayoutFamilyLabel(templateDraft.baseTemplateId)}
-                                </p>
-                            </div>
-                            <div className={`flex h-16 w-[180px] overflow-hidden rounded-[22px] border border-white/70 bg-gradient-to-br ${templateTone(templateDraft.baseTemplateId)} p-2 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.3)]`}>
-                                <div
-                                    className="flex w-full flex-col rounded-[18px] border p-2"
-                                    style={{
-                                        background: templateDraft.palette.panelBg,
-                                        borderColor: templateDraft.palette.panelBorder,
-                                        color: templateDraft.palette.title,
-                                    }}
-                                >
-                                    <div className="text-[10px] font-semibold uppercase tracking-[0.24em]" style={{ color: templateDraft.palette.accent }}>
-                                        Slide theme
-                                    </div>
-                                    <div className="mt-2 grid flex-1 grid-cols-3 gap-2">
-                                        <span className="rounded-full" style={{ background: templateDraft.palette.hindi }} />
-                                        <span className="rounded-full" style={{ background: templateDraft.palette.english }} />
-                                        <span className="rounded-full" style={{ background: templateDraft.palette.optionLabel }} />
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="mt-4 flex flex-wrap gap-2">
-                            <Link href={selectedDocumentId ? `/content-studio/extractor?load=${selectedDocumentId}` : "/content-studio/extractor"} className="btn btn-ghost text-xs">
-                                Open In Extractor
-                            </Link>
+                            <button
+                                type="button"
+                                onClick={openManualEditor}
+                                disabled={!canPreview || previewLoading}
+                                className="btn btn-secondary text-xs"
+                            >
+                                Manual Edit
+                            </button>
                             <Link
                                 href={selectedDocumentId ? `/content-studio/slides/visualize?documentId=${selectedDocumentId}` : "/content-studio/slides/visualize"}
-                                className="btn btn-secondary text-xs"
+                                className="btn btn-ghost text-xs"
                             >
                                 Visualize Slides
                             </Link>
-                            <Link href="/content-studio/media" className="btn btn-ghost text-xs">
-                                Open Media Studio
-                            </Link>
-                            {previewGeneratedAt && (
-                                <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-medium text-slate-500">
-                                    Preview ready · {formatDateTime(previewGeneratedAt)}
-                                </span>
-                            )}
-                            {previewStale && (
-                                <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-medium text-amber-700">
-                                    Preview is out of date
-                                </span>
-                            )}
                         </div>
+                    </div>
+
+                    <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                        {[
+                            {
+                                label: "Documents",
+                                value: statsSummary.totalDocuments,
+                                detail: "Saved slide-ready decks",
+                                icon: FileStack,
+                            },
+                            {
+                                label: "Pages",
+                                value: statsSummary.totalPages,
+                                detail: "Pages loaded in browser scope",
+                                icon: BookOpen,
+                            },
+                            {
+                                label: "Questions",
+                                value: statsSummary.totalQuestions,
+                                detail: "Structured slide candidates",
+                                icon: Sparkles,
+                            },
+                            {
+                                label: "Templates",
+                                value: templateChoices.length,
+                                detail: `${builtinTemplateCount} built-in · ${customTemplates.length} custom`,
+                                icon: SwatchBook,
+                            },
+                        ].map((stat) => {
+                            const Icon = stat.icon;
+                            return (
+                                <MetricChip key={stat.label} label={stat.label} value={String(stat.value)} detail={stat.detail} icon={<Icon className="h-4 w-4 text-sky-500" />} />
+                            );
+                        })}
+                    </div>
+
+                    <div className="mt-5 grid gap-3 xl:grid-cols-[minmax(0,1fr)_320px]">
+                        <div className="rounded-[24px] border border-slate-200 bg-white p-4 shadow-[0_18px_50px_-42px_rgba(15,23,42,0.24)]">
+                            <div className="grid gap-3 sm:grid-cols-2">
+                                <SignalTile
+                                    label="Subject"
+                                    value={selectedDocumentCard?.subject || "No deck loaded"}
+                                    hint={selectedDocumentCard ? `Date ${selectedDocumentCard.date}` : "Select from the browser rail"}
+                                />
+                                <SignalTile
+                                    label="Workspace"
+                                    value={selectedDocumentCard?.workspaceType || "Slides"}
+                                    hint={`${selectedDocumentCard?.workspaceStats?.pageCount || 0} pages · ${selectedDocumentCard?.workspaceStats?.questionCount || activeQuestionCount} questions`}
+                                />
+                                <SignalTile
+                                    label="Output"
+                                    value={outputLanguageMode === "both" ? "Hindi + English" : outputLanguageMode === "hindi" ? "Hindi" : "English"}
+                                    hint="Answers stay hidden in slides preview"
+                                />
+                                <SignalTile
+                                    label="Updated"
+                                    value={selectedDocumentCard ? formatDateTime(selectedDocumentCard.updatedAt) : "Waiting"}
+                                    hint={`${selectedDocumentCard?.correctionMarkCount || 0} correction marks`}
+                                />
+                            </div>
+
+                            <div className="mt-4 flex flex-wrap gap-2">
+                                <Link href={selectedDocumentId ? `/content-studio/extractor?load=${selectedDocumentId}` : "/content-studio/extractor"} className="btn btn-ghost text-xs">
+                                    Open In Extractor
+                                </Link>
+                                <Link href="/content-studio/media" className="btn btn-ghost text-xs">
+                                    Open Media Studio
+                                </Link>
+                                {previewGeneratedAt && (
+                                    <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-medium text-slate-500">
+                                        Preview ready · {formatDateTime(previewGeneratedAt)}
+                                    </span>
+                                )}
+                                {previewStale && (
+                                    <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-medium text-amber-700">
+                                        Preview out of date
+                                    </span>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className={`rounded-[24px] border border-white/70 bg-gradient-to-br ${templateTone(templateDraft.baseTemplateId)} p-4 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.28)]`}>
+                            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-600/80">Current theme</p>
+                            <h3 className="mt-2 text-lg font-bold text-slate-950">{templateDraft.name}</h3>
+                            <p className="mt-1 text-sm text-slate-600">Layout family · {getLayoutFamilyLabel(templateDraft.baseTemplateId)}</p>
+                            <div
+                                className="mt-4 rounded-[20px] border p-3"
+                                style={{
+                                    background: templateDraft.palette.panelBg,
+                                    borderColor: templateDraft.palette.panelBorder,
+                                    color: templateDraft.palette.title,
+                                }}
+                            >
+                                <div className="text-[10px] font-semibold uppercase tracking-[0.24em]" style={{ color: templateDraft.palette.accent }}>
+                                    Palette snapshot
+                                </div>
+                                <div className="mt-3 grid grid-cols-4 gap-2">
+                                    {[
+                                        templateDraft.palette.pageBg,
+                                        templateDraft.palette.accent,
+                                        templateDraft.palette.hindi,
+                                        templateDraft.palette.optionLabel,
+                                    ].map((color, index) => (
+                                        <span key={`${index}-${color}`} className="h-9 rounded-2xl border border-white/70" style={{ background: color }} />
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="rounded-[30px] border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-4 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.24)]">
+                    <span className="eyebrow">Workspace Signals</span>
+                    <div className="mt-4 grid gap-3">
+                        <SignalTile
+                            label="Preview Engine"
+                            value={previewLoading ? "Rendering" : previewUrl ? "Ready" : "Idle"}
+                            hint={previewLoading ? "Using the live PDF engine right now" : "Preview and download share the same render path"}
+                        />
+                        <SignalTile
+                            label="Template Lab"
+                            value={`${templateChoices.length} themes`}
+                            hint={`${customTemplates.length} saved custom layouts available`}
+                        />
+                        <SignalTile
+                            label="Visualizer"
+                            value="Question + topic imagery"
+                            hint="Open the visualizer for question-first concept slides and topic visuals"
+                        />
+                        <SignalTile
+                            label="Saved Ideas"
+                            value={formatRelativeCount(visualIdeas.length, "idea")}
+                            hint="Recent art direction references created inside Slides"
+                        />
                     </div>
                 </div>
             </section>
 
-            <section className="grid items-start gap-5 xl:grid-cols-[320px_minmax(0,1.18fr)_400px]">
+            <section className="grid items-start gap-5 xl:grid-cols-[300px_minmax(0,1.28fr)_380px]">
                 <aside className="flex flex-col rounded-[30px] border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-4 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.26)] xl:max-h-[calc(100vh-180px)]">
                     <div className="flex items-center justify-between gap-2">
                         <div>
                             <span className="eyebrow">Slides Browser</span>
-                            <h3 className="mt-2 text-lg font-bold text-slate-950">Load saved documents</h3>
+                            <h3 className="mt-2 text-lg font-bold text-slate-950">Document browser</h3>
                         </div>
                         <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold text-slate-500">
                             {pagination.total} total
@@ -1061,12 +1154,35 @@ export function SlidesWorkspace() {
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <span className="eyebrow">Slides Preview</span>
-                            <h3 className="mt-2 text-lg font-bold text-slate-950">Preview and export lane</h3>
+                            <h3 className="mt-2 text-lg font-bold text-slate-950">Preview lane</h3>
                             <p className="mt-1 text-sm text-slate-500">
-                                Render the selected deck in 1920×1080 slide preview mode using the currently active template lab settings.
+                                Preview renders the full deck. Download PDF exports the same {activeQuestionCount} slides.
                             </p>
                         </div>
-                        <div className="flex flex-wrap gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <label className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 shadow-[0_18px_44px_-38px_rgba(15,23,42,0.24)]">
+                                <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">
+                                    Output
+                                </span>
+                                <select
+                                    value={outputLanguageMode}
+                                    onChange={(event) => {
+                                        const nextMode = event.target.value as OutputLanguageMode;
+                                        setOutputLanguageMode(nextMode);
+                                        if (selectedDocument?.id) {
+                                            setDocumentLanguageOverrides((previous) => ({
+                                                ...previous,
+                                                [selectedDocument.id]: nextMode,
+                                            }));
+                                        }
+                                    }}
+                                    className="rounded-xl border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-700 outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-100"
+                                >
+                                    <option value="both">Both</option>
+                                    <option value="hindi">Hindi</option>
+                                    <option value="english">English</option>
+                                </select>
+                            </label>
                             <button
                                 type="button"
                                 onClick={() => void runPreviewRequest("preview")}
@@ -1084,6 +1200,14 @@ export function SlidesWorkspace() {
                             >
                                 <Download className="mr-2 h-4 w-4" />
                                 Download PDF
+                            </button>
+                            <button
+                                type="button"
+                                onClick={openManualEditor}
+                                disabled={!canPreview || previewLoading}
+                                className="btn btn-secondary text-xs"
+                            >
+                                Manual Edit
                             </button>
                         </div>
                     </div>
@@ -1105,7 +1229,7 @@ export function SlidesWorkspace() {
 
                         <div className="overflow-hidden rounded-[22px] border border-white/10 bg-white">
                             {documentLoading ? (
-                                <div className="flex h-[720px] items-center justify-center text-sm text-slate-500">
+                                <div className="flex h-[760px] items-center justify-center text-sm text-slate-500">
                                     <LoaderCircle className="mr-2 h-5 w-5 animate-spin" />
                                     Loading selected document...
                                 </div>
@@ -1113,18 +1237,16 @@ export function SlidesWorkspace() {
                                 <iframe
                                     title="Slides Preview PDF"
                                     src={previewUrl}
-                                    className="h-[720px] w-full bg-white"
+                                    className="h-[760px] w-full bg-white"
                                 />
                             ) : (
-                                <div className="flex h-[720px] flex-col items-center justify-center gap-3 bg-[radial-gradient(circle_at_top,_rgba(56,189,248,0.08),_transparent_42%),linear-gradient(180deg,#f8fafc,#eef2ff)] p-8 text-center">
+                                <div className="flex h-[760px] flex-col items-center justify-center gap-3 bg-[radial-gradient(circle_at_top,_rgba(56,189,248,0.08),_transparent_42%),linear-gradient(180deg,#f8fafc,#eef2ff)] p-8 text-center">
                                     <div className="flex h-16 w-16 items-center justify-center rounded-[22px] bg-white shadow-[0_20px_50px_-34px_rgba(15,23,42,0.28)]">
                                         <BookImage className="h-8 w-8 text-sky-500" />
                                     </div>
                                     <div className="max-w-lg">
                                         <h4 className="text-xl font-bold text-slate-950">Render a live slide deck preview</h4>
-                                        <p className="mt-2 text-sm leading-relaxed text-slate-500">
-                                            Select a saved document, tune your slide template, then generate preview. The preview will use the exact same PDF engine as the live download.
-                                        </p>
+                                        <p className="mt-2 text-sm leading-relaxed text-slate-500">Select a saved document, tune the template, then generate preview.</p>
                                     </div>
                                 </div>
                             )}
@@ -1137,10 +1259,7 @@ export function SlidesWorkspace() {
                         <div className="flex items-start justify-between gap-3">
                             <div>
                                 <span className="eyebrow">Template Lab</span>
-                                <h3 className="mt-2 text-lg font-bold text-slate-950">Create themes and choose layout</h3>
-                                <p className="mt-1 text-sm text-slate-500">
-                                    Layout family controls the slide structure. Theme controls colors, branding, and visual tone layered on top of that layout.
-                                </p>
+                                <h3 className="mt-2 text-lg font-bold text-slate-950">Theme + layout</h3>
                             </div>
                             <button
                                 type="button"
@@ -1156,7 +1275,7 @@ export function SlidesWorkspace() {
                             </button>
                         </div>
 
-                        <div className="mt-4 max-h-[290px] space-y-3 overflow-y-auto pr-1">
+                        <div className="mt-4 max-h-[250px] space-y-3 overflow-y-auto pr-1">
                             {templateChoices.map((template) => (
                                 <button
                                     key={template.id}
@@ -1183,8 +1302,8 @@ export function SlidesWorkspace() {
                                             template.config.palette.accent,
                                             template.config.palette.hindi,
                                             template.config.palette.optionLabel,
-                                        ].map((color) => (
-                                            <span key={`${template.id}-${color}`} className="h-8 rounded-2xl border border-white/80" style={{ background: color }} />
+                                        ].map((color, index) => (
+                                            <span key={`${template.id}-${index}-${color}`} className="h-8 rounded-2xl border border-white/80" style={{ background: color }} />
                                         ))}
                                     </div>
                                 </button>
@@ -1292,10 +1411,7 @@ export function SlidesWorkspace() {
                         <div className="flex items-start justify-between gap-3">
                             <div>
                                 <span className="eyebrow">AI Visual Dock</span>
-                                <h3 className="mt-2 text-lg font-bold text-slate-950">Generate slide design ideas</h3>
-                                <p className="mt-1 text-sm text-slate-500">
-                                    Make quick concept visuals for slide covers, title cards, diagram frames, or theme inspiration right inside Slides.
-                                </p>
+                                <h3 className="mt-2 text-lg font-bold text-slate-950">Slide art direction</h3>
                             </div>
                             <Link href="/content-studio/media" className="btn btn-ghost text-xs">
                                 Open Media
@@ -1369,11 +1485,45 @@ export function SlidesWorkspace() {
     );
 }
 
-function MetricChip({ label, value }: { label: string; value: string }) {
+function MetricChip({
+    label,
+    value,
+    detail,
+    icon,
+}: {
+    label: string;
+    value: string;
+    detail?: string;
+    icon?: ReactNode;
+}) {
     return (
         <div className="rounded-[22px] border border-slate-200 bg-white px-4 py-3 shadow-[0_18px_50px_-42px_rgba(15,23,42,0.22)]">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">{label}</p>
+            <div className="flex items-start justify-between gap-3">
+                <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">{label}</p>
+                    <p className="mt-2 text-lg font-bold text-slate-950">{value}</p>
+                </div>
+                {icon ? <span className="mt-0.5 flex h-9 w-9 items-center justify-center rounded-2xl border border-sky-100 bg-sky-50">{icon}</span> : null}
+            </div>
+            {detail ? <p className="mt-2 text-xs leading-5 text-slate-500">{detail}</p> : null}
+        </div>
+    );
+}
+
+function SignalTile({
+    label,
+    value,
+    hint,
+}: {
+    label: string;
+    value: string;
+    hint: string;
+}) {
+    return (
+        <div className="rounded-[20px] border border-slate-200 bg-slate-50/70 px-4 py-3">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-slate-500">{label}</p>
             <p className="mt-2 text-lg font-bold text-slate-950">{value}</p>
+            <p className="mt-1 text-xs leading-5 text-slate-500">{hint}</p>
         </div>
     );
 }

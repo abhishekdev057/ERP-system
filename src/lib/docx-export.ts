@@ -18,6 +18,9 @@ const ANS_SIZE = 18; // 9pt  – answer line
 const HEADING_SIZE = 28; // 14pt
 const TEMPLATE_DOCX_FONT = "Noto Sans";
 const TEMPLATE_DOCX_SIZE = 28; // 14pt
+const EXAM_Q_SIZE = 26; // 13pt – exam paper question
+const EXAM_OPT_SIZE = 24; // 12pt – exam paper option
+const EXAM_ANS_SIZE = 20; // 10pt – exam paper answer
 
 type BilingualOrder = "english-first" | "hindi-first";
 
@@ -479,79 +482,43 @@ function sectionHeading(text: string): Paragraph {
 }
 
 /**
- * Question stem, combining Q number + Hindi + English.
- * Hindi is in italic; English is in italic too (matching sample style).
+ * Question stem for exam-paper style:
+ * Hindi on the first line, English on the next line.
  */
-function questionStem(num: string, hindi: string, english: string): Paragraph {
-    const parts = buildUniqueBilingual(english, hindi, "hindi-first");
-    const runs: TextRun[] = [];
-
-    // Bold number + period
-    runs.push(new TextRun({ text: `${num}. `, bold: true, size: Q_SIZE, font: BODY_FONT }));
-
-    parts.forEach((text, index) => {
-        const isLast = index === parts.length - 1;
-        runs.push(
-            new TextRun({
-                text: text + (isLast ? "" : " / "),
-                italics: true,
-                size: Q_SIZE,
-                font: BODY_FONT,
-            })
-        );
-    });
-
-    if (parts.length === 0) {
-        runs.push(new TextRun({ text: "", italics: true, size: Q_SIZE, font: HINDI_FONT }));
-    }
-
-    return new Paragraph({
-        children: runs,
-        spacing: { before: 160, after: 40 },
-    });
-}
-
-/**
- * MCQ options on ONE LINE: A) opt   B) opt   C) opt   D) opt
- * Uses tab stops so options are evenly aligned across the page.
- */
-function mcqOptionsRow(options: { hindi?: string; english?: string }[]): Paragraph[] {
-    // Build up to 4 options per line, each at quarter-page tab stops
-    // Tab positions (in twips, 1 inch = 1440 twips, page = ~8640 twips usable)
-    // We'll do 4 cols: 0, 2160, 4320, 6480
-    const TAB = [2000, 4000, 6000]; // 3 tab stops after first item
-
-    const labels = ["A", "B", "C", "D", "E", "F", "G", "H"];
-
-    // Build runs for a single row of up to 4 options
-    function rowRuns(opts: typeof options, startIdx: number): TextRun[] {
-        const runs: TextRun[] = [];
-        opts.forEach((opt, i) => {
-            if (i > 0) runs.push(new TextRun({ text: "\t", size: OPT_SIZE }));
-            const label = labels[startIdx + i];
-            const text = joinUniqueBilingual(opt.english, opt.hindi, "hindi-first");
-            runs.push(new TextRun({ text: `${label}) `, bold: true, size: OPT_SIZE, font: BODY_FONT }));
-            runs.push(new TextRun({ text, size: OPT_SIZE, font: BODY_FONT }));
-        });
-        return runs;
-    }
-
-    const COLS = 4;
+function questionStem(num: string, hindi: string, english: string): Paragraph[] {
+    const lines = buildUniqueBilingual(english, hindi, "hindi-first");
+    const hindiLine = lines[0] || "";
+    const englishLine = lines[1] || "";
     const paragraphs: Paragraph[] = [];
 
-    for (let r = 0; r < options.length; r += COLS) {
-        const chunk = options.slice(r, r + COLS);
-        const tabStops = TAB.slice(0, chunk.length - 1).map((pos, i) => ({
-            type: TabStopType.LEFT,
-            position: pos,
-        }));
+    paragraphs.push(
+        new Paragraph({
+            children: [
+                new TextRun({ text: `${num}. `, bold: true, size: EXAM_Q_SIZE, font: BODY_FONT }),
+                new TextRun({
+                    text: hindiLine,
+                    bold: true,
+                    size: EXAM_Q_SIZE,
+                    font: HINDI_FONT,
+                }),
+            ],
+            spacing: { before: 180, after: englishLine ? 40 : 80 },
+        })
+    );
 
+    if (englishLine) {
         paragraphs.push(
             new Paragraph({
-                children: rowRuns(chunk, r),
-                tabStops,
-                indent: { left: 0 },
-                spacing: { after: 40 },
+                children: [
+                    new TextRun({
+                        text: englishLine,
+                        italics: true,
+                        size: EXAM_Q_SIZE - 2,
+                        font: BODY_FONT,
+                    }),
+                ],
+                indent: { left: 360 },
+                spacing: { after: 70 },
             })
         );
     }
@@ -559,15 +526,46 @@ function mcqOptionsRow(options: { hindi?: string; english?: string }[]): Paragra
     return paragraphs;
 }
 
+/**
+ * Exam-paper options:
+ * Hindi first, English on the next line for each option.
+ */
+function mcqOptionsRow(options: { hindi?: string; english?: string }[]): Paragraph[] {
+    const labels = ["A", "B", "C", "D", "E", "F", "G", "H"];
+    return options
+        .map((opt, index) => {
+            const lines = buildUniqueBilingual(opt.english, opt.hindi, "hindi-first");
+            const hindiLine = lines[0] || "";
+            const englishLine = lines[1] || "";
+            const label = labels[index] || String(index + 1);
+            const children: TextRun[] = [
+                new TextRun({ text: `${label}) `, bold: true, size: EXAM_OPT_SIZE, font: BODY_FONT }),
+                new TextRun({ text: hindiLine, size: EXAM_OPT_SIZE, font: HINDI_FONT }),
+            ];
+
+            if (englishLine) {
+                children.push(new TextRun({ text: "", break: 1 }));
+                children.push(new TextRun({ text: englishLine, size: EXAM_OPT_SIZE - 2, font: BODY_FONT }));
+            }
+
+            return new Paragraph({
+                children,
+                indent: { left: 360, hanging: 220 },
+                spacing: { after: 55 },
+            });
+        })
+        .filter(Boolean);
+}
+
 /** Inline answer displayed right after the question */
 function inlineAnswer(ans: string, sol?: string): Paragraph {
     return new Paragraph({
         children: [
-            new TextRun({ text: "Ans: ", bold: true, size: ANS_SIZE, color: "1A6E1A", font: BODY_FONT }),
-            new TextRun({ text: ans, size: ANS_SIZE, color: "1A6E1A", font: BODY_FONT }),
+            new TextRun({ text: "Ans: ", bold: true, size: EXAM_ANS_SIZE, color: "1A6E1A", font: BODY_FONT }),
+            new TextRun({ text: ans, size: EXAM_ANS_SIZE, color: "1A6E1A", font: BODY_FONT }),
             ...(sol ? [
-                new TextRun({ text: "   Sol: ", bold: true, size: ANS_SIZE, color: "555555", font: BODY_FONT }),
-                new TextRun({ text: sol, size: ANS_SIZE, color: "555555", font: BODY_FONT }),
+                new TextRun({ text: "   Sol: ", bold: true, size: EXAM_ANS_SIZE, color: "555555", font: BODY_FONT }),
+                new TextRun({ text: sol, size: EXAM_ANS_SIZE, color: "555555", font: BODY_FONT }),
             ] : []),
         ],
         spacing: { before: 30, after: 80 },
@@ -580,13 +578,20 @@ function assertionBlock(opts: { hindi?: string; english?: string }[]): Paragraph
     const paras: Paragraph[] = [];
     const labels = ["Statement (I)", "Statement (II)", "Statement (III)", "Statement (IV)"];
     opts.slice(0, 4).forEach((opt, i) => {
-        const text = joinUniqueBilingual(opt.english, opt.hindi, "hindi-first");
+        const lines = buildUniqueBilingual(opt.english, opt.hindi, "hindi-first");
+        const hindiLine = lines[0] || "";
+        const englishLine = lines[1] || "";
+        const children: TextRun[] = [
+            new TextRun({ text: `${labels[i]}: `, bold: true, underline: { type: UnderlineType.SINGLE }, size: EXAM_OPT_SIZE, font: BODY_FONT }),
+            new TextRun({ text: hindiLine, size: EXAM_OPT_SIZE, font: HINDI_FONT }),
+        ];
+        if (englishLine) {
+            children.push(new TextRun({ text: "", break: 1 }));
+            children.push(new TextRun({ text: englishLine, size: EXAM_OPT_SIZE - 2, font: BODY_FONT }));
+        }
         paras.push(new Paragraph({
-            children: [
-                new TextRun({ text: `${labels[i]}: `, bold: true, underline: { type: UnderlineType.SINGLE }, size: OPT_SIZE, font: BODY_FONT }),
-                new TextRun({ text, size: OPT_SIZE, font: BODY_FONT }),
-            ],
-            spacing: { after: 40 },
+            children,
+            spacing: { after: 55 },
             indent: { left: 360 },
         }));
     });
@@ -602,13 +607,13 @@ function matchTable(left: any[], right: any[]): Table {
     rows.push(new TableRow({
         children: [
             new TableCell({
-                children: [new Paragraph({ children: [new TextRun({ text: "Column A", bold: true, size: OPT_SIZE, font: BODY_FONT })] })],
+                        children: [new Paragraph({ children: [new TextRun({ text: "Column A", bold: true, size: EXAM_OPT_SIZE, font: BODY_FONT })] })],
                 shading: { fill: "E8EAF6" },
                 margins: { top: 80, bottom: 80, left: 160, right: 160 },
                 width: { size: 50, type: WidthType.PERCENTAGE },
             }),
             new TableCell({
-                children: [new Paragraph({ children: [new TextRun({ text: "Column B", bold: true, size: OPT_SIZE, font: BODY_FONT })] })],
+                        children: [new Paragraph({ children: [new TextRun({ text: "Column B", bold: true, size: EXAM_OPT_SIZE, font: BODY_FONT })] })],
                 shading: { fill: "E8EAF6" },
                 margins: { top: 80, bottom: 80, left: 160, right: 160 },
                 width: { size: 50, type: WidthType.PERCENTAGE },
@@ -619,16 +624,17 @@ function matchTable(left: any[], right: any[]): Table {
     for (let i = 0; i < maxRows; i++) {
         const lLabel = String.fromCharCode(65 + i); // A, B, C...
         const rLabel = `${i + 1}`;
-        const lText = left[i] ? joinUniqueBilingual(left[i].english, left[i].hindi, "hindi-first") : "";
-        const rText = right[i] ? joinUniqueBilingual(right[i].english, right[i].hindi, "hindi-first") : "";
+        const leftLines = left[i] ? buildUniqueBilingual(left[i].english, left[i].hindi, "hindi-first") : [];
+        const rightLines = right[i] ? buildUniqueBilingual(right[i].english, right[i].hindi, "hindi-first") : [];
 
         rows.push(new TableRow({
             children: [
                 new TableCell({
                     children: [new Paragraph({
                         children: [
-                            new TextRun({ text: `${lLabel}. `, bold: true, size: OPT_SIZE, font: BODY_FONT }),
-                            new TextRun({ text: lText, size: OPT_SIZE, font: BODY_FONT }),
+                            new TextRun({ text: `${lLabel}. `, bold: true, size: EXAM_OPT_SIZE, font: BODY_FONT }),
+                            new TextRun({ text: leftLines[0] || "", size: EXAM_OPT_SIZE, font: HINDI_FONT }),
+                            ...(leftLines[1] ? [new TextRun({ text: "", break: 1 }), new TextRun({ text: leftLines[1], size: EXAM_OPT_SIZE - 2, font: BODY_FONT })] : []),
                         ]
                     })],
                     margins: { top: 60, bottom: 60, left: 160, right: 160 },
@@ -637,8 +643,9 @@ function matchTable(left: any[], right: any[]): Table {
                 new TableCell({
                     children: [new Paragraph({
                         children: [
-                            new TextRun({ text: `${rLabel}. `, bold: true, size: OPT_SIZE, font: BODY_FONT }),
-                            new TextRun({ text: rText, size: OPT_SIZE, font: BODY_FONT }),
+                            new TextRun({ text: `${rLabel}. `, bold: true, size: EXAM_OPT_SIZE, font: BODY_FONT }),
+                            new TextRun({ text: rightLines[0] || "", size: EXAM_OPT_SIZE, font: HINDI_FONT }),
+                            ...(rightLines[1] ? [new TextRun({ text: "", break: 1 }), new TextRun({ text: rightLines[1], size: EXAM_OPT_SIZE - 2, font: BODY_FONT })] : []),
                         ]
                     })],
                     margins: { top: 60, bottom: 60, left: 160, right: 160 },
@@ -1069,7 +1076,7 @@ export async function exportToDocx(data: PdfData, format: "1" | "2" | "3" | "4" 
             }
 
             // ── Question stem ──────────────────────────────────────────────
-            children.push(questionStem(qNum, q.questionHindi || "", q.questionEnglish || ""));
+            children.push(...questionStem(qNum, q.questionHindi || "", q.questionEnglish || ""));
 
             // ── Type-specific body ─────────────────────────────────────────
             if (qType === "MCQ" || qType === "TRUE_FALSE") {
@@ -1077,14 +1084,7 @@ export async function exportToDocx(data: PdfData, format: "1" | "2" | "3" | "4" 
                 children.push(...mcqOptionsRow(q.options || []));
 
             } else if (qType === "ASSERTION_REASON") {
-                // Show statement blocks then options below
-                children.push(...assertionBlock(q.options || []));
-                // If there are more than 2 options, show them as MCQ choices
-                const choices = (q.options || []).slice(2);
-                if (choices.length > 0) {
-                    children.push(new Paragraph({ text: "Choose correct option:", spacing: { before: 40, after: 20 } }));
-                    children.push(...mcqOptionsRow(choices));
-                }
+                children.push(...mcqOptionsRow(q.options || []));
 
             } else if (qType === "MATCH_COLUMN" && q.matchColumns) {
                 children.push(matchTable(q.matchColumns.left || [], q.matchColumns.right || []));
@@ -1118,7 +1118,7 @@ export async function exportToDocx(data: PdfData, format: "1" | "2" | "3" | "4" 
             }
 
             // ── Inline answer (right after question / options) ────────────
-            if (ans || sol) {
+            if (data.includeAnswers && (ans || sol)) {
                 children.push(inlineAnswer(ans, sol || undefined));
             }
         });

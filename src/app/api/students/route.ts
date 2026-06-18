@@ -170,7 +170,7 @@ function buildLeadCreateKey(input: {
 
 export async function GET(request: NextRequest) {
     try {
-        const auth = await enforceToolAccess("pdf-to-pdf");
+        const auth = await enforceToolAccess("students");
         
         const { searchParams } = new URL(request.url);
         const status = searchParams.get("status");
@@ -224,7 +224,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
     try {
-        const auth = await enforceToolAccess("pdf-to-pdf");
+        const auth = await enforceToolAccess("students");
         const body = await request.json();
 
         const normalized = normalizeStudentPayload(body);

@@ -19,3 +19,5 @@ export const downloadBlobAsFile = (blob: Blob, filename: string) => {
     window.URL.revokeObjectURL(url);
 };
 
+export const cn = (...classes: Array<string | false | null | undefined>) =>
+    classes.filter(Boolean).join(" ");

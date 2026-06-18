@@ -2,8 +2,10 @@ import fs from "fs";
 import fsp from "fs/promises";
 import os from "os";
 import path from "path";
+import sharp from "sharp";
 import { PDF_TEMPLATES, PdfTemplateConfig, resolvePdfTemplate } from "@/lib/pdf-templates";
 import {
+    ImageBounds,
     MatchColumnEntry,
     OptionDisplayOrder,
     PdfInput,
@@ -11,7 +13,7 @@ import {
     QuestionType,
 } from "@/types/pdf";
 import { getQuestionAnswerText } from "@/lib/question-utils";
-import { launchServerBrowser } from "@/lib/server-browser";
+import { withServerBrowserPage } from "@/lib/server-browser";
 
 export type TemplateConfig = PdfTemplateConfig;
 
@@ -69,6 +71,7 @@ type OptionTextMetrics = {
 
 type MatchColumnMetrics = {
     itemCount: number;
+    rowCount: number;
     lineUnits: number;
     longestUnits: number;
 };
@@ -85,6 +88,10 @@ type LayoutQuestionType =
     | "UNKNOWN";
 
 let cachedAssets: EmbeddedAssets | null = null;
+const PDF_PAGE_RENDER_TIMEOUT_MS = Math.max(
+    120_000,
+    Number.parseInt(process.env.PDF_PAGE_RENDER_TIMEOUT_MS || "300000", 10) || 300_000
+);
 
 function resolvePageSpec(resolution: PdfInput["previewResolution"]): PageSpec {
     if (resolution === "1920x1080") {
@@ -146,7 +153,6 @@ function loadEmbeddedAssets(): EmbeddedAssets {
     const logoPath = path.join(process.cwd(), "public", "nexora-logo.png");
     const backgroundPath = path.join(process.cwd(), "public", "background.png");
     const simpleBackgroundPath = path.join(process.cwd(), "public", "simple-background.png");
-    const boardBackgroundPath = path.join(process.cwd(), "public", "board-background.png");
 
     const fontBase64 = getFileBase64(fontPath);
 
@@ -155,7 +161,7 @@ function loadEmbeddedAssets(): EmbeddedAssets {
         logoDataUri: getFileDataUri(logoPath),
         backgroundDataUri: getFileDataUri(backgroundPath),
         simpleBackgroundDataUri: getFileDataUri(simpleBackgroundPath),
-        boardBackgroundDataUri: getFileDataUri(boardBackgroundPath),
+        boardBackgroundDataUri: "",
     };
 
     return cachedAssets;
@@ -273,12 +279,43 @@ function collapseWhitespace(value: string | undefined | null): string {
     return String(value || "").replace(/\s+/g, " ").trim();
 }
 
+function isChemistryLayoutLine(value: string | undefined | null): boolean {
+    const raw = String(value || "");
+    const trimmed = raw.trim();
+    if (!trimmed) return false;
+
+    if (/^(?:[0-9\u0966-\u096F]+\s{2,})+[0-9\u0966-\u096F]+$/.test(trimmed)) {
+        return true;
+    }
+
+    if (/^[|¦:;=+\-–—\s]+$/.test(trimmed) && /[|¦=]/.test(trimmed)) {
+        return true;
+    }
+
+    const hasChemicalToken = /(?:[A-Z][a-z]?\d+|[A-Z][a-z]?[₀-₉]+|COOH|COO|CH\d*|NH\d*|OH|H₂O|CO₂)/.test(trimmed);
+    const hasLayoutSpacing = /^\s{2,}/.test(raw) || /\s{2,}/.test(trimmed);
+    const hasFormulaOperator = /[|¦=+→↔⇌]/.test(trimmed) || /\s[-–—]\s/.test(trimmed);
+    const hasFormulaIndex = /[0-9₀-₉]/.test(trimmed);
+    const mostlyFormulaChars = /^[A-Za-z0-9₀-₉(){}\[\]|¦=+\-–—.,:\s]+$/.test(trimmed);
+
+    return hasChemicalToken && mostlyFormulaChars && hasLayoutSpacing && (hasFormulaOperator || hasFormulaIndex);
+}
+
 function normalizeTextBlock(value: string | undefined | null): string {
-    return String(value || "")
+    const raw = String(value || "")
         .replace(/\r\n?/g, "\n")
-        .replace(/[^\S\n]+/g, " ")
+        .split("\n")
+        .map((line) => {
+            if (isChemistryLayoutLine(line)) {
+                return line.replace(/\t/g, "    ").trimEnd();
+            }
+            return line.replace(/[^\S\n]+/g, " ").trim();
+        })
+        .join("\n")
         .replace(/\n{3,}/g, "\n\n")
         .trim();
+
+    return raw;
 }
 
 function countWords(value: string | undefined | null): number {
@@ -334,9 +371,16 @@ function shouldMergeSoftWrappedLine(previous: string, next: string): boolean {
     const previousTrimmed = previous.trim();
     const nextTrimmed = next.trim();
     if (!previousTrimmed || !nextTrimmed) return false;
+    if (isChemistryLayoutLine(previous) || isChemistryLayoutLine(next)) return false;
     if (isStructuredPromptLine(previousTrimmed) || isStructuredPromptLine(nextTrimmed)) return false;
     if (isInstructionPromptLine(nextTrimmed)) return false;
     if (/^(?:[-•*]|Column\b|कॉलम\b|Assertion\b|Reason\b|Match\b|मिलान\b)/i.test(nextTrimmed)) return false;
+    if (
+        /[-–—]$/.test(previousTrimmed) &&
+        /(?:Match|following|मिलान|मिलान\s+कीजिए|कथन|चयन|Choose|Select)/i.test(previousTrimmed)
+    ) {
+        return false;
+    }
     if (endsWithSentenceBoundary(previousTrimmed)) return false;
     if (hasBrokenWordBoundary(previousTrimmed, nextTrimmed)) return true;
 
@@ -355,8 +399,8 @@ function mergeSoftWrappedLines(lines: string[]): string[] {
     const merged: string[] = [];
 
     for (const rawLine of lines) {
-        const line = rawLine.trim();
-        if (!line) continue;
+        const line = isChemistryLayoutLine(rawLine) ? rawLine.trimEnd() : rawLine.trim();
+        if (!line.trim()) continue;
 
         const previous = merged[merged.length - 1];
         if (previous && shouldMergeSoftWrappedLine(previous, line)) {
@@ -377,8 +421,8 @@ function normalizeFlowingTextBlock(value: string | undefined | null): string {
     return mergeSoftWrappedLines(
         normalized
             .split("\n")
-            .map((line) => line.trim())
-            .filter(Boolean)
+            .map((line) => (isChemistryLayoutLine(line) ? line.trimEnd() : line.trim()))
+            .filter((line) => Boolean(line.trim()))
     )
         .join("\n")
         .replace(/([([{])\s+/g, "$1")
@@ -530,8 +574,8 @@ function uniqueBilingualBlocks(
 function splitTextLines(value: string | undefined | null): string[] {
     return normalizeTextBlock(value)
         .split("\n")
-        .map((line) => line.trim())
-        .filter(Boolean);
+        .map((line) => (isChemistryLayoutLine(line) ? line.trimEnd() : line.trim()))
+        .filter((line) => Boolean(line.trim()));
 }
 
 function splitFlowingTextLines(value: string | undefined | null): string[] {
@@ -548,7 +592,11 @@ function splitStructuredInlineSegments(value: string | undefined | null): string
 
     for (const line of lines) {
         const markerPattern = getStructuredMarkerPattern();
-        const matches = Array.from(line.matchAll(markerPattern));
+        const matches = Array.from(line.matchAll(markerPattern)).filter((match) => {
+            const index = match.index ?? 0;
+            if (index <= 0) return true;
+            return !/[A-Za-z0-9\u0900-\u097F]/.test(line[index - 1] || "");
+        });
         const firstMarkerIndex = matches[0]?.index ?? -1;
 
         if (matches.length <= 1 && firstMarkerIndex <= 0) {
@@ -590,7 +638,7 @@ function extractInlineStatementSegments(value: string | undefined | null): State
             const label = (match[2] || match[3] || "").trim();
             const bodyStart = start + match[0].length;
             const bodyEnd = index + 1 < matches.length ? (matches[index + 1].index ?? source.length) : source.length;
-            const body = source.slice(bodyStart, bodyEnd).trim();
+            const { body } = splitInlineInstructionTail(source.slice(bodyStart, bodyEnd).trim());
             if (!body) return;
 
             pairs.push({
@@ -599,6 +647,112 @@ function extractInlineStatementSegments(value: string | undefined | null): State
                 english: body,
             });
         });
+
+    return pairs;
+}
+
+function getStatementPromptDetails(
+    line: string
+): { label?: string; body: string } | null {
+    const trimmed = line.trim();
+    const match = trimmed.match(
+        /^(?:कथन|अभिकथन|कारण|Assertion|Reason|Statement)\s*(?:\(\s*([A-Za-z0-9IVXLCDMivxlcdm]+)\s*\)|([A-Za-z0-9IVXLCDMivxlcdm]+))?\s*[:\-–—]?\s*(.*)$/i
+    );
+
+    if (!match) return null;
+
+    const label = (match[1] || match[2] || "").trim() || undefined;
+    const body = (match[3] || "").trim();
+    return { label, body };
+}
+
+function splitInlineInstructionTail(value: string): { body: string; instruction: string } {
+    const source = String(value || "").trim();
+    if (!source) return { body: "", instruction: "" };
+
+    const tailPatterns = [
+        /\s+(सही\s+(?:कथन|उत्तर|विकल्प|मिलान|युग्म)[\s\S]*)$/i,
+        /\s+((?:सबसे\s+)?उपयुक्त\s+(?:उत्तर|विकल्प|कथन)[\s\S]*)$/i,
+        /\s+(नीचे\s+(?:दिए|दिये|दिये गये|दिए गए|लिखे|लिखित)[\s\S]*)$/i,
+        /\s+(Choose\s+[\s\S]*|Select\s+[\s\S]*|Correct\s+(?:statement|answer|option)[\s\S]*|Read\s+the\s+following[\s\S]*|Which\s+of\s+the\s+above[\s\S]*)$/i,
+    ];
+
+    for (const pattern of tailPatterns) {
+        const match = source.match(pattern);
+        if (!match || match.index === undefined || match.index <= 0) continue;
+        return {
+            body: source.slice(0, match.index).trim(),
+            instruction: String(match[1] || "").trim(),
+        };
+    }
+
+    return { body: source, instruction: "" };
+}
+
+function isAssertionReasonBoilerplateLine(line: string): boolean {
+    const trimmed = line.trim();
+    if (!trimmed) return false;
+
+    return [
+        /^(?:Assertion|Reason|Statement|अभिकथन|कारण|कथन)\s*(?:[A-Za-z0-9IVXLCDM]+)?\s*[:\-–—]?\s*$/i,
+        /^[AR]\s+के\s+रूप\s+में\s*:?$/i,
+        /^[AR]\s+as\s*:?$/i,
+        /^(?:Assertion|Reason|Statement|अभिकथन|कारण|कथन)\s*(?:[A-Za-z0-9IVXLCDM]+)?\s*(?:के\s+रूप\s+में|as)\s*:?$/i,
+        /^\d+\s+(?:Assertion|Reason|Statement|अभिकथन|कारण|कथन)\s*(?:[A-Za-z0-9IVXLCDM]+)?\s*[:\-–—]?\s*$/i,
+    ].some((pattern) => pattern.test(trimmed));
+}
+
+function extractStatementPairsFromTextBlock(
+    text: string | undefined | null,
+    language: "hindi" | "english"
+): StatementPair[] {
+    const lines = mergeSoftWrappedLines(splitTextLines(text));
+    const pairs: StatementPair[] = [];
+    let index = 0;
+
+    while (index < lines.length) {
+        const details = getStatementPromptDetails(lines[index]);
+        if (!details) {
+            index += 1;
+            continue;
+        }
+
+        const bodyLines = details.body ? [details.body] : [];
+        index += 1;
+
+        while (index < lines.length) {
+            const candidate = lines[index].trim();
+            if (!candidate) {
+                index += 1;
+                continue;
+            }
+
+            if (
+                getStatementPromptDetails(candidate) ||
+                isAssertionReasonBoilerplateLine(candidate) ||
+                isInstructionPromptLine(candidate) ||
+                isColumnStructureMarker(candidate) ||
+                isMarkdownTableLine(candidate) ||
+                isStructuredListLine(candidate)
+            ) {
+                break;
+            }
+
+            bodyLines.push(candidate);
+            index += 1;
+        }
+
+        const { body } = splitInlineInstructionTail(bodyLines.join(" "));
+        if (!body) {
+            continue;
+        }
+
+        pairs.push({
+            label: details.label,
+            hindi: language === "hindi" ? body : "",
+            english: language === "english" ? body : "",
+        });
+    }
 
     return pairs;
 }
@@ -687,6 +841,8 @@ function pickBestMarkdownTable(question: Question): ParsedTable | null {
 }
 
 function extractStatementPairs(question: Question): StatementPair[] {
+    const lineHindiPairs = extractStatementPairsFromTextBlock(question.questionHindi, "hindi");
+    const lineEnglishPairs = extractStatementPairsFromTextBlock(question.questionEnglish, "english");
     const hindiLines = splitStructuredInlineSegments(question.questionHindi).filter(isStructuredStatementLine);
     const englishLines = splitStructuredInlineSegments(question.questionEnglish).filter(isStructuredStatementLine);
     const inlineHindiPairs = extractInlineStatementSegments(question.questionHindi);
@@ -707,8 +863,18 @@ function extractStatementPairs(question: Question): StatementPair[] {
                   english: stripStructuredLineLabel(line),
               }))
             : [];
-    const preferredHindiPairs = structuredHindiPairs.length >= 2 ? structuredHindiPairs : inlineHindiPairs;
-    const preferredEnglishPairs = structuredEnglishPairs.length >= 2 ? structuredEnglishPairs : inlineEnglishPairs;
+    const preferredHindiPairs =
+        lineHindiPairs.length >= 2
+            ? lineHindiPairs
+            : structuredHindiPairs.length >= 2
+                ? structuredHindiPairs
+                : inlineHindiPairs;
+    const preferredEnglishPairs =
+        lineEnglishPairs.length >= 2
+            ? lineEnglishPairs
+            : structuredEnglishPairs.length >= 2
+                ? structuredEnglishPairs
+                : inlineEnglishPairs;
     const pairCount = Math.max(preferredHindiPairs.length, preferredEnglishPairs.length);
 
     if (pairCount < 2) return [];
@@ -815,9 +981,36 @@ function sanitizeQuestionText(
     const lines = splitStructuredInlineSegments(text);
     const kept: string[] = [];
     let encounteredStructuredBlock = false;
+    let index = 0;
 
-    for (const line of lines) {
-        if (options?.stripStatements && isStructuredStatementLine(line)) {
+    while (index < lines.length) {
+        const line = lines[index];
+        if (options?.stripStatements && isAssertionReasonBoilerplateLine(line)) {
+            index += 1;
+            continue;
+        }
+
+        if (options?.stripStatements && getStatementPromptDetails(line)) {
+            const details = getStatementPromptDetails(line);
+            if (details?.body) {
+                const { instruction } = splitInlineInstructionTail(details.body);
+                if (instruction) kept.push(instruction);
+            }
+            index += 1;
+            while (index < lines.length) {
+                const candidate = lines[index];
+                if (
+                    getStatementPromptDetails(candidate) ||
+                    isAssertionReasonBoilerplateLine(candidate) ||
+                    isInstructionPromptLine(candidate) ||
+                    isMarkdownTableLine(candidate) ||
+                    isColumnStructureMarker(candidate) ||
+                    (options?.stopAtStructuredBlock && isStructuredListLine(candidate))
+                ) {
+                    break;
+                }
+                index += 1;
+            }
             continue;
         }
 
@@ -828,14 +1021,17 @@ function sanitizeQuestionText(
 
         if (startsStructuredBlock) {
             encounteredStructuredBlock = true;
+            index += 1;
             continue;
         }
 
         if (encounteredStructuredBlock) {
+            index += 1;
             continue;
         }
 
         kept.push(line);
+        index += 1;
     }
 
     return kept.join("\n").trim();
@@ -855,7 +1051,10 @@ function deriveStructuredQuestionArtifacts(question: Question): StructuredQuesti
             : [];
     const structureKind = detectStructureKind(question, statementPairs);
     const markdownTable = pickBestMarkdownTable(question);
-    const stopAtStructuredBlock = hasMatchColumns || Boolean(markdownTable);
+    const stopAtStructuredBlock =
+        hasMatchColumns ||
+        Boolean(markdownTable) ||
+        (structureKind === "reference-list" && statementPairs.length > 0);
 
     return {
         sanitizedHindi: sanitizeQuestionText(repairedQuestionBlocks.hindi, {
@@ -879,7 +1078,7 @@ function isStructuredPromptLine(line: string): boolean {
 }
 
 function isInstructionPromptLine(line: string): boolean {
-    return /^(?:नीचे दिए गए|नीचे दिये गए|सही उत्तर|सही विकल्प|उक्त कथनों|Choose|Select|Read the following|Which of the above)/i.test(
+    return /^(?:नीचे\s*(?:\d+|दो|2)?\s*(?:कथन|वाक्य|विकल्प)?\s*(?:दिए|दिये|दिये गये|दिए गए|लिखे|लिखित)|सही\s+(?:कथन|उत्तर|विकल्प|मिलान|युग्म)|(?:सबसे\s+)?उपयुक्त\s+(?:उत्तर|विकल्प|कथन)|उक्त कथनों|Choose|Select|Correct\s+(?:statement|answer|option)|Read the following|Which of the above)/i.test(
         line.trim()
     );
 }
@@ -1028,6 +1227,10 @@ function getOptionTextMetrics(question: Question): OptionTextMetrics {
 
 function getMatchColumnMetrics(question: Question): MatchColumnMetrics {
     const entries = [...(question.matchColumns?.left || []), ...(question.matchColumns?.right || [])];
+    const rowCount = Math.max(
+        question.matchColumns?.left.length || 0,
+        question.matchColumns?.right.length || 0
+    );
 
     return entries.reduce<MatchColumnMetrics>(
         (metrics, entry) => {
@@ -1037,12 +1240,14 @@ function getMatchColumnMetrics(question: Question): MatchColumnMetrics {
 
             return {
                 itemCount: metrics.itemCount + 1,
+                rowCount: metrics.rowCount,
                 lineUnits: metrics.lineUnits + entryUnits,
                 longestUnits: Math.max(metrics.longestUnits, entryUnits),
             };
         },
         {
             itemCount: 0,
+            rowCount,
             lineUnits: 0,
             longestUnits: 0,
         }
@@ -1101,8 +1306,38 @@ function normalizeSlideDensity(
 ): "normal" | "dense" | "compact" {
     const questionMetrics = getQuestionTextMetrics(question);
     const optionMetrics = getOptionTextMetrics(question);
+    const matchMetrics = getMatchColumnMetrics(question);
     const statementCount = artifacts?.statementPairs.length || 0;
     const referenceListCount = artifacts?.structureKind === "reference-list" ? statementCount : 0;
+
+    if (resolution === "1920x1080" && layoutQuestionType === "MATCH_COLUMN") {
+        if (
+            matchMetrics.rowCount >= 7 ||
+            matchMetrics.lineUnits >= 30 ||
+            matchMetrics.longestUnits >= 7 ||
+            optionMetrics.lineUnits >= 13 ||
+            optionMetrics.longestUnits >= 6 ||
+            questionMetrics.lineUnits >= 10 ||
+            hasDiagram
+        ) {
+            return "compact";
+        }
+
+        if (
+            matchMetrics.rowCount >= 5 ||
+            matchMetrics.lineUnits >= 18 ||
+            matchMetrics.longestUnits >= 5 ||
+            optionMetrics.lineUnits >= 8 ||
+            optionMetrics.longestUnits >= 4 ||
+            questionMetrics.lineBreaks >= 2 ||
+            questionMetrics.lineUnits >= 7
+        ) {
+            return "dense";
+        }
+
+        return "normal";
+    }
+
     const matchColumnsSize =
         (question.matchColumns?.left.length || 0) * 80 +
         (question.matchColumns?.right.length || 0) * 80;
@@ -1332,6 +1567,25 @@ function renderStatementPairs(pairs: StatementPair[]): string {
         .join("");
 }
 
+function getRenderedStatementPairs(
+    question: Question,
+    pairs: StatementPair[]
+): StatementPair[] {
+    if (question.questionType !== "ASSERTION_REASON" || pairs.length === 0) {
+        return pairs;
+    }
+
+    return pairs.map((pair, index) => ({
+        ...pair,
+        label:
+            index === 0
+                ? "A"
+                : index === 1
+                    ? "R"
+                    : pair.label || String(index + 1),
+    }));
+}
+
 function renderReferenceListPairs(pairs: StatementPair[]): string {
     const longestBodyLength = pairs.reduce((max, pair) => {
         const bodyLength =
@@ -1394,16 +1648,48 @@ function renderQuestionCopyBlock(
                 .map((line, index) => {
                     const modifier = isInstructionPromptLine(line)
                         ? "instruction"
-                        : isStructuredPromptLine(line)
-                            ? "detail"
-                            : index === 0
-                                ? "lead"
-                                : "continuation";
+                        : isChemistryLayoutLine(line)
+                            ? "formula"
+                            : isStructuredPromptLine(line)
+                                ? "detail"
+                                : index === 0
+                                    ? "lead"
+                                    : "continuation";
                     return `<div class="${variant} ${variant}-line ${variant}-line--${modifier}">${multilineHtml(line)}</div>`;
                 })
                 .join("")}
         </div>
     `;
+}
+
+function getManualSlideOverrideStyle(question: Question): string {
+    const overrides = question.slideOverrides;
+    if (!overrides) return "";
+
+    const questionScale = Number.isFinite(overrides.questionScale)
+        ? clampNumber(Number(overrides.questionScale), 0.7, 1.35)
+        : undefined;
+    const optionScale = Number.isFinite(overrides.optionScale)
+        ? clampNumber(Number(overrides.optionScale), 0.7, 1.35)
+        : undefined;
+    const structureScale = Number.isFinite(overrides.structureScale)
+        ? clampNumber(Number(overrides.structureScale), 0.7, 1.35)
+        : undefined;
+
+    return buildCssVariableStyle({
+        "--manual-question-scale": questionScale ? String(questionScale) : undefined,
+        "--manual-option-scale": optionScale ? String(optionScale) : undefined,
+        "--manual-structure-scale": structureScale ? String(structureScale) : undefined,
+    });
+}
+
+function mergeStyleAttributes(...attrs: string[]): string {
+    const declarations = attrs
+        .map((attr) => attr.match(/style="([^"]*)"/)?.[1] || "")
+        .filter(Boolean)
+        .join(";");
+
+    return declarations ? ` style="${declarations}"` : "";
 }
 
 function shouldCompactReferenceListPrompt(
@@ -1462,20 +1748,21 @@ function renderQuestionStructureBlock(
     }
 
     if (artifacts?.statementPairs && artifacts.statementPairs.length > 0) {
+        const renderedPairs = getRenderedStatementPairs(question, artifacts.statementPairs);
         if (artifacts.structureKind === "reference-list") {
             return `
                 <section class="structure-block structure-block-reference-list">
                     <div class="structure-head">Given Items</div>
-                    ${renderReferenceListPairs(artifacts.statementPairs)}
+                    ${renderReferenceListPairs(renderedPairs)}
                 </section>
             `;
         }
 
         return `
             <section class="structure-block structure-block-statements">
-                <div class="structure-head">Statements</div>
+                <div class="structure-head">${question.questionType === "ASSERTION_REASON" ? "Assertion · Reason" : "Statements"}</div>
                 <div class="statement-grid">
-                    ${renderStatementPairs(artifacts.statementPairs)}
+                    ${renderStatementPairs(renderedPairs)}
                 </div>
             </section>
         `;
@@ -1575,12 +1862,218 @@ function resolveImageToDataUri(
     return "";
 }
 
-function renderDiagramFigure(
+type RgbColor = {
+    r: number;
+    g: number;
+    b: number;
+};
+
+type ParsedDataUri = {
+    mimeType: string;
+    buffer: Buffer;
+};
+
+function parseImageDataUri(dataUri: string): ParsedDataUri | null {
+    const match = dataUri.match(/^data:([^;,]+);base64,(.+)$/);
+    if (!match) return null;
+    return {
+        mimeType: match[1] || "image/png",
+        buffer: Buffer.from(match[2], "base64"),
+    };
+}
+
+function bufferToPngDataUri(buffer: Buffer): string {
+    return `data:image/png;base64,${buffer.toString("base64")}`;
+}
+
+function hexToRgbColor(value: string, fallback: RgbColor): RgbColor {
+    const normalized = value.trim().replace(/^#/, "");
+    const expanded =
+        normalized.length === 3
+            ? normalized
+                .split("")
+                .map((char) => `${char}${char}`)
+                .join("")
+            : normalized;
+    if (!/^[0-9a-f]{6}$/i.test(expanded)) return fallback;
+    return {
+        r: Number.parseInt(expanded.slice(0, 2), 16),
+        g: Number.parseInt(expanded.slice(2, 4), 16),
+        b: Number.parseInt(expanded.slice(4, 6), 16),
+    };
+}
+
+function getDiagramFontColor(templateId: string): string {
+    if (templateId === "board") return "#fde047";
+    if (templateId === "simple") return "#facc15";
+    return "#1f2937";
+}
+
+function shouldUseBoardDiagramDefaults(templateId: string): boolean {
+    return templateId === "board" || templateId === "simple";
+}
+
+async function cropDataUriToBounds(
+    dataUri: string,
+    bounds: ImageBounds,
+    padding = 0.035
+): Promise<string> {
+    const parsed = parseImageDataUri(dataUri);
+    if (!parsed) return dataUri;
+
+    try {
+        const image = sharp(parsed.buffer, { failOn: "none" }).rotate();
+        const metadata = await image.metadata();
+        const sourceWidth = metadata.width || 0;
+        const sourceHeight = metadata.height || 0;
+        if (!sourceWidth || !sourceHeight) return dataUri;
+
+        const leftNorm = clampNumber(bounds.x - padding, 0, 1);
+        const topNorm = clampNumber(bounds.y - padding, 0, 1);
+        const rightNorm = clampNumber(bounds.x + bounds.width + padding, 0, 1);
+        const bottomNorm = clampNumber(bounds.y + bounds.height + padding, 0, 1);
+        const left = Math.floor(leftNorm * sourceWidth);
+        const top = Math.floor(topNorm * sourceHeight);
+        const width = Math.max(2, Math.ceil((rightNorm - leftNorm) * sourceWidth));
+        const height = Math.max(2, Math.ceil((bottomNorm - topNorm) * sourceHeight));
+
+        const cropped = await image
+            .extract({
+                left,
+                top,
+                width: Math.min(width, sourceWidth - left),
+                height: Math.min(height, sourceHeight - top),
+            })
+            .png()
+            .toBuffer();
+        return bufferToPngDataUri(cropped);
+    } catch (error) {
+        console.warn("[DiagramRenderer] Could not crop legacy diagram bounds:", error);
+        return dataUri;
+    }
+}
+
+function isLikelyLineArt(data: Buffer, width: number, height: number): boolean {
+    let visible = 0;
+    let foreground = 0;
+    let colorful = 0;
+
+    for (let offset = 0; offset < data.length; offset += 4) {
+        const alpha = data[offset + 3];
+        if (alpha < 12) continue;
+        visible += 1;
+
+        const red = data[offset];
+        const green = data[offset + 1];
+        const blue = data[offset + 2];
+        const max = Math.max(red, green, blue);
+        const min = Math.min(red, green, blue);
+        const lightness = (red + green + blue) / 3;
+
+        if (lightness < 248) {
+            foreground += 1;
+            if (max - min > 34 && lightness < 242) {
+                colorful += 1;
+            }
+        }
+    }
+
+    if (visible === 0 || foreground < Math.max(18, width * height * 0.0008)) {
+        return false;
+    }
+
+    const foregroundRatio = foreground / visible;
+    const colorfulRatio = colorful / Math.max(foreground, 1);
+
+    return foregroundRatio <= 0.58 && colorfulRatio <= 0.12;
+}
+
+async function prepareDiagramDataUri(
+    dataUri: string,
+    options: {
+        removeBackground: boolean;
+        tintToTextColor: boolean;
+        tintColor: string;
+        forceTransform: boolean;
+    }
+): Promise<{ dataUri: string; transformed: boolean }> {
+    if (!options.removeBackground && !options.tintToTextColor) {
+        return { dataUri, transformed: false };
+    }
+
+    const parsed = parseImageDataUri(dataUri);
+    if (!parsed) {
+        return { dataUri, transformed: false };
+    }
+
+    try {
+        const trimmedBuffer = await sharp(parsed.buffer, { failOn: "none" })
+            .rotate()
+            .trim({ background: "#ffffff", threshold: 22 })
+            .png()
+            .toBuffer()
+            .catch(() => sharp(parsed.buffer, { failOn: "none" }).rotate().png().toBuffer());
+
+        const raw = await sharp(trimmedBuffer, { failOn: "none" })
+            .ensureAlpha()
+            .raw()
+            .toBuffer({ resolveWithObject: true });
+        const { width, height } = raw.info;
+        const shouldTransform = options.forceTransform || isLikelyLineArt(raw.data, width, height);
+
+        if (!shouldTransform) {
+            return { dataUri: bufferToPngDataUri(trimmedBuffer), transformed: false };
+        }
+
+        const tint = hexToRgbColor(options.tintColor, { r: 253, g: 224, b: 71 });
+        const output = Buffer.from(raw.data);
+
+        for (let offset = 0; offset < output.length; offset += 4) {
+            const originalAlpha = output[offset + 3];
+            if (originalAlpha < 4) continue;
+
+            const red = output[offset];
+            const green = output[offset + 1];
+            const blue = output[offset + 2];
+            const lightness = (red + green + blue) / 3;
+            const darkness = clampNumber((248 - lightness) / 205, 0, 1);
+
+            if (options.removeBackground) {
+                const nextAlpha = Math.round(darkness * originalAlpha);
+                output[offset + 3] = nextAlpha < 10 ? 0 : Math.max(28, nextAlpha);
+            }
+
+            if (options.tintToTextColor && output[offset + 3] > 0) {
+                output[offset] = tint.r;
+                output[offset + 1] = tint.g;
+                output[offset + 2] = tint.b;
+            }
+        }
+
+        const transformed = await sharp(output, {
+            raw: {
+                width,
+                height,
+                channels: 4,
+            },
+        })
+            .png()
+            .toBuffer();
+
+        return { dataUri: bufferToPngDataUri(transformed), transformed: true };
+    } catch (error) {
+        console.warn("[DiagramRenderer] Could not process diagram transparency:", error);
+        return { dataUri, transformed: false };
+    }
+}
+
+async function renderDiagramFigure(
     question: Question,
     imageCache: Map<string, string>,
     // kept for API compatibility, no longer used for CSS injection
-    _diagramCssMap: Map<string, string>
-): { hasDiagram: boolean; html: string } {
+    _diagramCssMap: Map<string, string>,
+    templateId: string
+): Promise<{ hasDiagram: boolean; html: string }> {
     const configuredDiagramPath = question.diagramImagePath || question.autoDiagramImagePath;
 
     // Legacy fallback check
@@ -1589,11 +2082,14 @@ function renderDiagramFigure(
     const pathTarget = isLegacyFallback ? question.sourceImagePath : configuredDiagramPath;
     if (!pathTarget) return { hasDiagram: false, html: "" };
 
-    const srcUri = resolveImageToDataUri(pathTarget, imageCache);
-    const caption =
-        question.diagramCaptionEnglish ||
-        question.diagramCaptionHindi ||
-        "Diagram";
+    let srcUri = resolveImageToDataUri(pathTarget, imageCache);
+    const caption = question.diagramCaptionEnglish || question.diagramCaptionHindi || "";
+    const defaultDiagramProcessing = shouldUseBoardDiagramDefaults(templateId);
+    const overrides = question.slideOverrides || {};
+    const removeBackground = overrides.diagramTransparentBg ?? defaultDiagramProcessing;
+    const tintToTextColor = overrides.diagramTintToText ?? defaultDiagramProcessing;
+    const forceTransform = overrides.diagramTransparentBg === true || overrides.diagramTintToText === true;
+    const diagramScale = clampNumber(overrides.diagramScale ?? 1, 0.55, 1.8);
 
     // If the image file couldn't be loaded, show a placeholder so the layout is preserved
     if (!srcUri) {
@@ -1605,47 +2101,34 @@ function renderDiagramFigure(
                     <div class="diagram-viewport diagram-viewport-placeholder">
                         <span class="diagram-placeholder-text">📷 Diagram</span>
                     </div>
-                    <figcaption class="diagram-caption">${multilineHtml(caption)}</figcaption>
+                    <figcaption class="diagram-caption">Diagram</figcaption>
                 </figure>
             `,
         };
     }
 
     if (isLegacyFallback && question.diagramBounds) {
-        const { x, y, width, height } = question.diagramBounds;
-        const safeWidth = Math.max(width, 0.03);
-        const safeHeight = Math.max(height, 0.03);
-        const scaledWidth = 100 / safeWidth;
-        const scaledHeight = 100 / safeHeight;
-        const offsetLeft = -(x / safeWidth) * 100;
-        const offsetTop = -(y / safeHeight) * 100;
-
-        return {
-            hasDiagram: true,
-            html: `
-                <figure class="diagram-section">
-                    <div class="diagram-viewport">
-                        <img
-                            class="diagram-image diagram-image-cropped"
-                            src="${srcUri}"
-                            style="left:${offsetLeft.toFixed(4)}%;top:${offsetTop.toFixed(4)}%;width:${scaledWidth.toFixed(4)}%;height:${scaledHeight.toFixed(4)}%;"
-                            alt="Question diagram"
-                        />
-                    </div>
-                    <figcaption class="diagram-caption">${multilineHtml(caption)}</figcaption>
-                </figure>
-            `,
-        };
+        srcUri = await cropDataUriToBounds(srcUri, question.diagramBounds);
     }
+
+    const processed = await prepareDiagramDataUri(srcUri, {
+        removeBackground,
+        tintToTextColor,
+        tintColor: getDiagramFontColor(templateId),
+        forceTransform,
+    });
+    const imageClass = `diagram-image${processed.transformed ? " diagram-image-processed" : ""}`;
+    const figureClass = `diagram-section${processed.transformed ? " diagram-section-processed" : ""}`;
+    const captionHtml = caption ? `<figcaption class="diagram-caption">${multilineHtml(caption)}</figcaption>` : "";
 
     return {
         hasDiagram: true,
         html: `
-            <figure class="diagram-section">
+            <figure class="${figureClass}" style="--diagram-manual-scale:${diagramScale.toFixed(3)};">
                 <div class="diagram-viewport">
-                    <img class="diagram-image" src="${srcUri}" alt="Question diagram" />
+                    <img class="${imageClass}" src="${processed.dataUri}" alt="Question diagram" />
                 </div>
-                <figcaption class="diagram-caption">${multilineHtml(caption)}</figcaption>
+                ${captionHtml}
             </figure>
             `,
     };
@@ -1787,6 +2270,13 @@ function getBoardMcqLayoutStyle(
 
     const sizes = sizePresets[tightness];
     const spacing = spacingPresets[tightness];
+    const diagramHeights = [
+        { min: "175px", height: "235px", max: "285px" },
+        { min: "155px", height: "205px", max: "245px" },
+        { min: "135px", height: "175px", max: "215px" },
+        { min: "115px", height: "150px", max: "190px" },
+    ] as const;
+    const diagramHeight = diagramHeights[tightness];
 
     return buildCssVariableStyle({
         "--board-question-hindi-size": `${sizes.qh}px`,
@@ -1809,6 +2299,9 @@ function getBoardMcqLayoutStyle(
         "--board-mcq-option-card-width": optionCardWidthByMode[widthMode],
         "--board-mcq-option-line-height-hindi": spacing.optionLineHeightHindi,
         "--board-mcq-option-line-height-english": spacing.optionLineHeightEnglish,
+        "--board-diagram-min-height": diagramHeight.min,
+        "--board-diagram-height": diagramHeight.height,
+        "--board-diagram-max-height": diagramHeight.max,
     });
 }
 
@@ -1827,12 +2320,12 @@ function getBoardMatchLayoutStyle(
                 ? 1
                 : 0;
     const matchTier =
-        matchMetrics.lineUnits >= 26 || matchMetrics.longestUnits >= 7 || matchMetrics.itemCount >= 8
+        matchMetrics.rowCount >= 7 || matchMetrics.lineUnits >= 30 || matchMetrics.longestUnits >= 7
             ? 2
-            : matchMetrics.lineUnits >= 16 || matchMetrics.longestUnits >= 5 || matchMetrics.itemCount >= 6
+            : matchMetrics.rowCount >= 5 || matchMetrics.lineUnits >= 18 || matchMetrics.longestUnits >= 5
                 ? 1
                 : 0;
-    const optionTier = optionMetrics.longestUnits >= 5 || optionMetrics.lineUnits >= 10 ? 1 : 0;
+    const optionTier = optionMetrics.longestUnits >= 4 || optionMetrics.lineUnits >= 8 ? 1 : 0;
     const tightness = clampNumber(Math.max(densityTier, questionTier, matchTier, optionTier), 0, 2);
     const widthMode =
         matchTier >= 2
@@ -1846,54 +2339,54 @@ function getBoardMatchLayoutStyle(
                         : "balanced";
 
     const sizePresets = [
-        { qh: 62, qe: 50, dh: 42, de: 35, mh: 38, me: 33, oh: 48, oe: 41 },
-        { qh: 54, qe: 44, dh: 38, de: 32, mh: 34, me: 30, oh: 44, oe: 38 },
-        { qh: 48, qe: 39, dh: 35, de: 30, mh: 31, me: 27, oh: 40, oe: 35 },
+        { qh: 66, qe: 53, dh: 46, de: 38, mh: 46, me: 39, oh: 46, oe: 40 },
+        { qh: 60, qe: 48, dh: 42, de: 35, mh: 40, me: 35, oh: 42, oe: 36 },
+        { qh: 54, qe: 43, dh: 38, de: 32, mh: 36, me: 32, oh: 38, oe: 34 },
     ] as const;
     const spacingPresets = [
         {
-            bodyPadding: "112px 24px 126px 48px",
-            bodyGap: "20px",
+            bodyPadding: "112px 34px 64px 48px",
+            bodyGap: "18px",
             questionGap: "14px",
             questionCopyGap: "8px",
             questionEnglishMargin: "18px",
             structureGap: "10px",
             matchGridGap: "10px",
-            optionsPadding: "94px 14px 0 0",
+            optionsPadding: "56px 0 0 0",
             optionsGap: "18px",
-            optionCardWidth: "min(100%, 500px)",
+            optionCardWidth: "min(100%, 640px)",
         },
         {
-            bodyPadding: "106px 20px 118px 42px",
+            bodyPadding: "108px 32px 56px 50px",
             bodyGap: "16px",
             questionGap: "10px",
             questionCopyGap: "6px",
             questionEnglishMargin: "12px",
             structureGap: "8px",
             matchGridGap: "8px",
-            optionsPadding: "78px 12px 0 0",
+            optionsPadding: "48px 0 0 0",
             optionsGap: "14px",
-            optionCardWidth: "min(100%, 460px)",
+            optionCardWidth: "min(100%, 600px)",
         },
         {
-            bodyPadding: "102px 16px 112px 36px",
-            bodyGap: "12px",
+            bodyPadding: "104px 30px 48px 48px",
+            bodyGap: "14px",
             questionGap: "8px",
             questionCopyGap: "5px",
             questionEnglishMargin: "8px",
             structureGap: "6px",
             matchGridGap: "6px",
-            optionsPadding: "66px 10px 0 0",
+            optionsPadding: "42px 0 0 0",
             optionsGap: "10px",
-            optionCardWidth: "min(100%, 420px)",
+            optionCardWidth: "min(100%, 560px)",
         },
     ] as const;
     const bodyColumnsByMode: Record<string, string> = {
-        balanced: "minmax(0, 0.12fr) minmax(0, 1.26fr) minmax(0, 0.62fr)",
-        "question-wide": "minmax(0, 0.10fr) minmax(0, 1.34fr) minmax(0, 0.56fr)",
-        "structure-wide": "minmax(0, 0.08fr) minmax(0, 1.42fr) minmax(0, 0.54fr)",
-        "structure-max": "minmax(0, 0.06fr) minmax(0, 1.50fr) minmax(0, 0.48fr)",
-        "options-wide": "minmax(0, 0.08fr) minmax(0, 1.16fr) minmax(0, 0.76fr)",
+        balanced: "minmax(0, 0.06fr) minmax(0, 1.08fr) minmax(0, 0.86fr)",
+        "question-wide": "minmax(0, 0.05fr) minmax(0, 1.16fr) minmax(0, 0.79fr)",
+        "structure-wide": "minmax(0, 0.04fr) minmax(0, 1.24fr) minmax(0, 0.72fr)",
+        "structure-max": "minmax(0, 0.03fr) minmax(0, 1.32fr) minmax(0, 0.65fr)",
+        "options-wide": "minmax(0, 0.04fr) minmax(0, 0.98fr) minmax(0, 0.98fr)",
     };
 
     const sizes = sizePresets[tightness];
@@ -2099,8 +2592,369 @@ function getSimpleSlideStyle(
     return getSimpleMcqLayoutStyle(question, layoutQuestionType, density);
 }
 
+function getAdaptiveHdSlideStyle(
+    question: Question,
+    layoutQuestionType: LayoutQuestionType,
+    density: "normal" | "dense" | "compact",
+    templateId: string,
+    resolution: PdfInput["previewResolution"],
+    artifacts?: StructuredQuestionArtifacts
+): string {
+    if (resolution !== "1920x1080" || templateId === "board" || templateId === "simple") {
+        return "";
+    }
 
-function renderSlide(
+    const questionMetrics = getQuestionTextMetrics(question);
+    const optionMetrics = getOptionTextMetrics(question);
+    const matchMetrics = getMatchColumnMetrics(question);
+    const densityTier = getDensityTier(density);
+    const listHeavy = isListHeavySlide(question);
+    const statementStructured =
+        artifacts?.structureKind === "statements" && (artifacts?.statementPairs.length || 0) >= 2;
+    const referenceListHeavy =
+        artifacts?.structureKind === "reference-list" && (artifacts?.statementPairs.length || 0) >= 3;
+
+    if (layoutQuestionType === "MATCH_COLUMN") {
+        const questionTier =
+            questionMetrics.lineUnits >= 8 || questionMetrics.size >= 150
+                ? 2
+                : questionMetrics.lineUnits >= 5 || questionMetrics.size >= 100
+                    ? 1
+                    : 0;
+        const matchTier =
+            matchMetrics.rowCount >= 7 || matchMetrics.lineUnits >= 30 || matchMetrics.longestUnits >= 7
+                ? 2
+                : matchMetrics.rowCount >= 5 || matchMetrics.lineUnits >= 18 || matchMetrics.longestUnits >= 5
+                    ? 1
+                    : 0;
+        const optionTier =
+            optionMetrics.lineUnits >= 10 || optionMetrics.longestUnits >= 4 || optionMetrics.longestLength >= 70
+                ? 1
+                : 0;
+        const tightness = clampNumber(Math.max(densityTier, questionTier, matchTier, optionTier), 0, 3);
+        const widthMode =
+            matchTier >= 2
+                ? "structure-max"
+                : matchTier >= 1
+                    ? "structure-wide"
+                    : optionTier >= 1
+                        ? "options-wide"
+                        : questionTier >= 2
+                            ? "question-wide"
+                            : "balanced";
+
+        const sizePresets = [
+            { qh: 68, qe: 54, dh: 50, de: 41, mh: 44, me: 38, oh: 46, oe: 40, on: 31 },
+            { qh: 62, qe: 49, dh: 45, de: 37, mh: 40, me: 35, oh: 42, oe: 36, on: 29 },
+            { qh: 56, qe: 44, dh: 41, de: 34, mh: 36, me: 32, oh: 38, oe: 33, on: 27 },
+            { qh: 50, qe: 40, dh: 37, de: 30, mh: 32, me: 29, oh: 34, oe: 30, on: 25 },
+        ] as const;
+        const spacingPresets = [
+            {
+                bodyColumns: {
+                    balanced: "minmax(0, 1.42fr) minmax(0, 0.82fr)",
+                    "question-wide": "minmax(0, 1.5fr) minmax(0, 0.74fr)",
+                    "structure-wide": "minmax(0, 1.58fr) minmax(0, 0.68fr)",
+                    "structure-max": "minmax(0, 1.66fr) minmax(0, 0.62fr)",
+                    "options-wide": "minmax(0, 1.28fr) minmax(0, 0.94fr)",
+                },
+                bodyPadding: "18px 0 0",
+                bodyGap: "18px",
+                questionPadding: "22px",
+                questionGap: "14px",
+                questionCopyGap: "10px",
+                questionEnglishMargin: "18px",
+                structurePadding: "16px",
+                structureGap: "10px",
+                optionsPadding: "16px 18px 18px",
+                optionsGap: "14px",
+                optionPadding: "15px 17px",
+                optionGap: "10px",
+            },
+            {
+                bodyColumns: {
+                    balanced: "minmax(0, 1.48fr) minmax(0, 0.78fr)",
+                    "question-wide": "minmax(0, 1.56fr) minmax(0, 0.7fr)",
+                    "structure-wide": "minmax(0, 1.62fr) minmax(0, 0.64fr)",
+                    "structure-max": "minmax(0, 1.7fr) minmax(0, 0.6fr)",
+                    "options-wide": "minmax(0, 1.32fr) minmax(0, 0.9fr)",
+                },
+                bodyPadding: "16px 0 0",
+                bodyGap: "16px",
+                questionPadding: "20px",
+                questionGap: "12px",
+                questionCopyGap: "8px",
+                questionEnglishMargin: "14px",
+                structurePadding: "14px",
+                structureGap: "8px",
+                optionsPadding: "14px 16px 16px",
+                optionsGap: "12px",
+                optionPadding: "14px 16px",
+                optionGap: "8px",
+            },
+            {
+                bodyColumns: {
+                    balanced: "minmax(0, 1.54fr) minmax(0, 0.72fr)",
+                    "question-wide": "minmax(0, 1.62fr) minmax(0, 0.66fr)",
+                    "structure-wide": "minmax(0, 1.68fr) minmax(0, 0.6fr)",
+                    "structure-max": "minmax(0, 1.76fr) minmax(0, 0.56fr)",
+                    "options-wide": "minmax(0, 1.36fr) minmax(0, 0.86fr)",
+                },
+                bodyPadding: "14px 0 0",
+                bodyGap: "14px",
+                questionPadding: "18px",
+                questionGap: "10px",
+                questionCopyGap: "6px",
+                questionEnglishMargin: "10px",
+                structurePadding: "12px",
+                structureGap: "6px",
+                optionsPadding: "12px 14px 14px",
+                optionsGap: "10px",
+                optionPadding: "12px 14px",
+                optionGap: "8px",
+            },
+            {
+                bodyColumns: {
+                    balanced: "minmax(0, 1.58fr) minmax(0, 0.68fr)",
+                    "question-wide": "minmax(0, 1.66fr) minmax(0, 0.62fr)",
+                    "structure-wide": "minmax(0, 1.72fr) minmax(0, 0.58fr)",
+                    "structure-max": "minmax(0, 1.8fr) minmax(0, 0.54fr)",
+                    "options-wide": "minmax(0, 1.4fr) minmax(0, 0.82fr)",
+                },
+                bodyPadding: "12px 0 0",
+                bodyGap: "12px",
+                questionPadding: "16px",
+                questionGap: "8px",
+                questionCopyGap: "5px",
+                questionEnglishMargin: "8px",
+                structurePadding: "10px",
+                structureGap: "5px",
+                optionsPadding: "10px 12px 12px",
+                optionsGap: "8px",
+                optionPadding: "10px 12px",
+                optionGap: "6px",
+            },
+        ] as const;
+
+        const sizes = sizePresets[tightness];
+        const spacing = spacingPresets[tightness];
+
+        return buildCssVariableStyle({
+            "--hd-body-columns": spacing.bodyColumns[widthMode],
+            "--hd-body-padding": spacing.bodyPadding,
+            "--hd-body-gap": spacing.bodyGap,
+            "--hd-question-panel-padding": spacing.questionPadding,
+            "--hd-question-panel-gap": spacing.questionGap,
+            "--hd-question-copy-gap": spacing.questionCopyGap,
+            "--hd-question-english-margin": spacing.questionEnglishMargin,
+            "--hd-question-hindi-size": `${sizes.qh}px`,
+            "--hd-question-english-size": `${sizes.qe}px`,
+            "--hd-detail-hindi-size": `${sizes.dh}px`,
+            "--hd-detail-english-size": `${sizes.de}px`,
+            "--hd-instruction-hindi-size": `${Math.max(26, sizes.dh - 8)}px`,
+            "--hd-instruction-english-size": `${Math.max(22, sizes.de - 6)}px`,
+            "--hd-structure-padding": spacing.structurePadding,
+            "--hd-structure-gap": spacing.structureGap,
+            "--hd-structure-head-size": `${Math.max(18, sizes.me - 8)}px`,
+            "--hd-match-col-title-size": `${Math.max(18, sizes.me - 8)}px`,
+            "--hd-match-hindi-size": `${sizes.mh}px`,
+            "--hd-match-english-size": `${sizes.me}px`,
+            "--hd-statement-label-size": `${Math.max(18, sizes.me - 8)}px`,
+            "--hd-statement-hindi-size": `${sizes.mh}px`,
+            "--hd-statement-english-size": `${sizes.me}px`,
+            "--hd-reference-label-size": `${Math.max(18, sizes.me - 8)}px`,
+            "--hd-reference-hindi-size": `${sizes.mh}px`,
+            "--hd-reference-english-size": `${sizes.me}px`,
+            "--hd-options-panel-padding": spacing.optionsPadding,
+            "--hd-options-panel-gap": spacing.optionsGap,
+            "--hd-options-panel-justify": optionTier >= 1 ? "flex-start" : "space-between",
+            "--hd-option-card-padding": spacing.optionPadding,
+            "--hd-option-card-gap": spacing.optionGap,
+            "--hd-option-hindi-size": `${sizes.oh}px`,
+            "--hd-option-english-size": `${sizes.oe}px`,
+            "--hd-option-number-size": `${sizes.on}px`,
+        });
+    }
+
+    const questionTier =
+        questionMetrics.lineUnits >= 9 || questionMetrics.size >= 185
+            ? 3
+            : questionMetrics.lineUnits >= 7 || questionMetrics.size >= 145
+                ? 2
+                : questionMetrics.lineUnits >= 5 || questionMetrics.size >= 105
+                    ? 1
+                    : 0;
+    const optionTier =
+        optionMetrics.lineUnits >= 16 || optionMetrics.longestUnits >= 6 || optionMetrics.longestLength >= 98
+            ? 3
+            : optionMetrics.lineUnits >= 12 || optionMetrics.longestUnits >= 5 || optionMetrics.longestLength >= 74
+                ? 2
+                : optionMetrics.lineUnits >= 8 || optionMetrics.longestUnits >= 4 || optionMetrics.longestLength >= 56
+                    ? 1
+                    : 0;
+    const structureTier = statementStructured || referenceListHeavy ? 2 : listHeavy ? 1 : 0;
+    const tightness = clampNumber(Math.max(densityTier, questionTier, optionTier, structureTier), 0, 3);
+    const balanceScore =
+        optionMetrics.lineUnits +
+        optionMetrics.longestUnits * 1.6 +
+        optionMetrics.count * 0.7 -
+        (questionMetrics.lineUnits * 1.45 + questionMetrics.size / 56);
+    const widthMode =
+        structureTier >= 2
+            ? "question-max"
+            : structureTier >= 1
+                ? "question-wide"
+                : balanceScore >= 10
+                    ? "option-max"
+                    : balanceScore >= 4
+                        ? "option-wide"
+                        : balanceScore <= -5
+                            ? "question-max"
+                            : balanceScore <= -2
+                                ? "question-wide"
+                                : "balanced";
+    const shortOptions =
+        optionMetrics.count > 0 &&
+        optionMetrics.count <= 4 &&
+        optionMetrics.lineUnits <= 7 &&
+        optionMetrics.longestUnits <= 2;
+
+    const sizePresets = [
+        { qh: 70, qe: 55, dh: 52, de: 43, oh: 46, oe: 40, on: 32, sh: 38, se: 33 },
+        { qh: 62, qe: 49, dh: 46, de: 38, oh: 42, oe: 36, on: 30, sh: 35, se: 30 },
+        { qh: 55, qe: 44, dh: 40, de: 34, oh: 37, oe: 32, on: 28, sh: 32, se: 28 },
+        { qh: 49, qe: 39, dh: 36, de: 30, oh: 33, oe: 29, on: 26, sh: 29, se: 25 },
+    ] as const;
+    const spacingPresets = [
+        {
+            bodyColumns: {
+                balanced: "minmax(0, 1.34fr) minmax(0, 0.9fr)",
+                "question-wide": "minmax(0, 1.46fr) minmax(0, 0.8fr)",
+                "question-max": "minmax(0, 1.58fr) minmax(0, 0.72fr)",
+                "option-wide": "minmax(0, 1.18fr) minmax(0, 1.04fr)",
+                "option-max": "minmax(0, 1.08fr) minmax(0, 1.14fr)",
+            },
+            bodyPadding: "18px 0 0",
+            bodyGap: "18px",
+            questionPadding: "22px",
+            questionGap: "16px",
+            questionCopyGap: "10px",
+            questionEnglishMargin: "24px",
+            structurePadding: "16px",
+            structureGap: "10px",
+            optionsPadding: "18px",
+            optionsGap: "14px",
+            optionPadding: "15px 17px",
+            optionGap: "12px",
+        },
+        {
+            bodyColumns: {
+                balanced: "minmax(0, 1.4fr) minmax(0, 0.84fr)",
+                "question-wide": "minmax(0, 1.5fr) minmax(0, 0.76fr)",
+                "question-max": "minmax(0, 1.62fr) minmax(0, 0.68fr)",
+                "option-wide": "minmax(0, 1.22fr) minmax(0, 1fr)",
+                "option-max": "minmax(0, 1.12fr) minmax(0, 1.1fr)",
+            },
+            bodyPadding: "16px 0 0",
+            bodyGap: "16px",
+            questionPadding: "20px",
+            questionGap: "14px",
+            questionCopyGap: "8px",
+            questionEnglishMargin: "18px",
+            structurePadding: "14px",
+            structureGap: "8px",
+            optionsPadding: "16px",
+            optionsGap: "12px",
+            optionPadding: "14px 16px",
+            optionGap: "10px",
+        },
+        {
+            bodyColumns: {
+                balanced: "minmax(0, 1.48fr) minmax(0, 0.78fr)",
+                "question-wide": "minmax(0, 1.58fr) minmax(0, 0.7fr)",
+                "question-max": "minmax(0, 1.7fr) minmax(0, 0.62fr)",
+                "option-wide": "minmax(0, 1.28fr) minmax(0, 0.94fr)",
+                "option-max": "minmax(0, 1.18fr) minmax(0, 1.04fr)",
+            },
+            bodyPadding: "14px 0 0",
+            bodyGap: "14px",
+            questionPadding: "18px",
+            questionGap: "12px",
+            questionCopyGap: "6px",
+            questionEnglishMargin: "14px",
+            structurePadding: "12px",
+            structureGap: "6px",
+            optionsPadding: "14px",
+            optionsGap: "10px",
+            optionPadding: "12px 14px",
+            optionGap: "8px",
+        },
+        {
+            bodyColumns: {
+                balanced: "minmax(0, 1.56fr) minmax(0, 0.72fr)",
+                "question-wide": "minmax(0, 1.66fr) minmax(0, 0.66fr)",
+                "question-max": "minmax(0, 1.78fr) minmax(0, 0.58fr)",
+                "option-wide": "minmax(0, 1.34fr) minmax(0, 0.88fr)",
+                "option-max": "minmax(0, 1.24fr) minmax(0, 0.98fr)",
+            },
+            bodyPadding: "12px 0 0",
+            bodyGap: "12px",
+            questionPadding: "16px",
+            questionGap: "10px",
+            questionCopyGap: "5px",
+            questionEnglishMargin: "10px",
+            structurePadding: "10px",
+            structureGap: "5px",
+            optionsPadding: "12px",
+            optionsGap: "8px",
+            optionPadding: "10px 12px",
+            optionGap: "6px",
+        },
+    ] as const;
+
+    const sizes = sizePresets[tightness];
+    const spacing = spacingPresets[tightness];
+
+    return buildCssVariableStyle({
+        "--hd-body-columns": spacing.bodyColumns[widthMode],
+        "--hd-body-padding": spacing.bodyPadding,
+        "--hd-body-gap": spacing.bodyGap,
+        "--hd-question-panel-padding": spacing.questionPadding,
+        "--hd-question-panel-gap": spacing.questionGap,
+        "--hd-question-copy-gap": spacing.questionCopyGap,
+        "--hd-question-english-margin": spacing.questionEnglishMargin,
+        "--hd-question-hindi-size": `${sizes.qh}px`,
+        "--hd-question-english-size": `${sizes.qe}px`,
+        "--hd-detail-hindi-size": `${sizes.dh}px`,
+        "--hd-detail-english-size": `${sizes.de}px`,
+        "--hd-instruction-hindi-size": `${Math.max(26, sizes.dh - 8)}px`,
+        "--hd-instruction-english-size": `${Math.max(22, sizes.de - 6)}px`,
+        "--hd-structure-padding": spacing.structurePadding,
+        "--hd-structure-gap": spacing.structureGap,
+        "--hd-structure-head-size": `${Math.max(18, sizes.se - 8)}px`,
+        "--hd-match-col-title-size": `${Math.max(18, sizes.se - 8)}px`,
+        "--hd-match-hindi-size": `${sizes.sh}px`,
+        "--hd-match-english-size": `${sizes.se}px`,
+        "--hd-statement-label-size": `${Math.max(18, sizes.se - 8)}px`,
+        "--hd-statement-hindi-size": `${sizes.sh}px`,
+        "--hd-statement-english-size": `${sizes.se}px`,
+        "--hd-reference-label-size": `${Math.max(18, sizes.se - 8)}px`,
+        "--hd-reference-hindi-size": `${sizes.sh}px`,
+        "--hd-reference-english-size": `${sizes.se}px`,
+        "--hd-options-panel-padding": spacing.optionsPadding,
+        "--hd-options-panel-gap": spacing.optionsGap,
+        "--hd-options-panel-justify":
+            shortOptions && optionTier === 0 && structureTier === 0 ? "space-evenly" : optionTier >= 2 ? "flex-start" : "space-between",
+        "--hd-option-card-padding": spacing.optionPadding,
+        "--hd-option-card-gap": spacing.optionGap,
+        "--hd-option-hindi-size": `${sizes.oh}px`,
+        "--hd-option-english-size": `${sizes.oe}px`,
+        "--hd-option-number-size": `${sizes.on}px`,
+    });
+}
+
+
+async function renderSlide(
     question: Question,
     index: number,
     totalSlides: number,
@@ -2109,8 +2963,8 @@ function renderSlide(
     assets: EmbeddedAssets,
     imageCache: Map<string, string>,
     diagramCssMap: Map<string, string>
-): string {
-    const diagram = renderDiagramFigure(question, imageCache, diagramCssMap);
+): Promise<string> {
+    const diagram = await renderDiagramFigure(question, imageCache, diagramCssMap, template.id);
     const hasDiagram = diagram.hasDiagram;
     const structuredArtifacts = deriveStructuredQuestionArtifacts(question);
     const layoutQuestionType = resolveLayoutQuestionType(question, structuredArtifacts);
@@ -2170,7 +3024,18 @@ function renderSlide(
         template.id,
         payload.previewResolution
     );
-    const mergedSlideStyle = simpleSlideStyle || slideStyle;
+    const adaptiveHdSlideStyle = getAdaptiveHdSlideStyle(
+        question,
+        layoutQuestionType,
+        density,
+        template.id,
+        payload.previewResolution,
+        structuredArtifacts
+    );
+    const mergedSlideStyle = mergeStyleAttributes(
+        simpleSlideStyle || slideStyle || adaptiveHdSlideStyle,
+        getManualSlideOverrideStyle(question)
+    );
 
     const questionTypeClass = layoutQuestionType
         ? ` question-type-${layoutQuestionType.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`
@@ -2217,7 +3082,7 @@ function renderSlide(
     `;
 }
 
-function generateHtml(payload: PdfInput, template: PdfTemplateConfig, pageSpec: PageSpec, imageCache: Map<string, string>): string {
+async function generateHtml(payload: PdfInput, template: PdfTemplateConfig, pageSpec: PageSpec, imageCache: Map<string, string>): Promise<string> {
     const assets = loadEmbeddedAssets();
     const diagramCssMap = new Map<string, string>(); // kept for renderSlide signature; no longer used
 
@@ -2238,7 +3103,7 @@ function generateHtml(payload: PdfInput, template: PdfTemplateConfig, pageSpec: 
     const isSimpleTemplate = template.id === "simple";
     const isBoardTemplate = template.id === "board";
     const bgUri = isBoardTemplate
-        ? (assets.boardBackgroundDataUri || assets.simpleBackgroundDataUri || assets.backgroundDataUri)
+        ? ""
         : isSimpleTemplate
             ? (assets.simpleBackgroundDataUri || assets.backgroundDataUri)
             : assets.backgroundDataUri;
@@ -2256,11 +3121,13 @@ function generateHtml(payload: PdfInput, template: PdfTemplateConfig, pageSpec: 
         : "";
 
     const renderableQuestions = payload.questions.filter(isRenderableQuestion);
-    const slides = renderableQuestions
-        .map((question, index) =>
-            renderSlide(question, index, renderableQuestions.length, payload, template, assets, imageCache, diagramCssMap)
+    const slides = (
+        await Promise.all(
+            renderableQuestions.map((question, index) =>
+                renderSlide(question, index, renderableQuestions.length, payload, template, assets, imageCache, diagramCssMap)
+            )
         )
-        .join("\n");
+    ).join("\n");
 
     const hd1920LayoutOverrides =
         payload.previewResolution === "1920x1080"
@@ -2290,9 +3157,9 @@ function generateHtml(payload: PdfInput, template: PdfTemplateConfig, pageSpec: 
         }
 
         .sheet-hd-1920 .sheet-body {
-            padding: 18px 0 0;
-            gap: 18px;
-            grid-template-columns: 1.48fr 0.88fr;
+            padding: var(--hd-body-padding, 18px 0 0);
+            gap: var(--hd-body-gap, 18px);
+            grid-template-columns: var(--hd-body-columns, 1.48fr 0.88fr);
             align-items: stretch;
         }
 
@@ -2303,8 +3170,9 @@ function generateHtml(payload: PdfInput, template: PdfTemplateConfig, pageSpec: 
         }
 
         .sheet-hd-1920 .question-panel {
-            padding: 22px;
-            gap: 15px;
+            padding: var(--hd-question-panel-padding, 22px);
+            gap: var(--hd-question-panel-gap, 15px);
+            justify-content: var(--hd-question-panel-justify, flex-start);
         }
 
         .sheet-hd-1920.density-normal .question-panel {
@@ -2345,22 +3213,28 @@ function generateHtml(payload: PdfInput, template: PdfTemplateConfig, pageSpec: 
         }
 
         .sheet-hd-1920 .question-hindi {
-            font-size: 68px;
-            line-height: 1.35;
+            font-size: calc(var(--hd-question-hindi-size, 68px) * var(--manual-question-scale, 1));
+            line-height: var(--hd-question-hindi-line-height, 1.35);
             margin-top: 8px;
             margin-bottom: 4px;
+            word-break: normal;
+            overflow-wrap: break-word;
+            text-wrap: balance;
         }
 
         .sheet-hd-1920 .question-english {
-            font-size: 54px;
-            line-height: 1.28;
+            font-size: calc(var(--hd-question-english-size, 54px) * var(--manual-question-scale, 1));
+            line-height: var(--hd-question-english-line-height, 1.28);
             margin-top: 10px;
             margin-bottom: 4px;
             font-weight: 600;
+            word-break: normal;
+            overflow-wrap: break-word;
+            text-wrap: balance;
         }
 
         .sheet-hd-1920 .question-copy {
-            gap: 10px;
+            gap: var(--hd-question-copy-gap, 10px);
         }
 
         .sheet-hd-1920 .question-copy-hindi {
@@ -2368,40 +3242,64 @@ function generateHtml(payload: PdfInput, template: PdfTemplateConfig, pageSpec: 
         }
 
         .sheet-hd-1920 .question-copy-english {
-            margin-top: 8px;
+            margin-top: var(--hd-question-english-margin, 8px);
         }
 
         .sheet-hd-1920 .question-hindi-line--detail,
         .sheet-hd-1920 .question-hindi-line--continuation {
-            font-size: 50px;
-            line-height: 1.35;
+            font-size: calc(var(--hd-detail-hindi-size, 50px) * var(--manual-question-scale, 1));
+            line-height: var(--hd-detail-hindi-line-height, 1.35);
+            word-break: normal;
+            overflow-wrap: break-word;
+            text-wrap: balance;
         }
 
         .sheet-hd-1920 .question-hindi-line--instruction {
-            font-size: 40px;
-            line-height: 1.28;
+            font-size: calc(var(--hd-instruction-hindi-size, 40px) * var(--manual-question-scale, 1));
+            line-height: var(--hd-instruction-hindi-line-height, 1.28);
+            word-break: normal;
+            overflow-wrap: break-word;
+            text-wrap: balance;
         }
 
         .sheet-hd-1920 .question-english-line--detail,
         .sheet-hd-1920 .question-english-line--continuation {
-            font-size: 42px;
-            line-height: 1.28;
+            font-size: calc(var(--hd-detail-english-size, 42px) * var(--manual-question-scale, 1));
+            line-height: var(--hd-detail-english-line-height, 1.28);
+            word-break: normal;
+            overflow-wrap: break-word;
+            text-wrap: balance;
         }
 
         .sheet-hd-1920 .question-english-line--instruction {
-            font-size: 34px;
-            line-height: 1.2;
+            font-size: calc(var(--hd-instruction-english-size, 34px) * var(--manual-question-scale, 1));
+            line-height: var(--hd-instruction-english-line-height, 1.2);
+            word-break: normal;
+            overflow-wrap: break-word;
+            text-wrap: balance;
+        }
+
+        .sheet-hd-1920 .question-hindi-line--formula,
+        .sheet-hd-1920 .question-english-line--formula {
+            font-family: "Segoe UI Mono", "SFMono-Regular", "Menlo", monospace;
+            font-size: calc(var(--hd-detail-english-size, 42px) * var(--manual-question-scale, 1));
+            line-height: 1.18;
+            letter-spacing: 0.02em;
+            white-space: pre;
+            word-break: normal;
+            overflow-wrap: normal;
+            text-wrap: nowrap;
         }
 
         .sheet-hd-1920 .structure-block {
             border-width: 2px;
             border-radius: 14px;
-            padding: 16px;
-            gap: 10px;
+            padding: var(--hd-structure-padding, 16px);
+            gap: var(--hd-structure-gap, 10px);
         }
 
         .sheet-hd-1920 .structure-head {
-            font-size: 18px;
+            font-size: var(--hd-structure-head-size, 18px);
         }
 
         .sheet-hd-1920 .structure-note {
@@ -2421,32 +3319,44 @@ function generateHtml(payload: PdfInput, template: PdfTemplateConfig, pageSpec: 
         }
 
         .sheet-hd-1920 .match-col-title {
-            font-size: 18px;
+            font-size: var(--hd-match-col-title-size, 18px);
         }
 
         .sheet-hd-1920 .match-row-english {
-            font-size: 29px;
-            line-height: 1.22;
+            font-size: calc(var(--hd-match-english-size, 29px) * var(--manual-structure-scale, 1));
+            line-height: var(--hd-match-english-line-height, 1.22);
+            word-break: normal;
+            overflow-wrap: break-word;
+            text-wrap: balance;
         }
 
         .sheet-hd-1920 .match-row-hindi {
-            font-size: 33px;
-            line-height: 1.22;
+            font-size: calc(var(--hd-match-hindi-size, 33px) * var(--manual-structure-scale, 1));
+            line-height: var(--hd-match-hindi-line-height, 1.22);
+            word-break: normal;
+            overflow-wrap: break-word;
+            text-wrap: balance;
         }
 
         .sheet-hd-1920 .statement-label {
             min-width: 36px;
-            font-size: 20px;
+            font-size: var(--hd-statement-label-size, 20px);
         }
 
         .sheet-hd-1920 .statement-hindi {
-            font-size: 31px;
-            line-height: 1.18;
+            font-size: calc(var(--hd-statement-hindi-size, 31px) * var(--manual-structure-scale, 1));
+            line-height: var(--hd-statement-hindi-line-height, 1.18);
+            word-break: normal;
+            overflow-wrap: break-word;
+            text-wrap: balance;
         }
 
         .sheet-hd-1920 .statement-english {
-            font-size: 27px;
-            line-height: 1.18;
+            font-size: calc(var(--hd-statement-english-size, 27px) * var(--manual-structure-scale, 1));
+            line-height: var(--hd-statement-english-line-height, 1.18);
+            word-break: normal;
+            overflow-wrap: break-word;
+            text-wrap: balance;
         }
 
         .sheet-hd-1920 .reference-table-head {
@@ -2462,22 +3372,22 @@ function generateHtml(payload: PdfInput, template: PdfTemplateConfig, pageSpec: 
         }
 
         .sheet-hd-1920 .options-panel {
-            padding: 18px;
-            gap: 14px;
+            padding: var(--hd-options-panel-padding, 18px);
+            gap: var(--hd-options-panel-gap, 14px);
             align-content: start;
             overflow: visible;
             display: flex;
             flex-direction: column;
-            justify-content: space-between;
+            justify-content: var(--hd-options-panel-justify, space-between);
         }
 
         .sheet-hd-1920 .option-card {
             border-width: 2px;
             border-radius: 16px;
-            padding: 15px 17px;
+            padding: var(--hd-option-card-padding, 15px 17px);
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            gap: var(--hd-option-card-gap, 12px);
             min-height: min-content;
             height: auto;
             flex-shrink: 0;
@@ -2491,15 +3401,46 @@ function generateHtml(payload: PdfInput, template: PdfTemplateConfig, pageSpec: 
         }
 
         .sheet-hd-1920 .option-hindi {
-            font-size: 46px;
-            line-height: 1.35;
+            font-size: calc(var(--hd-option-hindi-size, 46px) * var(--manual-option-scale, 1));
+            line-height: var(--hd-option-hindi-line-height, 1.35);
             margin-top: 0;
+            word-break: normal;
+            overflow-wrap: break-word;
+            text-wrap: balance;
         }
 
         .sheet-hd-1920 .option-english {
-            font-size: 40px;
-            line-height: 1.28;
+            font-size: calc(var(--hd-option-english-size, 40px) * var(--manual-option-scale, 1));
+            line-height: var(--hd-option-english-line-height, 1.28);
             margin-top: 0;
+            word-break: normal;
+            overflow-wrap: break-word;
+            text-wrap: balance;
+        }
+
+        .sheet-hd-1920 .option-number {
+            font-size: var(--hd-option-number-size, 30px);
+            line-height: 1.08;
+        }
+
+        .sheet-hd-1920 .reference-list-label {
+            font-size: var(--hd-reference-label-size, 20px);
+        }
+
+        .sheet-hd-1920 .reference-list-hindi {
+            font-size: calc(var(--hd-reference-hindi-size, 31px) * var(--manual-structure-scale, 1));
+            line-height: var(--hd-reference-hindi-line-height, 1.18);
+            word-break: normal;
+            overflow-wrap: break-word;
+            text-wrap: balance;
+        }
+
+        .sheet-hd-1920 .reference-list-english {
+            font-size: calc(var(--hd-reference-english-size, 27px) * var(--manual-structure-scale, 1));
+            line-height: var(--hd-reference-english-line-height, 1.18);
+            word-break: normal;
+            overflow-wrap: break-word;
+            text-wrap: balance;
         }
 
         .sheet-hd-1920 .diagram-section {
@@ -2521,34 +3462,34 @@ function generateHtml(payload: PdfInput, template: PdfTemplateConfig, pageSpec: 
         }
 
         .sheet-hd-1920.content-option-heavy .sheet-body {
-            gap: 14px;
-            grid-template-columns: 1.1fr 1.22fr;
+            gap: var(--hd-body-gap, 14px);
+            grid-template-columns: var(--hd-body-columns, 1.1fr 1.22fr);
         }
 
         .sheet-hd-1920.content-option-heavy .question-panel {
-            padding: 20px;
-            gap: 14px;
+            padding: var(--hd-question-panel-padding, 20px);
+            gap: var(--hd-question-panel-gap, 14px);
         }
 
         .sheet-hd-1920.content-option-heavy .options-panel {
-            padding: 16px;
-            gap: 12px;
-            justify-content: flex-start;
+            padding: var(--hd-options-panel-padding, 16px);
+            gap: var(--hd-options-panel-gap, 12px);
+            justify-content: var(--hd-options-panel-justify, flex-start);
         }
 
         .sheet-hd-1920.content-option-heavy .option-card {
-            padding: 14px 16px;
-            gap: 10px;
+            padding: var(--hd-option-card-padding, 14px 16px);
+            gap: var(--hd-option-card-gap, 10px);
         }
 
         .sheet-hd-1920.content-option-heavy .option-hindi {
-            font-size: 42px;
-            line-height: 1.35;
+            font-size: var(--hd-option-hindi-size, 42px);
+            line-height: var(--hd-option-hindi-line-height, 1.35);
         }
 
         .sheet-hd-1920.content-option-heavy .option-english {
-            font-size: 36px;
-            line-height: 1.28;
+            font-size: var(--hd-option-english-size, 36px);
+            line-height: var(--hd-option-english-line-height, 1.28);
         }
 
         .sheet-hd-1920.density-compact .question-copy {
@@ -2564,107 +3505,107 @@ function generateHtml(payload: PdfInput, template: PdfTemplateConfig, pageSpec: 
         }
 
         .sheet-hd-1920.density-dense .option-card {
-            gap: 14px;
-            padding: 14px 16px;
+            gap: var(--hd-option-card-gap, 14px);
+            padding: var(--hd-option-card-padding, 14px 16px);
         }
 
         .sheet-hd-1920.density-dense .question-hindi {
-            font-size: 62px;
-            line-height: 1.35;
+            font-size: var(--hd-question-hindi-size, 62px);
+            line-height: var(--hd-question-hindi-line-height, 1.35);
         }
 
         .sheet-hd-1920.density-dense .question-english {
-            font-size: 48px;
-            line-height: 1.28;
+            font-size: var(--hd-question-english-size, 48px);
+            line-height: var(--hd-question-english-line-height, 1.28);
         }
 
         .sheet-hd-1920.density-dense .question-hindi-line--detail,
         .sheet-hd-1920.density-dense .question-hindi-line--continuation {
-            font-size: 45px;
-            line-height: 1.35;
+            font-size: var(--hd-detail-hindi-size, 45px);
+            line-height: var(--hd-detail-hindi-line-height, 1.35);
         }
 
         .sheet-hd-1920.density-dense .question-hindi-line--instruction {
-            font-size: 36px;
-            line-height: 1.28;
+            font-size: var(--hd-instruction-hindi-size, 36px);
+            line-height: var(--hd-instruction-hindi-line-height, 1.28);
         }
 
         .sheet-hd-1920.density-dense .question-english-line--detail,
         .sheet-hd-1920.density-dense .question-english-line--continuation {
-            font-size: 38px;
-            line-height: 1.28;
+            font-size: var(--hd-detail-english-size, 38px);
+            line-height: var(--hd-detail-english-line-height, 1.28);
         }
 
         .sheet-hd-1920.density-dense .question-english-line--instruction {
-            font-size: 30px;
-            line-height: 1.2;
+            font-size: var(--hd-instruction-english-size, 30px);
+            line-height: var(--hd-instruction-english-line-height, 1.2);
         }
 
         .sheet-hd-1920.density-dense .option-hindi {
-            font-size: 40px;
-            line-height: 1.35;
+            font-size: var(--hd-option-hindi-size, 40px);
+            line-height: var(--hd-option-hindi-line-height, 1.35);
         }
 
         .sheet-hd-1920.density-dense .option-english {
-            font-size: 36px;
-            line-height: 1.28;
+            font-size: var(--hd-option-english-size, 36px);
+            line-height: var(--hd-option-english-line-height, 1.28);
         }
 
         .sheet-hd-1920.density-compact .option-card {
-            gap: 8px;
-            padding: 10px 12px;
+            gap: var(--hd-option-card-gap, 8px);
+            padding: var(--hd-option-card-padding, 10px 12px);
         }
 
         .sheet-hd-1920.density-compact .sheet-body {
-            grid-template-columns: 1.62fr 0.68fr;
-            gap: 24px;
+            grid-template-columns: var(--hd-body-columns, 1.62fr 0.68fr);
+            gap: var(--hd-body-gap, 24px);
         }
 
         .sheet-hd-1920.density-compact .question-panel {
-            padding: 18px;
-            gap: 10px;
+            padding: var(--hd-question-panel-padding, 18px);
+            gap: var(--hd-question-panel-gap, 10px);
         }
 
         .sheet-hd-1920.density-compact .question-hindi {
-            font-size: 50px;
-            line-height: 1.35;
+            font-size: var(--hd-question-hindi-size, 50px);
+            line-height: var(--hd-question-hindi-line-height, 1.35);
         }
 
         .sheet-hd-1920.density-compact .question-english {
-            font-size: 40px;
-            line-height: 1.28;
+            font-size: var(--hd-question-english-size, 40px);
+            line-height: var(--hd-question-english-line-height, 1.28);
         }
 
         .sheet-hd-1920.density-compact .question-hindi-line--detail,
         .sheet-hd-1920.density-compact .question-hindi-line--continuation {
-            font-size: 40px;
-            line-height: 1.35;
+            font-size: var(--hd-detail-hindi-size, 40px);
+            line-height: var(--hd-detail-hindi-line-height, 1.35);
         }
 
         .sheet-hd-1920.density-compact .question-hindi-line--instruction {
-            font-size: 32px;
-            line-height: 1.28;
+            font-size: var(--hd-instruction-hindi-size, 32px);
+            line-height: var(--hd-instruction-hindi-line-height, 1.28);
         }
 
         .sheet-hd-1920.density-compact .question-english-line--detail,
         .sheet-hd-1920.density-compact .question-english-line--continuation {
-            font-size: 34px;
-            line-height: 1.28;
+            font-size: var(--hd-detail-english-size, 34px);
+            line-height: var(--hd-detail-english-line-height, 1.28);
         }
 
         .sheet-hd-1920.density-compact .question-english-line--instruction {
-            font-size: 26px;
-            line-height: 1.2;
+            font-size: var(--hd-instruction-english-size, 26px);
+            line-height: var(--hd-instruction-english-line-height, 1.2);
         }
 
         .sheet-hd-1920.density-compact .statement-hindi {
-            font-size: 26px;
-            line-height: 1.14;
+            font-size: var(--hd-statement-hindi-size, 26px);
+            line-height: var(--hd-statement-hindi-line-height, 1.14);
         }
 
         .sheet-hd-1920.density-compact .statement-english {
-            font-size: 23px;
-            line-height: 1.14;
+            font-size: var(--hd-statement-english-size, 23px);
+            line-height: var(--hd-statement-english-line-height, 1.14);
         }
 
         .sheet-hd-1920.density-compact .reference-table-cell {
@@ -2673,19 +3614,19 @@ function generateHtml(payload: PdfInput, template: PdfTemplateConfig, pageSpec: 
         }
 
         .sheet-hd-1920.density-compact .options-panel {
-            padding: 14px;
-            gap: 12px;
-            justify-content: flex-start;
+            padding: var(--hd-options-panel-padding, 14px);
+            gap: var(--hd-options-panel-gap, 12px);
+            justify-content: var(--hd-options-panel-justify, flex-start);
         }
 
         .sheet-hd-1920.density-compact .option-hindi {
-            font-size: 34px;
-            line-height: 1.35;
+            font-size: var(--hd-option-hindi-size, 34px);
+            line-height: var(--hd-option-hindi-line-height, 1.35);
         }
 
         .sheet-hd-1920.density-compact .option-english {
-            font-size: 30px;
-            line-height: 1.28;
+            font-size: var(--hd-option-english-size, 30px);
+            line-height: var(--hd-option-english-line-height, 1.28);
         }
     `
             : "";
@@ -3249,6 +4190,17 @@ function generateHtml(payload: PdfInput, template: PdfTemplateConfig, pageSpec: 
             height: 100%;
             object-fit: contain;
             background: rgba(255, 255, 255, 0.92);
+            transform: scale(var(--diagram-manual-scale, 1));
+            transform-origin: center center;
+        }
+
+        .diagram-section-processed .diagram-viewport {
+            background: transparent !important;
+            border-color: transparent !important;
+        }
+
+        .diagram-image-processed {
+            background: transparent !important;
         }
 
         .diagram-image-cropped {
@@ -3588,38 +4540,38 @@ function generateHtml(payload: PdfInput, template: PdfTemplateConfig, pageSpec: 
         }
 
         .sheet-board.question-type-match-column {
-            --board-question-hindi-size: 58px;
-            --board-question-english-size: 46px;
-            --board-detail-hindi-size: 38px;
-            --board-detail-english-size: 32px;
-            --board-match-hindi-size: 34px;
-            --board-match-english-size: 30px;
-            --board-option-hindi-size: 46px;
-            --board-option-english-size: 40px;
+            --board-question-hindi-size: 60px;
+            --board-question-english-size: 48px;
+            --board-detail-hindi-size: 40px;
+            --board-detail-english-size: 34px;
+            --board-match-hindi-size: 38px;
+            --board-match-english-size: 33px;
+            --board-option-hindi-size: 48px;
+            --board-option-english-size: 42px;
         }
 
         .sheet-board.question-type-match-column.content-question-heavy,
         .sheet-board.question-type-match-column.content-list-heavy,
         .sheet-board.question-type-match-column.density-dense {
-            --board-question-hindi-size: 50px;
-            --board-question-english-size: 40px;
-            --board-detail-hindi-size: 34px;
-            --board-detail-english-size: 29px;
-            --board-match-hindi-size: 30px;
-            --board-match-english-size: 27px;
-            --board-option-hindi-size: 42px;
-            --board-option-english-size: 36px;
+            --board-question-hindi-size: 54px;
+            --board-question-english-size: 43px;
+            --board-detail-hindi-size: 36px;
+            --board-detail-english-size: 30px;
+            --board-match-hindi-size: 34px;
+            --board-match-english-size: 30px;
+            --board-option-hindi-size: 44px;
+            --board-option-english-size: 38px;
         }
 
         .sheet-board.question-type-match-column.density-compact {
-            --board-question-hindi-size: 44px;
-            --board-question-english-size: 35px;
-            --board-detail-hindi-size: 31px;
-            --board-detail-english-size: 27px;
-            --board-match-hindi-size: 27px;
-            --board-match-english-size: 24px;
-            --board-option-hindi-size: 38px;
-            --board-option-english-size: 33px;
+            --board-question-hindi-size: 48px;
+            --board-question-english-size: 38px;
+            --board-detail-hindi-size: 32px;
+            --board-detail-english-size: 28px;
+            --board-match-hindi-size: 30px;
+            --board-match-english-size: 27px;
+            --board-option-hindi-size: 40px;
+            --board-option-english-size: 35px;
         }
 
         .sheet-board .sheet-header {
@@ -3645,7 +4597,8 @@ function generateHtml(payload: PdfInput, template: PdfTemplateConfig, pageSpec: 
             inset: 0 !important;
             width: 100% !important;
             height: 100% !important;
-            object-fit: cover !important;
+            background-color: #123f28 !important;
+            background-image: none !important;
             z-index: 0 !important;
         }
 
@@ -3713,11 +4666,11 @@ function generateHtml(payload: PdfInput, template: PdfTemplateConfig, pageSpec: 
 
         .sheet-board .question-hindi {
             color: #facc15 !important;
-            font-size: var(--board-question-hindi-size) !important;
+            font-size: calc(var(--board-question-hindi-size) * var(--manual-question-scale, 1)) !important;
             line-height: 1.35 !important;
             margin-top: 6px !important;
             margin-bottom: 6px !important;
-            overflow-wrap: normal !important;
+            overflow-wrap: break-word !important;
             word-break: normal !important;
             text-wrap: pretty !important;
             hyphens: manual !important;
@@ -3725,11 +4678,11 @@ function generateHtml(payload: PdfInput, template: PdfTemplateConfig, pageSpec: 
 
         .sheet-board .question-english {
             color: #fde047 !important;
-            font-size: var(--board-question-english-size) !important;
+            font-size: calc(var(--board-question-english-size) * var(--manual-question-scale, 1)) !important;
             line-height: 1.28 !important;
             margin-top: 10px !important;
             margin-bottom: 6px !important;
-            overflow-wrap: normal !important;
+            overflow-wrap: break-word !important;
             word-break: normal !important;
             text-wrap: pretty !important;
             hyphens: manual !important;
@@ -3738,9 +4691,9 @@ function generateHtml(payload: PdfInput, template: PdfTemplateConfig, pageSpec: 
         .sheet-board .question-hindi-line--detail,
         .sheet-board .question-hindi-line--continuation {
             color: #facc15 !important;
-            font-size: var(--board-detail-hindi-size) !important;
+            font-size: calc(var(--board-detail-hindi-size) * var(--manual-question-scale, 1)) !important;
             line-height: 1.16 !important;
-            overflow-wrap: normal !important;
+            overflow-wrap: break-word !important;
             word-break: normal !important;
             text-wrap: pretty !important;
             hyphens: manual !important;
@@ -3749,9 +4702,9 @@ function generateHtml(payload: PdfInput, template: PdfTemplateConfig, pageSpec: 
         .sheet-board .question-english-line--detail,
         .sheet-board .question-english-line--continuation {
             color: #fde047 !important;
-            font-size: var(--board-detail-english-size) !important;
+            font-size: calc(var(--board-detail-english-size) * var(--manual-question-scale, 1)) !important;
             line-height: 1.16 !important;
-            overflow-wrap: normal !important;
+            overflow-wrap: break-word !important;
             word-break: normal !important;
             text-wrap: pretty !important;
             hyphens: manual !important;
@@ -3775,6 +4728,19 @@ function generateHtml(payload: PdfInput, template: PdfTemplateConfig, pageSpec: 
         .sheet-board .reference-table-cell,
         .sheet-board .diagram-caption {
             color: #fde68a !important;
+        }
+
+        .sheet-board .question-hindi-line--formula,
+        .sheet-board .question-english-line--formula {
+            color: #fde047 !important;
+            font-family: "Segoe UI Mono", "SFMono-Regular", "Menlo", monospace !important;
+            font-size: calc(var(--board-detail-english-size) * var(--manual-question-scale, 1)) !important;
+            line-height: 1.12 !important;
+            letter-spacing: 0.02em !important;
+            white-space: pre !important;
+            overflow-wrap: normal !important;
+            word-break: normal !important;
+            text-wrap: nowrap !important;
         }
 
         .sheet-board .structure-head {
@@ -3801,34 +4767,34 @@ function generateHtml(payload: PdfInput, template: PdfTemplateConfig, pageSpec: 
         .sheet-board .reference-list-english,
         .sheet-board .reference-table-cell,
         .sheet-board .diagram-caption {
-            font-size: var(--board-match-english-size) !important;
+            font-size: calc(var(--board-match-english-size) * var(--manual-structure-scale, 1)) !important;
             line-height: 1.08 !important;
-            overflow-wrap: normal !important;
+            overflow-wrap: break-word !important;
             word-break: normal !important;
             text-wrap: pretty !important;
         }
 
         .sheet-board .match-row-hindi,
         .sheet-board .reference-list-hindi {
-            font-size: var(--board-match-hindi-size) !important;
+            font-size: calc(var(--board-match-hindi-size) * var(--manual-structure-scale, 1)) !important;
             line-height: 1.08 !important;
-            overflow-wrap: normal !important;
+            overflow-wrap: break-word !important;
             word-break: normal !important;
             text-wrap: pretty !important;
         }
 
         .sheet-board .statement-hindi {
-            font-size: calc(var(--board-match-hindi-size) + 4px) !important;
+            font-size: calc((var(--board-match-hindi-size) + 4px) * var(--manual-structure-scale, 1)) !important;
             line-height: 1.12 !important;
-            overflow-wrap: normal !important;
+            overflow-wrap: break-word !important;
             word-break: normal !important;
             text-wrap: pretty !important;
         }
 
         .sheet-board .statement-english {
-            font-size: calc(var(--board-match-english-size) + 4px) !important;
+            font-size: calc((var(--board-match-english-size) + 4px) * var(--manual-structure-scale, 1)) !important;
             line-height: 1.1 !important;
-            overflow-wrap: normal !important;
+            overflow-wrap: break-word !important;
             word-break: normal !important;
             text-wrap: pretty !important;
         }
@@ -3885,11 +4851,11 @@ function generateHtml(payload: PdfInput, template: PdfTemplateConfig, pageSpec: 
 
         .sheet-board .option-hindi {
             color: #facc15 !important;
-            font-size: var(--board-option-hindi-size) !important;
+            font-size: calc(var(--board-option-hindi-size) * var(--manual-option-scale, 1)) !important;
             line-height: 1.35 !important;
             margin: 0 !important;
             white-space: pre-wrap !important;
-            overflow-wrap: normal !important;
+            overflow-wrap: break-word !important;
             word-break: normal !important;
             text-wrap: pretty !important;
             hyphens: manual !important;
@@ -3897,11 +4863,11 @@ function generateHtml(payload: PdfInput, template: PdfTemplateConfig, pageSpec: 
 
         .sheet-board .option-english {
             color: #fde047 !important;
-            font-size: var(--board-option-english-size) !important;
+            font-size: calc(var(--board-option-english-size) * var(--manual-option-scale, 1)) !important;
             line-height: 1.28 !important;
             margin: 0 !important;
             white-space: pre-wrap !important;
-            overflow-wrap: normal !important;
+            overflow-wrap: break-word !important;
             word-break: normal !important;
             text-wrap: pretty !important;
             hyphens: manual !important;
@@ -3912,6 +4878,71 @@ function generateHtml(payload: PdfInput, template: PdfTemplateConfig, pageSpec: 
             right: 8% !important;
             bottom: 8% !important;
             opacity: 0.07 !important;
+        }
+
+        .sheet-board .diagram-section {
+            width: min(100%, 760px) !important;
+            margin-top: 0 !important;
+            padding: 0 !important;
+            gap: 4px !important;
+            align-self: stretch !important;
+            min-height: 0 !important;
+            overflow: visible !important;
+        }
+
+        .sheet-board .diagram-viewport {
+            min-height: var(--board-diagram-min-height, 170px) !important;
+            height: var(--board-diagram-height, 210px) !important;
+            max-height: var(--board-diagram-max-height, 260px) !important;
+            background: transparent !important;
+            border: none !important;
+            border-radius: 0 !important;
+            overflow: visible !important;
+            justify-content: flex-start !important;
+            align-items: center !important;
+        }
+
+        .sheet-board .diagram-image {
+            width: 100% !important;
+            height: 100% !important;
+            max-width: 100% !important;
+            max-height: 100% !important;
+            object-fit: contain !important;
+            background: transparent !important;
+            transform-origin: left center !important;
+        }
+
+        .sheet-board .diagram-caption {
+            margin-top: 2px !important;
+            opacity: 0.85 !important;
+        }
+
+        .sheet-simple .diagram-section {
+            width: min(100%, 780px) !important;
+            margin-top: 0 !important;
+            padding: 0 !important;
+            gap: 5px !important;
+            align-self: stretch !important;
+            overflow: visible !important;
+        }
+
+        .sheet-simple .diagram-viewport {
+            min-height: 170px !important;
+            height: 220px !important;
+            max-height: 260px !important;
+            background: transparent !important;
+            border: none !important;
+            border-radius: 0 !important;
+            overflow: visible !important;
+            justify-content: flex-start !important;
+        }
+
+        .sheet-simple .diagram-image {
+            width: 100% !important;
+            height: 100% !important;
+            object-fit: contain !important;
+            background: transparent !important;
+            transform-origin: left center !important;
         }
 
         .sheet-hd-1920.sheet-board.question-type-match-column .sheet-body {
@@ -4285,11 +5316,13 @@ function generateHtml(payload: PdfInput, template: PdfTemplateConfig, pageSpec: 
 
         .sheet-board.question-type-match-column .structure-block {
             gap: var(--board-match-structure-gap, 10px) !important;
-            padding: 12px 14px !important;
+            padding: 10px 0 0 !important;
         }
 
         .sheet-board.question-type-match-column .match-grid {
             gap: var(--board-match-grid-gap, 10px) !important;
+            grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.25fr) !important;
+            align-items: start !important;
         }
 
         .sheet-board.question-type-match-column .options-panel {
@@ -4297,25 +5330,37 @@ function generateHtml(payload: PdfInput, template: PdfTemplateConfig, pageSpec: 
             grid-row: 1 !important;
             height: 100% !important;
             min-height: 0 !important;
-            padding: var(--board-match-options-padding, 94px 14px 0 0) !important;
-            justify-content: flex-end !important;
-            align-items: flex-end !important;
+            padding: var(--board-match-options-padding, 56px 0 0 0) !important;
+            justify-content: flex-start !important;
+            align-items: stretch !important;
             gap: var(--board-match-options-gap, 18px) !important;
             overflow: hidden !important;
         }
 
         .sheet-board.question-type-match-column .option-card {
-            width: var(--board-match-option-card-width, min(100%, 440px)) !important;
+            width: var(--board-match-option-card-width, min(100%, 640px)) !important;
+            max-width: 100% !important;
+            align-self: stretch !important;
+        }
+
+        .sheet-board.question-type-match-column .option-line {
+            flex-wrap: nowrap !important;
         }
 
         .sheet-board.question-type-match-column .option-hindi {
             font-size: var(--board-option-hindi-size) !important;
             line-height: 1.06 !important;
+            white-space: normal !important;
+            overflow-wrap: break-word !important;
+            word-break: normal !important;
         }
 
         .sheet-board.question-type-match-column .option-english {
             font-size: var(--board-option-english-size) !important;
             line-height: 1.06 !important;
+            white-space: normal !important;
+            overflow-wrap: break-word !important;
+            word-break: normal !important;
         }
 
         .sheet-board.density-dense .sheet-body {
@@ -4449,12 +5494,12 @@ function generateHtml(payload: PdfInput, template: PdfTemplateConfig, pageSpec: 
         }
 
         .sheet-board.question-type-match-column.density-dense .options-panel {
-            padding: var(--board-match-options-padding, 112px 25px 0 0) !important;
+            padding: var(--board-match-options-padding, 48px 0 0 0) !important;
             gap: var(--board-match-options-gap, 14px) !important;
         }
 
         .sheet-board.question-type-match-column.density-dense .option-card {
-            width: var(--board-match-option-card-width, min(100%, 410px)) !important;
+            width: var(--board-match-option-card-width, min(100%, 600px)) !important;
         }
 
         .sheet-board.density-compact .sheet-body {
@@ -4488,12 +5533,12 @@ function generateHtml(payload: PdfInput, template: PdfTemplateConfig, pageSpec: 
         }
 
         .sheet-board.question-type-match-column.density-compact .options-panel {
-            padding: var(--board-match-options-padding, 102px 25px 0 0) !important;
+            padding: var(--board-match-options-padding, 42px 0 0 0) !important;
             gap: var(--board-match-options-gap, 12px) !important;
         }
 
         .sheet-board.question-type-match-column.density-compact .option-card {
-            width: var(--board-match-option-card-width, min(100%, 390px)) !important;
+            width: var(--board-match-option-card-width, min(100%, 560px)) !important;
         }
 
 
@@ -4947,13 +5992,9 @@ export async function generatePdf(input: PdfInput): Promise<Buffer> {
     const template = resolvePdfTemplate(input.templateId, input.customTemplate);
     const pageSpec = resolvePageSpec(input.previewResolution);
     const imageCache = new Map<string, string>();
-    const html = generateHtml(input, template, pageSpec, imageCache);
-    console.log(`[PDF Generator] HTML String Length: ${(html.length / 1024 / 1024).toFixed(2)} MB`);
+    const html = await generateHtml(input, template, pageSpec, imageCache);
 
-    const browser = await launchServerBrowser("slide/pdf generation");
-
-    try {
-        const page = await browser.newPage();
+    return withServerBrowserPage("slide/pdf generation", async (page) => {
         await page.setViewport({
             width: pageSpec.viewportWidth,
             height: pageSpec.viewportHeight,
@@ -4965,7 +6006,7 @@ export async function generatePdf(input: PdfInput): Promise<Buffer> {
         const tmpFile = path.join(os.tmpdir(), `nexora-pdf-${Date.now()}-${Math.random().toString(36).slice(2)}.html`);
         try {
             await fsp.writeFile(tmpFile, html, "utf8");
-            await page.goto(`file://${tmpFile}`, { waitUntil: "domcontentloaded", timeout: 120000 });
+            await page.goto(`file://${tmpFile}`, { waitUntil: "domcontentloaded", timeout: PDF_PAGE_RENDER_TIMEOUT_MS });
         } finally {
             // Best-effort cleanup (non-blocking)
             fsp.unlink(tmpFile).catch(() => { });
@@ -4984,13 +6025,11 @@ export async function generatePdf(input: PdfInput): Promise<Buffer> {
                 bottom: "0mm",
                 left: "0mm",
             },
-            timeout: 120000,
+            timeout: PDF_PAGE_RENDER_TIMEOUT_MS,
         });
 
         return Buffer.from(pdf);
-    } finally {
-        await browser.close();
-    }
+    });
 }
 
 export const TEMPLATES = PDF_TEMPLATES;

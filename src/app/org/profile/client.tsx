@@ -617,12 +617,12 @@ export default function OrganizationProfileClient({ organization }: Props) {
                                 </p>
                             </Link>
                             <Link
-                                href="/library"
+                                href="/content-studio"
                                 className="block rounded-2xl border border-slate-200 px-4 py-4 transition hover:bg-slate-50"
                             >
-                                <p className="font-semibold text-slate-950">Open Library</p>
+                                <p className="font-semibold text-slate-950">Open Tool Hub</p>
                                 <p className="mt-1 text-sm text-slate-600">
-                                    Add books and reference material the institute wants the system to work from.
+                                    Jump into the institute suite and open library, whiteboard, extractor, or media tools from one place.
                                 </p>
                             </Link>
                             <Link

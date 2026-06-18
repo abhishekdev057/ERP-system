@@ -2,7 +2,9 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useSession } from "next-auth/react";
 import toast from "react-hot-toast";
+import { INSTITUTE_SUITE_TOOL_IDS } from "@/lib/tool-registry";
 
 type Command = {
     id: string;
@@ -10,6 +12,8 @@ type Command = {
     description: string;
     keywords: string[];
     hint?: string;
+    permission?: string | string[];
+    requiresInstituteSuiteAccess?: boolean;
     run: () => void;
 };
 
@@ -36,11 +40,21 @@ const starterPayload = `{
 export default function CommandPalette() {
     const router = useRouter();
     const pathname = usePathname();
+    const { data: session } = useSession();
     const [isOpen, setIsOpen] = useState(false);
     const [query, setQuery] = useState("");
     const [selectedIndex, setSelectedIndex] = useState(0);
     const inputRef = useRef<HTMLInputElement>(null);
     const isDisabled = pathname.startsWith("/onboarding");
+    const role = (session?.user as any)?.role || "MEMBER";
+    const allowedTools = Array.isArray((session?.user as any)?.allowedTools)
+        ? ((session?.user as any)?.allowedTools as string[])
+        : [];
+    const allowedToolsSet = useMemo(() => new Set(allowedTools), [allowedTools]);
+    const hasInstituteSuiteAccess =
+        role === "SYSTEM_ADMIN" ||
+        INSTITUTE_SUITE_TOOL_IDS.some((toolId) => allowedToolsSet.has(toolId));
+    const showProfileCommand = role !== "ORG_ADMIN";
 
     useEffect(() => {
         if (isDisabled && isOpen) {
@@ -59,20 +73,23 @@ export default function CommandPalette() {
                 hint: "Route",
                 run: () => router.push("/"),
             },
-            {
-                id: "go-profile",
-                label: "Open Profile",
-                description: "View member profile and access settings",
-                keywords: ["profile", "member", "salary", "joining", "account"],
-                hint: "Route",
-                run: () => router.push("/profile"),
-            },
+            ...(showProfileCommand
+                ? [{
+                    id: "go-profile",
+                    label: "Open Profile",
+                    description: "View member profile and access settings",
+                    keywords: ["profile", "member", "salary", "joining", "account"],
+                    hint: "Route",
+                    run: () => router.push("/profile"),
+                } satisfies Command]
+                : []),
             {
                 id: "go-studio",
                 label: "Open Institute Suite",
                 description: "Convert raw PDFs/pages into structured outputs",
                 keywords: ["studio", "content", "extract", "convert", "pdf", "question", "presentation"],
                 hint: "Route",
+                requiresInstituteSuiteAccess: true,
                 run: () => router.push("/content-studio"),
             },
             {
@@ -81,6 +98,7 @@ export default function CommandPalette() {
                 description: "Load saved documents, preview decks, and tune slide templates",
                 keywords: ["slides", "deck", "template", "preview", "pdf"],
                 hint: "Route",
+                permission: "pdf-to-pdf",
                 run: () => router.push("/content-studio/slides"),
             },
             {
@@ -89,6 +107,7 @@ export default function CommandPalette() {
                 description: "Generate institute visuals and video drafts",
                 keywords: ["media", "image", "video", "creative", "ai"],
                 hint: "Route",
+                permission: "media-studio",
                 run: () => router.push("/content-studio/media"),
             },
             {
@@ -97,6 +116,7 @@ export default function CommandPalette() {
                 description: "Plan posts and assets in a calendar view",
                 keywords: ["media", "scheduler", "calendar", "plan", "publish"],
                 hint: "Route",
+                permission: "media-studio",
                 run: () => router.push("/content-studio/media/scheduler"),
             },
             {
@@ -105,6 +125,7 @@ export default function CommandPalette() {
                 description: "Manage Telegram bot targets, activity, and outbound sends",
                 keywords: ["telegram", "bot", "channel", "group", "publish"],
                 hint: "Route",
+                permission: "media-studio",
                 run: () => router.push("/content-studio/telegram"),
             },
             {
@@ -113,6 +134,7 @@ export default function CommandPalette() {
                 description: "Publish generated assets to Instagram using Meta Graph APIs",
                 keywords: ["instagram", "meta", "reels", "feed", "publish"],
                 hint: "Route",
+                permission: "media-studio",
                 run: () => router.push("/content-studio/instagram"),
             },
             {
@@ -121,6 +143,7 @@ export default function CommandPalette() {
                 description: "Manage Facebook page publishing and recent posts",
                 keywords: ["facebook", "meta", "page", "posts", "publish"],
                 hint: "Route",
+                permission: "media-studio",
                 run: () => router.push("/content-studio/facebook"),
             },
             {
@@ -129,6 +152,7 @@ export default function CommandPalette() {
                 description: "Publish posts and media-backed updates to X",
                 keywords: ["x", "twitter", "tweets", "posts", "publish"],
                 hint: "Route",
+                permission: "media-studio",
                 run: () => router.push("/content-studio/x"),
             },
             {
@@ -137,7 +161,26 @@ export default function CommandPalette() {
                 description: "Browse uploaded books and references",
                 keywords: ["books", "library", "upload", "search"],
                 hint: "Route",
+                permission: "library",
                 run: () => router.push("/books"),
+            },
+            {
+                id: "go-students",
+                label: "Open Students Hub",
+                description: "Manage leads, students, fees, assets, and follow-ups",
+                keywords: ["students", "leads", "fees", "parents", "crm"],
+                hint: "Route",
+                permission: "students",
+                run: () => router.push("/content-studio/students"),
+            },
+            {
+                id: "go-members",
+                label: "Open Staff & Members",
+                description: "Manage teachers, staff, parents, virtual app identities, and responsibilities",
+                keywords: ["members", "staff", "teacher", "parent", "roles"],
+                hint: "Route",
+                permission: "members",
+                run: () => router.push("/content-studio/members"),
             },
             {
                 id: "copy-doc-api",
@@ -162,16 +205,27 @@ export default function CommandPalette() {
                 },
             },
         ],
-        [router]
+        [router, showProfileCommand]
     );
+
+    const canAccessCommand = (command: Command) => {
+        if (role === "SYSTEM_ADMIN") return true;
+        if (command.requiresInstituteSuiteAccess) return hasInstituteSuiteAccess;
+        if (!command.permission) return true;
+        if (Array.isArray(command.permission)) {
+            return command.permission.some((toolId) => allowedToolsSet.has(toolId));
+        }
+        return allowedToolsSet.has(command.permission);
+    };
 
     const filteredCommands = useMemo(() => {
         const q = query.trim().toLowerCase();
-        if (!q) return commands;
-        return commands.filter((cmd) =>
+        const visibleCommands = commands.filter(canAccessCommand);
+        if (!q) return visibleCommands;
+        return visibleCommands.filter((cmd) =>
             `${cmd.label} ${cmd.description} ${cmd.keywords.join(" ")}`.toLowerCase().includes(q)
         );
-    }, [commands, query]);
+    }, [allowedToolsSet, commands, hasInstituteSuiteAccess, query, role]);
 
     useEffect(() => {
         setSelectedIndex(0);

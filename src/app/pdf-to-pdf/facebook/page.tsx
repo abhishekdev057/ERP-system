@@ -1,13 +1,16 @@
 "use client";
 
 import { Suspense } from "react";
-import { StudioWorkspaceHero } from "@/components/content-studio/StudioWorkspaceHero";
+import {
+    WorkspaceRouteFallback,
+    WorkspaceRouteShell,
+} from "@/components/content-studio/WorkspaceRouteShell";
 import { SocialWorkspace } from "@/components/media/SocialWorkspace";
 
-function FacebookWorkspacePageContent() {
+export default function FacebookWorkspacePage() {
     return (
-        <div className="page-container" style={{ width: "min(1540px, calc(100% - 2rem))" }}>
-            <StudioWorkspaceHero
+        <Suspense fallback={<WorkspaceRouteFallback label="Loading Facebook Workspace..." />}>
+            <WorkspaceRouteShell
                 theme="facebook"
                 eyebrow="Institute Suite · Social Publishing"
                 title="Facebook Workspace"
@@ -19,17 +22,9 @@ function FacebookWorkspacePageContent() {
                     { href: "/content-studio/instagram", label: "Instagram Workspace", tone: "ghost" },
                     { href: "/content-studio/x", label: "X Workspace", tone: "ghost" },
                 ]}
-            />
-
-            <SocialWorkspace platform="facebook" />
-        </div>
-    );
-}
-
-export default function FacebookWorkspacePage() {
-    return (
-        <Suspense fallback={<div className="page-container">Loading Facebook Workspace...</div>}>
-            <FacebookWorkspacePageContent />
+            >
+                <SocialWorkspace platform="facebook" />
+            </WorkspaceRouteShell>
         </Suspense>
     );
 }

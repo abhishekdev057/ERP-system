@@ -60,7 +60,12 @@ export function UserCreationForm({ organizations, action }: { organizations: { i
     return (
         <div className="bg-white p-6 rounded-2xl shadow-sm ring-1 ring-slate-200">
             <div className="flex items-center justify-between mb-6">
-                <h2 className="text-lg font-semibold text-slate-900">Provision New User</h2>
+                <div>
+                    <h2 className="text-lg font-semibold text-slate-900">Provision New User</h2>
+                    <p className="mt-1 text-xs leading-5 text-slate-500">
+                        Workspace admins receive institute-level tools. Members start locked until the workspace admin grants modules.
+                    </p>
+                </div>
                 <div className="flex bg-slate-100 p-1 rounded-lg">
                     <button
                         type="button"
@@ -100,12 +105,29 @@ export function UserCreationForm({ organizations, action }: { organizations: { i
                             <option value="ORG_ADMIN">Org Admin</option>
                             <option value="SYSTEM_ADMIN">System Admin</option>
                         </select>
+                        <p className="mt-1 text-xs text-slate-500">Org Admin grants tools to members inside their institute.</p>
                     </div>
 
                     {/* Basic Details */}
                     <div>
                         <label className="block text-sm font-medium text-slate-700">Full Name</label>
                         <input type="text" name="name" className="mt-1 w-full rounded-lg border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm py-2 px-3 border" placeholder="John Doe" />
+                    </div>
+
+                    <div>
+                        <label className="block text-sm font-medium text-slate-700">Member Type</label>
+                        <select name="designation" className="mt-1 w-full rounded-lg border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm py-2 px-3 border bg-white">
+                            <option value="">Not set</option>
+                            <option value="STUDENT">Student</option>
+                            <option value="PARENT">Parent</option>
+                            <option value="TEACHER">Teacher / Faculty</option>
+                            <option value="STAFF">Staff</option>
+                            <option value="CONTENT_CREATOR">Content Creator</option>
+                            <option value="COORDINATOR">Coordinator</option>
+                            <option value="VIRTUAL_APP">Virtual App User</option>
+                            <option value="HARDWARE_DEVICE">Hardware / Device Identity</option>
+                            <option value="OTHER">Other</option>
+                        </select>
                     </div>
 
                     {mode === "email" ? (

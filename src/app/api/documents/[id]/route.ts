@@ -3,6 +3,7 @@ import { generatePdf } from "@/lib/pdf-generator";
 import {
     deletePdfDocumentById,
     getPdfDocumentById,
+    getPdfDocumentMetaById,
 } from "@/lib/services/pdf-document-service";
 import { validateAndNormalizePdfInput } from "@/lib/pdf-validation";
 import { enforceToolAccess } from "@/lib/api-auth";
@@ -20,6 +21,22 @@ export async function GET(
 ) {
     try {
         const auth = await enforceToolAccess("pdf-to-pdf");
+        const metaOnly = request.nextUrl.searchParams.get("meta") === "true";
+
+        if (metaOnly) {
+            const document = await getPdfDocumentMetaById(
+                params.id,
+                auth.organizationId,
+                auth.userId,
+                auth.role
+            );
+
+            if (!document) {
+                return NextResponse.json({ error: "Document not found" }, { status: 404 });
+            }
+
+            return NextResponse.json({ document });
+        }
 
         const document = await getPdfDocumentById(params.id, auth.organizationId, auth.userId, auth.role);
 
@@ -70,6 +87,8 @@ export async function POST(
         const filename = `${sanitizeFileName(pdfInput.date)}-${sanitizeFileName(pdfInput.title)}.pdf`;
         headers.set("Content-Type", "application/pdf");
         headers.set("Content-Disposition", `attachment; filename*=UTF-8''${encodeURIComponent(filename)}`);
+        headers.set("Cache-Control", "no-store");
+        headers.set("Content-Length", String(pdfBuffer.byteLength));
         headers.set("X-Document-Id", document.id);
 
         return new NextResponse(new Uint8Array(pdfBuffer), { status: 200, headers });

@@ -151,8 +151,7 @@ export function YouTubeCommentsWorkspace() {
     const hasAccess =
         role === "SYSTEM_ADMIN" ||
         role === "ORG_ADMIN" ||
-        allowedTools.includes("media-studio") ||
-        allowedTools.includes("pdf-to-pdf");
+        allowedTools.includes("media-studio");
 
     const [dashboard, setDashboard] = useState<YouTubeDashboard | null>(null);
     const [commentsFeed, setCommentsFeed] = useState<YouTubeCommentsFeed | null>(null);

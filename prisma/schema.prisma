@@ -11,7 +11,7 @@ datasource db {
 model Organization {
   id                 String   @id
   name               String
-  allowedTools       String[] @default(["pdf-to-pdf", "media-studio", "whiteboard", "library"])
+  allowedTools       String[] @default(["pdf-to-pdf", "library", "students", "members", "media-studio", "whiteboard"])
   // Phase 8: Org Profile
   logo               String? // Stored path to uploaded logo image
   orgType            String?
@@ -93,7 +93,7 @@ model User {
   staffRole       StaffRole?
   bio             String?
   location        String? // Hierarchical location: Village, District, State
-  allowedTools    String[]   @default([]) // Per-member override; empty = inherit org's allowedTools
+  allowedTools    String[]   @default([]) // Explicit per-member grants; empty = no member tools unless the role grants admin access
   salaryMonthly   Int?
   dateOfJoining   DateTime?
   onboardingDone  Boolean    @default(false)

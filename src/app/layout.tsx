@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { JetBrains_Mono, Manrope } from "next/font/google";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import { Toaster } from "react-hot-toast";
 import { SessionProvider } from "@/components/auth-provider";
 import AmbientScene from "@/components/layout/AmbientScene";
@@ -7,7 +7,7 @@ import AppNavbar from "@/components/layout/AppNavbar";
 import CommandPalette from "@/components/layout/CommandPalette";
 import "./globals.css";
 
-const manrope = Manrope({
+const inter = Inter({
     subsets: ["latin"],
     variable: "--font-sans",
     display: "swap",
@@ -32,7 +32,7 @@ export default function RootLayout({
 }) {
     return (
         <html lang="en">
-            <body className={`${manrope.variable} ${jetBrainsMono.variable} font-sans`}>
+            <body className={`${inter.variable} ${jetBrainsMono.variable} font-sans`}>
                 <SessionProvider>
                     <div className="app-shell">
                         <AmbientScene />

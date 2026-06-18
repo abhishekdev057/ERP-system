@@ -2,6 +2,7 @@ import { promises as fs } from "fs";
 import path from "path";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { getServerRuntimeProfile } from "@/lib/server-runtime-profile";
 import { invalidatePdfDocumentCaches } from "@/lib/services/pdf-document-service";
 import { Question } from "@/types/pdf";
 
@@ -9,6 +10,7 @@ type SourceImageMeta = {
     imagePath: string;
     imageName: string;
     originalImagePath?: string;
+    subject?: string;
     questionCount: number;
     processed?: boolean;
     failed?: boolean;
@@ -62,17 +64,40 @@ export type DocumentExtractionJobState = {
 const EXTRACTION_JOB_KEY = "serverExtractionJob";
 const EXTRACTION_STALE_MS = 5 * 60 * 1000;
 const MAX_STORED_PROCESSING_STEPS = 600;
+const runtimeProfile = getServerRuntimeProfile();
 const SERVER_EXTRACT_BATCH_SIZE = Math.max(
-    4,
-    Number.parseInt(process.env.SERVER_EXTRACT_BATCH_SIZE || "12", 10) || 12
+    2,
+    Number.parseInt(
+        process.env.SERVER_EXTRACT_BATCH_SIZE || String(runtimeProfile.recommended.extractBatchSize),
+        10
+    ) || runtimeProfile.recommended.extractBatchSize
 );
 const SERVER_EXTRACT_MAX_CONCURRENT_BATCHES = Math.max(
     1,
-    Number.parseInt(process.env.SERVER_EXTRACT_MAX_CONCURRENT_BATCHES || "4", 10) || 4
+    Number.parseInt(
+        process.env.SERVER_EXTRACT_MAX_CONCURRENT_BATCHES || String(runtimeProfile.recommended.extractMaxConcurrentBatches),
+        10
+    ) || runtimeProfile.recommended.extractMaxConcurrentBatches
 );
 const runningDocumentIds = new Set<string>();
 const cancelRequestedDocumentIds = new Set<string>();
 const runningAbortControllers = new Map<string, Set<AbortController>>();
+
+export function getDocumentExtractionRuntimeMetrics() {
+    return {
+        runningDocuments: runningDocumentIds.size,
+        cancelRequestedDocuments: cancelRequestedDocumentIds.size,
+        activeAbortControllers: Array.from(runningAbortControllers.values()).reduce(
+            (count, controllers) => count + controllers.size,
+            0
+        ),
+        tuning: {
+            batchSize: SERVER_EXTRACT_BATCH_SIZE,
+            maxConcurrentBatches: SERVER_EXTRACT_MAX_CONCURRENT_BATCHES,
+            maxStoredProcessingSteps: MAX_STORED_PROCESSING_STEPS,
+        },
+    };
+}
 
 function asRecord(value: unknown): Record<string, unknown> {
     if (!value || typeof value !== "object" || Array.isArray(value)) {
@@ -108,6 +133,7 @@ function normalizeSourceImages(value: unknown): SourceImageMeta[] {
                 imagePath,
                 originalImagePath: originalImagePath || undefined,
                 imageName,
+                subject: String(source.subject ?? "").trim() || undefined,
                 questionCount: clampNonNegativeInteger(source.questionCount),
                 processed: typeof source.processed === "boolean" ? source.processed : undefined,
                 failed: typeof source.failed === "boolean" ? source.failed : undefined,
@@ -152,6 +178,7 @@ function normalizeQuestions(value: unknown): Question[] {
                 ...(question as unknown as Question),
                 clientId: String(question.clientId ?? "").trim() || createServerLocalId("question"),
                 number: String(question.number ?? index + 1).trim() || String(index + 1),
+                subject: String(question.subject ?? "").trim() || undefined,
                 questionHindi: String(question.questionHindi ?? "").trim(),
                 questionEnglish: String(question.questionEnglish ?? "").trim(),
                 answer: String(question.answer ?? question.correctAnswer ?? question.correctOption ?? question.answerKey ?? "").trim(),
@@ -522,13 +549,21 @@ async function runDocumentExtractionJob(context: JobContext) {
             }
 
             const pageImageName = sourceImage.imageName;
+            const pageSubject =
+                String(sourceImage.subject || workingPayload.subject || "").trim() || undefined;
             const existingPageQuestions = currentQuestions.filter(
                 (question) => String(question.sourceImageName ?? "").trim() === pageImageName
             );
             const nextPageQuestions =
                 args.pageFailed && existingPageQuestions.length > 0
-                    ? existingPageQuestions
-                    : normalizeQuestions(args.extractedQuestions || []);
+                    ? existingPageQuestions.map((question) => ({
+                        ...question,
+                        subject: String(question.subject || "").trim() || pageSubject,
+                    }))
+                    : normalizeQuestions(args.extractedQuestions || []).map((question) => ({
+                        ...question,
+                        subject: String(question.subject || "").trim() || pageSubject,
+                    }));
             const preservedQuestions = currentQuestions.filter(
                 (question) => String(question.sourceImageName ?? "").trim() !== pageImageName
             );
@@ -546,6 +581,7 @@ async function runDocumentExtractionJob(context: JobContext) {
                 if (index !== args.pageIndex) return image;
                 return {
                     ...image,
+                    subject: args.imageSummary?.subject ?? image.subject ?? pageSubject,
                     questionCount: nextQuestionCount,
                     processed: !effectiveFailure && nextQuestionCount > 0,
                     failed: effectiveFailure,
@@ -661,6 +697,23 @@ async function runDocumentExtractionJob(context: JobContext) {
             );
             const formData = new FormData();
             pageFiles.forEach((pageFile) => formData.append("images", pageFile));
+
+            const payloadSubject = String(workingPayload.subject || "").trim();
+            const subjectByImageName = Object.fromEntries(
+                validEntries
+                    .map(({ sourceImage }) => [
+                        sourceImage.imageName,
+                        String(sourceImage.subject || payloadSubject || "").trim(),
+                    ] as const)
+                    .filter(([, entrySubject]) => Boolean(entrySubject))
+            );
+            if (payloadSubject) {
+                formData.append("subject", payloadSubject);
+            }
+            if (Object.keys(subjectByImageName).length > 0) {
+                formData.append("subjectByImageName", JSON.stringify(subjectByImageName));
+            }
+
             const controller = new AbortController();
             registerAbortController(documentId, controller);
 

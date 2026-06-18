@@ -16,6 +16,7 @@ import {
     normalizeImageBounds,
     saveExtractionImage,
 } from "@/lib/services/image-extraction-service";
+import { getServerRuntimeProfile } from "@/lib/server-runtime-profile";
 import { normalizeAnswerFromCandidates } from "@/lib/question-utils";
 
 export const dynamic = "force-dynamic";
@@ -24,13 +25,21 @@ const RETRY_CONFIDENCE_THRESHOLD = 0.74;
 const WARN_CONFIDENCE_THRESHOLD = 0.68;
 const MAX_QUALITY_ISSUES = 8;
 const ENABLE_ENHANCED_RETRY = process.env.IMAGE_EXTRACTION_ENABLE_ENHANCED_RETRY !== "false";
+const runtimeProfile = getServerRuntimeProfile();
 const EXTRACTION_ROUTE_MAX_CONCURRENT_IMAGES = Math.max(
     1,
-    Number.parseInt(process.env.IMAGE_EXTRACTION_ROUTE_CONCURRENCY || "4", 10) || 4
+    Number.parseInt(
+        process.env.IMAGE_EXTRACTION_ROUTE_CONCURRENCY || String(runtimeProfile.recommended.extractRouteConcurrency),
+        10
+    ) || runtimeProfile.recommended.extractRouteConcurrency
 );
 const HIGH_THROUGHPUT_DISABLE_ENHANCED_RETRY_THRESHOLD = Math.max(
     2,
-    Number.parseInt(process.env.IMAGE_EXTRACTION_HIGH_THROUGHPUT_THRESHOLD || "6", 10) || 6
+    Number.parseInt(
+        process.env.IMAGE_EXTRACTION_HIGH_THROUGHPUT_THRESHOLD ||
+            String(runtimeProfile.recommended.extractionHighThroughputThreshold),
+        10
+    ) || runtimeProfile.recommended.extractionHighThroughputThreshold
 );
 const EXTRACTION_MODEL_CODES = Array.from(
     new Set(
@@ -93,6 +102,7 @@ type ModelImageQuality = {
 
 type ModelQuestion = {
     number?: unknown;
+    subject?: unknown;
     questionHindi?: unknown;
     questionEnglish?: unknown;
     questionType?: unknown;
@@ -141,6 +151,7 @@ type ProcessedImageResult = {
     imageSummary?: {
         imagePath: string;
         imageName: string;
+        subject?: string;
         questionCount: number;
         diagramCount: number;
         qualityIssues: string[];
@@ -198,9 +209,93 @@ async function runWithConcurrency<T>(
 
 function normalizeText(value: unknown): string {
     return String(value ?? "")
-        .replace(/[^\S\r\n]+/g, " ") // replace horizontal whitespace with single space, preserve newlines
+        .replace(/\r\n?/g, "\n")
+        .split("\n")
+        .map((line) => {
+            if (isChemistryLayoutLine(line)) {
+                return line.replace(/\t/g, "    ").trimEnd();
+            }
+            return line.replace(/[^\S\n]+/g, " ").trim();
+        })
+        .join("\n")
         .replace(/\n\s+\n/g, "\n\n") // clean up empty lines
         .trim();
+}
+
+function isChemistryLayoutLine(value: unknown): boolean {
+    const raw = String(value ?? "");
+    const trimmed = raw.trim();
+    if (!trimmed) return false;
+
+    if (/^(?:[0-9\u0966-\u096F]+\s{2,})+[0-9\u0966-\u096F]+$/.test(trimmed)) {
+        return true;
+    }
+
+    if (/^[|¦:;=+\-–—\s]+$/.test(trimmed) && /[|¦=]/.test(trimmed)) {
+        return true;
+    }
+
+    const hasChemicalToken = /(?:[A-Z][a-z]?\d+|[A-Z][a-z]?[₀-₉]+|COOH|COO|CH\d*|NH\d*|OH|H₂O|CO₂)/.test(trimmed);
+    const hasLayoutSpacing = /^\s{2,}/.test(raw) || /\s{2,}/.test(trimmed);
+    const hasFormulaOperator = /[|¦=+→↔⇌]/.test(trimmed) || /\s[-–—]\s/.test(trimmed);
+    const hasFormulaIndex = /[0-9₀-₉]/.test(trimmed);
+    const mostlyFormulaChars = /^[A-Za-z0-9₀-₉(){}\[\]|¦=+\-–—.,:\s]+$/.test(trimmed);
+
+    return hasChemicalToken && mostlyFormulaChars && hasLayoutSpacing && (hasFormulaOperator || hasFormulaIndex);
+}
+
+function normalizeSubject(value: unknown): string {
+    return normalizeText(value).replace(/\s+/g, " ").trim().slice(0, 120);
+}
+
+function isChemistrySubject(value: unknown): boolean {
+    return /chemistry|रसायन|रसायन\s*विज्ञान|organic|inorganic|physical\s+chem/i.test(
+        normalizeSubject(value)
+    );
+}
+
+function containsChemistryStructureText(value: string): boolean {
+    const text = String(value || "");
+    return /(?:CH[0-9₀-₉]*|C[0-9₀-₉]*H[0-9₀-₉]*|COOH|CHO|COCl|COO|NH[0-9₀-₉]*|OH|C\s*=\s*O|C\s*-\s*Cl|समावयव|isomer|structural formula|संरचना|सूत्र)/i.test(
+        text
+    );
+}
+
+function looksLikeActualDiagramCaption(value: string): boolean {
+    return /(?:apparatus|graph|chart|curve|figure|photo|image|experiment|setup|circuit|ray\s*diagram|map|आरेख|चित्र|ग्राफ|वक्र|उपकरण|यंत्र|प्रयोग|परिपथ)/i.test(
+        String(value || "")
+    );
+}
+
+function looksLikeChemistryStructureDiagram(args: {
+    subject?: string;
+    questionHindi: string;
+    questionEnglish: string;
+    diagramCaptionHindi?: string;
+    diagramCaptionEnglish?: string;
+}): boolean {
+    if (!isChemistrySubject(args.subject)) return false;
+
+    const combined = [
+        args.questionHindi,
+        args.questionEnglish,
+        args.diagramCaptionHindi,
+        args.diagramCaptionEnglish,
+    ].join("\n");
+    if (!containsChemistryStructureText(combined)) return false;
+
+    const caption = `${args.diagramCaptionHindi || ""} ${args.diagramCaptionEnglish || ""}`.trim();
+    if (!caption) return true;
+
+    if (/formula|structure|structural|bond|compound|molecule|organic|सूत्र|संरचना|यौगिक/i.test(caption)) {
+        return true;
+    }
+
+    if (looksLikeActualDiagramCaption(caption)) {
+        return false;
+    }
+
+    return false;
 }
 
 const EXAM_SOURCE_REFERENCE_PATTERN =
@@ -548,7 +643,8 @@ function normalizeQuestions(
     rawQuestions: ModelQuestion[],
     imagePath: string,
     imageName: string,
-    startNumber: number
+    startNumber: number,
+    subjectHint?: string
 ): ExtractedQuestion[] {
     const normalized: ExtractedQuestion[] = [];
 
@@ -585,6 +681,9 @@ function normalizeQuestions(
         const options = normalizeOptions(raw.options, requireAtLeastTwoOptions);
         const diagramBounds = normalizeImageBounds(raw.diagramBounds);
         const questionBounds = normalizeImageBounds(raw.questionBounds);
+        const diagramCaptionHindi = normalizeText(raw.diagramCaptionHindi) || undefined;
+        const diagramCaptionEnglish = normalizeText(raw.diagramCaptionEnglish) || undefined;
+        const questionSubject = normalizeSubject(raw.subject) || normalizeSubject(subjectHint) || undefined;
         const matchColumns = normalizeMatchColumns(raw.matchColumns);
         const blankCount = normalizeBlankCount(
             raw.blankCount,
@@ -592,13 +691,22 @@ function normalizeQuestions(
             questionHindi,
             questionEnglish
         );
-        const hasDiagram =
+        const modelHasDiagram =
             raw.hasDiagram === true ||
             String(raw.hasDiagram).toLowerCase() === "true" ||
             Boolean(diagramBounds);
+        const formulaWasMisreadAsDiagram = looksLikeChemistryStructureDiagram({
+            subject: questionSubject,
+            questionHindi,
+            questionEnglish,
+            diagramCaptionHindi,
+            diagramCaptionEnglish,
+        });
+        const hasDiagram = modelHasDiagram && !formulaWasMisreadAsDiagram;
 
         normalized.push({
             number: normalizeText(raw.number) || String(startNumber + index),
+            subject: questionSubject,
             questionHindi,
             questionEnglish,
             options,
@@ -612,13 +720,13 @@ function normalizeQuestions(
             diagramImagePath: undefined,
             autoDiagramImagePath: undefined,
             diagramDetected: hasDiagram,
-            diagramBounds,
+            diagramBounds: hasDiagram ? diagramBounds : undefined,
             questionBounds,
             questionType,
             matchColumns,
             blankCount,
-            diagramCaptionHindi: normalizeText(raw.diagramCaptionHindi) || undefined,
-            diagramCaptionEnglish: normalizeText(raw.diagramCaptionEnglish) || undefined,
+            diagramCaptionHindi: hasDiagram ? diagramCaptionHindi : undefined,
+            diagramCaptionEnglish: hasDiagram ? diagramCaptionEnglish : undefined,
             extractionConfidence: normalizeConfidence(raw.extractionConfidence),
         });
     }
@@ -726,15 +834,24 @@ async function buildEnhancedImageBuffer(sourceBuffer: Buffer): Promise<Buffer> {
         .toBuffer();
 }
 
-function buildExtractionPrompt(variant: ExtractionVariant): string {
+function buildExtractionPrompt(variant: ExtractionVariant, subjectHint?: string): string {
     const variantHint =
         variant === "enhanced"
             ? "This is an enhanced preprocessed image pass for blurry/low-contrast text. Recover clipped and faint text carefully."
             : "This is the original image pass.";
+    const subject = normalizeSubject(subjectHint);
+    const subjectLine = subject
+        ? `Subject context for this page: ${subject}. Use this only to preserve domain-specific structure; do not hallucinate content.`
+        : "Subject context is not provided. Infer cautiously from the page content.";
+    const chemistryLine = isChemistrySubject(subject)
+        ? "Chemistry mode is active: treat organic/chemical structural formulas as structured text/formula layout, not as diagrams."
+        : "";
 
     return `
 You are an OCR and exam-sheet extraction engine.
 ${variantHint}
+${subjectLine}
+${chemistryLine}
 Extract ALL visible questions in strict top-to-bottom order.
 Return strict JSON only in this format:
 {
@@ -749,6 +866,7 @@ Return strict JSON only in this format:
   "questions": [
     {
       "number": "42",
+      "subject": "${subject || "optional subject"}",
       "questionType": "MCQ",
       "answer": "1",
       "questionHindi": "...",
@@ -785,6 +903,8 @@ Rules:
 7. For FIB, set blankCount from detected blank placeholders.
 8. For non-option question types, use empty options array.
 9. Set hasDiagram=true only when a real figure/diagram/photo belongs to that question.
+   - Chemistry structural formulas, organic bond-line formulas, displayed molecular structures, vertical bonds, atom chains, reaction schemes, and formula layouts are NOT diagrams. Put them inside questionHindi/questionEnglish with meaningful line breaks/spaces.
+   - Actual diagrams include apparatus drawings, graphs, charts, biological figures, maps, photos, or visual figures that are not merely chemical formula notation.
 10. Provide normalized bounds in range 0..1:
     - questionBounds for the full question block.
     - diagramBounds for only the diagram region of that question.
@@ -798,7 +918,13 @@ Rules:
 18. CRITICAL: Remove prior-exam source references such as exam names and years from the question stem text (examples: "NEET-2019", "CBSE PMT-2009"), but keep the actual question and option wording unchanged.
 19. CRITICAL: For option-based questions, if an answer key/answer marker is visible, populate "answer" as the numeric option position only ("1", "2", "3", "4"), never "A/B/C/D". If no answer is visible, return empty string or omit answer.
 20. CRITICAL: Keep structured content reliable. Do not move option text into the question stem, do not merge match-column entries into options, and do not flatten assertion/reason or numbered statements into a single paragraph.
-21. No markdown, no commentary, JSON only.
+21. CRITICAL for Chemistry/Physics formulas: preserve structural formula line breaks and spacing exactly when they carry meaning. If a source question has guide numbers, vertical bonds, "||", a formula below another formula, vertical substituents such as Cl/H/O under an atom, or spaced atom labels, keep those as separate newline-delimited lines inside questionHindi/questionEnglish. Do not convert a drawn formula layout into a normal sentence unless the source already prints it inline.
+22. CRITICAL Chemistry example style:
+    Source visual: CH3-CH-CH2-C=O with Cl under CH and H under C=O
+    Output as separate lines with spacing preserved, e.g.
+    "CH3-CH-CH2-C=O\n    |       |\n    Cl      H"
+    Keep the relationship/instruction text on its own line after the formula block.
+23. No markdown, no commentary, JSON only.
 `;
 }
 
@@ -811,9 +937,10 @@ async function runExtractionAttempt(
         imagePath: string;
         imageName: string;
         startQuestionNumber: number;
+        subject?: string;
     }
 ): Promise<ExtractionAttemptResult> {
-    const prompt = buildExtractionPrompt(args.variant);
+    const prompt = buildExtractionPrompt(args.variant, args.subject);
     const imagePart = {
         inlineData: {
             data: args.buffer.toString("base64"),
@@ -832,7 +959,8 @@ async function runExtractionAttempt(
         rawQuestions,
         args.imagePath,
         args.imageName,
-        args.startQuestionNumber
+        args.startQuestionNumber,
+        args.subject
     );
     const qualityIssues = extractQualityIssues(parsed);
 
@@ -950,7 +1078,8 @@ async function extractQuestionsForImage(
     imagePath: string,
     imageName: string,
     startQuestionNumber: number,
-    allowEnhancedRetry: boolean
+    allowEnhancedRetry: boolean,
+    subject?: string
 ): Promise<ImageExtractionResult> {
     const sourceBuffer = Buffer.from(await file.arrayBuffer());
     const processingSteps: ProcessingStep[] = [];
@@ -960,7 +1089,9 @@ async function extractQuestionsForImage(
         createProcessingStep(
             "ocr_original_start",
             "info",
-            "Starting OCR pass on original image.",
+            subject
+                ? `Starting OCR pass on original image with subject context: ${subject}.`
+                : "Starting OCR pass on original image.",
             imageName,
             "original"
         )
@@ -973,6 +1104,7 @@ async function extractQuestionsForImage(
         imagePath,
         imageName,
         startQuestionNumber,
+        subject,
     });
     const originalAttempt = originalResult.attempt;
     processingSteps.push(...originalResult.processingSteps);
@@ -1011,6 +1143,7 @@ async function extractQuestionsForImage(
             imagePath,
             imageName,
             startQuestionNumber,
+            subject,
         });
         const enhancedAttempt = enhancedResult.attempt;
         processingSteps.push(...enhancedResult.processingSteps);
@@ -1089,6 +1222,23 @@ function dedupeWarnings(warnings: string[]): string[] {
     return Array.from(new Set(warnings.map((item) => item.trim()).filter(Boolean)));
 }
 
+function parseSubjectByImageName(value: unknown): Map<string, string> {
+    const raw = normalizeText(value);
+    if (!raw) return new Map();
+
+    try {
+        const parsed = JSON.parse(raw) as unknown;
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return new Map();
+        return new Map(
+            Object.entries(parsed as Record<string, unknown>)
+                .map(([imageName, subject]) => [imageName, normalizeSubject(subject)] as const)
+                .filter(([, subject]) => Boolean(subject))
+        );
+    } catch {
+        return new Map();
+    }
+}
+
 function renumberExtractedQuestions(questions: ExtractedQuestion[]): ExtractedQuestion[] {
     return questions.map((question, index) => ({
         ...question,
@@ -1109,6 +1259,8 @@ export async function POST(req: NextRequest) {
         }
 
         const formData = await req.formData();
+        const subject = normalizeSubject(formData.get("subject"));
+        const subjectByImageName = parseSubjectByImageName(formData.get("subjectByImageName"));
         const uploadedFiles = formData
             .getAll("images")
             .filter((entry): entry is File => entry instanceof File && entry.size > 0);
@@ -1170,6 +1322,7 @@ export async function POST(req: NextRequest) {
         const imageSummaries: Array<{
             imagePath: string;
             imageName: string;
+            subject?: string;
             questionCount: number;
             diagramCount: number;
             qualityIssues: string[];
@@ -1242,6 +1395,7 @@ export async function POST(req: NextRequest) {
                 ];
 
                 const stored = await saveExtractionImage(file);
+                const pageSubject = subjectByImageName.get(file.name) || subject || undefined;
                 localProcessingSteps.push(
                     createProcessingStep(
                         "image_saved",
@@ -1258,7 +1412,8 @@ export async function POST(req: NextRequest) {
                         stored.imagePath,
                         file.name,
                         1,
-                        allowEnhancedRetryForRequest
+                        allowEnhancedRetryForRequest,
+                        pageSubject
                     );
 
                     localWarnings.push(...extractedResult.warnings);
@@ -1356,6 +1511,7 @@ export async function POST(req: NextRequest) {
                         imageSummary: {
                             imagePath: stored.imagePath,
                             imageName: file.name,
+                            subject: pageSubject,
                             questionCount: finalized.length,
                             diagramCount,
                             qualityIssues: extractedResult.qualityIssues,
@@ -1404,6 +1560,7 @@ export async function POST(req: NextRequest) {
                         imageSummary: {
                             imagePath: stored.imagePath,
                             imageName: file.name,
+                            subject: pageSubject,
                             questionCount: 0,
                             diagramCount: 0,
                             qualityIssues: [],

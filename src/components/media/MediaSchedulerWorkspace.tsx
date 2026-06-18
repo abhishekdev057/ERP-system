@@ -224,8 +224,7 @@ export function MediaSchedulerWorkspace() {
     const hasAccess =
         role === "SYSTEM_ADMIN" ||
         role === "ORG_ADMIN" ||
-        allowedTools.includes("media-studio") ||
-        allowedTools.includes("pdf-to-pdf");
+        allowedTools.includes("media-studio");
 
     const today = useMemo(() => new Date(), []);
     const [activeMonth, setActiveMonth] = useState(startOfMonth(today));

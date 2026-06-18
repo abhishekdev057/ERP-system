@@ -4,11 +4,7 @@ import { Suspense } from "react";
 import { MediaGalleryWorkspace } from "@/components/media/MediaGalleryWorkspace";
 
 function MediaGalleryPageContent() {
-    return (
-        <div className="page-container">
-            <MediaGalleryWorkspace />
-        </div>
-    );
+    return <MediaGalleryWorkspace />;
 }
 
 export default function MediaGalleryPage() {

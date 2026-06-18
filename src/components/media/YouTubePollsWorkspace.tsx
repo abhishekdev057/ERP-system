@@ -41,8 +41,7 @@ export function YouTubePollsWorkspace() {
     const hasAccess =
         role === "SYSTEM_ADMIN" ||
         role === "ORG_ADMIN" ||
-        allowedTools.includes("media-studio") ||
-        allowedTools.includes("pdf-to-pdf");
+        allowedTools.includes("media-studio");
 
     const [youtubeDashboard, setYoutubeDashboard] = useState<YouTubeDashboard | null>(null);
     const [youtubeLoading, setYoutubeLoading] = useState(false);

@@ -1,6 +1,6 @@
 import { createHash } from "crypto";
 import { GoogleGenerativeAI, TaskType } from "@google/generative-ai";
-import { prisma } from "@/lib/prisma";
+import { prisma, PRISMA_SAFE_CONNECTION_LIMIT } from "@/lib/prisma";
 import { getBookReaderExtractedPages } from "@/lib/book-reader-state";
 import { computeStudentFeeSummary } from "@/lib/student-fees";
 import { recordGeminiUsage } from "@/lib/gemini-usage";
@@ -131,8 +131,11 @@ type TimelineConversationEntry = {
 const EMBEDDING_MODEL = process.env.GEMINI_EMBEDDING_MODEL || "gemini-embedding-001";
 const EMBEDDING_VERSION = 2;
 const INDEX_SYNC_TTL_MS = 10 * 60 * 1000;
-const QUERY_CANDIDATE_LIMIT = 160;
+const INDEX_SOURCE_CHECK_INTERVAL_MS = 3 * 60 * 1000;
+const LATEST_SOURCE_UPDATE_CACHE_TTL_MS = 2 * 60 * 1000;
+const QUERY_CANDIDATE_LIMIT = 96;
 const QUERY_REFERENCE_LIMIT = 6;
+const SEMANTIC_SHORTLIST_LIMIT = 36;
 const MAX_QUERY_KEYWORDS = 18;
 const MAX_KEYWORDS_PER_CHUNK = 28;
 const MAX_EMBED_BATCH_SIZE = 100;
@@ -143,6 +146,45 @@ const PROMPT_CONTEXT_LIMIT = 760;
 const INDEX_SUMMARY_CACHE_TTL_MS = 60 * 1000;
 const RETRIEVAL_CACHE_TTL_MS = 90 * 1000;
 const QUERY_EMBED_CACHE_TTL_MS = 10 * 60 * 1000;
+const KNOWLEDGE_INDEX_REFRESH_DEBOUNCE_MS = 20 * 1000;
+const GENERIC_RETRIEVAL_TERMS = new Set([
+    "the",
+    "and",
+    "for",
+    "with",
+    "from",
+    "this",
+    "that",
+    "show",
+    "tell",
+    "about",
+    "what",
+    "which",
+    "where",
+    "when",
+    "why",
+    "how",
+    "find",
+    "list",
+    "give",
+    "need",
+    "please",
+    "student",
+    "students",
+    "member",
+    "members",
+    "document",
+    "documents",
+    "book",
+    "books",
+    "pdf",
+    "inside",
+    "details",
+    "banao",
+    "make",
+    "create",
+    "generate",
+]);
 
 const prismaAny = prisma as any;
 let embeddingDisabledUntil = 0;
@@ -150,7 +192,17 @@ let lastEmbeddingFailureReason = "";
 const indexSummaryCache = new Map<string, { checkedAt: number; summary: KnowledgeIndexSummary }>();
 const retrievalCache = new Map<string, { expiresAt: number; value: MediaKnowledgeRetrievalResult }>();
 const queryEmbeddingCache = new Map<string, { expiresAt: number; embedding: number[] | null }>();
+const latestSourceUpdateCache = new Map<string, { checkedAt: number; value: Date | null }>();
 const pendingKnowledgeSyncs = new Map<string, Promise<KnowledgeIndexSummary>>();
+const scheduledKnowledgeSyncs = new Map<
+    string,
+    {
+        timer: ReturnType<typeof setTimeout>;
+        promise: Promise<KnowledgeIndexSummary>;
+        resolve: (summary: KnowledgeIndexSummary) => void;
+        reject: (error: unknown) => void;
+    }
+>();
 
 function sanitizeRagText(value: unknown, maxLength = 240): string {
     return String(value || "").replace(/\s+/g, " ").trim().slice(0, maxLength);
@@ -163,6 +215,21 @@ function sanitizeLongText(value: unknown, maxLength = 8_000): string {
         .replace(/\n{3,}/g, "\n\n")
         .trim()
         .slice(0, maxLength);
+}
+
+async function runKnowledgeDbReads<T extends readonly unknown[]>(
+    factories: { [K in keyof T]: () => Promise<T[K]> }
+): Promise<T> {
+    if (PRISMA_SAFE_CONNECTION_LIMIT > 6) {
+        const results = await Promise.all(factories.map((factory) => factory()));
+        return results as unknown as T;
+    }
+
+    const results: unknown[] = [];
+    for (const factory of factories as ReadonlyArray<() => Promise<unknown>>) {
+        results.push(await factory());
+    }
+    return results as unknown as T;
 }
 
 function isEmbeddingRuntimeDisabled() {
@@ -265,6 +332,46 @@ function extractPromptKeywords(prompt: string): string[] {
     return Array.from(new Set(raw)).slice(0, MAX_QUERY_KEYWORDS);
 }
 
+function extractPromptPhrases(prompt: string): string[] {
+    const quotedMatches =
+        String(prompt || "").toLowerCase().match(/["'`“”‘’]([^"'`“”‘’]{3,72})["'`“”‘’]/g) || [];
+    const quotedPhrases = quotedMatches
+        .map((value) =>
+            value
+                .replace(/["'`“”‘’]/g, "")
+                .replace(/\s+/g, " ")
+                .trim()
+        )
+        .filter(Boolean);
+    const salientTerms = extractPromptKeywords(prompt).filter(
+        (token) => !GENERIC_RETRIEVAL_TERMS.has(token) && token.length >= 3
+    );
+    const phraseCandidates = [
+        ...quotedPhrases,
+        salientTerms.slice(0, 2).join(" "),
+        salientTerms.slice(0, 3).join(" "),
+    ]
+        .map((value) => value.trim())
+        .filter((value) => value.length >= 4);
+
+    return Array.from(new Set(phraseCandidates)).slice(0, 6);
+}
+
+function extractSalientPromptTerms(prompt: string, keywords: string[]) {
+    const meaningful = keywords.filter(
+        (token) => !GENERIC_RETRIEVAL_TERMS.has(token) && token.length >= 3
+    );
+    if (meaningful.length) return meaningful.slice(0, 8);
+    return extractPromptKeywords(prompt)
+        .filter((token) => token.length >= 3)
+        .slice(0, 8);
+}
+
+function buildMetadataSearchText(metadata: Record<string, unknown> | null | undefined) {
+    if (!metadata || typeof metadata !== "object") return "";
+    return JSON.stringify(metadata).toLowerCase();
+}
+
 function buildKeywordSet(...values: Array<string | undefined | null>) {
     const bag = values
         .flatMap((value) => extractPromptKeywords(String(value || "")))
@@ -294,7 +401,38 @@ function invalidateRetrievalCacheForOrganization(organizationId: string) {
 export function invalidateKnowledgeIndexCachesForOrganization(organizationId: string) {
     if (!organizationId) return;
     indexSummaryCache.delete(organizationId);
+    latestSourceUpdateCache.delete(organizationId);
     invalidateRetrievalCacheForOrganization(organizationId);
+}
+
+export function getKnowledgeIndexRuntimeMetrics() {
+    return {
+        caches: {
+            indexSummaryOrgs: indexSummaryCache.size,
+            retrievalEntries: retrievalCache.size,
+            queryEmbeddings: queryEmbeddingCache.size,
+            latestSourceUpdateOrgs: latestSourceUpdateCache.size,
+        },
+        pendingSyncs: pendingKnowledgeSyncs.size,
+        embeddings: {
+            configured: Boolean(process.env.GEMINI_API_KEY),
+            enabled: embeddingsConfiguredAndAvailable(),
+            disabledUntil: embeddingDisabledUntil ? new Date(embeddingDisabledUntil).toISOString() : null,
+            disabledReason: getEmbeddingRuntimeReason() || null,
+            model: EMBEDDING_MODEL,
+            version: EMBEDDING_VERSION,
+        },
+        tuning: {
+            indexSyncTtlMs: INDEX_SYNC_TTL_MS,
+            sourceCheckIntervalMs: INDEX_SOURCE_CHECK_INTERVAL_MS,
+            latestSourceUpdateCacheTtlMs: LATEST_SOURCE_UPDATE_CACHE_TTL_MS,
+            retrievalCacheTtlMs: RETRIEVAL_CACHE_TTL_MS,
+            queryEmbeddingCacheTtlMs: QUERY_EMBED_CACHE_TTL_MS,
+            queryCandidateLimit: QUERY_CANDIDATE_LIMIT,
+            queryReferenceLimit: QUERY_REFERENCE_LIMIT,
+            semanticShortlistLimit: SEMANTIC_SHORTLIST_LIMIT,
+        },
+    };
 }
 
 function cosineSimilarity(left: number[], right: number[]) {
@@ -884,8 +1022,8 @@ function buildOrganizationChunk(organization: {
 
 async function loadSourceChunksForOrganization(organizationId: string): Promise<SourceChunk[]> {
     const [organization, members, students, books, documents, generatedMedia, scheduleItems, whiteboardSnapshots] =
-        await Promise.all([
-            prisma.organization.findUnique({
+        await runKnowledgeDbReads([
+            () => prisma.organization.findUnique({
                 where: { id: organizationId },
                 select: {
                     id: true,
@@ -908,7 +1046,7 @@ async function loadSourceChunksForOrganization(organizationId: string): Promise<
                     updatedAt: true,
                 },
             }),
-            prisma.user.findMany({
+            () => prisma.user.findMany({
                 where: { organizationId },
                 select: {
                     id: true,
@@ -941,7 +1079,7 @@ async function loadSourceChunksForOrganization(organizationId: string): Promise<
                 },
                 orderBy: { updatedAt: "desc" },
             }),
-            prisma.student.findMany({
+            () => prisma.student.findMany({
                 where: { organizationId },
                 select: {
                     id: true,
@@ -997,7 +1135,7 @@ async function loadSourceChunksForOrganization(organizationId: string): Promise<
                 },
                 orderBy: { updatedAt: "desc" },
             }),
-            prisma.book.findMany({
+            () => prisma.book.findMany({
                 where: { organizationId },
                 select: {
                     id: true,
@@ -1011,7 +1149,7 @@ async function loadSourceChunksForOrganization(organizationId: string): Promise<
                 },
                 orderBy: { updatedAt: "desc" },
             }),
-            prisma.pdfDocument.findMany({
+            () => prisma.pdfDocument.findMany({
                 where: { organizationId },
                 select: {
                     id: true,
@@ -1024,7 +1162,7 @@ async function loadSourceChunksForOrganization(organizationId: string): Promise<
                 },
                 orderBy: { updatedAt: "desc" },
             }),
-            prisma.generatedMedia.findMany({
+            () => prisma.generatedMedia.findMany({
                 where: { organizationId },
                 select: {
                     id: true,
@@ -1043,7 +1181,7 @@ async function loadSourceChunksForOrganization(organizationId: string): Promise<
                 orderBy: { updatedAt: "desc" },
                 take: 120,
             }),
-            prisma.mediaScheduleItem.findMany({
+            () => prisma.mediaScheduleItem.findMany({
                 where: { organizationId },
                 select: {
                     id: true,
@@ -1066,13 +1204,14 @@ async function loadSourceChunksForOrganization(organizationId: string): Promise<
                 orderBy: { scheduledFor: "asc" },
                 take: 160,
             }),
-            prismaAny.whiteboardSnapshot?.findMany
-                ? prismaAny.whiteboardSnapshot.findMany({
-                      where: { organizationId },
-                      orderBy: { updatedAt: "desc" },
-                      take: 160,
-                  })
-                : Promise.resolve([]),
+            () =>
+                prismaAny.whiteboardSnapshot?.findMany
+                    ? prismaAny.whiteboardSnapshot.findMany({
+                          where: { organizationId },
+                          orderBy: { updatedAt: "desc" },
+                          take: 160,
+                      })
+                    : Promise.resolve([]),
         ]);
 
     if (!organization) return [];
@@ -1478,7 +1617,8 @@ async function embedQuery(prompt: string) {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey || !prompt.trim() || isEmbeddingRuntimeDisabled()) return null;
 
-    const cacheKey = String(prompt || "").toLowerCase().replace(/\s+/g, " ").trim();
+    const normalizedPrompt = sanitizeLongText(prompt, 900);
+    const cacheKey = normalizedPrompt.toLowerCase().replace(/\s+/g, " ").trim();
     const cached = queryEmbeddingCache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) {
         return cached.embedding;
@@ -1492,7 +1632,7 @@ async function embedQuery(prompt: string) {
             taskType: TaskType.RETRIEVAL_QUERY,
             content: {
                 role: "user",
-                parts: [{ text: prompt }],
+                parts: [{ text: normalizedPrompt }],
             },
         });
         clearEmbeddingDisable();
@@ -1518,48 +1658,54 @@ async function embedQuery(prompt: string) {
 }
 
 async function computeLatestOrganizationSourceUpdatedAt(organizationId: string) {
-    const [organization, user, student, book, document, media, schedule, whiteboard] = await Promise.all([
-        prisma.organization.findUnique({
+    const cached = latestSourceUpdateCache.get(organizationId);
+    if (cached && Date.now() - cached.checkedAt < LATEST_SOURCE_UPDATE_CACHE_TTL_MS) {
+        return cached.value || undefined;
+    }
+
+    const [organization, user, student, book, document, media, schedule, whiteboard] = await runKnowledgeDbReads([
+        () => prisma.organization.findUnique({
             where: { id: organizationId },
             select: { updatedAt: true },
         }),
-        prisma.user.findFirst({
+        () => prisma.user.findFirst({
             where: { organizationId },
             orderBy: { updatedAt: "desc" },
             select: { updatedAt: true },
         }),
-        prisma.student.findFirst({
+        () => prisma.student.findFirst({
             where: { organizationId },
             orderBy: { updatedAt: "desc" },
             select: { updatedAt: true },
         }),
-        prisma.book.findFirst({
+        () => prisma.book.findFirst({
             where: { organizationId },
             orderBy: { updatedAt: "desc" },
             select: { updatedAt: true },
         }),
-        prisma.pdfDocument.findFirst({
+        () => prisma.pdfDocument.findFirst({
             where: { organizationId },
             orderBy: { updatedAt: "desc" },
             select: { updatedAt: true },
         }),
-        prisma.generatedMedia.findFirst({
+        () => prisma.generatedMedia.findFirst({
             where: { organizationId },
             orderBy: { updatedAt: "desc" },
             select: { updatedAt: true },
         }),
-        prisma.mediaScheduleItem.findFirst({
+        () => prisma.mediaScheduleItem.findFirst({
             where: { organizationId },
             orderBy: { updatedAt: "desc" },
             select: { updatedAt: true },
         }),
-        prismaAny.whiteboardSnapshot?.findFirst
-            ? prismaAny.whiteboardSnapshot.findFirst({
-                  where: { organizationId },
-                  orderBy: { updatedAt: "desc" },
-                  select: { updatedAt: true },
-              })
-            : Promise.resolve(null),
+        () =>
+            prismaAny.whiteboardSnapshot?.findFirst
+                ? prismaAny.whiteboardSnapshot.findFirst({
+                      where: { organizationId },
+                      orderBy: { updatedAt: "desc" },
+                      select: { updatedAt: true },
+                  })
+                : Promise.resolve(null),
     ]);
 
     const candidates = [
@@ -1570,11 +1716,19 @@ async function computeLatestOrganizationSourceUpdatedAt(organizationId: string) 
         document?.updatedAt,
         media?.updatedAt,
         schedule?.updatedAt,
-        whiteboard?.updatedAt,
+        (whiteboard as { updatedAt?: Date | null } | null)?.updatedAt,
     ].filter(Boolean) as Date[];
 
-    if (!candidates.length) return undefined;
-    return candidates.reduce((latest, current) => (current > latest ? current : latest), candidates[0]);
+    const latest = candidates.length
+        ? candidates.reduce((winner, current) => (current > winner ? current : winner), candidates[0])
+        : null;
+
+    latestSourceUpdateCache.set(organizationId, {
+        checkedAt: Date.now(),
+        value: latest,
+    });
+
+    return latest || undefined;
 }
 
 function buildStateSummary(state: Record<string, unknown> | null | undefined): KnowledgeIndexSummary {
@@ -1735,6 +1889,11 @@ export async function syncKnowledgeIndexForOrganization(organizationId: string):
     );
     const now = new Date();
 
+    latestSourceUpdateCache.set(organizationId, {
+        checkedAt: Date.now(),
+        value: lastSourceUpdateAt || null,
+    });
+
     const state = await prismaAny.knowledgeIndexState.upsert({
         where: { organizationId },
         update: {
@@ -1769,7 +1928,20 @@ export async function syncKnowledgeIndexForOrganization(organizationId: string):
     return summary;
 }
 
-export function scheduleKnowledgeIndexRefresh(organizationId: string): Promise<KnowledgeIndexSummary> {
+function startKnowledgeIndexSync(normalized: string): Promise<KnowledgeIndexSummary> {
+    const task = syncKnowledgeIndexForOrganization(normalized).finally(() => {
+        if (pendingKnowledgeSyncs.get(normalized) === task) {
+            pendingKnowledgeSyncs.delete(normalized);
+        }
+    });
+    pendingKnowledgeSyncs.set(normalized, task);
+    return task;
+}
+
+export function scheduleKnowledgeIndexRefresh(
+    organizationId: string,
+    options?: { delayMs?: number }
+): Promise<KnowledgeIndexSummary> {
     const normalized = String(organizationId || "").trim();
     if (!normalized) {
         return Promise.resolve({
@@ -1783,13 +1955,52 @@ export function scheduleKnowledgeIndexRefresh(organizationId: string): Promise<K
     const pending = pendingKnowledgeSyncs.get(normalized);
     if (pending) return pending;
 
-    const task = syncKnowledgeIndexForOrganization(normalized).finally(() => {
-        if (pendingKnowledgeSyncs.get(normalized) === task) {
-            pendingKnowledgeSyncs.delete(normalized);
+    const delayMs = Math.max(
+        0,
+        options?.delayMs ?? KNOWLEDGE_INDEX_REFRESH_DEBOUNCE_MS
+    );
+    const scheduled = scheduledKnowledgeSyncs.get(normalized);
+
+    if (delayMs === 0) {
+        if (scheduled) {
+            clearTimeout(scheduled.timer);
+            scheduledKnowledgeSyncs.delete(normalized);
         }
+        const task = startKnowledgeIndexSync(normalized);
+        if (scheduled) {
+            task.then(scheduled.resolve, scheduled.reject);
+            return scheduled.promise;
+        }
+        return task;
+    }
+
+    if (scheduled) {
+        clearTimeout(scheduled.timer);
+        scheduled.timer = setTimeout(() => {
+            scheduledKnowledgeSyncs.delete(normalized);
+            startKnowledgeIndexSync(normalized).then(scheduled.resolve, scheduled.reject);
+        }, delayMs);
+        return scheduled.promise;
+    }
+
+    let resolveScheduled: (summary: KnowledgeIndexSummary) => void = () => undefined;
+    let rejectScheduled: (error: unknown) => void = () => undefined;
+    const promise = new Promise<KnowledgeIndexSummary>((resolve, reject) => {
+        resolveScheduled = resolve;
+        rejectScheduled = reject;
     });
-    pendingKnowledgeSyncs.set(normalized, task);
-    return task;
+    const timer = setTimeout(() => {
+        scheduledKnowledgeSyncs.delete(normalized);
+        startKnowledgeIndexSync(normalized).then(resolveScheduled, rejectScheduled);
+    }, delayMs);
+
+    scheduledKnowledgeSyncs.set(normalized, {
+        timer,
+        promise,
+        resolve: resolveScheduled,
+        reject: rejectScheduled,
+    });
+    return promise;
 }
 
 export async function ensureKnowledgeIndexFresh(organizationId: string): Promise<KnowledgeIndexSummary> {
@@ -1804,12 +2015,19 @@ export async function ensureKnowledgeIndexFresh(organizationId: string): Promise
           })
         : null;
 
-    const latestSourceUpdate = await computeLatestOrganizationSourceUpdatedAt(organizationId);
+    const summary = buildStateSummary(state);
     const lastSuccessfulSyncAt = state?.lastSuccessfulSyncAt ? new Date(String(state.lastSuccessfulSyncAt)) : null;
     const syncAgeMs = lastSuccessfulSyncAt ? Date.now() - lastSuccessfulSyncAt.getTime() : Number.POSITIVE_INFINITY;
-    const sourceChanged =
-        Boolean(latestSourceUpdate) &&
-        (!lastSuccessfulSyncAt || latestSourceUpdate!.getTime() > lastSuccessfulSyncAt.getTime());
+    const lastSourceUpdateAt = state?.lastSourceUpdateAt ? new Date(String(state.lastSourceUpdateAt)) : null;
+    const sourceCheckAgeMs = lastSourceUpdateAt ? Date.now() - lastSourceUpdateAt.getTime() : Number.POSITIVE_INFINITY;
+    let sourceChanged = false;
+
+    if (!state || syncAgeMs > INDEX_SYNC_TTL_MS || sourceCheckAgeMs > INDEX_SOURCE_CHECK_INTERVAL_MS) {
+        const latestSourceUpdate = await computeLatestOrganizationSourceUpdatedAt(organizationId);
+        sourceChanged =
+            Boolean(latestSourceUpdate) &&
+            (!lastSuccessfulSyncAt || latestSourceUpdate!.getTime() > lastSuccessfulSyncAt.getTime());
+    }
 
     const needsEmbeddingBackfill =
         embeddingsConfiguredAndAvailable() &&
@@ -1829,16 +2047,15 @@ export async function ensureKnowledgeIndexFresh(organizationId: string): Promise
             ));
 
     if (!state || syncAgeMs > INDEX_SYNC_TTL_MS || sourceChanged || Number(state.itemCount || 0) === 0 || needsEmbeddingBackfill) {
-        const summary = await scheduleKnowledgeIndexRefresh(organizationId);
+        const refreshed = await scheduleKnowledgeIndexRefresh(organizationId, { delayMs: 0 });
         indexSummaryCache.set(organizationId, {
             checkedAt: Date.now(),
-            summary,
+            summary: refreshed,
         });
         invalidateRetrievalCacheForOrganization(organizationId);
-        return summary;
+        return refreshed;
     }
 
-    const summary = buildStateSummary(state);
     indexSummaryCache.set(organizationId, {
         checkedAt: Date.now(),
         summary,
@@ -1996,35 +2213,71 @@ function getSourcePriority(sourceType: KnowledgeSourceType, prompt: string) {
 function computeLexicalScore(row: IndexRow, prompt: string, keywords: string[]) {
     if (!keywords.length) return 0;
     const intent = classifyIntent(prompt);
-    const haystack = `${row.title} ${row.summary || ""} ${row.content}`.toLowerCase();
+    const normalizedPrompt = String(prompt || "").toLowerCase().trim();
+    const titleText = row.title.toLowerCase();
+    const summaryText = String(row.summary || "").toLowerCase();
+    const metadataText = buildMetadataSearchText(row.metadata);
+    const keywordText = Array.isArray(row.keywords) ? row.keywords.join(" ").toLowerCase() : "";
+    const haystack = `${row.title} ${row.summary || ""} ${keywordText} ${metadataText}`.toLowerCase();
+    const promptPhrases = extractPromptPhrases(prompt);
+    const salientTerms = extractSalientPromptTerms(prompt, keywords);
     const baseScore = keywords.reduce((score, keyword) => {
         if (!keyword) return score;
         if (haystack.includes(keyword)) return score + (row.title.toLowerCase().includes(keyword) ? 5 : 2.5);
         return score;
     }, 0);
+    const phraseBoost = promptPhrases.reduce((score, phrase) => {
+        if (!phrase) return score;
+        if (titleText.includes(phrase)) return score + 10;
+        if (summaryText.includes(phrase)) return score + 6;
+        if (haystack.includes(phrase)) return score + 4;
+        return score;
+    }, 0);
+    const exactPromptBoost =
+        normalizedPrompt.length >= 6 && (titleText.includes(normalizedPrompt) || summaryText.includes(normalizedPrompt))
+            ? 12
+            : normalizedPrompt.length >= 6 && haystack.includes(normalizedPrompt)
+                ? 6
+                : 0;
+    const metadataBoost = salientTerms.reduce((score, term) => {
+        if (!term) return score;
+        return metadataText.includes(term) ? score + 1.75 : score;
+    }, 0);
+    const exactEntityBoost =
+        salientTerms.length >= 2 &&
+        (salientTerms.every((term) => titleText.includes(term)) ||
+            salientTerms.every((term) => metadataText.includes(term)))
+            ? 14
+            : 0;
+    let boostedScore =
+        baseScore +
+        phraseBoost +
+        exactPromptBoost +
+        metadataBoost +
+        exactEntityBoost;
 
     if (intent.academic) {
         if (row.sourceType === "BOOK" || row.sourceType === "DOCUMENT") {
-            return baseScore * 1.2;
+            boostedScore *= 1.24;
         }
         if (row.sourceType === "WHITEBOARD") {
-            return baseScore * 1.1;
+            boostedScore *= 1.12;
         }
         if (row.sourceType === "GENERATED_MEDIA") {
-            return baseScore * 0.25;
+            boostedScore *= 0.25;
         }
     }
 
     if (intent.promotional) {
         if (row.sourceType === "GENERATED_MEDIA") {
-            return baseScore * 1.15;
+            boostedScore *= 1.15;
         }
         if (row.sourceType === "BOOK" || row.sourceType === "DOCUMENT") {
-            return baseScore * 0.65;
+            boostedScore *= 0.65;
         }
     }
 
-    return baseScore;
+    return boostedScore;
 }
 
 function getSourceTypeCap(sourceType: KnowledgeSourceType, prompt: string) {
@@ -2052,10 +2305,34 @@ function getSourceTypeCap(sourceType: KnowledgeSourceType, prompt: string) {
     return 3;
 }
 
-async function fetchCandidateRows(organizationId: string, keywords: string[]) {
+async function fetchCandidateRows(organizationId: string, prompt: string, keywords: string[]) {
     const keywordSlice = keywords.slice(0, 10);
+    const titleSearchTerms = Array.from(
+        new Set([
+            ...extractPromptPhrases(prompt),
+            ...extractSalientPromptTerms(prompt, keywords).filter((term) => term.length >= 4),
+        ])
+    ).slice(0, 8);
+    const keywordTake = Math.max(18, Math.min(QUERY_CANDIDATE_LIMIT, keywordSlice.length * 8 || 24));
+    const titleTake = Math.max(16, Math.min(72, titleSearchTerms.length * 8 || 24));
+    const recentTake = prompt ? 36 : 18;
+    const rowSelect = {
+        id: true,
+        organizationId: true,
+        userId: true,
+        sourceType: true,
+        sourceId: true,
+        chunkKey: true,
+        title: true,
+        summary: true,
+        keywords: true,
+        metadata: true,
+        contentHash: true,
+        sourceUpdatedAt: true,
+        updatedAt: true,
+    } as const;
 
-    const [keywordRows, recentRows] = await Promise.all([
+    const [keywordRows, titleRows, recentRows] = await Promise.all([
         keywordSlice.length
             ? prismaAny.knowledgeIndexItem.findMany({
                   where: {
@@ -2065,18 +2342,36 @@ async function fetchCandidateRows(organizationId: string, keywords: string[]) {
                       },
                   },
                   orderBy: { updatedAt: "desc" },
-                  take: QUERY_CANDIDATE_LIMIT,
+                  take: keywordTake,
+                  select: rowSelect,
+              })
+            : Promise.resolve([]),
+        titleSearchTerms.length
+            ? prismaAny.knowledgeIndexItem.findMany({
+                  where: {
+                      organizationId,
+                      OR: titleSearchTerms.map((term) => ({
+                          title: {
+                              contains: term,
+                              mode: "insensitive",
+                          },
+                      })),
+                  },
+                  orderBy: { updatedAt: "desc" },
+                  take: titleTake,
+                  select: rowSelect,
               })
             : Promise.resolve([]),
         prismaAny.knowledgeIndexItem.findMany({
             where: { organizationId },
             orderBy: { updatedAt: "desc" },
-            take: QUERY_CANDIDATE_LIMIT,
+            take: recentTake,
+            select: rowSelect,
         }),
     ]);
 
     const map = new Map<string, IndexRow>();
-    for (const row of [...keywordRows, ...recentRows] as Array<Record<string, unknown>>) {
+    for (const row of [...titleRows, ...keywordRows, ...recentRows] as Array<Record<string, unknown>>) {
         const key = `${row.sourceType}:${row.sourceId}:${row.chunkKey}`;
         map.set(key, {
             id: String(row.id),
@@ -2087,18 +2382,53 @@ async function fetchCandidateRows(organizationId: string, keywords: string[]) {
             chunkKey: String(row.chunkKey),
             title: String(row.title),
             summary: row.summary ? String(row.summary) : null,
-            content: String(row.content),
+            content: "",
             keywords: Array.isArray(row.keywords) ? (row.keywords as string[]) : [],
             metadata: row.metadata && typeof row.metadata === "object" ? (row.metadata as Record<string, unknown>) : null,
             contentHash: String(row.contentHash || ""),
-            embedding: Array.isArray(row.embedding) ? (row.embedding as number[]) : null,
-            embeddingModel: row.embeddingModel ? String(row.embeddingModel) : null,
+            embedding: null,
+            embeddingModel: null,
             sourceUpdatedAt: row.sourceUpdatedAt ? new Date(String(row.sourceUpdatedAt)) : null,
             updatedAt: row.updatedAt ? new Date(String(row.updatedAt)) : undefined,
         });
     }
 
     return Array.from(map.values());
+}
+
+async function hydrateSemanticEmbeddings(rows: IndexRow[]): Promise<Map<string, number[] | null>> {
+    const targetIds = Array.from(new Set(rows.map((row) => row.id).filter(Boolean))).slice(0, SEMANTIC_SHORTLIST_LIMIT);
+    if (!targetIds.length) {
+        return new Map();
+    }
+
+    const records = await prismaAny.knowledgeIndexItem.findMany({
+        where: {
+            id: {
+                in: targetIds,
+            },
+        },
+        select: {
+            id: true,
+            embedding: true,
+            embeddingModel: true,
+            embeddingVersion: true,
+        },
+    });
+
+    const byId = new Map<string, number[] | null>();
+    for (const record of records as Array<Record<string, unknown>>) {
+        const sameModel = String(record.embeddingModel || "") === EMBEDDING_MODEL;
+        const sameVersion = Number(record.embeddingVersion || 0) === EMBEDDING_VERSION;
+        byId.set(
+            String(record.id),
+            sameModel && sameVersion && Array.isArray(record.embedding)
+                ? (record.embedding as number[])
+                : null
+        );
+    }
+
+    return byId;
 }
 
 export async function retrieveKnowledgeForPrompt(options: {
@@ -2137,7 +2467,7 @@ export async function retrieveKnowledgeForPrompt(options: {
 
     const indexSummary = await ensureKnowledgeIndexFresh(organizationId);
     const keywords = extractPromptKeywords(prompt);
-    const candidates = await fetchCandidateRows(organizationId, keywords);
+    const candidates = await fetchCandidateRows(organizationId, prompt, keywords);
     const intent = classifyIntent(prompt);
     const preliminaryLexical = candidates.map((row) => ({
         row,
@@ -2152,12 +2482,22 @@ export async function retrieveKnowledgeForPrompt(options: {
         (keywords.length >= 4 || prompt.length >= 42) &&
         (usefulLexicalHits < Math.min(4, limit) || strongestLexicalHit < 8);
     const queryEmbedding = shouldUseSemantic ? await embedQuery(prompt) : null;
+    const semanticEmbeddings =
+        queryEmbedding && shouldUseSemantic
+            ? await hydrateSemanticEmbeddings(
+                  preliminaryLexical
+                      .filter((entry) => entry.lexicalScore > 0 || !prompt)
+                      .sort((left, right) => right.lexicalScore - left.lexicalScore)
+                      .slice(0, SEMANTIC_SHORTLIST_LIMIT)
+                      .map((entry) => entry.row)
+              )
+            : new Map<string, number[] | null>();
 
     const scored = preliminaryLexical
         .map(({ row, lexicalScore }) => {
             const semanticScore =
-                queryEmbedding && Array.isArray(row.embedding)
-                    ? Math.max(0, cosineSimilarity(queryEmbedding, row.embedding))
+                queryEmbedding && Array.isArray(semanticEmbeddings.get(row.id))
+                    ? Math.max(0, cosineSimilarity(queryEmbedding, semanticEmbeddings.get(row.id) as number[]))
                     : 0;
             const freshnessBoost = row.updatedAt
                 ? Math.max(0, 2 - (Date.now() - row.updatedAt.getTime()) / (1000 * 60 * 60 * 24 * 7))

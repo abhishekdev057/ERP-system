@@ -4,7 +4,7 @@ import os from "os";
 import path from "path";
 import { PdfData, Question } from "@/types/pdf";
 import { getQuestionAnswerText, isQuestionMeaningful } from "@/lib/question-utils";
-import { launchServerBrowser } from "@/lib/server-browser";
+import { withServerBrowserPage } from "@/lib/server-browser";
 
 // ─── CSS (no external font imports - uses system fonts only for reliability) ──
 const CSS = `
@@ -12,7 +12,7 @@ const CSS = `
 
 body {
     font-family: 'Times New Roman', Georgia, serif;
-    font-size: 11pt;
+    font-size: 12pt;
     color: #111;
     background: #fff;
     line-height: 1.4;
@@ -84,20 +84,33 @@ body {
 
 /* ── Question block ── */
 .question-block {
-    margin-bottom: 10px;
-    break-inside: avoid;
-    page-break-inside: avoid;
+    margin-bottom: 6px;
+    break-inside: auto;
+    page-break-inside: auto;
 }
 .question-stem {
-    font-size: 11pt;
-    line-height: 1.45;
-    margin-bottom: 3px;
+    font-size: 12.5pt;
+    line-height: 1.5;
+    margin-bottom: 5px;
+    break-after: avoid;
+    page-break-after: avoid;
 }
 .q-num {
     font-weight: bold;
 }
-.q-text {
+.q-line {
+    display: block;
+    margin-bottom: 2px;
+}
+.q-line:last-child {
+    margin-bottom: 0;
+}
+.q-text-hindi {
+    font-weight: 700;
+}
+.q-text-english {
     font-style: italic;
+    margin-left: 18px;
 }
 
 /* ── Diagram block ── */
@@ -133,26 +146,40 @@ body {
 
 /* ── MCQ options: 2 per row for long options, 4 per row for short ── */
 .options-grid {
-    display: table;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 18px;
     width: 100%;
     margin-left: 14px;
     margin-bottom: 2px;
-    font-size: 10.5pt;
-}
-.opt-row {
-    display: table-row;
+    font-size: 11.5pt;
+    break-inside: auto;
+    page-break-inside: auto;
 }
 .opt-cell {
-    display: table-cell;
-    padding: 1px 4px 1px 0;
-    width: 50%;
+    padding: 0 4px 0 0;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    line-height: 1.25;
 }
 .opt-cell.full-width {
-    width: 100%;
-    display: block;
+    grid-column: 1 / -1;
 }
 .opt-label {
     font-weight: bold;
+    display: inline-block;
+    margin-right: 4px;
+}
+.opt-line {
+    display: block;
+}
+.opt-line-hindi {
+    display: inline;
+    font-weight: 700;
+}
+.opt-line-english {
+    margin-left: 22px;
+    margin-top: 0;
 }
 
 /* ── Match the column table ── */
@@ -160,7 +187,9 @@ body {
     width: 90%;
     margin: 4px 0 6px 14px;
     border-collapse: collapse;
-    font-size: 10.5pt;
+    font-size: 11.5pt;
+    break-inside: auto;
+    page-break-inside: auto;
 }
 .match-table th {
     background: #e8eaf6;
@@ -176,11 +205,15 @@ body {
     vertical-align: top;
     width: 50%;
 }
+.match-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+}
 
 /* ── Assertion blocks ── */
 .assertion-block {
-    margin: 2px 0 3px 14px;
-    font-size: 10.5pt;
+    margin: 2px 0 2px 14px;
+    font-size: 11.5pt;
 }
 .assertion-label {
     font-weight: bold;
@@ -189,14 +222,14 @@ body {
 
 /* ── Blank / answer lines ── */
 .blank-line {
-    margin: 2px 0 6px 14px;
-    font-size: 10.5pt;
+    margin: 2px 0 4px 14px;
+    font-size: 11.5pt;
     color: #555;
 }
 
 /* ── Inline answer ── */
 .inline-answer {
-    font-size: 9.5pt;
+    font-size: 10.5pt;
     color: #1a6e1a;
     background: rgba(22, 163, 74, 0.08);
     border: 1px solid rgba(22, 163, 74, 0.18);
@@ -204,7 +237,7 @@ body {
     padding: 4px 8px;
     margin-left: 14px;
     margin-top: 1px;
-    margin-bottom: 6px;
+    margin-bottom: 4px;
     display: inline-block;
 }
 .ans-label {
@@ -258,13 +291,18 @@ function isExamExportableQuestion(question: Question): boolean {
 /** Question stem: bold number + italic text */
 function stemHtml(qNum: number, hindi: string, english: string): string {
     const parts = uniqueBilingual(english, hindi, "hindi-first").map(esc);
-    const text = parts.join(" / ");
-    return `<div class="question-stem"><span class="q-num">${qNum}.</span> <span class="q-text">${text}</span></div>`;
+    const hindiLine = parts[0] || "";
+    const englishLine = parts[1] || "";
+
+    return `<div class="question-stem">
+        <span class="q-line q-text-hindi"><span class="q-num">${qNum}.</span> ${hindiLine}</span>
+        ${englishLine ? `<span class="q-line q-text-english">${englishLine}</span>` : ""}
+    </div>`;
 }
 
 /**
- * MCQ options using display:table for reliable layout.
- * 2 options per row (each 50%), wraps naturally.
+ * MCQ options:
+ * Hindi first, English on the next line in each option.
  */
 function optionsHtml(options: Question["options"]): string {
     const filteredOptions = (options || []).filter((option) =>
@@ -273,26 +311,18 @@ function optionsHtml(options: Question["options"]): string {
     if (filteredOptions.length === 0) return "";
     const labels = ["A", "B", "C", "D", "E", "F", "G", "H"];
 
-    // Pair up options into rows of 2
-    let rows = "";
-    for (let i = 0; i < filteredOptions.length; i += 2) {
-        const a = filteredOptions[i];
-        const b = filteredOptions[i + 1];
-        const aText = uniqueBilingual(a?.english, a?.hindi, "hindi-first").map(esc).join(" / ");
-        const bText = b ? uniqueBilingual(b.english, b.hindi, "hindi-first").map(esc).join(" / ") : null;
+    const cells = filteredOptions.map((option, index) => {
+        const lines = uniqueBilingual(option?.english, option?.hindi, "hindi-first").map(esc);
+        const hindiLine = lines[0] || "";
+        const englishLine = lines[1] || "";
+        return `<div class="opt-cell${filteredOptions.length % 2 === 1 && index === filteredOptions.length - 1 ? " full-width" : ""}">
+            <span class="opt-label">${labels[index]})</span>
+            <span class="opt-line opt-line-hindi">${hindiLine}</span>
+            ${englishLine ? `<span class="opt-line opt-line-english">${englishLine}</span>` : ""}
+        </div>`;
+    }).join("");
 
-        if (bText) {
-            rows += `<div class="opt-row">
-                <div class="opt-cell"><span class="opt-label">${labels[i]})</span> ${aText}</div>
-                <div class="opt-cell"><span class="opt-label">${labels[i + 1]})</span> ${bText}</div>
-            </div>`;
-        } else {
-            rows += `<div class="opt-row">
-                <div class="opt-cell full-width"><span class="opt-label">${labels[i]})</span> ${aText}</div>
-            </div>`;
-        }
-    }
-    return `<div class="options-grid">${rows}</div>`;
+    return `<div class="options-grid">${cells}</div>`;
 }
 
 function matchTableHtml(left: any[], right: any[]): string {
@@ -300,11 +330,11 @@ function matchTableHtml(left: any[], right: any[]): string {
     const colLabels = "ABCDEFGHIJ";
     let rows = "";
     for (let i = 0; i < maxRows; i++) {
-        const lText = left[i] ? uniqueBilingual(left[i].english, left[i].hindi, "hindi-first").map(esc).join(" / ") : "";
-        const rText = right[i] ? uniqueBilingual(right[i].english, right[i].hindi, "hindi-first").map(esc).join(" / ") : "";
+        const leftLines = left[i] ? uniqueBilingual(left[i].english, left[i].hindi, "hindi-first").map(esc) : [];
+        const rightLines = right[i] ? uniqueBilingual(right[i].english, right[i].hindi, "hindi-first").map(esc) : [];
         rows += `<tr>
-            <td><strong>${colLabels[i]}.</strong> ${lText || "&nbsp;"}</td>
-            <td><strong>${i + 1}.</strong> ${rText || "&nbsp;"}</td>
+            <td><strong>${colLabels[i]}.</strong> ${leftLines[0] || "&nbsp;"}${leftLines[1] ? `<br>${leftLines[1]}` : ""}</td>
+            <td><strong>${i + 1}.</strong> ${rightLines[0] || "&nbsp;"}${rightLines[1] ? `<br>${rightLines[1]}` : ""}</td>
         </tr>`;
     }
     return `<table class="match-table">
@@ -317,8 +347,8 @@ function assertionHtml(options: Question["options"]): string {
     const labels = ["Statement (I)", "Statement (II)", "Statement (III)", "Statement (IV)"];
     // Show first 2 as assertion/reason statements
     const stmts = (options || []).slice(0, 2).map((opt, i) => {
-        const text = uniqueBilingual(opt.english, opt.hindi, "hindi-first").map(esc).join(" / ");
-        return `<div class="assertion-block"><span class="assertion-label">${labels[i]}:</span> ${text || "&nbsp;"}</div>`;
+        const lines = uniqueBilingual(opt.english, opt.hindi, "hindi-first").map(esc);
+        return `<div class="assertion-block"><span class="assertion-label">${labels[i]}:</span> ${lines[0] || "&nbsp;"}${lines[1] ? `<br><span style="margin-left:22px;display:inline-block;">${lines[1]}</span>` : ""}</div>`;
     }).join("");
     // Remaining options are MCQ choices (code options)
     const choices = (options || []).slice(2);
@@ -589,11 +619,11 @@ export function generateExamHtml(data: PdfData): string {
 
 export async function generateExamPdf(data: PdfData): Promise<Buffer> {
     const html = generateExamHtml(data);
+    const questionCount = Array.isArray(data.questions) ? data.questions.length : 0;
+    const navigationTimeout = Math.min(600000, Math.max(120000, questionCount * 80));
+    const pdfTimeout = Math.min(600000, Math.max(180000, questionCount * 100));
 
-    const browser = await launchServerBrowser("exam pdf generation");
-
-    try {
-        const page = await browser.newPage();
+    return withServerBrowserPage("exam pdf generation", async (page) => {
         const tmpFile = path.join(
             os.tmpdir(),
             `nexora-exam-pdf-${Date.now()}-${Math.random().toString(36).slice(2)}.html`
@@ -602,7 +632,7 @@ export async function generateExamPdf(data: PdfData): Promise<Buffer> {
             await fsp.writeFile(tmpFile, html, "utf8");
             await page.goto(`file://${tmpFile}`, {
                 waitUntil: "domcontentloaded",
-                timeout: 120000,
+                timeout: navigationTimeout,
             });
         } finally {
             fsp.unlink(tmpFile).catch(() => {});
@@ -612,11 +642,9 @@ export async function generateExamPdf(data: PdfData): Promise<Buffer> {
             format: "A4",
             printBackground: true,
             margin: { top: "15mm", bottom: "15mm", left: "18mm", right: "18mm" },
-            timeout: 60000,
+            timeout: pdfTimeout,
         });
 
         return Buffer.from(pdf);
-    } finally {
-        await browser.close();
-    }
+    });
 }

@@ -266,8 +266,7 @@ export function WhatsAppWorkspace() {
     const hasAccess =
         role === "SYSTEM_ADMIN" ||
         role === "ORG_ADMIN" ||
-        allowedTools.includes("media-studio") ||
-        allowedTools.includes("pdf-to-pdf");
+        allowedTools.includes("media-studio");
 
     const [config, setConfig] = useState<WhatsAppPublicConfig | null>(null);
     const [dashboard, setDashboard] = useState<WhatsAppDashboard | null>(null);

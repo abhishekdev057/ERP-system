@@ -55,8 +55,7 @@ export function YouTubeWorkspace() {
     const hasAccess =
         role === "SYSTEM_ADMIN" ||
         role === "ORG_ADMIN" ||
-        allowedTools.includes("media-studio") ||
-        allowedTools.includes("pdf-to-pdf");
+        allowedTools.includes("media-studio");
 
     const [dashboard, setDashboard] = useState<YouTubeDashboard | null>(null);
     const [loading, setLoading] = useState(false);

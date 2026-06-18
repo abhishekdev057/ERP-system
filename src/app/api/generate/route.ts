@@ -18,14 +18,10 @@ function sanitizeFileName(value: string): string {
 }
 
 export async function POST(request: NextRequest) {
-    console.log(`[API Generate] Request received. Method: ${request.method}, URL: ${request.url}`);
-
     try {
         await enforceToolAccess("pdf-to-pdf");
 
         const reqText = await request.text();
-        console.log(`[API Generate] Request body length: ${(reqText.length / 1024 / 1024).toFixed(2)} MB`);
-
         const body = JSON.parse(reqText) as Record<string, unknown> & GenerateBody;
         const validation = validateAndNormalizePdfInput(body);
 
@@ -89,6 +85,8 @@ export async function POST(request: NextRequest) {
         const filename = `${sanitizeFileName(normalized.date)}-${sanitizeFileName(normalized.title)}.pdf`;
         headers.set("Content-Type", "application/pdf");
         headers.set("Content-Disposition", `attachment; filename*=UTF-8''${encodeURIComponent(filename)}`);
+        headers.set("Cache-Control", "no-store");
+        headers.set("Content-Length", String(pdfBuffer.byteLength));
         headers.set("X-Document-Id", documentId);
 
         return new NextResponse(new Uint8Array(pdfBuffer), { status: 200, headers });

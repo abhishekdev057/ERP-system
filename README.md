@@ -24,6 +24,12 @@ npm install
 npm run dev
 ```
 
+## Production
+
+- Ubuntu 4 GB deployment guide: `docs/DEPLOY_UBUNTU_4GB.md`
+- Production env template: `.env.production.example`
+- PM2 config: `ecosystem.config.cjs`
+
 ## Notes
 
 - Local secrets should live in `.env` and are intentionally not committed.

@@ -43,6 +43,11 @@ export type PdfDocumentListResult = {
     total: number;
 };
 
+export type PdfDocumentMetaRecord = Pick<
+    PdfDocument,
+    "id" | "title" | "subject" | "date" | "updatedAt"
+>;
+
 export type DocumentSortField = "createdAt" | "updatedAt" | "title" | "subject" | "date";
 export type DocumentSortDirection = "asc" | "desc";
 
@@ -433,8 +438,6 @@ export async function listPdfDocuments(
 
     if (shouldAwaitAssignmentBackfill) {
         await ensureAssignedUserIdsBackfilled();
-    } else {
-        void ensureAssignedUserIdsBackfilled();
     }
 
     const cacheKey = buildCacheKey(["list", options]);
@@ -623,7 +626,9 @@ export async function listPdfDocuments(
 }
 
 export async function getPdfDocumentById(id: string, organizationId: string | null, userId: string, role: string) {
-    await ensureAssignedUserIdsBackfilled();
+    if (role === "MEMBER") {
+        await ensureAssignedUserIdsBackfilled();
+    }
 
     const cacheKey = buildCacheKey(["doc", id, organizationId, userId, role]);
     const cached = getCacheValue(documentDetailCache, cacheKey);
@@ -654,6 +659,52 @@ export async function getPdfDocumentById(id: string, organizationId: string | nu
             },
             () => getOfflinePdfDocumentById(id)
         )
+    );
+}
+
+export async function getPdfDocumentMetaById(
+    id: string,
+    organizationId: string | null,
+    userId: string,
+    role: string
+): Promise<PdfDocumentMetaRecord | null> {
+    if (role === "MEMBER") {
+        await ensureAssignedUserIdsBackfilled();
+    }
+
+    return withDatabaseFallback(
+        () =>
+            prisma.pdfDocument.findFirst({
+                where: {
+                    id,
+                    ...(role === "SYSTEM_ADMIN" ? {} : { organizationId: organizationId || null }),
+                    ...(role === "MEMBER"
+                        ? {
+                            assignedUserIds: {
+                                has: userId,
+                            },
+                        }
+                        : {}),
+                },
+                select: {
+                    id: true,
+                    title: true,
+                    subject: true,
+                    date: true,
+                    updatedAt: true,
+                },
+            }),
+        async () => {
+            const doc = await getOfflinePdfDocumentById(id);
+            if (!doc) return null;
+            return {
+                id: doc.id,
+                title: doc.title,
+                subject: doc.subject,
+                date: doc.date,
+                updatedAt: doc.updatedAt,
+            };
+        }
     );
 }
 

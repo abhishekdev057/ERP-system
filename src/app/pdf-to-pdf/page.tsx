@@ -3,9 +3,35 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
+import type { LucideIcon } from "lucide-react";
+import {
+    ArrowUpRight,
+    BookOpen,
+    CheckCircle2,
+    Facebook,
+    FileSearch,
+    FileText,
+    FolderOpen,
+    GraduationCap,
+    Instagram,
+    LayoutPanelTop,
+    LibraryBig,
+    Megaphone,
+    MessageCircleMore,
+    MoreVertical,
+    PenSquare,
+    Search,
+    Send,
+    ShieldCheck,
+    SlidersHorizontal,
+    Sparkles,
+    Users,
+    Youtube,
+} from "lucide-react";
 import toast from "react-hot-toast";
-import Modal from "@/components/ui/Modal";
-import { downloadBlobAsFile, formatDateTime } from "@/lib/utils";
+import { formatDateTime } from "@/lib/utils";
+import { PageSection, PageShell } from "@/components/ui/PageShell";
+import { INSTITUTE_SUITE_TOOL_IDS } from "@/lib/tool-registry";
 
 type WorkspaceType = "IMAGE_TO_PDF" | "JSON_TO_PDF" | "PDF_TO_PDF";
 type DocumentSortField = "createdAt" | "updatedAt" | "title" | "subject" | "date";
@@ -17,6 +43,7 @@ type DocumentRecord = {
     subject: string;
     date: string;
     createdAt: string;
+    updatedAt?: string;
     workspaceType?: WorkspaceType;
     assignedUserIds?: string[];
     correctionMarkCount?: number;
@@ -43,12 +70,14 @@ type StudioTool = {
     id: string;
     title: string;
     description: string;
-    category: "Extraction" | "Creative" | "Publishing" | "Automation";
+    category: "Extraction" | "Creative" | "Publishing" | "Automation" | "Reference" | "Review";
     status: "Live" | "Beta" | "Planned";
     href?: string;
     permission?: string | string[];
     badge: string;
 };
+
+type StudioToolCategory = StudioTool["category"];
 
 const STUDIO_TOOLS: StudioTool[] = [
     {
@@ -158,7 +187,7 @@ const STUDIO_TOOLS: StudioTool[] = [
         category: "Automation",
         status: "Live",
         href: "/content-studio/students",
-        permission: "pdf-to-pdf",
+        permission: "students",
         badge: "Organization CRM",
     },
     {
@@ -169,8 +198,30 @@ const STUDIO_TOOLS: StudioTool[] = [
         category: "Automation",
         status: "Live",
         href: "/content-studio/members",
-        permission: "pdf-to-pdf",
+        permission: "members",
         badge: "Identity Manager",
+    },
+    {
+        id: "library-workspace",
+        title: "Library",
+        description:
+            "Browse institute books, reopen searchable references, and send prepared question or topic sets back into the suite.",
+        category: "Reference",
+        status: "Live",
+        href: "/books",
+        permission: "library",
+        badge: "Knowledge Shelf",
+    },
+    {
+        id: "whiteboard-workspace",
+        title: "Whiteboard",
+        description:
+            "Open saved board sessions, annotate document pages, and continue focused review with autosave and export support.",
+        category: "Review",
+        status: "Live",
+        href: "/whiteboard",
+        permission: "whiteboard",
+        badge: "Markup Board",
     },
 ];
 
@@ -184,10 +235,52 @@ const DEFAULT_DOCUMENT_PAGINATION: DocumentPagination = {
     hasMore: false,
 };
 
-function statusTone(status: StudioTool["status"]) {
-    if (status === "Live") return "bg-emerald-50 text-emerald-700 border-emerald-200";
-    if (status === "Beta") return "bg-amber-50 text-amber-700 border-amber-200";
-    return "bg-slate-100 text-slate-500 border-slate-200";
+const TOOL_CATEGORY_ORDER: StudioToolCategory[] = [
+    "Extraction",
+    "Creative",
+    "Publishing",
+    "Automation",
+    "Reference",
+    "Review",
+];
+
+const TOOL_CATEGORY_META: Record<StudioToolCategory, { label: string; description: string }> = {
+    Extraction: {
+        label: "Capture Layer",
+        description: "Convert PDFs and pages into structured study-ready workspaces.",
+    },
+    Creative: {
+        label: "Creative Layer",
+        description: "Design decks, media, and polished output surfaces from source material.",
+    },
+    Publishing: {
+        label: "Publishing Layer",
+        description: "Ship content into YouTube and social distribution channels.",
+    },
+    Automation: {
+        label: "Operations Layer",
+        description: "Run outreach, inbox, members, and organizational follow-up flows.",
+    },
+    Reference: {
+        label: "Knowledge Layer",
+        description: "Keep books and reusable references inside the suite.",
+    },
+    Review: {
+        label: "Review Layer",
+        description: "Annotate, inspect, and refine outputs with focused mark-up tools.",
+    },
+};
+
+function workspaceTypeLabel(workspaceType?: WorkspaceType) {
+    if (workspaceType === "IMAGE_TO_PDF") return "Image";
+    if (workspaceType === "JSON_TO_PDF") return "JSON";
+    return "PDF";
+}
+
+function workspaceTypeTone(workspaceType?: WorkspaceType) {
+    if (workspaceType === "IMAGE_TO_PDF") return "bg-emerald-50 text-emerald-700 border-emerald-200";
+    if (workspaceType === "JSON_TO_PDF") return "bg-sky-50 text-sky-700 border-sky-200";
+    return "bg-slate-100 text-slate-700 border-slate-200";
 }
 
 function normalizeSortByParam(value: string | null): DocumentSortField {
@@ -344,6 +437,45 @@ const TOOL_VISUAL_THEMES: Record<string, ToolVisualTheme> = {
         highlights: ["Roles", "Profiles", "Access"],
         accentLabel: "Staff Management",
     },
+    "library-workspace": {
+        cardGradient: "from-amber-50 via-white to-orange-50",
+        cardBorder: "border-amber-200/70",
+        glowClass: "bg-amber-300/40",
+        highlights: ["Searchable books", "Question prep", "Topic sets"],
+        accentLabel: "Reference shelf",
+    },
+    "whiteboard-workspace": {
+        cardGradient: "from-slate-100 via-white to-cyan-50",
+        cardBorder: "border-slate-200/70",
+        glowClass: "bg-slate-300/40",
+        highlights: ["Autosave boards", "PDF markup", "Export JSON"],
+        accentLabel: "Review canvas",
+    },
+};
+
+const TOOL_ICON_MAP: Record<string, LucideIcon> = {
+    "slides-workspace": LayoutPanelTop,
+    "question-extractor": FileSearch,
+    "media-studio": Sparkles,
+    "youtube-workspace": Youtube,
+    "whatsapp-workspace": MessageCircleMore,
+    "telegram-workspace": Send,
+    "instagram-workspace": Instagram,
+    "facebook-workspace": Facebook,
+    "x-workspace": Megaphone,
+    "students-hub": GraduationCap,
+    "members-hub": Users,
+    "library-workspace": LibraryBig,
+    "whiteboard-workspace": PenSquare,
+};
+
+const TOOL_CATEGORY_ICON_MAP: Record<StudioToolCategory, LucideIcon> = {
+    Extraction: FileSearch,
+    Creative: Sparkles,
+    Publishing: Megaphone,
+    Automation: Send,
+    Reference: LibraryBig,
+    Review: PenSquare,
 };
 
 function getToolVisualTheme(toolId: string): ToolVisualTheme {
@@ -356,6 +488,10 @@ function getToolVisualTheme(toolId: string): ToolVisualTheme {
             accentLabel: "Studio tool",
         }
     );
+}
+
+function getToolIcon(toolId: string): LucideIcon {
+    return TOOL_ICON_MAP[toolId] || LayoutPanelTop;
 }
 
 function ToolHubHeroArt() {
@@ -672,6 +808,45 @@ function ToolCardIllustration({ toolId }: { toolId: string }) {
                     </div>
                 </div>
             );
+        case "library-workspace":
+            return (
+                <div className="relative h-40 overflow-hidden rounded-[26px] border border-white/70 bg-[linear-gradient(145deg,rgba(255,255,255,0.96),rgba(255,247,237,0.92))] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">
+                    <div className="absolute left-6 top-8 h-24 w-16 -rotate-[4deg] rounded-[20px] border border-white/90 bg-gradient-to-br from-amber-500 to-orange-400 shadow-[0_28px_70px_-36px_rgba(245,158,11,0.5)]" />
+                    <div className="absolute left-20 top-6 h-28 w-16 rounded-[20px] border border-white/90 bg-gradient-to-br from-orange-400 to-amber-300 shadow-[0_28px_70px_-36px_rgba(251,146,60,0.45)]" />
+                    <div className="absolute left-[8.5rem] top-10 h-[5.5rem] w-16 rotate-[4deg] rounded-[20px] border border-white/90 bg-gradient-to-br from-slate-800 to-slate-600 shadow-[0_28px_70px_-36px_rgba(51,65,85,0.45)]" />
+                    <div className="absolute right-6 top-8 w-28 rounded-[22px] border border-white/90 bg-white/95 p-3 shadow-[0_24px_60px_-34px_rgba(245,158,11,0.28)]">
+                        <div className="text-[10px] font-bold uppercase tracking-[0.24em] text-slate-500">Shelf</div>
+                        <div className="mt-3 space-y-2">
+                            <div className="h-2.5 rounded-full bg-amber-200" />
+                            <div className="h-2.5 w-4/5 rounded-full bg-orange-200" />
+                            <div className="h-2.5 w-3/5 rounded-full bg-slate-200" />
+                        </div>
+                    </div>
+                    <div className="absolute bottom-4 right-6 rounded-full bg-amber-100/95 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.24em] text-amber-700 shadow-[0_15px_35px_-22px_rgba(245,158,11,0.38)]">
+                        Books + References
+                    </div>
+                </div>
+            );
+        case "whiteboard-workspace":
+            return (
+                <div className="relative h-40 overflow-hidden rounded-[26px] border border-white/70 bg-[linear-gradient(145deg,rgba(255,255,255,0.96),rgba(240,249,255,0.92))] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">
+                    <div className="absolute left-6 top-6 h-24 w-40 -rotate-[5deg] rounded-[24px] border border-slate-200 bg-slate-950 shadow-[0_28px_70px_-36px_rgba(15,23,42,0.48)]" />
+                    <div className="absolute left-10 top-12 h-2.5 w-28 rounded-full bg-cyan-300/80" />
+                    <div className="absolute left-10 top-[4.5rem] h-2.5 w-20 rounded-full bg-emerald-300/75" />
+                    <div className="absolute left-10 top-24 h-2.5 w-24 rounded-full bg-amber-200/80" />
+                    <div className="absolute right-8 top-10 h-20 w-24 rotate-[8deg] rounded-[22px] border border-white/90 bg-white/96 p-3 shadow-[0_24px_60px_-34px_rgba(14,165,233,0.24)]">
+                        <div className="grid h-full grid-cols-2 gap-2">
+                            <div className="rounded-xl bg-cyan-100" />
+                            <div className="rounded-xl bg-slate-100" />
+                            <div className="rounded-xl bg-emerald-100" />
+                            <div className="rounded-xl bg-amber-100" />
+                        </div>
+                    </div>
+                    <div className="absolute bottom-4 right-6 rounded-full bg-slate-100/95 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.24em] text-slate-700 shadow-[0_15px_35px_-22px_rgba(51,65,85,0.25)]">
+                        Annotate + Review
+                    </div>
+                </div>
+            );
         default:
             return (
                 <div className="relative h-40 overflow-hidden rounded-[26px] border border-white/70 bg-white/90 p-4">
@@ -708,6 +883,8 @@ function ContentStudioHomePageContent() {
     );
     const [query, setQuery] = useState(() => normalizeQueryParam(searchParams.get("q")));
     const [toolQuery, setToolQuery] = useState("");
+    const [selectedCategory, setSelectedCategory] = useState<StudioToolCategory | "All">("All");
+    const [selectedToolId, setSelectedToolId] = useState<string | null>(null);
     const [currentPage, setCurrentPage] = useState(() =>
         normalizePageParam(searchParams.get("page"))
     );
@@ -730,26 +907,24 @@ function ContentStudioHomePageContent() {
     const [isSavingAssignment, setIsSavingAssignment] = useState(false);
     const [docsReloadToken, setDocsReloadToken] = useState(0);
 
-    const [modalConfig, setModalConfig] = useState<{
-        isOpen: boolean;
-        title: string;
-        message: string;
-        onConfirm?: () => void;
-    }>({ isOpen: false, title: "", message: "", onConfirm: undefined });
-
     const canAccess = (permission?: string | string[]) => {
         if (!permission) return true;
-        if (role === "SYSTEM_ADMIN" || role === "ORG_ADMIN") return true;
+        if (role === "SYSTEM_ADMIN") return true;
         if (Array.isArray(permission)) {
             return permission.some((entry) => allowedTools.includes(entry));
         }
         return allowedTools.includes(permission);
     };
 
-    const hasAnyStudioAccess = canAccess("pdf-to-pdf") || canAccess("media-studio");
+    const accessibleStudioTools = useMemo(
+        () => STUDIO_TOOLS.filter((tool) => canAccess(tool.permission)),
+        [allowedTools, role]
+    );
+    const hasAnyStudioAccess =
+        role === "SYSTEM_ADMIN" ||
+        INSTITUTE_SUITE_TOOL_IDS.some((toolId) => allowedTools.includes(toolId));
     const canAccessDocuments = canAccess("pdf-to-pdf");
     const canAssignDocuments = isAdminRole;
-    const canDeleteDocuments = isAdminRole;
     const deferredQuery = useDeferredValue(query);
     const deferredToolQuery = useDeferredValue(toolQuery);
 
@@ -799,15 +974,65 @@ function ContentStudioHomePageContent() {
         canAssignDocuments,
     ]);
 
-    const filteredTools = useMemo(() => {
+    const visibleTools = useMemo(() => {
         const text = deferredToolQuery.trim().toLowerCase();
-        if (!text) return STUDIO_TOOLS;
-        return STUDIO_TOOLS.filter((tool) =>
+        const categoryFiltered =
+            selectedCategory === "All"
+                ? accessibleStudioTools
+                : accessibleStudioTools.filter((tool) => tool.category === selectedCategory);
+        if (!text) return categoryFiltered;
+        return categoryFiltered.filter((tool) =>
             `${tool.title} ${tool.description} ${tool.category} ${tool.badge}`
                 .toLowerCase()
                 .includes(text)
         );
-    }, [deferredToolQuery]);
+    }, [accessibleStudioTools, deferredToolQuery, selectedCategory]);
+    const selectedTool = useMemo(
+        () =>
+            visibleTools.find((tool) => tool.id === selectedToolId) ||
+            accessibleStudioTools.find((tool) => tool.id === selectedToolId) ||
+            visibleTools[0] ||
+            accessibleStudioTools[0] ||
+            null,
+        [accessibleStudioTools, selectedToolId, visibleTools]
+    );
+    const quickLaunchTools = useMemo(
+        () => accessibleStudioTools.filter((tool) => tool.href).slice(0, 5),
+        [accessibleStudioTools]
+    );
+    const toolCategoryCounts = useMemo(() => {
+        return accessibleStudioTools.reduce<Record<StudioToolCategory, number>>(
+            (accumulator, tool) => {
+                accumulator[tool.category] += 1;
+                return accumulator;
+            },
+            {
+                Extraction: 0,
+                Creative: 0,
+                Publishing: 0,
+                Automation: 0,
+                Reference: 0,
+                Review: 0,
+            }
+        );
+    }, [accessibleStudioTools]);
+    const liveToolCount = accessibleStudioTools.filter((tool) => tool.status === "Live").length;
+    const betaToolCount = accessibleStudioTools.filter((tool) => tool.status === "Beta").length;
+    const selectedToolAccess = selectedTool ? canAccess(selectedTool.permission) : false;
+
+    useEffect(() => {
+        if (selectedToolId && accessibleStudioTools.some((tool) => tool.id === selectedToolId)) {
+            return;
+        }
+        setSelectedToolId(accessibleStudioTools[0]?.id ?? null);
+    }, [accessibleStudioTools, selectedToolId]);
+
+    useEffect(() => {
+        if (!selectedToolId) return;
+        if (visibleTools.length === 0) return;
+        if (visibleTools.some((tool) => tool.id === selectedToolId)) return;
+        setSelectedToolId(visibleTools[0]?.id ?? selectedToolId);
+    }, [selectedToolId, visibleTools]);
 
     const selectedDocSet = useMemo(
         () => new Set(selectedDocumentIds),
@@ -975,91 +1200,10 @@ function ContentStudioHomePageContent() {
         router.push(`/content-studio/extractor?load=${id}`);
     };
 
-    const handleDownload = async (id: string, title: string) => {
-        try {
-            const response = await fetch(`/api/documents/${id}`, { method: "POST" });
-            if (!response.ok) throw new Error("Download failed");
-            const blob = await response.blob();
-            downloadBlobAsFile(blob, `${title}.pdf`);
-            toast.success("PDF downloaded");
-        } catch (error) {
-            console.error(error);
-            toast.error("Failed to download PDF");
-        }
-    };
-
-    const handleDelete = (id: string) => {
-        setModalConfig({
-            isOpen: true,
-            title: "Delete Document",
-            message: "This action permanently removes this document.",
-            onConfirm: async () => {
-                try {
-                    const response = await fetch(`/api/documents/${id}`, { method: "DELETE" });
-                    if (!response.ok) throw new Error("Delete failed");
-                    setSelectedDocumentIds((prev) => prev.filter((item) => item !== id));
-                    setDocsReloadToken((prev) => prev + 1);
-                    toast.success("Document deleted");
-                } catch (error) {
-                    console.error(error);
-                    toast.error("Failed to delete document");
-                }
-            },
-        });
-    };
-
-    const renderDocumentActions = (doc: DocumentRecord, layout: "table" | "card" = "table") => {
-        const widthClass = layout === "card" ? "w-full sm:w-auto" : "";
-
-        return (
-            <div className={`flex flex-wrap gap-2 ${layout === "table" ? "justify-end" : ""}`}>
-                <button
-                    type="button"
-                    onClick={() => handleOpenDocument(doc.id)}
-                    className={`btn btn-secondary text-xs ${widthClass}`}
-                    disabled={usingDocId === doc.id}
-                >
-                    {usingDocId === doc.id ? "Opening..." : "Use"}
-                </button>
-                <button
-                    type="button"
-                    onClick={() => handleDownload(doc.id, doc.title)}
-                    className={`btn btn-primary text-xs ${widthClass}`}
-                >
-                    Download
-                </button>
-                {canAssignDocuments && (
-                    <button
-                        type="button"
-                        onClick={() => openSingleAssignmentModal(doc)}
-                        className={`btn btn-secondary text-xs ${widthClass}`}
-                    >
-                        Assign
-                    </button>
-                )}
-                {canDeleteDocuments && (
-                    <button
-                        type="button"
-                        onClick={() => handleDelete(doc.id)}
-                        className={`btn btn-danger text-xs ${widthClass}`}
-                    >
-                        Delete
-                    </button>
-                )}
-            </div>
-        );
-    };
-
     const closeAssignmentModal = () => {
         setAssignmentTargetDocIds([]);
         setAssignmentTargetLabel("");
         setAssignmentUserIds([]);
-    };
-
-    const openSingleAssignmentModal = (doc: DocumentRecord) => {
-        setAssignmentTargetDocIds([doc.id]);
-        setAssignmentTargetLabel(doc.title);
-        setAssignmentUserIds(Array.isArray(doc.assignedUserIds) ? doc.assignedUserIds : []);
     };
 
     const openBulkAssignmentModal = () => {
@@ -1163,370 +1307,445 @@ function ContentStudioHomePageContent() {
 
     if (!hasAnyStudioAccess) {
         return (
-            <div className="page-container">
-                <section className="surface p-10 text-center">
+            <PageShell>
+                <PageSection className="text-center" padding="lg" tone="premium">
                     <h1 className="heading-xl">Institute Suite Access Required</h1>
                     <p className="text-sm text-slate-500 mt-2">
-                        Ask your workspace admin to grant `Institute Suite` or `Media Studio` access.
+                        Ask your workspace admin to grant at least one workspace tool such as `Institute Suite`, `Media Studio`, `Library`, or `Whiteboard`.
                     </p>
-                </section>
-            </div>
+                </PageSection>
+            </PageShell>
         );
     }
 
     return (
-        <div className="page-container" style={{ width: "min(1540px, calc(100% - 1.5rem))" }}>
-            <header className="relative mb-5 overflow-hidden rounded-[34px] border border-slate-200 bg-[linear-gradient(135deg,rgba(248,250,252,0.96),rgba(255,255,255,0.98))] p-5 shadow-[0_28px_80px_-40px_rgba(15,23,42,0.38)] md:p-6">
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(96,165,250,0.14),transparent_36%),radial-gradient(circle_at_bottom_left,rgba(16,185,129,0.12),transparent_34%),linear-gradient(180deg,rgba(255,255,255,0.4),rgba(248,250,252,0.15))]" />
-                <div className="absolute -left-10 top-10 h-40 w-40 rounded-full bg-sky-200/35 blur-3xl" />
-                <div className="absolute bottom-0 right-0 h-44 w-44 rounded-full bg-emerald-200/25 blur-3xl" />
-
-                <div className="relative grid gap-6 xl:grid-cols-[minmax(0,1.05fr)_minmax(360px,430px)] xl:items-center">
-                    <div className="space-y-4">
-                        <div className="space-y-3">
-                            <span className="eyebrow">Institute Suite</span>
+        <>
+            <PageShell width="editor" className="suite-hub-page">
+                <div className="suite-hub-grid">
+                    <aside className="suite-rail" aria-label="Institute Suite categories">
+                        <div className="suite-rail-header">
+                            <div className="suite-rail-mark">
+                                <LayoutPanelTop className="h-5 w-5" />
+                            </div>
                             <div>
-                                <h1 className="heading-xl mt-0">Tool Hub</h1>
-                                <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">
-                                    One visual control surface for extractor, media generation, YouTube publishing, WhatsApp campaigns, and Telegram bot operations. Open the right workspace fast, keep saved outputs organized, and move between creation and distribution without losing context.
-                                </p>
+                                <p className="suite-kicker">Institute Suite</p>
+                                <h2>Tool Layers</h2>
                             </div>
                         </div>
 
-                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                            <div className="rounded-[24px] border border-white/80 bg-white/80 px-4 py-4 shadow-[0_18px_50px_-32px_rgba(59,130,246,0.35)] backdrop-blur">
-                                <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-slate-400">Tool Routes</p>
-                                <p className="mt-2 text-2xl font-bold text-slate-900">{STUDIO_TOOLS.length}</p>
-                                <p className="mt-1 text-xs text-slate-500">Dedicated creative, publishing, and messaging workspaces</p>
-                            </div>
-                            <div className="rounded-[24px] border border-white/80 bg-white/80 px-4 py-4 shadow-[0_18px_50px_-32px_rgba(16,185,129,0.3)] backdrop-blur">
-                                <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-slate-400">Saved Extractor Docs</p>
-                                <p className="mt-2 text-2xl font-bold text-slate-900">{canAccessDocuments ? docPagination.total : 0}</p>
-                                <p className="mt-1 text-xs text-slate-500">History now opens inside Question Extractor itself</p>
-                            </div>
-                            <div className="rounded-[24px] border border-white/80 bg-white/80 px-4 py-4 shadow-[0_18px_50px_-32px_rgba(244,63,94,0.28)] backdrop-blur">
-                                <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-slate-400">Visible To You</p>
-                                <p className="mt-2 text-2xl font-bold text-slate-900">{filteredTools.filter((tool) => canAccess(tool.permission)).length}</p>
-                                <p className="mt-1 text-xs text-slate-500">Access-aware workspace cards from your current role</p>
-                            </div>
-                            <div className="rounded-[24px] border border-white/80 bg-white/80 px-4 py-4 shadow-[0_18px_50px_-32px_rgba(99,102,241,0.28)] backdrop-blur">
-                                <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-slate-400">Current Page</p>
-                                <p className="mt-2 text-2xl font-bold text-slate-900">{currentPage}/{Math.max(docPagination.totalPages, 1)}</p>
-                                <p className="mt-1 text-xs text-slate-500">Search and browse tools without leaving the hub</p>
-                            </div>
-                        </div>
+                        <div className="suite-category-list">
+                            <button
+                                type="button"
+                                onClick={() => setSelectedCategory("All")}
+                                className={`suite-category-item ${selectedCategory === "All" ? "is-active" : ""}`}
+                            >
+                                <span className="suite-category-icon">
+                                    <LayoutPanelTop className="h-4 w-4" />
+                                </span>
+                                <span className="suite-category-copy">
+                                    <strong>All Tools</strong>
+                                    <small>Complete suite</small>
+                                </span>
+                                <span className="suite-category-count">{accessibleStudioTools.length}</span>
+                            </button>
 
-                        <div className="flex flex-wrap items-center gap-2">
-                            <span className="status-badge"><span className="status-dot" />Live: {STUDIO_TOOLS.filter((tool) => tool.status === "Live").length}</span>
-                            <span className="status-badge"><span className="status-dot" />Beta: {STUDIO_TOOLS.filter((tool) => tool.status === "Beta").length}</span>
-                            <span className="status-badge"><span className="status-dot" />Workspace history lives in-context now</span>
-                        </div>
-
-                        <div className="rounded-[28px] border border-white/80 bg-white/80 p-3 shadow-[0_18px_50px_-34px_rgba(15,23,42,0.24)] backdrop-blur">
-                            <div className="flex flex-wrap items-center gap-3">
-                                <input
-                                    value={toolQuery}
-                                    onChange={(event) => setToolQuery(event.target.value)}
-                                    placeholder="Search tools by name, category, or capability"
-                                    className="input border-white/70 bg-white flex-1 min-w-[200px]"
-                                />
-                                <button
-                                    type="button"
-                                    className="btn btn-primary text-xs w-full lg:w-auto"
-                                    onClick={() => {
-                                        if (!canAccess("pdf-to-pdf")) {
-                                            toast.error("Slides Workspace access not granted.");
-                                            return;
-                                        }
-                                        router.push("/content-studio/slides");
-                                    }}
-                                >
-                                    Open Slides Workspace
-                                </button>
-                                <button
-                                    type="button"
-                                    className="btn btn-secondary text-xs w-full lg:w-auto"
-                                    onClick={() => {
-                                        if (!canAccess("pdf-to-pdf")) {
-                                            toast.error("Question Extractor access not granted.");
-                                            return;
-                                        }
-                                        router.push("/content-studio/extractor");
-                                    }}
-                                >
-                                    Open Question Extractor
-                                </button>
-                                <button
-                                    type="button"
-                                    className="btn btn-secondary text-xs w-full lg:w-auto"
-                                    onClick={() => {
-                                        if (!canAccess("media-studio")) {
-                                            toast.error("Media Studio access not granted.");
-                                            return;
-                                        }
-                                        router.push("/content-studio/media");
-                                    }}
-                                >
-                                    Open Media Studio
-                                </button>
-                                <button
-                                    type="button"
-                                    className="btn btn-ghost text-xs w-full lg:w-auto"
-                                    onClick={() => {
-                                        if (!canAccess(["media-studio", "pdf-to-pdf"])) {
-                                            toast.error("YouTube Workspace access not granted.");
-                                            return;
-                                        }
-                                        router.push("/content-studio/youtube");
-                                    }}
-                                >
-                                    Open YouTube Workspace
-                                </button>
-                                <button
-                                    type="button"
-                                    className="btn btn-ghost text-xs w-full lg:w-auto"
-                                    onClick={() => {
-                                        if (!canAccess("media-studio")) {
-                                            toast.error("WhatsApp Workspace access not granted.");
-                                            return;
-                                        }
-                                        router.push("/content-studio/whatsapp");
-                                    }}
-                                >
-                                    Open WhatsApp Workspace
-                                </button>
-                                <button
-                                    type="button"
-                                    className="btn btn-ghost text-xs w-full lg:w-auto"
-                                    onClick={() => {
-                                        if (!canAccess("media-studio")) {
-                                            toast.error("Telegram Workspace access not granted.");
-                                            return;
-                                        }
-                                        router.push("/content-studio/telegram");
-                                    }}
-                                >
-                                    Open Telegram Workspace
-                                </button>
-                                <button
-                                    type="button"
-                                    className="btn btn-ghost text-xs w-full lg:w-auto"
-                                    onClick={() => {
-                                        if (!canAccess("media-studio")) {
-                                            toast.error("Instagram Workspace access not granted.");
-                                            return;
-                                        }
-                                        router.push("/content-studio/instagram");
-                                    }}
-                                >
-                                    Open Instagram
-                                </button>
-                                <button
-                                    type="button"
-                                    className="btn btn-ghost text-xs w-full lg:w-auto"
-                                    onClick={() => {
-                                        if (!canAccess("media-studio")) {
-                                            toast.error("Facebook Workspace access not granted.");
-                                            return;
-                                        }
-                                        router.push("/content-studio/facebook");
-                                    }}
-                                >
-                                    Open Facebook
-                                </button>
-                                <button
-                                    type="button"
-                                    className="btn btn-ghost text-xs w-full lg:w-auto"
-                                    onClick={() => {
-                                        if (!canAccess("media-studio")) {
-                                            toast.error("X Workspace access not granted.");
-                                            return;
-                                        }
-                                        router.push("/content-studio/x");
-                                    }}
-                                >
-                                    Open X
-                                </button>
-                                <button
-                                    type="button"
-                                    className="btn btn-ghost text-xs w-full lg:w-auto"
-                                    onClick={() => {
-                                        if (!canAccess("pdf-to-pdf")) {
-                                            toast.error("Students Hub access not granted.");
-                                            return;
-                                        }
-                                        router.push("/content-studio/students");
-                                    }}
-                                >
-                                    Open Students
-                                </button>
-                                <button
-                                    type="button"
-                                    className="btn btn-ghost text-xs w-full lg:w-auto"
-                                    onClick={() => {
-                                        if (!canAccess("pdf-to-pdf")) {
-                                            toast.error("Members Configurator access not granted.");
-                                            return;
-                                        }
-                                        router.push("/content-studio/members");
-                                    }}
-                                >
-                                    Open Members
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <ToolHubHeroArt />
-                </div>
-            </header>
-
-            <section className="mb-5 grid grid-cols-1 gap-4 xl:grid-cols-2">
-                {filteredTools.map((tool) => {
-                    const access = canAccess(tool.permission);
-                    const theme = getToolVisualTheme(tool.id);
-
-                    return (
-                        <article
-                            key={tool.id}
-                            className={`group relative overflow-hidden rounded-[30px] border ${theme.cardBorder} bg-gradient-to-br ${theme.cardGradient} p-4 shadow-[0_24px_70px_-42px_rgba(15,23,42,0.32)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_30px_80px_-40px_rgba(15,23,42,0.38)] md:p-5`}
-                        >
-                            <div className={`absolute -right-10 top-10 h-32 w-32 rounded-full blur-3xl ${theme.glowClass}`} />
-                            <div className="relative">
-                                <div className="flex items-start justify-between gap-3">
-                                    <div className="space-y-2">
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <span className={`px-2 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wide border ${statusTone(tool.status)}`}>
-                                                {tool.status}
-                                            </span>
-                                            <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-slate-500">
-                                                {tool.category}
-                                            </span>
-                                            <span className="rounded-md border border-white/80 bg-white/75 px-2 py-1 text-[10px] font-semibold text-slate-600 shadow-[0_10px_30px_-24px_rgba(15,23,42,0.25)]">
-                                                {theme.accentLabel}
-                                            </span>
-                                        </div>
-                                        <div>
-                                            <h3 className="text-lg font-bold text-slate-900">{tool.title}</h3>
-                                            <p className="mt-1 text-sm leading-relaxed text-slate-600">
-                                                {tool.description}
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <span className="rounded-full border border-white/80 bg-white/80 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500 shadow-[0_12px_35px_-24px_rgba(15,23,42,0.28)]">
-                                        {tool.badge}
-                                    </span>
-                                </div>
-
-                                <div className="mt-4">
-                                    <ToolCardIllustration toolId={tool.id} />
-                                </div>
-
-                                <div className="mt-4 flex flex-wrap gap-2">
-                                    {theme.highlights.map((highlight) => (
-                                        <span
-                                            key={`${tool.id}-${highlight}`}
-                                            className="rounded-full border border-white/80 bg-white/80 px-3 py-1 text-[11px] font-semibold text-slate-600 shadow-[0_10px_30px_-24px_rgba(15,23,42,0.22)]"
-                                        >
-                                            {highlight}
-                                        </span>
-                                    ))}
-                                </div>
-
-                                <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                                    <p className="text-xs leading-relaxed text-slate-500">
-                                        {access
-                                            ? "Ready to open with your current workspace access."
-                                            : "This workspace exists in the hub, but your account needs permission before it can open."}
-                                    </p>
+                            {TOOL_CATEGORY_ORDER.map((category) => {
+                                const CategoryIcon = TOOL_CATEGORY_ICON_MAP[category];
+                                return (
                                     <button
+                                        key={category}
                                         type="button"
-                                        onClick={() => handleOpenTool(tool)}
-                                        className={`btn shrink-0 text-xs ${tool.href && access ? "btn-primary" : "btn-ghost"}`}
+                                        onClick={() => setSelectedCategory(category)}
+                                        className={`suite-category-item ${selectedCategory === category ? "is-active" : ""}`}
                                     >
-                                        {tool.href ? (access ? "Open Workspace" : "No Access") : "Planned"}
+                                        <span className="suite-category-icon">
+                                            <CategoryIcon className="h-4 w-4" />
+                                        </span>
+                                        <span className="suite-category-copy">
+                                            <strong>{TOOL_CATEGORY_META[category].label}</strong>
+                                            <small>{category}</small>
+                                        </span>
+                                        <span className="suite-category-count">{toolCategoryCounts[category]}</span>
                                     </button>
+                                );
+                            })}
+                        </div>
+
+                        <div className="suite-selected-card">
+                            <p className="suite-kicker">Focused Tool</p>
+                            {selectedTool ? (
+                                <>
+                                    <div className="suite-selected-title">
+                                        {(() => {
+                                            const SelectedIcon = getToolIcon(selectedTool.id);
+                                            return <SelectedIcon className="h-4 w-4" />;
+                                        })()}
+                                        <strong>{selectedTool.title}</strong>
+                                    </div>
+                                    <p>{selectedTool.description}</p>
+                                    <div className="suite-selected-actions">
+                                        <span className={`suite-status-chip ${selectedTool.status.toLowerCase()}`}>
+                                            {selectedTool.status}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleOpenTool(selectedTool)}
+                                            className="suite-open-link"
+                                            disabled={!selectedTool.href || !selectedToolAccess}
+                                        >
+                                            Open
+                                            <ArrowUpRight className="h-3.5 w-3.5" />
+                                        </button>
+                                    </div>
+                                </>
+                            ) : (
+                                <p>No workspace selected.</p>
+                            )}
+                        </div>
+
+                        {quickLaunchTools.length > 0 && (
+                            <div className="suite-quick-launch">
+                                <p className="suite-kicker">Quick Launch</p>
+                                {quickLaunchTools.map((tool) => {
+                                    const QuickIcon = getToolIcon(tool.id);
+                                    return (
+                                        <button
+                                            key={`quick-${tool.id}`}
+                                            type="button"
+                                            onClick={() => handleOpenTool(tool)}
+                                        >
+                                            <QuickIcon className="h-4 w-4" />
+                                            <span>{tool.title}</span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        )}
+                    </aside>
+
+                    <main className="suite-main">
+                        <section className="suite-command">
+                            <div className="suite-command-head">
+                                <div className="suite-command-copy">
+                                    <h1>Institute Suite Command Hub</h1>
+                                    <p>
+                                        Manage content, automate publishing, and run your institute operations from one place.
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    className="suite-customize-button"
+                                    onClick={() => window.dispatchEvent(new CustomEvent("open-command-palette"))}
+                                >
+                                    <SlidersHorizontal className="h-4 w-4" />
+                                    Customize
+                                </button>
+                            </div>
+
+                            <div className="suite-command-panel">
+                                <div className="suite-metric-grid">
+                                    <div className="suite-metric">
+                                        <LayoutPanelTop className="h-4 w-4" />
+                                        <span>{accessibleStudioTools.length}</span>
+                                        <small>Tools</small>
+                                    </div>
+                                    <div className="suite-metric">
+                                        <CheckCircle2 className="h-4 w-4" />
+                                        <span>{liveToolCount} / {betaToolCount}</span>
+                                        <small>Live / Beta Tools</small>
+                                    </div>
+                                    <div className="suite-metric">
+                                        <FileText className="h-4 w-4" />
+                                        <span>{canAccessDocuments ? docPagination.total : "—"}</span>
+                                        <small>Recent Documents</small>
+                                    </div>
+                                </div>
+                                <label className="suite-search">
+                                    <Search className="h-4 w-4" />
+                                    <input
+                                        value={toolQuery}
+                                        onChange={(event) => setToolQuery(event.target.value)}
+                                        placeholder="Search tools, features or workflows..."
+                                    />
+                                    <span className="suite-search-shortcut">⌘K</span>
+                                </label>
+                            </div>
+                        </section>
+
+                        <section className="suite-tool-board">
+                            <div className="suite-section-heading">
+                                <div>
+                                    <p className="suite-kicker">Tool Matrix</p>
+                                    <h2>{selectedCategory === "All" ? "All Suite Workspaces" : TOOL_CATEGORY_META[selectedCategory].label}</h2>
+                                </div>
+                                <span>{visibleTools.length} visible</span>
+                            </div>
+
+                            <div className="suite-tool-flat-grid">
+                                {visibleTools.map((tool) => {
+                                    const ToolIcon = getToolIcon(tool.id);
+                                    const isActive = selectedTool?.id === tool.id;
+                                    const isAllowed = canAccess(tool.permission);
+
+                                    return (
+                                        <article
+                                            key={tool.id}
+                                            className={`suite-tool-card ${isActive ? "is-active" : ""}`}
+                                        >
+                                            <button
+                                                type="button"
+                                                className="suite-tool-card-main"
+                                                onClick={() => setSelectedToolId(tool.id)}
+                                            >
+                                                <span className="suite-tool-card-top">
+                                                    <span className="suite-tool-icon">
+                                                        <ToolIcon className="h-5 w-5" />
+                                                    </span>
+                                                    <span className={`suite-status-chip ${tool.status.toLowerCase()}`}>
+                                                        {tool.status}
+                                                    </span>
+                                                </span>
+                                                <span className="suite-tool-copy">
+                                                    <strong>{tool.title}</strong>
+                                                    <span>{tool.description}</span>
+                                                </span>
+                                            </button>
+                                            <div className="suite-tool-card-footer">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleOpenTool(tool)}
+                                                    disabled={!tool.href || !isAllowed}
+                                                >
+                                                    {tool.href ? (isAllowed ? "Open" : "Restricted") : "Planned"}
+                                                    <ArrowUpRight className="h-3.5 w-3.5" />
+                                                </button>
+                                            </div>
+                                        </article>
+                                    );
+                                })}
+                            </div>
+
+                            {visibleTools.length === 0 && (
+                                <div className="suite-empty">
+                                    <Search className="h-5 w-5" />
+                                    <strong>No workspace matched</strong>
+                                    <span>Clear the search or switch category.</span>
+                                </div>
+                            )}
+                        </section>
+                    </main>
+
+                    <aside className="suite-doc-panel" aria-label="Recent workspace documents">
+                        <div className="suite-doc-header">
+                            <div>
+                                <p className="suite-kicker">Recent Work</p>
+                                <h2>Workspace Documents</h2>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setDocsReloadToken((prev) => prev + 1)}
+                                className="suite-icon-button"
+                                disabled={!canAccessDocuments || isRefreshingDocs}
+                                aria-label="Refresh documents"
+                            >
+                                <SlidersHorizontal className={`h-4 w-4 ${isRefreshingDocs ? "animate-spin" : ""}`} />
+                            </button>
+                        </div>
+
+                        <div className="suite-doc-controls">
+                            <div className="suite-doc-filter-row suite-doc-filter-primary">
+                                <label>
+                                    <LayoutPanelTop className="h-3.5 w-3.5" />
+                                    <select
+                                        value="all-tools"
+                                        onChange={() => undefined}
+                                        disabled
+                                    >
+                                        <option value="all-tools">All Tools</option>
+                                    </select>
+                                </label>
+                                {canAssignDocuments && (
+                                    <label>
+                                        <Users className="h-3.5 w-3.5" />
+                                        <select
+                                            value={assigneeFilter}
+                                            onChange={(event) => {
+                                                setAssigneeFilter(event.target.value);
+                                                setCurrentPage(1);
+                                            }}
+                                        >
+                                            <option value="all">All members</option>
+                                            <option value="unassigned">Unassigned</option>
+                                            {orgMembers.map((member) => (
+                                                <option key={member.id} value={member.id}>
+                                                    {member.name || member.username || member.email || "Member"}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </label>
+                                )}
+                            </div>
+                            <label className="suite-search compact">
+                                <Search className="h-4 w-4" />
+                                <input
+                                    value={query}
+                                    onChange={(event) => {
+                                        setQuery(event.target.value);
+                                        setCurrentPage(1);
+                                    }}
+                                    placeholder="Search documents..."
+                                    disabled={!canAccessDocuments}
+                                />
+                            </label>
+                            <div className="suite-doc-filter-row">
+                                <label className="wide">
+                                    <SlidersHorizontal className="h-3.5 w-3.5" />
+                                    <select
+                                        value={sortBy}
+                                        onChange={(event) => {
+                                            setSortBy(event.target.value as DocumentSortField);
+                                            setCurrentPage(1);
+                                        }}
+                                        disabled={!canAccessDocuments}
+                                    >
+                                        <option value="createdAt">Sort by: Created</option>
+                                        <option value="updatedAt">Sort by: Updated</option>
+                                        <option value="title">Sort by: Title</option>
+                                        <option value="subject">Sort by: Subject</option>
+                                        <option value="date">Sort by: Date</option>
+                                    </select>
+                                </label>
+                                <label>
+                                    <ShieldCheck className="h-3.5 w-3.5" />
+                                    <select
+                                        value={sortOrder}
+                                        onChange={(event) => {
+                                            setSortOrder(event.target.value as DocumentSortDirection);
+                                            setCurrentPage(1);
+                                        }}
+                                        disabled={!canAccessDocuments}
+                                    >
+                                        <option value="desc">Newest</option>
+                                        <option value="asc">Oldest</option>
+                                    </select>
+                                </label>
+                            </div>
+                        </div>
+
+                        {canAssignDocuments && (
+                            <div className="suite-doc-bulk">
+                                <label>
+                                    <input
+                                        type="checkbox"
+                                        checked={allVisibleSelected}
+                                        onChange={toggleSelectAllVisible}
+                                        disabled={visibleDocIds.length === 0}
+                                    />
+                                    <span>{selectedDocumentIds.length} selected</span>
+                                </label>
+                                <button
+                                    type="button"
+                                    onClick={openBulkAssignmentModal}
+                                    disabled={selectedDocumentIds.length === 0}
+                                >
+                                    Assign
+                                </button>
+                            </div>
+                        )}
+
+                        <div className="suite-doc-list">
+                            {!canAccessDocuments ? (
+                                <div className="suite-empty">
+                                    <FolderOpen className="h-5 w-5" />
+                                    <strong>Document access restricted</strong>
+                                    <span>Ask an admin to enable Institute Suite access.</span>
+                                </div>
+                            ) : loadingDocs ? (
+                                Array.from({ length: 5 }).map((_, index) => (
+                                    <div key={index} className="suite-doc-skeleton">
+                                        <span className="skeleton skeleton-chip h-10 w-10" />
+                                        <span className="flex-1 space-y-2">
+                                            <span className="skeleton skeleton-text block w-3/4" />
+                                            <span className="skeleton skeleton-text block w-1/2" />
+                                        </span>
+                                    </div>
+                                ))
+                            ) : documents.length === 0 ? (
+                                <div className="suite-empty">
+                                    <BookOpen className="h-5 w-5" />
+                                    <strong>No documents found</strong>
+                                    <span>{isDocsFiltered ? "Try clearing filters." : "Start with Question Extractor."}</span>
+                                </div>
+                            ) : (
+                                documents.map((doc) => (
+                                    <article key={doc.id} className="suite-doc-row">
+                                        <div className="suite-doc-row-top">
+                                            {canAssignDocuments && (
+                                                <input
+                                                    type="checkbox"
+                                                    checked={selectedDocSet.has(doc.id)}
+                                                    onChange={() => toggleDocumentSelection(doc.id)}
+                                                    aria-label={`Select ${doc.title}`}
+                                                />
+                                            )}
+                                            <div className="suite-doc-icon">
+                                                <FileText className="h-4 w-4" />
+                                            </div>
+                                            <div className="min-w-0 flex-1">
+                                                <h3>{doc.title}</h3>
+                                                <p>{doc.subject || "Untitled subject"} · {formatDateTime(doc.createdAt)}</p>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                className="suite-doc-menu"
+                                                onClick={() => handleOpenDocument(doc.id)}
+                                                disabled={usingDocId === doc.id}
+                                                aria-label={`Open actions for ${doc.title}`}
+                                            >
+                                                <MoreVertical className="h-4 w-4" />
+                                            </button>
+                                        </div>
+                                        <div className="suite-doc-row-meta">
+                                            <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${workspaceTypeTone(doc.workspaceType)}`}>
+                                                {workspaceTypeLabel(doc.workspaceType)}
+                                            </span>
+                                            <span className="suite-status-chip live">Live</span>
+                                            {canAssignDocuments && (
+                                                <span>{(doc.assignedUserIds || []).length} assigned</span>
+                                            )}
+                                            {typeof doc.correctionMarkCount === "number" && doc.correctionMarkCount > 0 && (
+                                                <span>{doc.correctionMarkCount} marks</span>
+                                            )}
+                                        </div>
+                                    </article>
+                                ))
+                            )}
+                        </div>
+
+                        {canAccessDocuments && docPagination.total > 0 && (
+                            <div className="suite-doc-footer">
+                                <span>{visibleRangeStart}-{visibleRangeEnd} of {docPagination.total}</span>
+                                <div className="suite-pagination">
+                                    {paginationItems.map((item, index) =>
+                                        item === "ellipsis" ? (
+                                            <span key={`ellipsis-${index}`}>…</span>
+                                        ) : (
+                                            <button
+                                                key={item}
+                                                type="button"
+                                                onClick={() => setCurrentPage(item)}
+                                                className={item === currentPage ? "is-active" : ""}
+                                            >
+                                                {item}
+                                            </button>
+                                        )
+                                    )}
                                 </div>
                             </div>
-                        </article>
-                    );
-                })}
-            </section>
-
-            <section className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)]">
-                <article className="relative overflow-hidden rounded-[30px] border border-slate-200 bg-[linear-gradient(145deg,rgba(255,255,255,0.98),rgba(248,250,252,0.92))] p-5 shadow-[0_22px_60px_-36px_rgba(15,23,42,0.24)]">
-                    <div className="absolute inset-y-0 right-0 w-40 bg-[radial-gradient(circle_at_center,rgba(99,102,241,0.14),transparent_60%)]" />
-                    <div className="relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                        <div className="max-w-2xl">
-                            <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-slate-500">Workspace History Moved</p>
-                            <h2 className="mt-2 text-xl font-bold text-slate-900">
-                                Extractor history now lives inside Question Extractor
-                            </h2>
-                            <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                                Recent extracted workspaces are no longer shown on Tool Hub. Open the extractor to continue saved question-review workspaces and see that history exactly where editing and regeneration happen.
-                            </p>
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                            <button
-                                type="button"
-                                className="btn btn-primary text-xs"
-                                onClick={() => {
-                                    if (!canAccess("pdf-to-pdf")) {
-                                        toast.error("Question Extractor access not granted.");
-                                        return;
-                                    }
-                                    router.push("/content-studio/extractor");
-                                }}
-                            >
-                                Open Question Extractor
-                            </button>
-                            <button
-                                type="button"
-                                className="btn btn-ghost text-xs"
-                                onClick={() => setDocsReloadToken((prev) => prev + 1)}
-                            >
-                                Refresh Counts
-                            </button>
-                        </div>
-                    </div>
-                </article>
-
-                <article className="relative overflow-hidden rounded-[30px] border border-slate-200 bg-[linear-gradient(160deg,rgba(255,255,255,0.98),rgba(241,245,249,0.92))] p-5 shadow-[0_22px_60px_-36px_rgba(15,23,42,0.24)]">
-                    <div className="absolute -right-10 -top-8 h-28 w-28 rounded-full bg-sky-200/35 blur-3xl" />
-                    <div className="relative">
-                        <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-slate-500">Studio Snapshot</p>
-                        <div className="mt-4 grid grid-cols-2 gap-3">
-                            <div className="rounded-[22px] border border-white/80 bg-white/85 px-4 py-4 shadow-[0_16px_45px_-30px_rgba(15,23,42,0.2)]">
-                                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-slate-400">Tools</p>
-                                <p className="mt-2 text-2xl font-bold text-slate-900">{STUDIO_TOOLS.length}</p>
-                            </div>
-                            <div className="rounded-[22px] border border-white/80 bg-white/85 px-4 py-4 shadow-[0_16px_45px_-30px_rgba(15,23,42,0.2)]">
-                                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-slate-400">Saved Docs</p>
-                                <p className="mt-2 text-2xl font-bold text-slate-900">{canAccessDocuments ? docPagination.total : 0}</p>
-                            </div>
-                            <div className="rounded-[22px] border border-white/80 bg-white/85 px-4 py-4 shadow-[0_16px_45px_-30px_rgba(15,23,42,0.2)]">
-                                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-slate-400">Visible</p>
-                                <p className="mt-2 text-2xl font-bold text-slate-900">{filteredTools.filter((tool) => canAccess(tool.permission)).length}</p>
-                            </div>
-                            <div className="rounded-[22px] border border-white/80 bg-white/85 px-4 py-4 shadow-[0_16px_45px_-30px_rgba(15,23,42,0.2)]">
-                                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-slate-400">Browse Page</p>
-                                <p className="mt-2 text-2xl font-bold text-slate-900">{currentPage}</p>
-                            </div>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <Modal
-                isOpen={modalConfig.isOpen}
-                onClose={() => setModalConfig((prev) => ({ ...prev, isOpen: false }))}
-                onConfirm={modalConfig.onConfirm}
-                title={modalConfig.title}
-                message={modalConfig.message}
-                type="danger"
-                confirmText="Delete"
-                cancelText="Cancel"
-            />
+                        )}
+                    </aside>
+                </div>
+            </PageShell>
 
             {assignmentTargetDocIds.length > 0 && (
                 <div className="fixed inset-0 z-[90] bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4">
@@ -1621,6 +1840,6 @@ function ContentStudioHomePageContent() {
                     </div>
                 </div>
             )}
-        </div>
+        </>
     );
 }

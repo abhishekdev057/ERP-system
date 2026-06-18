@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
     try {
-        const auth = await enforceToolAccess("pdf-to-pdf");
+        const auth = await enforceToolAccess("students");
         const body = (await request.json()) as Record<string, unknown>;
         const student = await prisma.student.findUnique({
             where: { id: params.id },
