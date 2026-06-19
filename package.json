@@ -2,6 +2,9 @@
   "name": "nexora-by-sigma-fusion",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "scripts": {
     "dev": "next dev -H 0.0.0.0",
     "build": "node sync-pdfjs-worker.js && prisma generate && next build",
