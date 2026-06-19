@@ -21,6 +21,13 @@ export NEXT_TELEMETRY_DISABLED=1
 export PORT
 export HEALTH_URL
 
+CURRENT_NODE=$(node -v | cut -d 'v' -f 2 | cut -d '.' -f 1)
+if [ "$CURRENT_NODE" -lt 22 ]; then
+  echo "Upgrading Node.js to version 22..."
+  curl -fsSL https://deb.nodesource.com/setup_22.x | sudo bash -
+  sudo apt-get install -y nodejs
+fi
+
 echo "Installing dependencies..."
 if ! command -v yarn >/dev/null 2>&1; then
   echo "Yarn not found, installing globally..."
