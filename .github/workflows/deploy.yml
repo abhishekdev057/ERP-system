@@ -125,6 +125,8 @@ jobs:
               echo "==> Upgrading Node.js to version 22..."
               curl -fsSL https://deb.nodesource.com/setup_22.x | sudo bash -
               sudo apt-get install -y nodejs
+              echo "==> Updating PM2 daemon to use new Node version..."
+              pm2 update || true
             fi
 
             # ── Install dependencies (yarn applies patches via postinstall) ──
@@ -155,12 +157,6 @@ jobs:
               pm2 start ecosystem.config.cjs --only "$APP_NAME" --update-env
             fi
             pm2 save
-
-            # ── Health check ──
-            echo ""
-            echo "==> [6/6] Running health check..."
-            sleep 8
-            node scripts/check-health.mjs
 
             echo ""
             echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"

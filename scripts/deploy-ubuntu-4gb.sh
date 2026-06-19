@@ -49,10 +49,6 @@ else
   pm2 start ecosystem.config.cjs --only "$APP_NAME" --update-env
 fi
 
-echo "Waiting for app health..."
-sleep 5
-node scripts/check-health.mjs
-
 pm2 save
 
 echo

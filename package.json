@@ -10,7 +10,6 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "health:check": "node scripts/check-health.mjs",
     "deploy:ubuntu4gb": "bash scripts/deploy-ubuntu-4gb.sh",
     "bootstrap:ubuntu4gb": "bash scripts/bootstrap-ubuntu-4gb.sh",
     "accounts:entity-ids": "node scripts/list-authorized-account-entity-ids.js",

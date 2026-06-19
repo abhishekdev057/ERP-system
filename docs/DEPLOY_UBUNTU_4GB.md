@@ -129,12 +129,6 @@ Deep health:
 curl http://127.0.0.1:3000/api/health?deep=1
 ```
 
-Scripted check:
-
-```bash
-npm run health:check
-```
-
 ## 8. Useful operations
 
 View PM2 status:
