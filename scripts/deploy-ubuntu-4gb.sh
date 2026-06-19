@@ -22,7 +22,7 @@ export PORT
 export HEALTH_URL
 
 echo "Installing dependencies..."
-npm ci
+npm ci --include=dev
 
 echo "Syncing Prisma schema..."
 npm run db:push
