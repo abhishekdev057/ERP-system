@@ -22,6 +22,10 @@ export PORT
 export HEALTH_URL
 
 echo "Installing dependencies..."
+if ! command -v yarn >/dev/null 2>&1; then
+  echo "Yarn not found, installing globally..."
+  sudo npm install -g yarn
+fi
 yarn install --frozen-lockfile
 
 echo "Syncing Prisma schema..."

@@ -121,6 +121,10 @@ jobs:
             # ── Install dependencies (yarn applies patches via postinstall) ──
             echo ""
             echo "==> [2/6] Installing dependencies..."
+            if ! command -v yarn >/dev/null 2>&1; then
+              echo "    Yarn not found, installing globally..."
+              sudo npm install -g yarn
+            fi
             yarn install --frozen-lockfile
 
             # ── Prisma schema sync ──
