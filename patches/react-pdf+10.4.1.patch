@@ -1,0 +1,14 @@
+diff --git a/node_modules/react-pdf/dist/shared/utils.js b/node_modules/react-pdf/dist/shared/utils.js
+index dd086b2..152f798 100644
+--- a/node_modules/react-pdf/dist/shared/utils.js
++++ b/node_modules/react-pdf/dist/shared/utils.js
+@@ -81,6 +81,9 @@ export function cancelRunningTask(runningTask) {
+         runningTask.cancel();
+ }
+ export function makePageCallback(page, scale) {
++    if (!page || (typeof page !== 'object' && typeof page !== 'function')) {
++        return page;
++    }
+     Object.defineProperty(page, 'width', {
+         get() {
+             return this.getViewport({ scale }).width;

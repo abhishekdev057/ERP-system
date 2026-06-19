@@ -42,3 +42,5 @@ next-env.d.ts
 public/uploads/
 tmp/
 *.log
+
+public/pdfjs
