@@ -22,13 +22,13 @@ export PORT
 export HEALTH_URL
 
 echo "Installing dependencies..."
-npm ci --include=dev
+yarn install --frozen-lockfile
 
 echo "Syncing Prisma schema..."
-npm run db:push
+yarn db:push
 
 echo "Building production app..."
-npm run build
+yarn build
 
 if pm2 describe "$APP_NAME" >/dev/null 2>&1; then
   echo "Reloading PM2 app $APP_NAME..."

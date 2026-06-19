@@ -18,7 +18,7 @@ apt-get update
 apt-get install -y ca-certificates curl git build-essential nginx
 
 if ! command -v node >/dev/null 2>&1; then
-  curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
+  curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
   apt-get install -y nodejs
 fi
 
