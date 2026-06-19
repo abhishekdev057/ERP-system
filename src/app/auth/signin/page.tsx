@@ -61,7 +61,7 @@ function SignInContent() {
             <div className="hidden lg:flex lg:w-1/2 relative bg-slate-900 items-center justify-center overflow-hidden">
                 <div className="absolute inset-0 z-0">
                     <img
-                        src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80"
+                        src="/signin-bg.jpg"
                         alt="Students learning"
                         className="object-cover w-full h-full opacity-30 mix-blend-overlay"
                     />

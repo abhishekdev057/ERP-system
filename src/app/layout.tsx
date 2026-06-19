@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
+import Script from "next/script";
 import { Toaster } from "react-hot-toast";
 import { SessionProvider } from "@/components/auth-provider";
 import AmbientScene from "@/components/layout/AmbientScene";
@@ -36,7 +37,10 @@ export default function RootLayout({
                 <SessionProvider>
                     <div className="app-shell">
                         <AmbientScene />
-                        <script dangerouslySetInnerHTML={{ __html: `if (typeof Promise.try !== 'function') { Promise.try = function(fn, ...args) { return new Promise(resolve => resolve(fn(...args))); }; }` }} />
+                        <Script
+                            id="promise-try-polyfill"
+                            strategy="beforeInteractive"
+                        >{`if (typeof Promise.try !== 'function') { Promise.try = function(fn, ...args) { return new Promise(resolve => resolve(fn(...args))); }; }`}</Script>
                         <Toaster
                             position="top-right"
                             gutter={12}
