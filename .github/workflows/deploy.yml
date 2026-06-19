@@ -136,7 +136,7 @@ jobs:
               echo "    Yarn not found, installing globally..."
               sudo npm install -g yarn
             fi
-            yarn install --frozen-lockfile
+            yarn install --frozen-lockfile --production=false
 
             # ── Prisma schema sync ──
             echo ""
