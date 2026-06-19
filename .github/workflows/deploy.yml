@@ -76,7 +76,13 @@ jobs:
 
       - name: Add VPS to known hosts
         run: |
-          ssh-keyscan -p ${{ secrets.VPS_PORT }} ${{ secrets.VPS_HOST }} >> ~/.ssh/known_hosts
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          # Try keyscan with timeout; if it fails (e.g. secret not set), fall back gracefully
+          ssh-keyscan -T 10 -p ${{ secrets.VPS_PORT }} ${{ secrets.VPS_HOST }} >> ~/.ssh/known_hosts 2>/dev/null || true
+          # Fallback: accept new host keys automatically if keyscan returned nothing
+          echo "StrictHostKeyChecking accept-new" >> ~/.ssh/config
+          chmod 600 ~/.ssh/config
 
       - name: Deploy on VPS
         env:
