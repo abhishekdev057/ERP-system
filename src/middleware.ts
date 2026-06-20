@@ -2,10 +2,23 @@ import { withAuth } from "next-auth/middleware";
 import { NextResponse } from "next/server";
 import { hasAnyToolAccess, routeToolRequirements } from "@/lib/tool-registry";
 
+// Strip trailing slash so we can safely append paths.
+const appBaseUrl = (process.env.NEXTAUTH_URL ?? "").replace(/\/$/, "");
+
 export default withAuth(
     function middleware(req) {
         const token = req.nextauth.token;
         const path = req.nextUrl.pathname;
+
+        // withAuth's built-in sign-in redirect uses req.nextUrl.origin which
+        // resolves to https://localhost:3000 behind a reverse proxy. Build the
+        // redirect ourselves from NEXTAUTH_URL so the user lands on the real domain.
+        if (!token) {
+            const signInUrl = new URL(`${appBaseUrl}/auth/signin`);
+            signInUrl.searchParams.set("callbackUrl", path);
+            return NextResponse.redirect(signInUrl);
+        }
+
         const isOnboardingRoute = path.startsWith("/onboarding");
         const isOnboardingDone = token?.onboardingDone === true;
         const role = token?.role;
@@ -44,7 +57,9 @@ export default withAuth(
     },
     {
         callbacks: {
-            authorized: ({ token }) => !!token,
+            // Always return true so the middleware function above handles the
+            // unauthenticated redirect with the correct NEXTAUTH_URL base.
+            authorized: () => true,
         },
     }
 );
