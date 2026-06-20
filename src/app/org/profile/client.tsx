@@ -17,6 +17,7 @@ import {
     Sparkles,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import { WorkflowBridge } from "@/components/ui/WorkflowBridge";
 import {
     BRAND_TONE_OPTIONS,
     DOCUMENT_TYPE_SUGGESTIONS,
@@ -596,46 +597,16 @@ export default function OrganizationProfileClient({ organization }: Props) {
                         </pre>
                     </section>
 
-                    <section className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm">
-                        <div className="flex items-center gap-3">
-                            <div className="rounded-2xl bg-slate-100 p-3">
-                                <GraduationCap className="h-5 w-5 text-slate-700" />
-                            </div>
-                            <div>
-                                <h2 className="text-lg font-bold text-slate-950">Next actions</h2>
-                                <p className="text-sm text-slate-600">Use the profile immediately in workflow-heavy tools.</p>
-                            </div>
-                        </div>
-                        <div className="mt-5 space-y-3">
-                            <Link
-                                href="/content-studio/extractor"
-                                className="block rounded-2xl border border-slate-200 px-4 py-4 transition hover:bg-slate-50"
-                            >
-                                <p className="font-semibold text-slate-950">Open Institute Suite</p>
-                                <p className="mt-1 text-sm text-slate-600">
-                                    Extract questions, generate slides, and process institute documents.
-                                </p>
-                            </Link>
-                            <Link
-                                href="/content-studio"
-                                className="block rounded-2xl border border-slate-200 px-4 py-4 transition hover:bg-slate-50"
-                            >
-                                <p className="font-semibold text-slate-950">Open Tool Hub</p>
-                                <p className="mt-1 text-sm text-slate-600">
-                                    Jump into the institute suite and open library, whiteboard, extractor, or media tools from one place.
-                                </p>
-                            </Link>
-                            <Link
-                                href="/org"
-                                className="block rounded-2xl border border-slate-200 px-4 py-4 transition hover:bg-slate-50"
-                            >
-                                <p className="font-semibold text-slate-950">Back to Organization Overview</p>
-                                <p className="mt-1 text-sm text-slate-600">
-                                    Review members, tools, and overall workspace activity.
-                                </p>
-                            </Link>
-                        </div>
-                    </section>
+                    <WorkflowBridge
+                        title="Next actions"
+                        direction="vertical"
+                        links={[
+                            { label: "Question Extractor", href: "/content-studio/extractor", icon: FileText, description: "Extract questions and generate slides" },
+                            { label: "Media Studio", href: "/content-studio/media", icon: Sparkles, description: "Generate AI visuals with institute context" },
+                            { label: "Tool Hub", href: "/content-studio", icon: BookOpen, description: "All studio workspaces in one place" },
+                            { label: "Org Overview", href: "/org", icon: Building2, description: "Members, tools, and KPIs" },
+                        ]}
+                    />
                 </aside>
             </div>
         </div>

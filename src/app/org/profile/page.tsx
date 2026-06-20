@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import OrganizationProfileClient from "@/app/org/profile/client";
 import { PageSection, PageShell } from "@/components/ui/PageShell";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 export default async function OrganizationProfilePage() {
     const session = await getServerSession(authOptions);
@@ -17,9 +18,11 @@ export default async function OrganizationProfilePage() {
     if (!organizationId) {
         return (
             <PageShell>
-                <PageSection tone="premium" padding="lg">
-                    <p className="text-sm text-slate-500">No organization is assigned to this account.</p>
-                </PageSection>
+                <EmptyState
+                    title="No organization assigned"
+                    description="This account is not linked to an organization. Contact your system admin."
+                    size="lg"
+                />
             </PageShell>
         );
     }
@@ -62,9 +65,11 @@ export default async function OrganizationProfilePage() {
     if (!organization) {
         return (
             <PageShell>
-                <PageSection tone="premium" padding="lg">
-                    <p className="text-sm text-slate-500">Organization not found.</p>
-                </PageSection>
+                <EmptyState
+                    title="Organization not found"
+                    description="We could not locate your organization record. Try refreshing or contact support."
+                    size="lg"
+                />
             </PageShell>
         );
     }
