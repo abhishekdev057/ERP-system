@@ -17,11 +17,16 @@ import {
     Sparkles,
     Trash2,
     User,
+    UserCircle2,
     Users,
     X,
 } from "lucide-react";
 import { AddressLookupInput, type AddressSuggestion } from "@/components/ui/AddressLookupInput";
 import { computeStudentFeeSummary, STUDENT_FEE_AUDIT_TYPES, type StudentFeeAuditType } from "@/lib/student-fees";
+import { ModuleHeader } from "@/components/ui/ModuleHeader";
+import { WorkflowBridge } from "@/components/ui/WorkflowBridge";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 type Student = {
     id: string;
@@ -253,6 +258,7 @@ export function StudentsWorkspace() {
     const [feeAuditDraft, setFeeAuditDraft] = useState<FeeAuditDraft>(createEmptyFeeAuditDraft());
     const [savingFeeAudit, setSavingFeeAudit] = useState(false);
     const [deletingStudent, setDeletingStudent] = useState(false);
+    const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const [leadLocationSuggestion, setLeadLocationSuggestion] = useState<AddressSuggestion | null>(null);
     const [studentLocationSuggestion, setStudentLocationSuggestion] = useState<AddressSuggestion | null>(null);
     const [uploadingAssetKind, setUploadingAssetKind] = useState<"photo" | "idProof" | "gallery" | null>(null);
@@ -450,9 +456,6 @@ export function StudentsWorkspace() {
 
     const handleDeleteStudent = async () => {
         if (!selectedStudent || deletingStudent) return;
-        const confirmed = window.confirm(`Delete ${selectedStudent.name}? This will remove the student, conversations, and fee history.`);
-        if (!confirmed) return;
-
         try {
             setDeletingStudent(true);
             const res = await fetch(`/api/students/${selectedStudent.id}`, {
@@ -464,6 +467,7 @@ export function StudentsWorkspace() {
             setSelectedStudent(null);
             setStudentDraft(buildStudentDraft(null));
             setFeeAuditDraft(createEmptyFeeAuditDraft());
+            setShowDeleteConfirm(false);
             await fetchStudents();
         } catch (error) {
             toast.error(error instanceof Error ? error.message : "Could not delete student.");
@@ -561,6 +565,31 @@ export function StudentsWorkspace() {
 
     return (
         <section className="space-y-6 pb-10">
+            <ModuleHeader
+                icon={GraduationCap}
+                title="Students Hub"
+                description="Manage admissions, leads, fees, conversations, and student records."
+                meta={`${students.length} total · ${metrics.activeCount} active · ${metrics.leadCount} leads`}
+                actions={[
+                    {
+                        label: "Add Student",
+                        icon: Plus,
+                        onClick: () => setIsAddLeadModalOpen(true),
+                        variant: "primary",
+                    },
+                    {
+                        label: "Active",
+                        onClick: () => setStatusFilter("ACTIVE"),
+                        variant: statusFilter === "ACTIVE" ? "primary" : "ghost",
+                    },
+                    {
+                        label: "Leads",
+                        onClick: () => setStatusFilter("LEAD"),
+                        variant: statusFilter === "LEAD" ? "primary" : "ghost",
+                    },
+                ]}
+            />
+
             <div className="grid gap-4 lg:grid-cols-4">
                 {[
                     { label: "Directory", value: students.length, note: "profiles", tone: "bg-violet-500" },
@@ -638,6 +667,13 @@ export function StudentsWorkspace() {
                                 <SkeletonCard />
                                 <SkeletonCard />
                             </>
+                        ) : students.length === 0 ? (
+                            <EmptyState
+                                icon={GraduationCap}
+                                title="No students yet"
+                                description="Add your first student or lead to get started."
+                                action={{ label: "Add Student", onClick: () => setIsAddLeadModalOpen(true) }}
+                            />
                         ) : filteredStudents.length ? (
                             filteredStudents.map((student) => (
                                 <button
@@ -673,22 +709,32 @@ export function StudentsWorkspace() {
                                 </button>
                             ))
                         ) : (
-                            <div className="rounded-[28px] border border-dashed border-slate-200 bg-slate-50/70 p-8 text-center">
-                                <Filter className="mx-auto h-10 w-10 text-slate-300" />
-                                <p className="mt-4 text-sm font-semibold text-slate-700">No students match this filter</p>
-                                <p className="mt-1 text-xs text-slate-500">Try a different search or clear the status filter.</p>
-                            </div>
+                            <EmptyState
+                                icon={Filter}
+                                title="No students match"
+                                description="Try a different search or clear the status filter."
+                                action={{ label: "Clear filter", onClick: () => { setSearchQuery(""); setStatusFilter("ALL"); } }}
+                                size="sm"
+                            />
                         )}
                     </div>
                 </article>
 
                 <article className="workspace-panel overflow-hidden border border-slate-200 bg-white shadow-[0_24px_60px_-40px_rgba(15,23,42,0.2)]">
                     {!selectedStudent && !detailsLoading ? (
-                        <div className="flex min-h-[760px] flex-col items-center justify-center px-10 text-center">
-                            <div className="flex h-20 w-20 items-center justify-center rounded-[24px] border border-slate-200 bg-slate-50 text-slate-700">
-                                <Users className="h-10 w-10" />
-                            </div>
-                            <h3 className="mt-6 text-2xl font-semibold text-slate-950">Select a student</h3>
+                        <div className="flex min-h-[760px] flex-col items-center justify-center px-10 text-center gap-6">
+                            <EmptyState
+                                icon={UserCircle2}
+                                title="Select a student to view profile"
+                                description="Click any student from the list to open their profile, fees, and conversation history."
+                            />
+                            <button
+                                type="button"
+                                onClick={() => setIsAddLeadModalOpen(true)}
+                                className="btn btn-primary inline-flex items-center gap-2 text-sm"
+                            >
+                                <Plus className="h-4 w-4" /> Add New Student
+                            </button>
                         </div>
                     ) : detailsLoading ? (
                         <div className="flex min-h-[760px] items-center justify-center">
@@ -1309,7 +1355,7 @@ export function StudentsWorkspace() {
                                         <SectionTitle eyebrow="Danger" title="Delete record" />
                                         <button
                                             type="button"
-                                            onClick={handleDeleteStudent}
+                                            onClick={() => setShowDeleteConfirm(true)}
                                             disabled={deletingStudent}
                                             className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-rose-200 bg-white px-4 py-3 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-60"
                                         >
@@ -1323,6 +1369,27 @@ export function StudentsWorkspace() {
                     ) : null}
                 </article>
             </div>
+
+            <WorkflowBridge
+                title="Connected workflows"
+                links={[
+                    { label: "Staff & Members", href: "/content-studio/members", icon: Users, description: "assign owners to students" },
+                    { label: "WhatsApp", href: "/content-studio/whatsapp", icon: Send, description: "send class messages" },
+                    { label: "Media Studio", href: "/content-studio/media", icon: Sparkles, description: "generate student content" },
+                ]}
+            />
+
+            <ConfirmDialog
+                open={showDeleteConfirm}
+                title={`Delete ${selectedStudent?.name ?? "this student"}?`}
+                description="This will permanently remove the student record, all conversations, and fee history. This cannot be undone."
+                confirmLabel="Delete Student"
+                cancelLabel="Keep"
+                variant="danger"
+                loading={deletingStudent}
+                onConfirm={handleDeleteStudent}
+                onCancel={() => setShowDeleteConfirm(false)}
+            />
 
             {isAddLeadModalOpen ? (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 px-4 backdrop-blur-sm">
