@@ -26,6 +26,7 @@ import { prisma } from "@/lib/prisma";
 import { TOOL_REGISTRY, normalizeToolIds } from "@/lib/tool-registry";
 import UserAvatar from "@/components/ui/UserAvatar";
 import { PageSection, PageShell, PageStack } from "@/components/ui/PageShell";
+import { WorkflowBridge } from "@/components/ui/WorkflowBridge";
 
 const TOOL_ICONS: Record<string, LucideIcon> = {
     "pdf-to-pdf": Sparkles,
@@ -339,6 +340,16 @@ export default async function OrgToolsPage() {
                     </PageStack>
                 )}
             </PageStack>
+
+            <WorkflowBridge
+                title="Org settings"
+                links={[
+                    { label: "Members", href: "/org/members", icon: Users, description: "Manage staff roles and accounts" },
+                    { label: "Org Overview", href: "/org", icon: UserRoundCog, description: "Institute profile and KPIs" },
+                    { label: "Content Studio", href: "/content-studio", icon: Sparkles, description: "Launch all studio workspaces" },
+                    { label: "Students Hub", href: "/content-studio/students", icon: GraduationCap, description: "Manage student pipeline" },
+                ]}
+            />
         </PageShell>
     );
 }

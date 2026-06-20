@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
 import { OrgMembersClient } from "./client";
 import { PageShell } from "@/components/ui/PageShell";
+import { WorkflowBridge } from "@/components/ui/WorkflowBridge";
 import { normalizeToolIds } from "@/lib/tool-registry";
 
 export default async function OrgMembersPage() {
@@ -142,6 +143,15 @@ export default async function OrgMembersPage() {
                 addMemberByEmail={addMemberByEmail}
                 addMemberByCredentials={addMemberByCredentials}
                 removeMember={removeMember}
+            />
+            <WorkflowBridge
+                title="Member management"
+                links={[
+                    { label: "Tool Access", href: "/org/tools", description: "Grant or revoke workspace tools" },
+                    { label: "Org Overview", href: "/org", description: "Institute profile and stats" },
+                    { label: "Staff Hub", href: "/content-studio/members", description: "Member workspace identities" },
+                    { label: "Students Hub", href: "/content-studio/students", description: "Manage student pipeline" },
+                ]}
             />
         </PageShell>
     );
