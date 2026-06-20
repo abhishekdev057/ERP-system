@@ -32,6 +32,8 @@ import toast from "react-hot-toast";
 import { formatDateTime } from "@/lib/utils";
 import { PageSection, PageShell } from "@/components/ui/PageShell";
 import { INSTITUTE_SUITE_TOOL_IDS } from "@/lib/tool-registry";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { WorkflowBridge } from "@/components/ui/WorkflowBridge";
 
 type WorkspaceType = "IMAGE_TO_PDF" | "JSON_TO_PDF" | "PDF_TO_PDF";
 type DocumentSortField = "createdAt" | "updatedAt" | "title" | "subject" | "date";
@@ -1308,11 +1310,14 @@ function ContentStudioHomePageContent() {
     if (!hasAnyStudioAccess) {
         return (
             <PageShell>
-                <PageSection className="text-center" padding="lg" tone="premium">
-                    <h1 className="heading-xl">Institute Suite Access Required</h1>
-                    <p className="text-sm text-slate-500 mt-2">
-                        Ask your workspace admin to grant at least one workspace tool such as `Institute Suite`, `Media Studio`, `Library`, or `Whiteboard`.
-                    </p>
+                <PageSection padding="lg">
+                    <EmptyState
+                        icon={LayoutPanelTop}
+                        title="Institute Suite Access Required"
+                        description="Ask your workspace admin to grant at least one tool — Institute Suite, Media Studio, Library, or Whiteboard."
+                        action={{ label: "Go to Org Settings", onClick: () => router.push("/org/tools") }}
+                        size="lg"
+                    />
                 </PageSection>
             </PageShell>
         );
@@ -1533,6 +1538,17 @@ function ContentStudioHomePageContent() {
                                 </div>
                             )}
                         </section>
+
+                        <WorkflowBridge
+                            title="Jump to a workspace"
+                            links={[
+                                { label: "Question Extractor", href: "/content-studio/extractor", icon: FileSearch, description: "Upload PDF and extract questions" },
+                                { label: "Slides Workspace", href: "/content-studio/slides", icon: LayoutPanelTop, description: "Build and preview slide decks" },
+                                { label: "Media Studio", href: "/content-studio/media", icon: Sparkles, description: "Generate institute visuals" },
+                                { label: "Library", href: "/books", icon: LibraryBig, description: "Browse institute books" },
+                                { label: "Students Hub", href: "/content-studio/students", icon: GraduationCap, description: "Student pipeline and CRM" },
+                            ]}
+                        />
                     </main>
 
                     <aside className="suite-doc-panel" aria-label="Recent workspace documents">

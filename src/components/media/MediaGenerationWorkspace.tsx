@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import type { LucideIcon } from "lucide-react";
 import { PageShell } from "@/components/ui/PageShell";
+import { EmptyState } from "@/components/ui/EmptyState";
 import {
     ArrowUpRight,
     ArrowUp,
@@ -1423,12 +1424,12 @@ export function MediaGenerationWorkspace() {
     if (!hasAccess) {
         return (
             <PageShell width="workspace" className="py-6">
-                <div className="surface surface-premium p-10 text-center">
-                    <h2 className="heading-xl">Media Studio Access Required</h2>
-                    <p className="mt-2 text-sm text-slate-500">
-                        Ask your workspace admin to grant `media-studio` access.
-                    </p>
-                </div>
+                <EmptyState
+                    icon={Sparkles}
+                    title="Media Studio Access Required"
+                    description="Ask your workspace admin to grant media-studio access to generate visuals and campaign media."
+                    size="lg"
+                />
             </PageShell>
         );
     }
