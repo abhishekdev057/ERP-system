@@ -1352,28 +1352,29 @@ a {
 }
 
 .dashboard-donut-wrap {
-    display: grid;
-    grid-template-columns: minmax(150px, 0.85fr) minmax(0, 1fr);
-    gap: 1rem;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 1.25rem;
     align-items: center;
     margin-top: 1.35rem;
+    min-width: 0;
 }
 
 .dashboard-donut {
     position: relative;
     display: grid;
     place-items: center;
-    width: 12rem;
-    height: 12rem;
+    flex-shrink: 0;
+    width: 10rem;
+    height: 10rem;
     border-radius: 999px;
-    margin-inline: auto;
     background: conic-gradient(#2f5bea 0 46%, #22c55e 46% 73%, #f5c542 73% 91%, #e2e8f0 91% 100%);
 }
 
 .dashboard-donut::before {
     content: "";
     position: absolute;
-    inset: 2.5rem;
+    inset: 2rem;
     border-radius: inherit;
     background: #ffffff;
     box-shadow: inset 0 0 0 1px var(--surface-border);
@@ -1405,6 +1406,8 @@ a {
     display: flex;
     flex-direction: column;
     gap: 0.72rem;
+    flex: 1;
+    min-width: 0;
 }
 
 .dashboard-donut-legend p {
@@ -5485,7 +5488,8 @@ a {
     }
 
     .dashboard-donut-wrap {
-        grid-template-columns: 1fr;
+        flex-direction: column;
+        align-items: flex-start;
     }
 
     .suite-hub-grid {
