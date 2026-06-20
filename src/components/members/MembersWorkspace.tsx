@@ -6,12 +6,21 @@ import {
     Briefcase,
     CalendarDays,
     ChevronDown,
+    Filter,
+    GraduationCap,
     LoaderCircle,
     Mail,
     Search,
+    Settings,
+    Sparkles,
+    UserCircle2,
     Users,
 } from "lucide-react";
 import { AddressLookupInput, type AddressSuggestion } from "@/components/ui/AddressLookupInput";
+import { ModuleHeader } from "@/components/ui/ModuleHeader";
+import { WorkflowBridge } from "@/components/ui/WorkflowBridge";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { getToolLabel } from "@/lib/tool-registry";
 
 type Member = {
     id: string;
@@ -196,6 +205,31 @@ export function MembersWorkspace() {
 
     return (
         <section className="space-y-6 pb-10">
+            <ModuleHeader
+                icon={UserCircle2}
+                title="Staff & Members"
+                description="Manage teachers, staff roles, designations, locations, and tool access."
+                meta={`${members.length} total · ${metrics.teachers} teachers · ${metrics.leaders} leadership`}
+                actions={[
+                    {
+                        label: "Manage in Org",
+                        icon: Settings,
+                        onClick: () => window.location.assign("/org/members"),
+                        variant: "secondary",
+                    },
+                    {
+                        label: "Onboarded",
+                        onClick: () => setOnboardingFilter("ONBOARDED"),
+                        variant: onboardingFilter === "ONBOARDED" ? "primary" : "ghost",
+                    },
+                    {
+                        label: "Pending",
+                        onClick: () => setOnboardingFilter("PENDING"),
+                        variant: onboardingFilter === "PENDING" ? "primary" : "ghost",
+                    },
+                ]}
+            />
+
             <div className="grid gap-4 lg:grid-cols-4">
                 {[
                     { label: "Staff Directory", value: members.length, note: "people in workspace" },
@@ -266,6 +300,13 @@ export function MembersWorkspace() {
                                 <MemberSkeletonCard />
                                 <MemberSkeletonCard />
                             </>
+                        ) : members.length === 0 ? (
+                            <EmptyState
+                                icon={Users}
+                                title="No staff members yet"
+                                description="Invite members from Org Settings to get started."
+                                action={{ label: "Go to Org Members", onClick: () => window.location.assign("/org/members") }}
+                            />
                         ) : filteredMembers.length ? (
                             filteredMembers.map((member) => (
                                 <button
@@ -313,25 +354,31 @@ export function MembersWorkspace() {
                                 </button>
                             ))
                         ) : (
-                            <div className="rounded-[28px] border border-dashed border-slate-200 bg-slate-50/70 p-8 text-center">
-                                <Users className="mx-auto h-10 w-10 text-slate-300" />
-                                <p className="mt-4 text-sm font-semibold text-slate-700">No staff match the current filters</p>
-                                <p className="mt-1 text-xs text-slate-500">Try a different search or onboarding view.</p>
-                            </div>
+                            <EmptyState
+                                icon={Filter}
+                                title="No staff match"
+                                description="Try a different search or clear the filter."
+                                action={{ label: "Clear filter", onClick: () => { setSearchQuery(""); setOnboardingFilter("ALL"); } }}
+                                size="sm"
+                            />
                         )}
                     </div>
                 </article>
 
                 <article className="workspace-panel overflow-hidden bg-[linear-gradient(180deg,rgba(255,255,255,0.95),rgba(248,250,252,0.92))]">
                     {!selectedMember && !detailsLoading ? (
-                        <div className="flex min-h-[760px] flex-col items-center justify-center px-10 text-center">
-                            <div className="flex h-24 w-24 items-center justify-center rounded-[28px] bg-[linear-gradient(135deg,#dbeafe,#ecfeff)] text-blue-600 shadow-[0_20px_50px_-28px_rgba(37,99,235,0.45)]">
-                                <Briefcase className="h-10 w-10" />
-                            </div>
-                            <h3 className="mt-6 text-2xl font-semibold text-slate-950">Select a staff identity</h3>
-                            <p className="mt-2 max-w-md text-sm leading-6 text-slate-500">
-                                Open a team member to manage role, designation, base location intelligence, bio, salary reference, and tool access visibility.
-                            </p>
+                        <div className="flex min-h-[760px] flex-col items-center justify-center px-10 text-center gap-4">
+                            <EmptyState
+                                icon={Briefcase}
+                                title="Select a staff member"
+                                description="Click any person from the list to edit their role, designation, salary, location, and tool access."
+                            />
+                            <a
+                                href="/org/members"
+                                className="btn btn-secondary inline-flex items-center gap-2 text-sm"
+                            >
+                                <Settings className="h-4 w-4" /> Manage in Org Settings
+                            </a>
                         </div>
                     ) : detailsLoading ? (
                         <div className="flex min-h-[760px] items-center justify-center">
@@ -519,13 +566,16 @@ export function MembersWorkspace() {
                                                     {(selectedMember.allowedTools || []).length ? (
                                                         selectedMember.allowedTools!.map((tool) => (
                                                             <span key={tool} className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-600">
-                                                                {tool}
+                                                                {getToolLabel(tool)}
                                                             </span>
                                                         ))
                                                     ) : (
-                                                        <span className="text-xs text-slate-500">Inherited or not explicitly set.</span>
+                                                        <span className="text-xs text-slate-500">No tools explicitly set — using org defaults.</span>
                                                     )}
                                                 </div>
+                                                <a href="/org/tools" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-800">
+                                                    <Settings className="h-3 w-3" /> Manage tool access →
+                                                </a>
                                             </div>
                                             <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
                                                 <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Onboarding state</p>
@@ -544,6 +594,16 @@ export function MembersWorkspace() {
                     ) : null}
                 </article>
             </div>
+
+            <WorkflowBridge
+                title="Connected workflows"
+                links={[
+                    { label: "Students Hub", href: "/content-studio/students", icon: GraduationCap, description: "assign staff to students" },
+                    { label: "Tool Access", href: "/org/tools", icon: Settings, description: "enable modules per member" },
+                    { label: "Media Studio", href: "/content-studio/media", icon: Sparkles, description: "generate staff content" },
+                    { label: "Org Settings", href: "/org/members", icon: Users, description: "invite or remove members" },
+                ]}
+            />
         </section>
     );
 }
