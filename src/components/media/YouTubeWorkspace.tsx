@@ -19,6 +19,8 @@ import {
     Vote,
     Zap,
 } from "lucide-react";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { WorkflowBridge } from "@/components/ui/WorkflowBridge";
 import toast from "react-hot-toast";
 import {
     buildAllBroadcasts,
@@ -176,12 +178,12 @@ export function YouTubeWorkspace() {
 
     if (!hasAccess) {
         return (
-            <div className="surface p-10 text-center">
-                <h2 className="heading-xl">YouTube Workspace Access Required</h2>
-                <p className="mt-2 text-sm text-slate-500">
-                    Ask your workspace admin to grant `media-studio` or `pdf-to-pdf` access.
-                </p>
-            </div>
+            <EmptyState
+                icon={CirclePlay}
+                title="YouTube Workspace Access Required"
+                description="Ask your workspace admin to grant media-studio or pdf-to-pdf access."
+                size="lg"
+            />
         );
     }
 
@@ -776,6 +778,16 @@ export function YouTubeWorkspace() {
                     </div>
                 ))}
             </div>
+
+            <WorkflowBridge
+                title="Related workflows"
+                links={[
+                    { label: "Question Extractor", href: "/content-studio/extractor", icon: Sparkles, description: "Create poll questions from PDFs" },
+                    { label: "Media Studio", href: "/content-studio/media", icon: RadioTower, description: "Generate thumbnails and visuals" },
+                    { label: "Tool Hub", href: "/content-studio", icon: BarChart3, description: "All studio workspaces" },
+                    { label: "Students Hub", href: "/content-studio/students", icon: Activity, description: "Share content with students" },
+                ]}
+            />
         </section>
     );
 }

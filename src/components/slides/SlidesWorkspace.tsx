@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { StudioWorkspaceHero } from "@/components/content-studio/StudioWorkspaceHero";
+import { WorkflowBridge } from "@/components/ui/WorkflowBridge";
 import { SLIDE_MANUAL_EDITOR_STORAGE_KEY } from "@/lib/slides-manual-editor";
 import {
     PDF_TEMPLATE_IDS,
@@ -1481,6 +1482,17 @@ export function SlidesWorkspace() {
                     </div>
                 </aside>
             </section>
+
+            <WorkflowBridge
+                title="Continue your workflow"
+                links={[
+                    { label: "Question Extractor", href: "/content-studio/extractor", icon: FileStack, description: "Extract more questions from PDFs" },
+                    { label: "Visualize Slides", href: "/content-studio/slides/visualize", icon: BookImage, description: "Preview the full slide deck" },
+                    { label: "Media Studio", href: "/content-studio/media", icon: Sparkles, description: "Generate visuals for your deck" },
+                    { label: "Library", href: "/books", icon: BookOpen, description: "Open source books and references" },
+                    { label: "Tool Hub", href: "/content-studio", icon: SwatchBook, description: "Back to all studio tools" },
+                ]}
+            />
         </div>
     );
 }

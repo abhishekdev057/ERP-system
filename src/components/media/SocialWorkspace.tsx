@@ -19,6 +19,7 @@ import {
     Trash2,
     WandSparkles,
 } from "lucide-react";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 type SocialPlatform = "instagram" | "facebook" | "x";
 
@@ -321,12 +322,12 @@ export function SocialWorkspace({ platform }: SocialWorkspaceProps) {
 
     if (!hasAccess) {
         return (
-            <div className="surface p-10 text-center">
-                <h2 className="heading-xl">{meta.label} Workspace Access Required</h2>
-                <p className="mt-2 text-sm text-slate-500">
-                    Ask your workspace admin to grant `media-studio` access.
-                </p>
-            </div>
+            <EmptyState
+                icon={Sparkles}
+                title={`${meta.label} Workspace Access Required`}
+                description="Ask your workspace admin to grant media-studio access."
+                size="lg"
+            />
         );
     }
 
