@@ -44,3 +44,10 @@ tmp/
 *.log
 
 public/pdfjs
+
+# deploy backups (contain secrets)
+/backups/
+
+# generated artifacts and internal documents
+/.artifacts/
+*.pdf
