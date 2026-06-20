@@ -2620,6 +2620,17 @@ a {
     border-color: rgba(185, 28, 28, 0.45);
 }
 
+.btn-warning {
+    background: #ffffff;
+    color: #b45309;
+    border-color: rgba(180, 83, 9, 0.3);
+}
+
+.btn-warning:hover:not(:disabled) {
+    background: #fffbeb;
+    border-color: rgba(180, 83, 9, 0.45);
+}
+
 .input,
 .select,
 .textarea {
@@ -4967,6 +4978,20 @@ a {
     text-align: center;
     font-size: 0.78rem;
     color: #64748b;
+}
+
+.command-group-label {
+    padding: 0.5rem 0.75rem 0.2rem;
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #94a3b8;
+    border-top: 1px solid var(--surface-border);
+}
+
+.command-group-label:first-child {
+    border-top: none;
 }
 
 @keyframes spin {
