@@ -1830,13 +1830,35 @@ export async function syncKnowledgeIndexForOrganization(organizationId: string):
         const chunk = creates[index];
         const embedding = embeddings[index];
         const contentHash = String((chunk.metadata as Record<string, unknown>)?.contentHash || "");
-        await prismaAny.knowledgeIndexItem.create({
-            data: {
+        await prismaAny.knowledgeIndexItem.upsert({
+            where: {
+                organizationId_sourceType_sourceId_chunkKey: {
+                    organizationId: chunk.organizationId,
+                    sourceType: chunk.sourceType,
+                    sourceId: chunk.sourceId,
+                    chunkKey: chunk.chunkKey,
+                },
+            },
+            create: {
                 organizationId: chunk.organizationId,
                 userId: chunk.userId || null,
                 sourceType: chunk.sourceType,
                 sourceId: chunk.sourceId,
                 chunkKey: chunk.chunkKey,
+                title: chunk.title,
+                summary: chunk.summary,
+                content: chunk.content,
+                keywords: chunk.keywords,
+                metadata: chunk.metadata || null,
+                contentHash,
+                embedding: embedding || undefined,
+                embeddingModel: embedding ? EMBEDDING_MODEL : null,
+                embeddingVersion: EMBEDDING_VERSION,
+                sourceUpdatedAt: chunk.sourceUpdatedAt || null,
+                indexedAt: new Date(),
+            },
+            update: {
+                userId: chunk.userId || null,
                 title: chunk.title,
                 summary: chunk.summary,
                 content: chunk.content,
