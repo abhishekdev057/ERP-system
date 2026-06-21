@@ -277,7 +277,7 @@ export default function DashboardPage() {
                         Good {getTimeOfDay()}, {userName}
                     </h1>
                     <p className="dashboard-greeting-sub">
-                        {orgName} · Here's what you can do today.
+                        {orgName} · Here&apos;s what you can do today.
                     </p>
                 </div>
                 <div className="dashboard-command-clock">
