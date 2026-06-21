@@ -32,6 +32,7 @@ import toast from "react-hot-toast";
 import { formatDateTime } from "@/lib/utils";
 import { PageSection, PageShell } from "@/components/ui/PageShell";
 import { INSTITUTE_SUITE_TOOL_IDS } from "@/lib/tool-registry";
+import { WhatsAppIcon, XIcon, FacebookIcon, InstagramIcon, YouTubeIcon, TelegramIcon } from "@/components/ui/icons";
 
 type WorkspaceType = "IMAGE_TO_PDF" | "JSON_TO_PDF" | "PDF_TO_PDF";
 type DocumentSortField = "createdAt" | "updatedAt" | "title" | "subject" | "date";
@@ -453,16 +454,16 @@ const TOOL_VISUAL_THEMES: Record<string, ToolVisualTheme> = {
     },
 };
 
-const TOOL_ICON_MAP: Record<string, LucideIcon> = {
+const TOOL_ICON_MAP: Record<string, React.ComponentType<any>> = {
     "slides-workspace": LayoutPanelTop,
     "question-extractor": FileSearch,
     "media-studio": Sparkles,
-    "youtube-workspace": Youtube,
-    "whatsapp-workspace": MessageCircleMore,
-    "telegram-workspace": Send,
-    "instagram-workspace": Instagram,
-    "facebook-workspace": Facebook,
-    "x-workspace": Megaphone,
+    "youtube-workspace": YouTubeIcon,
+    "whatsapp-workspace": WhatsAppIcon,
+    "telegram-workspace": TelegramIcon,
+    "instagram-workspace": InstagramIcon,
+    "facebook-workspace": FacebookIcon,
+    "x-workspace": XIcon,
     "students-hub": GraduationCap,
     "members-hub": Users,
     "library-workspace": LibraryBig,
@@ -490,8 +491,28 @@ function getToolVisualTheme(toolId: string): ToolVisualTheme {
     );
 }
 
-function getToolIcon(toolId: string): LucideIcon {
+function getToolIcon(toolId: string): React.ComponentType<any> {
     return TOOL_ICON_MAP[toolId] || LayoutPanelTop;
+}
+
+const TOOL_COLOR_MAP: Record<string, string> = {
+    "slides-workspace": "text-amber-500 dark:text-amber-400",
+    "question-extractor": "text-indigo-500 dark:text-indigo-400",
+    "media-studio": "text-violet-500 dark:text-violet-400",
+    "youtube-workspace": "text-red-600 dark:text-red-500",
+    "whatsapp-workspace": "text-emerald-500 dark:text-emerald-400",
+    "telegram-workspace": "text-sky-500 dark:text-sky-400",
+    "instagram-workspace": "text-pink-500 dark:text-pink-400",
+    "facebook-workspace": "text-blue-600 dark:text-blue-500",
+    "x-workspace": "text-slate-900 dark:text-slate-100",
+    "students-hub": "text-indigo-600 dark:text-indigo-400",
+    "members-hub": "text-teal-500 dark:text-teal-400",
+    "library-workspace": "text-emerald-600 dark:text-emerald-400",
+    "whiteboard-workspace": "text-purple-500 dark:text-purple-400",
+};
+
+function getToolIconColor(toolId: string): string {
+    return TOOL_COLOR_MAP[toolId] || "text-slate-600 dark:text-slate-400";
 }
 
 function ToolHubHeroArt() {
@@ -1378,7 +1399,7 @@ function ContentStudioHomePageContent() {
                                     <div className="suite-selected-title">
                                         {(() => {
                                             const SelectedIcon = getToolIcon(selectedTool.id);
-                                            return <SelectedIcon className="h-4 w-4" />;
+                                            return <SelectedIcon className={`h-4 w-4 ${getToolIconColor(selectedTool.id)}`} />;
                                         })()}
                                         <strong>{selectedTool.title}</strong>
                                     </div>
@@ -1414,7 +1435,7 @@ function ContentStudioHomePageContent() {
                                             type="button"
                                             onClick={() => handleOpenTool(tool)}
                                         >
-                                            <QuickIcon className="h-4 w-4" />
+                                            <QuickIcon className={`h-4 w-4 ${getToolIconColor(tool.id)}`} />
                                             <span>{tool.title}</span>
                                         </button>
                                     );
@@ -1443,21 +1464,21 @@ function ContentStudioHomePageContent() {
                             </div>
 
                             <div className="suite-command-panel">
-                                <div className="suite-metric-grid">
-                                    <div className="suite-metric">
-                                        <LayoutPanelTop className="h-4 w-4" />
-                                        <span>{accessibleStudioTools.length}</span>
-                                        <small>Tools</small>
+                                <div className="flex flex-wrap items-center gap-2.5 justify-start">
+                                    <div className="flex items-center gap-2 px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-sm shadow-sm">
+                                        <LayoutPanelTop className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+                                        <span className="font-semibold text-slate-800 dark:text-slate-200">{accessibleStudioTools.length}</span>
+                                        <span className="text-xs text-slate-500 dark:text-slate-400">Tools</span>
                                     </div>
-                                    <div className="suite-metric">
-                                        <CheckCircle2 className="h-4 w-4" />
-                                        <span>{liveToolCount} / {betaToolCount}</span>
-                                        <small>Live / Beta Tools</small>
+                                    <div className="flex items-center gap-2 px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-sm shadow-sm">
+                                        <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                                        <span className="font-semibold text-slate-800 dark:text-slate-200">{liveToolCount} / {betaToolCount}</span>
+                                        <span className="text-xs text-slate-500 dark:text-slate-400">Live / Beta</span>
                                     </div>
-                                    <div className="suite-metric">
-                                        <FileText className="h-4 w-4" />
-                                        <span>{canAccessDocuments ? docPagination.total : "—"}</span>
-                                        <small>Recent Documents</small>
+                                    <div className="flex items-center gap-2 px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-sm shadow-sm">
+                                        <FileText className="h-4 w-4 text-sky-600 dark:text-sky-400" />
+                                        <span className="font-semibold text-slate-800 dark:text-slate-200">{canAccessDocuments ? docPagination.total : "—"}</span>
+                                        <span className="text-xs text-slate-500 dark:text-slate-400">Recent Docs</span>
                                     </div>
                                 </div>
                                 <label className="suite-search">
@@ -1499,7 +1520,7 @@ function ContentStudioHomePageContent() {
                                             >
                                                 <span className="suite-tool-card-top">
                                                     <span className="suite-tool-icon">
-                                                        <ToolIcon className="h-5 w-5" />
+                                                        <ToolIcon className={`h-5 w-5 ${getToolIconColor(tool.id)}`} />
                                                     </span>
                                                     <span className={`suite-status-chip ${tool.status.toLowerCase()}`}>
                                                         {tool.status}

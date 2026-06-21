@@ -5,12 +5,15 @@ import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
 import { useEffect } from "react";
+import Image from "next/image";
+import { Eye, EyeOff, Building2, Mail, Lock } from "lucide-react";
 
 function SignInContent() {
   const [tab, setTab] = useState<"google" | "credentials">("google");
   const [organizationId, setOrganizationId] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const searchParams = useSearchParams();
 
@@ -66,17 +69,20 @@ function SignInContent() {
       {/* Left side: Premium Image/Gradient */}
       <div className="hidden lg:flex lg:w-1/2 relative bg-slate-900 items-center justify-center overflow-hidden">
         <div className="absolute inset-0 z-0">
-          <img
+          <Image
             src="/signin-bg.jpg"
             alt="Students learning"
-            className="object-cover w-full h-full opacity-30 mix-blend-overlay"
+            fill
+            priority
+            sizes="50vw"
+            className="object-cover opacity-30 mix-blend-overlay animate-subtle-zoom"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-900/80 to-transparent" />
         </div>
 
         <div className="relative z-10 p-12 lg:p-24 flex flex-col justify-end h-full w-full">
           <div className="mb-8 max-w-md">
-            <div className="flex items-center gap-3 mb-6">
+            <div className="flex items-center gap-3 mb-6 opacity-0 animate-fade-in-up [animation-delay:200ms]">
               <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center shadow-2xl shadow-blue-500/30">
                 <span className="text-white font-extrabold text-xl">N</span>
               </div>
@@ -89,11 +95,11 @@ function SignInContent() {
                 </p>
               </div>
             </div>
-            <h1 className="text-4xl lg:text-5xl font-extrabold text-white tracking-tight mb-4 leading-tight">
+            <h1 className="text-4xl lg:text-5xl font-extrabold text-white tracking-tight mb-4 leading-tight opacity-0 animate-fade-in-up [animation-delay:400ms]">
               Elevate your <br />
               <span className="text-blue-400">{`institute's`}</span> management.
             </h1>
-            <p className="text-lg text-slate-300 leading-relaxed">
+            <p className="text-lg text-slate-300 leading-relaxed opacity-0 animate-fade-in-up [animation-delay:600ms]">
               Nexora by Sigma Fusion is the complete operating system for modern
               coachings, schools, and academies. Access your secure workspace.
             </p>
@@ -102,9 +108,9 @@ function SignInContent() {
       </div>
 
       {/* Right side: Login Form */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-8 sm:p-12 lg:p-24 bg-white">
-        <div className="w-full max-w-md mx-auto">
-          <div className="mb-10 lg:hidden flex justify-center">
+      <div className="w-full lg:w-1/2 flex items-start justify-center p-8 sm:p-12 lg:p-24 bg-white overflow-y-auto">
+        <div className="w-full max-w-md mx-auto pt-10 lg:pt-20">
+          <div className="mb-10 lg:hidden flex justify-center opacity-0 animate-fade-in-up [animation-delay:100ms]">
             <div className="flex items-center gap-2">
               <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center">
                 <span className="text-white font-extrabold text-lg">N</span>
@@ -120,20 +126,27 @@ function SignInContent() {
             </div>
           </div>
 
-          <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight lg:text-left text-center">
+          <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight lg:text-left text-center opacity-0 animate-fade-in-up [animation-delay:200ms]">
             Welcome back
           </h2>
-          <p className="mt-2 text-sm text-slate-500 lg:text-left text-center mb-10">
+          <p className="mt-2 text-sm text-slate-500 lg:text-left text-center mb-10 opacity-0 animate-fade-in-up [animation-delay:300ms]">
             Sign in to access your secure workspace.
           </p>
 
           {/* Tabs */}
-          <div className="flex bg-slate-100/80 p-1 rounded-xl mb-8">
+          <div className="relative flex bg-slate-100/80 p-1 rounded-xl mb-8 opacity-0 animate-fade-in-up [animation-delay:400ms]">
+            {/* Sliding Highlight Indicator */}
+            <div
+              className={`absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] bg-white rounded-lg shadow-sm ring-1 ring-slate-200 transition-transform duration-300 ease-out ${
+                tab === "google" ? "translate-x-0" : "translate-x-full"
+              }`}
+            />
+
             <button
               onClick={() => setTab("google")}
-              className={`flex-1 text-sm font-semibold py-3 rounded-lg transition-all ${
+              className={`relative z-10 flex-1 text-sm font-semibold py-3 rounded-lg transition-colors duration-300 ${
                 tab === "google"
-                  ? "bg-white text-slate-900 shadow-sm ring-1 ring-slate-200"
+                  ? "text-slate-900"
                   : "text-slate-500 hover:text-slate-700"
               }`}
             >
@@ -141,9 +154,9 @@ function SignInContent() {
             </button>
             <button
               onClick={() => setTab("credentials")}
-              className={`flex-1 text-sm font-semibold py-3 rounded-lg transition-all ${
+              className={`relative z-10 flex-1 text-sm font-semibold py-3 rounded-lg transition-colors duration-300 ${
                 tab === "credentials"
-                  ? "bg-white text-slate-900 shadow-sm ring-1 ring-slate-200"
+                  ? "text-slate-900"
                   : "text-slate-500 hover:text-slate-700"
               }`}
             >
@@ -152,7 +165,7 @@ function SignInContent() {
           </div>
 
           {tab === "google" ? (
-            <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+            <div className="space-y-6">
               <button
                 onClick={handleGoogleSignIn}
                 disabled={loading}
@@ -189,51 +202,90 @@ function SignInContent() {
               </p>
             </div>
           ) : (
-            <form
-              className="animate-in fade-in slide-in-from-bottom-2 duration-300"
-              onSubmit={handleCredentialsSignIn}
-            >
+            <form onSubmit={handleCredentialsSignIn}>
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                  <label
+                    htmlFor="organizationId"
+                    className="block text-sm font-semibold text-slate-700 mb-1.5"
+                  >
                     Organization ID
                   </label>
-                  <input
-                    type="text"
-                    required
-                    value={organizationId}
-                    onChange={(e) => setOrganizationId(e.target.value)}
-                    className="appearance-none block w-full px-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl shadow-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent focus:bg-white sm:text-sm transition-all"
-                    placeholder="e.g. 482931"
-                  />
+                  <div className="relative">
+                    <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
+                    <input
+                      id="organizationId"
+                      type="text"
+                      required
+                      value={organizationId}
+                      onChange={(e) => setOrganizationId(e.target.value)}
+                      autoComplete="organization"
+                      autoFocus
+                      aria-label="Organization ID"
+                      className="appearance-none block w-full pl-12 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl shadow-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent focus:bg-white sm:text-sm transition-all"
+                      placeholder="e.g. 482931"
+                    />
+                  </div>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                  <label
+                    htmlFor="username"
+                    className="block text-sm font-semibold text-slate-700 mb-1.5"
+                  >
                     Username or Email
                   </label>
-                  <input
-                    type="text"
-                    required
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    className="appearance-none block w-full px-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl shadow-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent focus:bg-white sm:text-sm transition-all"
-                    placeholder="user@coaching.com"
-                  />
+                  <div className="relative">
+                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
+                    <input
+                      id="username"
+                      type="text"
+                      required
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                      autoComplete="username"
+                      aria-label="Username or Email"
+                      className="appearance-none block w-full pl-12 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl shadow-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent focus:bg-white sm:text-sm transition-all"
+                      placeholder="user@coaching.com"
+                    />
+                  </div>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                  <label
+                    htmlFor="password"
+                    className="block text-sm font-semibold text-slate-700 mb-1.5"
+                  >
                     Password
                   </label>
-                  <input
-                    type="password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="appearance-none block w-full px-4 py-3.5 bg-slate-50 border border-slate-200 rounded-xl shadow-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent focus:bg-white sm:text-sm transition-all"
-                    placeholder="••••••••"
-                  />
+                  <div className="relative">
+                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
+                    <input
+                      id="password"
+                      type={showPassword ? "text" : "password"}
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      autoComplete="current-password"
+                      aria-label="Password"
+                      className="appearance-none block w-full pl-12 pr-12 py-3.5 bg-slate-50 border border-slate-200 rounded-xl shadow-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent focus:bg-white sm:text-sm transition-all"
+                      placeholder="••••••••"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      aria-label={
+                        showPassword ? "Hide password" : "Show password"
+                      }
+                      className="absolute inset-y-0 right-0 flex items-center pr-4 text-slate-400 hover:text-slate-600 focus:outline-none"
+                    >
+                      {showPassword ? (
+                        <EyeOff className="h-5 w-5" />
+                      ) : (
+                        <Eye className="h-5 w-5" />
+                      )}
+                    </button>
+                  </div>
                 </div>
               </div>
 
