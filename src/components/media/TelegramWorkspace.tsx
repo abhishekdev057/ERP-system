@@ -20,6 +20,8 @@ import {
     Video,
     Webhook,
 } from "lucide-react";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { WorkflowBridge } from "@/components/ui/WorkflowBridge";
 
 type TelegramTargetSummary = {
     id: string;
@@ -509,12 +511,12 @@ export function TelegramWorkspace() {
 
     if (!hasAccess) {
         return workspaceShell(
-            <div className="rounded-[28px] border border-amber-200 bg-amber-50/90 p-6 text-amber-900">
-                <h2 className="text-xl font-semibold">Telegram Workspace Access Required</h2>
-                <p className="mt-2 text-sm text-amber-800/80">
-                    Ask an admin to enable `media-studio` or `pdf-to-pdf` access for your account to use Telegram publishing tools.
-                </p>
-            </div>
+            <EmptyState
+                icon={Send}
+                title="Telegram Workspace Access Required"
+                description="Ask an admin to enable media-studio or pdf-to-pdf access to use Telegram publishing tools."
+                size="lg"
+            />
         );
     }
 
@@ -1233,6 +1235,16 @@ export function TelegramWorkspace() {
                         </div>
                     </div>
                 </section>
+
+                <WorkflowBridge
+                    title="Related workflows"
+                    links={[
+                        { label: "Media Studio", href: "/content-studio/media", icon: ImageIcon, description: "Generate visuals for Telegram posts" },
+                        { label: "Question Extractor", href: "/content-studio/extractor", icon: Bot, description: "Create content for bot broadcasts" },
+                        { label: "WhatsApp Workspace", href: "/content-studio/whatsapp", icon: Send, description: "Switch to WhatsApp channel" },
+                        { label: "Tool Hub", href: "/content-studio", icon: Rocket, description: "All studio workspaces" },
+                    ]}
+                />
             </div>
         </div>
     );

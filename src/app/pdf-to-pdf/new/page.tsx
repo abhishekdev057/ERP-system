@@ -12,6 +12,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import toast from "react-hot-toast";
 import { StudioWorkspaceHero } from "@/components/content-studio/StudioWorkspaceHero";
+import { WorkflowBridge } from "@/components/ui/WorkflowBridge";
 import Modal from "@/components/ui/Modal";
 import { ExtractorWorkspaceHistory } from "@/components/pdf/ExtractorWorkspaceHistory";
 import { exportToDocx } from "@/lib/docx-export";
@@ -9944,6 +9945,32 @@ function PdfToPdfContent() {
           </div>
         </div>
       )}
+
+      <WorkflowBridge
+        title="Continue your workflow"
+        links={[
+          {
+            label: "Slides Workspace",
+            href: "/content-studio/slides",
+            description: "Build slide decks from this extraction",
+          },
+          {
+            label: "Media Studio",
+            href: "/content-studio/media",
+            description: "Generate visuals for slides",
+          },
+          {
+            label: "Library",
+            href: "/books",
+            description: "Reference books and source material",
+          },
+          {
+            label: "Tool Hub",
+            href: "/content-studio",
+            description: "All suite workspaces",
+          },
+        ]}
+      />
     </div>
   );
 }

@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
+import { FileSearch, LibraryBig, PenSquare, LayoutPanelTop, GraduationCap } from "lucide-react";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { WorkflowBridge } from "@/components/ui/WorkflowBridge";
 
 interface Book {
     id: string;
@@ -406,23 +409,22 @@ export default function BooksPage() {
                 </section>
             ) : error ? (
                 <section className="surface p-8">
-                    <div className="empty-state">
-                        <h3>Could not load library data</h3>
-                        <p className="text-sm mb-4">{error}</p>
-                        <button onClick={fetchBooks} className="btn btn-secondary text-xs">
-                            Retry
-                        </button>
-                    </div>
+                    <EmptyState
+                        icon={LibraryBig}
+                        title="Could not load library data"
+                        description={error}
+                        action={{ label: "Retry", onClick: fetchBooks }}
+                    />
                 </section>
             ) : books.length === 0 ? (
                 <section className="surface p-8">
-                    <div className="empty-state">
-                        <h3>No books found</h3>
-                        <p className="text-sm mb-4">Try changing filters or upload your first PDF file.</p>
-                        <button onClick={() => setShowUploadModal(true)} className="btn btn-primary text-xs">
-                            Upload First Book
-                        </button>
-                    </div>
+                    <EmptyState
+                        icon={LibraryBig}
+                        title="No books found"
+                        description="Try changing the filters or upload your first PDF book to get started."
+                        action={{ label: "Upload First Book", onClick: () => setShowUploadModal(true) }}
+                        secondaryAction={{ label: "Reset Filters", onClick: () => { setSearchQuery(""); setSelectedCategory(""); setSelectedClass(""); } }}
+                    />
                 </section>
             ) : (
                 <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -520,6 +522,17 @@ export default function BooksPage() {
                     ))}
                 </section>
             )}
+
+            <WorkflowBridge
+                title="Use your library in workflows"
+                links={[
+                    { label: "Question Extractor", href: "/content-studio/extractor", icon: FileSearch, description: "Extract questions from book pages" },
+                    { label: "Slides Workspace", href: "/content-studio/slides", icon: LayoutPanelTop, description: "Turn extractions into slide decks" },
+                    { label: "Whiteboard", href: "/whiteboard", icon: PenSquare, description: "Annotate and review book pages" },
+                    { label: "Students Hub", href: "/content-studio/students", icon: GraduationCap, description: "Assign materials to students" },
+                    { label: "Content Studio", href: "/content-studio", icon: LibraryBig, description: "Back to all tools" },
+                ]}
+            />
 
             {showUploadModal && (
                 <div className="fixed inset-0 z-[90] flex items-center justify-center p-4">

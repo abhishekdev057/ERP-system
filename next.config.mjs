@@ -45,7 +45,7 @@ const nextConfig = {
                     "font-src 'self' https://fonts.gstatic.com",
                     "img-src 'self' data: blob: https://lh3.googleusercontent.com",
                     "connect-src 'self' https://accounts.google.com",
-                    "frame-src https://accounts.google.com",
+                    "frame-src 'self' blob: https://accounts.google.com",
                     "object-src 'none'",
                     "base-uri 'self'",
                     "form-action 'self' https://accounts.google.com",

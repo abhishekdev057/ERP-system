@@ -57,7 +57,11 @@ export async function POST(
             );
         }
 
-        const origin = request.nextUrl.origin;
+        // Use 127.0.0.1 for internal server-to-server fetch so it bypasses Nginx/SSL.
+        // request.nextUrl.origin resolves to the public domain in production,
+        // but Next.js only listens on 127.0.0.1:PORT — the external loopback fails.
+        const internalPort = process.env.PORT || 3000;
+        const origin = `http://127.0.0.1:${internalPort}`;
         const cookieHeader = request.headers.get("cookie") || undefined;
         const queued = await queueDocumentExtractionJob({
             documentId: document.id,

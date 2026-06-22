@@ -15,6 +15,7 @@ import {
     Sparkles,
     Zap,
 } from "lucide-react";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 type WhatsAppPublicConfig = {
     ready: boolean;
@@ -533,12 +534,12 @@ export function WhatsAppWorkspace() {
 
     if (!hasAccess) {
         return (
-            <div className="surface p-10 text-center">
-                <h2 className="heading-xl">WhatsApp Workspace Access Required</h2>
-                <p className="text-sm text-slate-500 mt-2">
-                    Ask your workspace admin to grant `media-studio` access.
-                </p>
-            </div>
+            <EmptyState
+                icon={MessagesSquare}
+                title="WhatsApp Workspace Access Required"
+                description="Ask your workspace admin to grant media-studio access."
+                size="lg"
+            />
         );
     }
 

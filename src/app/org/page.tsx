@@ -14,6 +14,7 @@ import {
     computeOrganizationProfileCompletion,
 } from "@/lib/organization-profile";
 import { PageSection, PageShell } from "@/components/ui/PageShell";
+import { WorkflowBridge } from "@/components/ui/WorkflowBridge";
 
 const TOOL_LABELS: Record<string, string> = {
     "pdf-to-pdf": "Institute Suite",
@@ -279,6 +280,16 @@ export default async function OrgOverviewPage() {
                     <p className="kpi-footnote">Library items that can feed context into media and other AI-assisted tools.</p>
                 </article>
             </section>
+
+            <WorkflowBridge
+                title="Manage your workspace"
+                links={[
+                    { label: "Institution Profile", href: "/org/profile", icon: Building2, description: "Edit AI context and institute details" },
+                    { label: "Members", href: "/org/members", icon: ShieldCheck, description: "Manage staff access and roles" },
+                    { label: "Tool Access", href: "/org/tools", icon: Sparkles, description: "Enable or restrict workspace tools" },
+                    { label: "Content Studio", href: "/content-studio", icon: MapPin, description: "Launch all content workspaces" },
+                ]}
+            />
         </PageShell>
     );
 }

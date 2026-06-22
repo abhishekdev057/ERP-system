@@ -832,7 +832,7 @@ function buildImagePromptCandidates(input: {
                 input.minimalCopyInstruction,
                 input.textRenderingInstruction || "",
                 input.knowledgeContext
-                    ? `Use this institute knowledge only if it directly supports the requested output: ${input.knowledgeContext}`
+                    ? `Institute knowledge (apply actively to reflect the institute's subjects, audience, and identity): ${input.knowledgeContext}`
                     : "",
                 input.structuredFacts,
                 input.style ? `Style signal: ${sanitizePromptFragment(input.style, 60)}.` : "",
@@ -1620,7 +1620,7 @@ function buildVideoPromptCandidates(input: {
                         input.minimalCopyInstruction,
                         input.textRenderingInstruction || "",
                         input.knowledgeContext
-                            ? `Use this institute knowledge only if it directly supports the requested output: ${input.knowledgeContext}`
+                            ? `Institute knowledge (apply actively to reflect the institute's subjects, audience, and identity): ${input.knowledgeContext}`
                             : "",
                         input.structuredFacts,
                         input.style ? `Style signal: ${sanitizePromptFragment(input.style, 60)}.` : "",
@@ -2076,11 +2076,11 @@ async function loadMediaOrganizationContext(organizationId: string | null) {
 
     const organizationContext = sanitizePromptFragment(
         buildOrganizationCreativeContext(organization).replace(/\n+/g, "; "),
-        560
+        1100
     );
     const organizationSummary = sanitizePromptFragment(
         buildOrganizationCreativeSummary(organization),
-        260
+        480
     );
 
     const result = {
@@ -2179,7 +2179,7 @@ function buildMediaPromptPack(input: {
         input.minimalCopyInstruction,
         input.textRenderingInstruction,
         input.knowledgeContext
-            ? `Organization knowledge context: ${input.knowledgeContext}. Use this only if it directly supports the user brief; otherwise ignore it.`
+            ? `Institute knowledge (actively apply to ground and personalize the output in the institute's identity): ${input.knowledgeContext}`
             : "",
         input.structuredFacts,
         input.style ? `Preferred style signal from prompt: ${sanitizePromptFragment(input.style, 60)}` : "",
@@ -2199,7 +2199,7 @@ function buildMediaPromptPack(input: {
             input.minimalCopyInstruction,
             input.textRenderingInstruction,
             input.knowledgeContext
-                ? `Optional supporting knowledge: ${input.knowledgeContext}`
+                ? `Institute knowledge context: ${input.knowledgeContext}`
                 : "",
             input.structuredFacts ? `Hard facts: ${input.structuredFacts}` : "",
             sanitizeReferenceName(input.referenceName)
