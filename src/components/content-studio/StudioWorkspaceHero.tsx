@@ -310,6 +310,91 @@ function WorkspaceArt({
           </div>
         </div>
       );
+    case "students":
+      return (
+        <div className="relative h-full min-h-[180px]">
+          <div
+            className={`absolute left-6 top-6 -rotate-[6deg] rounded-[28px] border border-white/80 bg-gradient-to-br from-violet-500 to-purple-600 p-4 text-white shadow-[0_30px_70px_-36px_rgba(139,92,246,0.52)] ${baseCard}`}
+          >
+            <div className="text-[10px] font-bold uppercase tracking-[0.24em]">
+              Students
+            </div>
+            <div className="mt-4 space-y-2">
+              <div className="flex items-center gap-2">
+                <div className="h-8 w-8 rounded-full bg-white/20" />
+                <div className="flex-1 space-y-1">
+                  <div className="h-2 rounded-full bg-white/35" />
+                  <div className="h-2 w-3/4 rounded-full bg-white/20" />
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="h-8 w-8 rounded-full bg-white/16" />
+                <div className="flex-1 space-y-1">
+                  <div className="h-2 rounded-full bg-white/30" />
+                  <div className="h-2 w-2/3 rounded-full bg-white/18" />
+                </div>
+              </div>
+            </div>
+            <div className="mt-3 grid grid-cols-3 gap-1.5">
+              <div className="h-6 rounded-xl bg-white/16 text-center text-[8px] leading-6 font-bold">LEAD</div>
+              <div className="h-6 rounded-xl bg-white/22 text-center text-[8px] leading-6 font-bold">ACTIVE</div>
+              <div className="h-6 rounded-xl bg-white/14 text-center text-[8px] leading-6 font-bold">ALUMNI</div>
+            </div>
+          </div>
+          <div className="absolute right-3 top-5 h-28 w-36 rotate-[8deg] rounded-[26px] border border-white/85 bg-white/92 p-4 shadow-[0_25px_60px_-36px_rgba(124,58,237,0.34)]">
+            <div className="text-[10px] font-bold uppercase tracking-[0.24em] text-slate-500">
+              Pipeline
+            </div>
+            <div className="mt-4 space-y-2">
+              <div className="h-7 rounded-2xl bg-violet-100" />
+              <div className="h-7 rounded-2xl bg-purple-100" />
+              <div className="h-7 rounded-2xl bg-slate-100" />
+            </div>
+          </div>
+        </div>
+      );
+    case "members":
+      return (
+        <div className="relative h-full min-h-[180px]">
+          <div
+            className={`absolute left-6 top-6 -rotate-[6deg] rounded-[28px] border border-white/80 bg-gradient-to-br from-amber-500 to-orange-500 p-4 text-white shadow-[0_30px_70px_-36px_rgba(245,158,11,0.52)] ${baseCard}`}
+          >
+            <div className="text-[10px] font-bold uppercase tracking-[0.24em]">
+              Members
+            </div>
+            <div className="mt-4 space-y-2">
+              <div className="flex items-center gap-2">
+                <div className="h-8 w-8 rounded-full bg-white/20" />
+                <div className="flex-1 space-y-1">
+                  <div className="h-2 rounded-full bg-white/35" />
+                  <div className="h-2 w-4/5 rounded-full bg-white/20" />
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="h-8 w-8 rounded-full bg-white/16" />
+                <div className="flex-1 space-y-1">
+                  <div className="h-2 rounded-full bg-white/28" />
+                  <div className="h-2 w-3/5 rounded-full bg-white/16" />
+                </div>
+              </div>
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <div className="h-7 rounded-2xl bg-white/18" />
+              <div className="h-7 rounded-2xl bg-white/14" />
+            </div>
+          </div>
+          <div className="absolute right-3 top-5 h-28 w-36 rotate-[8deg] rounded-[26px] border border-white/85 bg-white/92 p-4 shadow-[0_25px_60px_-36px_rgba(234,88,12,0.32)]">
+            <div className="text-[10px] font-bold uppercase tracking-[0.24em] text-slate-500">
+              Staff Desk
+            </div>
+            <div className="mt-4 space-y-2">
+              <div className="h-7 rounded-2xl bg-amber-100" />
+              <div className="h-7 rounded-2xl bg-orange-100" />
+              <div className="h-7 rounded-2xl bg-slate-100" />
+            </div>
+          </div>
+        </div>
+      );
   }
 }
 
