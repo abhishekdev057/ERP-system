@@ -1035,7 +1035,7 @@ export function SlidesWorkspace() {
       />
 
       <section className="mb-5 grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_360px]">
-        <div className="rounded-2xl border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-5 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.24)]">
+        <div className="rounded-3xl border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-5 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.24)]">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
               <span className="eyebrow">Slides Control Surface</span>
@@ -1134,7 +1134,7 @@ export function SlidesWorkspace() {
           </div>
 
           <div className="mt-5 grid gap-3 xl:grid-cols-[minmax(0,1fr)_320px]">
-            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-[0_18px_50px_-42px_rgba(15,23,42,0.24)]">
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
               <div className="grid gap-3 sm:grid-cols-2">
                 <SignalTile
                   label="Subject"
@@ -1203,7 +1203,7 @@ export function SlidesWorkspace() {
             </div>
 
             <div
-              className={`rounded-xl border border-white/70 bg-gradient-to-br ${templateTone(templateDraft.baseTemplateId)} p-4 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.28)]`}
+              className={`rounded-xl border border-white/70 bg-gradient-to-br ${templateTone(templateDraft.baseTemplateId)} p-4 shadow-sm`}
             >
               <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-600/80">
                 Current theme
@@ -1238,7 +1238,7 @@ export function SlidesWorkspace() {
                   ].map((color, index) => (
                     <span
                       key={`${index}-${color}`}
-                      className="h-9 rounded-2xl border border-white/70"
+                      className="h-9 rounded-3xl border border-white/70"
                       style={{ background: color }}
                     />
                   ))}
@@ -1247,8 +1247,8 @@ export function SlidesWorkspace() {
             </div>
           </div>
 
-          <section className="grid items-start mt-5 gap-5 xl:grid-cols-[300px_minmax(0,1.28fr)_380px]">
-            <aside className="flex flex-col rounded-2xl border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-4 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.26)] xl:max-h-[calc(100vh-180px)]">
+          <section className="grid  items-start my-5 gap-5 xl:grid-cols-[300px_minmax(0,1.28fr)_380px]">
+            <aside className="flex flex-col rounded-2xl border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-4 shadow-sm xl:max-h-[calc(150vh)]">
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <span className="eyebrow">Slides Browser</span>
@@ -1274,7 +1274,7 @@ export function SlidesWorkspace() {
                       }
                     }}
                     placeholder="Search title, subject, or deck..."
-                    className="h-11 w-full rounded-2xl border border-slate-200 bg-white pl-10 pr-3 text-sm text-slate-700 outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-100"
+                    className="h-11 w-full rounded-3xl border border-slate-200 bg-white pl-10 pr-3 text-sm text-slate-700 outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-100"
                   />
                 </div>
                 <button
@@ -1291,7 +1291,7 @@ export function SlidesWorkspace() {
 
               <div className="mt-4 flex-1 space-y-3 overflow-y-auto pr-1">
                 {documentsLoading ? (
-                  <div className="flex min-h-[340px] items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50 text-sm text-slate-500">
+                  <div className="flex min-h-[340px] items-center justify-center rounded-3xl border border-dashed border-slate-200 bg-slate-50 text-sm text-slate-500">
                     <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
                     Loading slide documents...
                   </div>
@@ -1306,58 +1306,58 @@ export function SlidesWorkspace() {
                       key={document.id}
                       type="button"
                       onClick={() => setSelectedDocumentId(document.id)}
-                      className={`w-full rounded-xl border p-4 text-left transition ${
+                      className={`w-full rounded-xl border p-3 text-left transition ${
                         document.id === selectedDocumentId
                           ? "border-sky-300 bg-[linear-gradient(180deg,#eff6ff,#fff)] shadow-[0_24px_60px_-42px_rgba(59,130,246,0.35)]"
                           : "border-slate-200 bg-white hover:border-sky-200 hover:bg-slate-50"
                       }`}
                     >
-                      <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start justify-between gap-2.5">
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold text-slate-900">
+                          <p className="text-xs font-semibold text-slate-900 line-clamp-1">
                             {document.title}
                           </p>
-                          <p className="mt-1 text-xs text-slate-500">
+                          <p className="mt-0.5 text-[11px] text-slate-500 line-clamp-1">
                             {document.subject} · {document.date}
                           </p>
                         </div>
                         <span
-                          className={`shrink-0 rounded-full border px-2 py-1 text-[10px] font-bold uppercase ${statusTone(document.workspaceStats?.extractionState)}`}
+                          className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[9px] font-bold uppercase ${statusTone(document.workspaceStats?.extractionState)}`}
                         >
                           {document.workspaceStats?.extractionState || "ready"}
                         </span>
                       </div>
 
-                      <div className="mt-4 grid grid-cols-2 gap-2 text-[11px] text-slate-500">
-                        <div className="rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2">
-                          <span className="block text-[10px] font-semibold uppercase tracking-[0.22em] text-slate-400">
+                      <div className="mt-2.5 grid grid-cols-2 gap-2 text-[10px] text-slate-500">
+                        <div className="rounded-lg border border-slate-100 bg-slate-50/70 px-2 py-1 flex items-center justify-between">
+                          <span className="font-medium text-slate-400">
                             Pages
                           </span>
-                          <span className="mt-1 block text-sm font-semibold text-slate-900">
+                          <span className="font-bold text-slate-800">
                             {document.workspaceStats?.pageCount || 0}
                           </span>
                         </div>
-                        <div className="rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2">
-                          <span className="block text-[10px] font-semibold uppercase tracking-[0.22em] text-slate-400">
+                        <div className="rounded-lg border border-slate-100 bg-slate-50/70 px-2 py-1 flex items-center justify-between">
+                          <span className="font-medium text-slate-400">
                             Questions
                           </span>
-                          <span className="mt-1 block text-sm font-semibold text-slate-900">
+                          <span className="font-bold text-slate-800">
                             {document.workspaceStats?.questionCount || 0}
                           </span>
                         </div>
                       </div>
 
-                      <div className="mt-3 flex flex-wrap gap-2 text-[11px] text-slate-500">
-                        <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1">
-                          {document.workspaceType || "PDF_TO_PDF"}
+                      <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] text-slate-400">
+                        <span className="rounded-md border border-slate-100 bg-slate-50 px-1.5 py-0.5 font-medium">
+                          {document.workspaceType || "PDF"}
                         </span>
-                        <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1">
+                        <span className="rounded-md border border-slate-100 bg-slate-50 px-1.5 py-0.5 font-medium">
                           {formatRelativeCount(
                             document.correctionMarkCount || 0,
                             "mark",
                           )}
                         </span>
-                        <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1">
+                        <span className="ml-auto text-[9px]">
                           Updated {formatDateTime(document.updatedAt)}
                         </span>
                       </div>
@@ -1401,7 +1401,7 @@ export function SlidesWorkspace() {
               </div>
             </aside>
 
-            <section className="rounded-2xl border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-4 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.26)]">
+            <section className="rounded-2xl border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-4 shadow-md">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <span className="eyebrow">Slides Preview</span>
@@ -1414,7 +1414,7 @@ export function SlidesWorkspace() {
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <label className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 shadow-[0_18px_44px_-38px_rgba(15,23,42,0.24)]">
+                  <label className="flex items-center gap-2 rounded-3xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 shadow-[0_18px_44px_-38px_rgba(15,23,42,0.24)]">
                     <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">
                       Output
                     </span>
@@ -1471,7 +1471,7 @@ export function SlidesWorkspace() {
                 </div>
               </div>
 
-              <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-950 p-3 shadow-[0_35px_90px_-48px_rgba(15,23,42,0.45)]">
+              <div className="mt-4 rounded-3xl border border-slate-200 bg-slate-950 p-3 shadow-[0_35px_90px_-48px_rgba(15,23,42,0.45)]">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-3 px-2">
                   <div className="flex flex-wrap gap-2">
                     <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-200">
@@ -1521,7 +1521,7 @@ export function SlidesWorkspace() {
             </section>
 
             <aside className="grid gap-5 xl:max-h-[150vh] xl:grid-rows-[minmax(0,1.24fr)_minmax(0,0.9fr)]">
-              <div className="flex min-h-0 flex-col rounded-2xl border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-4 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.26)]">
+              <div className="flex min-h-0 flex-col rounded-3xl border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-4 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.26)]">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <span className="eyebrow">Template Lab</span>
@@ -1579,7 +1579,7 @@ export function SlidesWorkspace() {
                         ].map((color, index) => (
                           <span
                             key={`${template.id}-${index}-${color}`}
-                            className="h-8 rounded-2xl border border-white/80"
+                            className="h-8 rounded-3xl border border-white/80"
                             style={{ background: color }}
                           />
                         ))}
@@ -1602,7 +1602,7 @@ export function SlidesWorkspace() {
                             name: event.target.value,
                           }))
                         }
-                        className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-100"
+                        className="h-11 w-full rounded-3xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-100"
                       />
                     </label>
                     <label className="space-y-2 text-sm">
@@ -1616,7 +1616,7 @@ export function SlidesWorkspace() {
                             applyTemplateBase(event.target.value);
                           }
                         }}
-                        className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-100"
+                        className="h-11 w-full rounded-3xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-100"
                       >
                         {getPdfTemplateEntries().map((template) => (
                           <option key={template.id} value={template.id}>
@@ -1646,7 +1646,7 @@ export function SlidesWorkspace() {
                         <span className="font-semibold text-slate-700">
                           {label}
                         </span>
-                        <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2">
+                        <div className="flex items-center gap-2 rounded-3xl border border-slate-200 bg-white px-3 py-2">
                           <input
                             type="color"
                             value={
@@ -1679,7 +1679,7 @@ export function SlidesWorkspace() {
                       value={templateNote}
                       onChange={(event) => setTemplateNote(event.target.value)}
                       rows={3}
-                      className="w-full rounded-2xl border border-slate-200 bg-white px-3 py-3 text-sm text-slate-700 outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-100"
+                      className="w-full rounded-3xl border border-slate-200 bg-white px-3 py-3 text-sm text-slate-700 outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-100"
                       placeholder="Example: Use for bilingual agriculture workshops and high-contrast classroom projection."
                     />
                   </label>
@@ -1721,7 +1721,7 @@ export function SlidesWorkspace() {
                 </div>
               </div>
 
-              <div className="flex min-h-0 flex-col rounded-2xl border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-4 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.26)]">
+              <div className="flex min-h-0 flex-col rounded-3xl border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-4 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.26)]">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <span className="eyebrow">AI Visual Dock</span>
@@ -1865,7 +1865,7 @@ export function SlidesWorkspace() {
           />
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-4 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.24)]">
+        <div className="rounded-3xl border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-4 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.24)]">
           <span className="eyebrow">Workspace Signals</span>
           <div className="mt-4 grid gap-3">
             <SignalTile
@@ -1922,7 +1922,7 @@ function MetricChip({
           <p className="mt-2 text-lg font-bold text-slate-950">{value}</p>
         </div>
         {icon ? (
-          <span className="mt-0.5 flex h-9 w-9 items-center justify-center rounded-2xl border border-sky-100 bg-sky-50">
+          <span className="mt-0.5 flex h-9 w-9 items-center justify-center rounded-3xl border border-sky-100 bg-sky-50">
             {icon}
           </span>
         ) : null}
