@@ -95,17 +95,17 @@ const PDF_PAGE_RENDER_TIMEOUT_MS = Math.max(
 
 function resolvePageSpec(resolution: PdfInput["previewResolution"]): PageSpec {
     if (resolution === "1920x1080") {
-        // Render at 1280×720 (same 16:9 ratio as 1920×1080, 55% fewer pixels).
-        // Backgrounds are now JPEG-compressed via Sharp, so file size stays well
-        // under 1.5 MB for a 50-slide deck while visual quality remains strong.
+        // Full HD 16:9 — maps pixel-perfect to 1920×1080 smart boards.
+        // Background images are JPEG-compressed via Sharp (9.9 MB PNG → ~300 KB)
+        // so the output stays compact even at full board resolution.
         return {
-            cssPageSize: "1280px 720px",
-            sheetWidth: "1280px",
-            sheetHeight: "720px",
-            pdfWidth: "1280px",
-            pdfHeight: "720px",
-            viewportWidth: 1280,
-            viewportHeight: 720,
+            cssPageSize: "1920px 1080px",
+            sheetWidth: "1920px",
+            sheetHeight: "1080px",
+            pdfWidth: "1920px",
+            pdfHeight: "1080px",
+            viewportWidth: 1920,
+            viewportHeight: 1080,
         };
     }
 
