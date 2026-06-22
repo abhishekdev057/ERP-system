@@ -1035,7 +1035,7 @@ export function SlidesWorkspace() {
       />
 
       <section className="mb-5 grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_360px]">
-        <div className="rounded-[30px] border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-5 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.24)]">
+        <div className="rounded-2xl border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-5 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.24)]">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
               <span className="eyebrow">Slides Control Surface</span>
@@ -1134,7 +1134,7 @@ export function SlidesWorkspace() {
           </div>
 
           <div className="mt-5 grid gap-3 xl:grid-cols-[minmax(0,1fr)_320px]">
-            <div className="rounded-[24px] border border-slate-200 bg-white p-4 shadow-[0_18px_50px_-42px_rgba(15,23,42,0.24)]">
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-[0_18px_50px_-42px_rgba(15,23,42,0.24)]">
               <div className="grid gap-3 sm:grid-cols-2">
                 <SignalTile
                   label="Subject"
@@ -1203,7 +1203,7 @@ export function SlidesWorkspace() {
             </div>
 
             <div
-              className={`rounded-[24px] border border-white/70 bg-gradient-to-br ${templateTone(templateDraft.baseTemplateId)} p-4 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.28)]`}
+              className={`rounded-xl border border-white/70 bg-gradient-to-br ${templateTone(templateDraft.baseTemplateId)} p-4 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.28)]`}
             >
               <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-600/80">
                 Current theme
@@ -1216,7 +1216,7 @@ export function SlidesWorkspace() {
                 {getLayoutFamilyLabel(templateDraft.baseTemplateId)}
               </p>
               <div
-                className="mt-4 rounded-[20px] border p-3"
+                className="mt-4 rounded-xl border p-3"
                 style={{
                   background: templateDraft.palette.panelBg,
                   borderColor: templateDraft.palette.panelBorder,
@@ -1247,8 +1247,8 @@ export function SlidesWorkspace() {
             </div>
           </div>
 
-          <section className="grid items-start gap-5 xl:grid-cols-[300px_minmax(0,1.28fr)_380px]">
-            <aside className="flex flex-col rounded-[30px] border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-4 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.26)] xl:max-h-[calc(100vh-180px)]">
+          <section className="grid items-start mt-5 gap-5 xl:grid-cols-[300px_minmax(0,1.28fr)_380px]">
+            <aside className="flex flex-col rounded-2xl border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-4 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.26)] xl:max-h-[calc(100vh-180px)]">
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <span className="eyebrow">Slides Browser</span>
@@ -1291,12 +1291,12 @@ export function SlidesWorkspace() {
 
               <div className="mt-4 flex-1 space-y-3 overflow-y-auto pr-1">
                 {documentsLoading ? (
-                  <div className="flex min-h-[340px] items-center justify-center rounded-[24px] border border-dashed border-slate-200 bg-slate-50 text-sm text-slate-500">
+                  <div className="flex min-h-[340px] items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50 text-sm text-slate-500">
                     <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
                     Loading slide documents...
                   </div>
                 ) : documents.length === 0 ? (
-                  <div className="rounded-[24px] border border-dashed border-slate-200 bg-slate-50 p-5 text-sm text-slate-500">
+                  <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-5 text-sm text-slate-500">
                     No saved slide-ready documents मिले. Extractor me koi deck
                     save karke yahan wapas aao.
                   </div>
@@ -1306,7 +1306,7 @@ export function SlidesWorkspace() {
                       key={document.id}
                       type="button"
                       onClick={() => setSelectedDocumentId(document.id)}
-                      className={`w-full rounded-[24px] border p-4 text-left transition ${
+                      className={`w-full rounded-xl border p-4 text-left transition ${
                         document.id === selectedDocumentId
                           ? "border-sky-300 bg-[linear-gradient(180deg,#eff6ff,#fff)] shadow-[0_24px_60px_-42px_rgba(59,130,246,0.35)]"
                           : "border-slate-200 bg-white hover:border-sky-200 hover:bg-slate-50"
@@ -1366,7 +1366,7 @@ export function SlidesWorkspace() {
                 )}
               </div>
 
-              <div className="mt-4 flex items-center justify-between gap-3 rounded-[20px] border border-slate-200 bg-slate-50 px-3 py-2">
+              <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
                 <button
                   type="button"
                   onClick={() =>
@@ -1401,7 +1401,7 @@ export function SlidesWorkspace() {
               </div>
             </aside>
 
-            <section className="rounded-[30px] border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-4 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.26)]">
+            <section className="rounded-2xl border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-4 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.26)]">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <span className="eyebrow">Slides Preview</span>
@@ -1471,7 +1471,7 @@ export function SlidesWorkspace() {
                 </div>
               </div>
 
-              <div className="mt-4 rounded-[28px] border border-slate-200 bg-slate-950 p-3 shadow-[0_35px_90px_-48px_rgba(15,23,42,0.45)]">
+              <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-950 p-3 shadow-[0_35px_90px_-48px_rgba(15,23,42,0.45)]">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-3 px-2">
                   <div className="flex flex-wrap gap-2">
                     <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-200">
@@ -1488,7 +1488,7 @@ export function SlidesWorkspace() {
                   </span>
                 </div>
 
-                <div className="overflow-hidden rounded-[22px] border border-white/10 bg-white">
+                <div className="overflow-hidden rounded-xl border border-white/10 bg-white">
                   {documentLoading ? (
                     <div className="flex h-[760px] items-center justify-center text-sm text-slate-500">
                       <LoaderCircle className="mr-2 h-5 w-5 animate-spin" />
@@ -1502,7 +1502,7 @@ export function SlidesWorkspace() {
                     />
                   ) : (
                     <div className="flex h-[760px] flex-col items-center justify-center gap-3 bg-[radial-gradient(circle_at_top,_rgba(56,189,248,0.08),_transparent_42%),linear-gradient(180deg,#f8fafc,#eef2ff)] p-8 text-center">
-                      <div className="flex h-16 w-16 items-center justify-center rounded-[22px] bg-white shadow-[0_20px_50px_-34px_rgba(15,23,42,0.28)]">
+                      <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-white shadow-[0_20px_50px_-34px_rgba(15,23,42,0.28)]">
                         <BookImage className="h-8 w-8 text-sky-500" />
                       </div>
                       <div className="max-w-lg">
@@ -1520,8 +1520,8 @@ export function SlidesWorkspace() {
               </div>
             </section>
 
-            <aside className="grid gap-5 xl:max-h-[calc(100vh-180px)] xl:grid-rows-[minmax(0,1.24fr)_minmax(0,0.9fr)]">
-              <div className="flex min-h-0 flex-col rounded-[30px] border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-4 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.26)]">
+            <aside className="grid gap-5 xl:max-h-[150vh] xl:grid-rows-[minmax(0,1.24fr)_minmax(0,0.9fr)]">
+              <div className="flex min-h-0 flex-col rounded-2xl border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-4 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.26)]">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <span className="eyebrow">Template Lab</span>
@@ -1551,7 +1551,7 @@ export function SlidesWorkspace() {
                       key={template.id}
                       type="button"
                       onClick={() => setSelectedTemplateId(template.id)}
-                      className={`w-full rounded-[24px] border p-4 text-left transition ${
+                      className={`w-full rounded-xl border p-4 text-left transition ${
                         template.id === selectedTemplateId
                           ? "border-sky-300 bg-[linear-gradient(180deg,#eff6ff,#fff)] shadow-[0_24px_60px_-44px_rgba(59,130,246,0.35)]"
                           : "border-slate-200 bg-white hover:border-sky-200 hover:bg-slate-50"
@@ -1588,7 +1588,7 @@ export function SlidesWorkspace() {
                   ))}
                 </div>
 
-                <div className="mt-5 flex-1 space-y-4 overflow-y-auto rounded-[24px] border border-slate-200 bg-slate-50 p-4 pr-3">
+                <div className="mt-5 flex-1 space-y-4 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-4 pr-3">
                   <div className="grid gap-3 sm:grid-cols-2">
                     <label className="space-y-2 text-sm">
                       <span className="font-semibold text-slate-700">
@@ -1721,7 +1721,7 @@ export function SlidesWorkspace() {
                 </div>
               </div>
 
-              <div className="flex min-h-0 flex-col rounded-[30px] border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-4 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.26)]">
+              <div className="flex min-h-0 flex-col rounded-2xl border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-4 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.26)]">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <span className="eyebrow">AI Visual Dock</span>
@@ -1742,7 +1742,7 @@ export function SlidesWorkspace() {
                     value={visualPrompt}
                     onChange={(event) => setVisualPrompt(event.target.value)}
                     rows={4}
-                    className="w-full rounded-[24px] border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-sky-300 focus:bg-white focus:ring-4 focus:ring-sky-100"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-sky-300 focus:bg-white focus:ring-4 focus:ring-sky-100"
                     placeholder="Example: Make a rich 16:9 opening slide visual for Agriculture Supervisor exam prep with chalkboard texture, data icons, and warm academic lighting."
                   />
                   <div className="flex flex-wrap items-center gap-2">
@@ -1780,7 +1780,7 @@ export function SlidesWorkspace() {
 
                 <div className="mt-5 grid flex-1 gap-3 overflow-y-auto pr-1 sm:grid-cols-2">
                   {visualIdeas.length === 0 ? (
-                    <div className="sm:col-span-2 rounded-[24px] border border-dashed border-slate-200 bg-slate-50 p-5 text-sm text-slate-500">
+                    <div className="sm:col-span-2 rounded-xl border border-dashed border-slate-200 bg-slate-50 p-5 text-sm text-slate-500">
                       Your slide design ideas will appear here. These results
                       also stay in Media Studio history.
                     </div>
@@ -1788,7 +1788,7 @@ export function SlidesWorkspace() {
                     visualIdeas.slice(0, 4).map((idea) => (
                       <article
                         key={idea.id}
-                        className="overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-[0_18px_50px_-42px_rgba(15,23,42,0.28)]"
+                        className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_18px_50px_-42px_rgba(15,23,42,0.28)]"
                       >
                         <div className="aspect-[4/3] overflow-hidden bg-slate-100">
                           {idea.assetUrl ? (
@@ -1865,7 +1865,7 @@ export function SlidesWorkspace() {
           />
         </div>
 
-        <div className="rounded-[30px] border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-4 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.24)]">
+        <div className="rounded-2xl border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-4 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.24)]">
           <span className="eyebrow">Workspace Signals</span>
           <div className="mt-4 grid gap-3">
             <SignalTile
@@ -1897,580 +1897,6 @@ export function SlidesWorkspace() {
           </div>
         </div>
       </section>
-
-      <section className="grid items-start gap-5 xl:grid-cols-[300px_minmax(0,1.28fr)_380px]">
-        <aside className="flex flex-col rounded-[30px] border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-4 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.26)] xl:max-h-[calc(100vh-180px)]">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <span className="eyebrow">Slides Browser</span>
-              <h3 className="mt-2 text-lg font-bold text-slate-950">
-                Document browser
-              </h3>
-            </div>
-            <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold text-slate-500">
-              {pagination.total} total
-            </span>
-          </div>
-
-          <div className="mt-4 flex gap-2">
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                value={searchInput}
-                onChange={(event) => setSearchInput(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    setPagination((previous) => ({ ...previous, page: 1 }));
-                    setAppliedQuery(searchInput.trim());
-                  }
-                }}
-                placeholder="Search title, subject, or deck..."
-                className="h-11 w-full rounded-2xl border border-slate-200 bg-white pl-10 pr-3 text-sm text-slate-700 outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-100"
-              />
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setPagination((previous) => ({ ...previous, page: 1 }));
-                setAppliedQuery(searchInput.trim());
-              }}
-              className="btn btn-secondary text-xs"
-            >
-              Search
-            </button>
-          </div>
-
-          <div className="mt-4 flex-1 space-y-3 overflow-y-auto pr-1">
-            {documentsLoading ? (
-              <div className="flex min-h-[340px] items-center justify-center rounded-[24px] border border-dashed border-slate-200 bg-slate-50 text-sm text-slate-500">
-                <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
-                Loading slide documents...
-              </div>
-            ) : documents.length === 0 ? (
-              <div className="rounded-[24px] border border-dashed border-slate-200 bg-slate-50 p-5 text-sm text-slate-500">
-                No saved slide-ready documents मिले. Extractor me koi deck save
-                karke yahan wapas aao.
-              </div>
-            ) : (
-              documents.map((document) => (
-                <button
-                  key={document.id}
-                  type="button"
-                  onClick={() => setSelectedDocumentId(document.id)}
-                  className={`w-full rounded-[24px] border p-4 text-left transition ${
-                    document.id === selectedDocumentId
-                      ? "border-sky-300 bg-[linear-gradient(180deg,#eff6ff,#fff)] shadow-[0_24px_60px_-42px_rgba(59,130,246,0.35)]"
-                      : "border-slate-200 bg-white hover:border-sky-200 hover:bg-slate-50"
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-slate-900">
-                        {document.title}
-                      </p>
-                      <p className="mt-1 text-xs text-slate-500">
-                        {document.subject} · {document.date}
-                      </p>
-                    </div>
-                    <span
-                      className={`shrink-0 rounded-full border px-2 py-1 text-[10px] font-bold uppercase ${statusTone(document.workspaceStats?.extractionState)}`}
-                    >
-                      {document.workspaceStats?.extractionState || "ready"}
-                    </span>
-                  </div>
-
-                  <div className="mt-4 grid grid-cols-2 gap-2 text-[11px] text-slate-500">
-                    <div className="rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2">
-                      <span className="block text-[10px] font-semibold uppercase tracking-[0.22em] text-slate-400">
-                        Pages
-                      </span>
-                      <span className="mt-1 block text-sm font-semibold text-slate-900">
-                        {document.workspaceStats?.pageCount || 0}
-                      </span>
-                    </div>
-                    <div className="rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2">
-                      <span className="block text-[10px] font-semibold uppercase tracking-[0.22em] text-slate-400">
-                        Questions
-                      </span>
-                      <span className="mt-1 block text-sm font-semibold text-slate-900">
-                        {document.workspaceStats?.questionCount || 0}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="mt-3 flex flex-wrap gap-2 text-[11px] text-slate-500">
-                    <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1">
-                      {document.workspaceType || "PDF_TO_PDF"}
-                    </span>
-                    <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1">
-                      {formatRelativeCount(
-                        document.correctionMarkCount || 0,
-                        "mark",
-                      )}
-                    </span>
-                    <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1">
-                      Updated {formatDateTime(document.updatedAt)}
-                    </span>
-                  </div>
-                </button>
-              ))
-            )}
-          </div>
-
-          <div className="mt-4 flex items-center justify-between gap-3 rounded-[20px] border border-slate-200 bg-slate-50 px-3 py-2">
-            <button
-              type="button"
-              onClick={() =>
-                setPagination((previous) => ({
-                  ...previous,
-                  page: Math.max(previous.page - 1, 1),
-                }))
-              }
-              disabled={pagination.page <= 1}
-              className="btn btn-ghost text-xs disabled:opacity-50"
-            >
-              <ChevronLeft className="mr-1 h-4 w-4" />
-              Prev
-            </button>
-            <span className="text-xs font-semibold text-slate-500">
-              Page {pagination.page} / {pagination.totalPages}
-            </span>
-            <button
-              type="button"
-              onClick={() =>
-                setPagination((previous) => ({
-                  ...previous,
-                  page: Math.min(previous.page + 1, pagination.totalPages),
-                }))
-              }
-              disabled={pagination.page >= pagination.totalPages}
-              className="btn btn-ghost text-xs disabled:opacity-50"
-            >
-              Next
-              <ChevronRight className="ml-1 h-4 w-4" />
-            </button>
-          </div>
-        </aside>
-
-        <section className="rounded-[30px] border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-4 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.26)]">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <span className="eyebrow">Slides Preview</span>
-              <h3 className="mt-2 text-lg font-bold text-slate-950">
-                Preview lane
-              </h3>
-              <p className="mt-1 text-sm text-slate-500">
-                Preview renders the full deck. Download PDF exports the same{" "}
-                {activeQuestionCount} slides.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <label className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 shadow-[0_18px_44px_-38px_rgba(15,23,42,0.24)]">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">
-                  Output
-                </span>
-                <select
-                  value={outputLanguageMode}
-                  onChange={(event) => {
-                    const nextMode = event.target.value as OutputLanguageMode;
-                    setOutputLanguageMode(nextMode);
-                    if (selectedDocument?.id) {
-                      setDocumentLanguageOverrides((previous) => ({
-                        ...previous,
-                        [selectedDocument.id]: nextMode,
-                      }));
-                    }
-                  }}
-                  className="rounded-xl border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-700 outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-100"
-                >
-                  <option value="both">Both</option>
-                  <option value="hindi">Hindi</option>
-                  <option value="english">English</option>
-                </select>
-              </label>
-              <button
-                type="button"
-                onClick={() => void runPreviewRequest("preview")}
-                disabled={!canPreview || previewLoading}
-                className="btn btn-secondary text-xs"
-              >
-                {previewLoading ? (
-                  <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                  <RefreshCcw className="mr-2 h-4 w-4" />
-                )}
-                Generate Preview
-              </button>
-              <button
-                type="button"
-                onClick={() => void runPreviewRequest("download")}
-                disabled={!canPreview || previewLoading}
-                className="btn btn-primary text-xs"
-              >
-                <Download className="mr-2 h-4 w-4" />
-                Download PDF
-              </button>
-              <button
-                type="button"
-                onClick={openManualEditor}
-                disabled={!canPreview || previewLoading}
-                className="btn btn-secondary text-xs"
-              >
-                Manual Edit
-              </button>
-            </div>
-          </div>
-
-          <div className="mt-4 rounded-[28px] border border-slate-200 bg-slate-950 p-3 shadow-[0_35px_90px_-48px_rgba(15,23,42,0.45)]">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-3 px-2">
-              <div className="flex flex-wrap gap-2">
-                <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-200">
-                  HD Preview
-                </span>
-                <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-200">
-                  {templateDraft.baseTemplateId}
-                </span>
-              </div>
-              <span className="text-xs text-slate-300">
-                {selectedDocument
-                  ? `${selectedDocument.title} · ${activeQuestionCount} questions`
-                  : "No document selected"}
-              </span>
-            </div>
-
-            <div className="overflow-hidden rounded-[22px] border border-white/10 bg-white">
-              {documentLoading ? (
-                <div className="flex h-[760px] items-center justify-center text-sm text-slate-500">
-                  <LoaderCircle className="mr-2 h-5 w-5 animate-spin" />
-                  Loading selected document...
-                </div>
-              ) : previewUrl ? (
-                <iframe
-                  title="Slides Preview PDF"
-                  src={previewUrl}
-                  className="h-[760px] w-full bg-white"
-                />
-              ) : (
-                <div className="flex h-[760px] flex-col items-center justify-center gap-3 bg-[radial-gradient(circle_at_top,_rgba(56,189,248,0.08),_transparent_42%),linear-gradient(180deg,#f8fafc,#eef2ff)] p-8 text-center">
-                  <div className="flex h-16 w-16 items-center justify-center rounded-[22px] bg-white shadow-[0_20px_50px_-34px_rgba(15,23,42,0.28)]">
-                    <BookImage className="h-8 w-8 text-sky-500" />
-                  </div>
-                  <div className="max-w-lg">
-                    <h4 className="text-xl font-bold text-slate-950">
-                      Render a live slide deck preview
-                    </h4>
-                    <p className="mt-2 text-sm leading-relaxed text-slate-500">
-                      Select a saved document, tune the template, then generate
-                      preview.
-                    </p>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </section>
-
-        <aside className="grid gap-5 xl:max-h-[100vh] xl:grid-rows-[minmax(0,1.24fr)_minmax(0,0.9fr)]">
-          <div className="flex min-h-0 flex-col rounded-[30px] border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-4 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.26)]">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <span className="eyebrow">Template Lab</span>
-                <h3 className="mt-2 text-lg font-bold text-slate-950">
-                  Theme + layout
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedTemplateId("builtin:board");
-                  setTemplateDraft(
-                    buildCustomTemplate("board", "New Slide Template"),
-                  );
-                  setTemplateNote("");
-                }}
-                className="btn btn-ghost text-xs"
-              >
-                <Plus className="mr-2 h-4 w-4" />
-                New
-              </button>
-            </div>
-
-            <div className="mt-4 max-h-[250px] space-y-3 overflow-y-auto pr-1">
-              {templateChoices.map((template) => (
-                <button
-                  key={template.id}
-                  type="button"
-                  onClick={() => setSelectedTemplateId(template.id)}
-                  className={`w-full rounded-[24px] border p-4 text-left transition ${
-                    template.id === selectedTemplateId
-                      ? "border-sky-300 bg-[linear-gradient(180deg,#eff6ff,#fff)] shadow-[0_24px_60px_-44px_rgba(59,130,246,0.35)]"
-                      : "border-slate-200 bg-white hover:border-sky-200 hover:bg-slate-50"
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-sm font-semibold text-slate-900">
-                        {template.title}
-                      </p>
-                      <p className="mt-1 text-xs text-slate-500">
-                        {template.subtitle}
-                      </p>
-                    </div>
-                    <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">
-                      {template.badge}
-                    </span>
-                  </div>
-                  <div className="mt-4 grid grid-cols-4 gap-2">
-                    {[
-                      template.config.palette.pageBg,
-                      template.config.palette.accent,
-                      template.config.palette.hindi,
-                      template.config.palette.optionLabel,
-                    ].map((color, index) => (
-                      <span
-                        key={`${template.id}-${index}-${color}`}
-                        className="h-8 rounded-2xl border border-white/80"
-                        style={{ background: color }}
-                      />
-                    ))}
-                  </div>
-                </button>
-              ))}
-            </div>
-
-            <div className="mt-5 flex-1 space-y-4 overflow-y-auto rounded-[24px] border border-slate-200 bg-slate-50 p-4 pr-3">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="space-y-2 text-sm">
-                  <span className="font-semibold text-slate-700">
-                    Template name
-                  </span>
-                  <input
-                    value={templateDraft.name}
-                    onChange={(event) =>
-                      setTemplateDraft((previous) => ({
-                        ...previous,
-                        name: event.target.value,
-                      }))
-                    }
-                    className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-100"
-                  />
-                </label>
-                <label className="space-y-2 text-sm">
-                  <span className="font-semibold text-slate-700">
-                    Layout family
-                  </span>
-                  <select
-                    value={templateDraft.baseTemplateId}
-                    onChange={(event) => {
-                      if (isPdfTemplateIdValue(event.target.value)) {
-                        applyTemplateBase(event.target.value);
-                      }
-                    }}
-                    className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-100"
-                  >
-                    {getPdfTemplateEntries().map((template) => (
-                      <option key={template.id} value={template.id}>
-                        {template.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                {(
-                  [
-                    ["pageBg", "Page Background"],
-                    ["panelBg", "Panel Background"],
-                    ["accent", "Accent"],
-                    ["title", "Title"],
-                    ["hindi", "Hindi Text"],
-                    ["english", "English Text"],
-                    ["optionLabel", "Option Label"],
-                    ["footer", "Footer"],
-                  ] as Array<[keyof CustomPdfTemplateConfig["palette"], string]>
-                ).map(([key, label]) => (
-                  <label key={key} className="space-y-2 text-sm">
-                    <span className="font-semibold text-slate-700">
-                      {label}
-                    </span>
-                    <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2">
-                      <input
-                        type="color"
-                        value={
-                          templateDraft.palette[key].startsWith("#")
-                            ? templateDraft.palette[key]
-                            : "#2563eb"
-                        }
-                        onChange={(event) =>
-                          updatePaletteValue(key, event.target.value)
-                        }
-                        className="h-8 w-10 shrink-0 cursor-pointer rounded-xl border-0 bg-transparent"
-                      />
-                      <input
-                        value={templateDraft.palette[key]}
-                        onChange={(event) =>
-                          updatePaletteValue(key, event.target.value)
-                        }
-                        className="w-full border-0 bg-transparent text-sm text-slate-700 outline-none"
-                      />
-                    </div>
-                  </label>
-                ))}
-              </div>
-
-              <label className="block space-y-2 text-sm">
-                <span className="font-semibold text-slate-700">Theme note</span>
-                <textarea
-                  value={templateNote}
-                  onChange={(event) => setTemplateNote(event.target.value)}
-                  rows={3}
-                  className="w-full rounded-2xl border border-slate-200 bg-white px-3 py-3 text-sm text-slate-700 outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-100"
-                  placeholder="Example: Use for bilingual agriculture workshops and high-contrast classroom projection."
-                />
-              </label>
-
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={saveCurrentTemplate}
-                  className="btn btn-primary text-xs"
-                >
-                  <Palette className="mr-2 h-4 w-4" />
-                  Save Template
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const base = buildCustomTemplate(
-                      templateDraft.baseTemplateId,
-                      `${PDF_TEMPLATES[templateDraft.baseTemplateId].name} Studio`,
-                    );
-                    setTemplateDraft(base);
-                    setTemplateNote("");
-                  }}
-                  className="btn btn-ghost text-xs"
-                >
-                  <RefreshCcw className="mr-2 h-4 w-4" />
-                  Reset
-                </button>
-                {selectedTemplateId.startsWith("custom:") && (
-                  <button
-                    type="button"
-                    onClick={deleteCurrentTemplate}
-                    className="btn btn-ghost text-xs text-red-600 hover:text-red-700"
-                  >
-                    Delete Saved Theme
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex min-h-0 flex-col rounded-[30px] border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-4 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.26)]">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <span className="eyebrow">AI Visual Dock</span>
-                <h3 className="mt-2 text-lg font-bold text-slate-950">
-                  Slide art direction
-                </h3>
-              </div>
-              <Link
-                href="/content-studio/media"
-                className="btn btn-ghost text-xs"
-              >
-                Open Media
-              </Link>
-            </div>
-
-            <div className="mt-4 space-y-3">
-              <textarea
-                value={visualPrompt}
-                onChange={(event) => setVisualPrompt(event.target.value)}
-                rows={4}
-                className="w-full rounded-[24px] border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-sky-300 focus:bg-white focus:ring-4 focus:ring-sky-100"
-                placeholder="Example: Make a rich 16:9 opening slide visual for Agriculture Supervisor exam prep with chalkboard texture, data icons, and warm academic lighting."
-              />
-              <div className="flex flex-wrap items-center gap-2">
-                <label className="btn btn-ghost text-xs cursor-pointer">
-                  <Upload className="mr-2 h-4 w-4" />
-                  {visualReferenceFile
-                    ? visualReferenceFile.name
-                    : "Attach reference"}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(event) =>
-                      setVisualReferenceFile(event.target.files?.[0] || null)
-                    }
-                  />
-                </label>
-                <button
-                  type="button"
-                  onClick={handleGenerateVisual}
-                  disabled={visualGenerating}
-                  className="btn btn-secondary text-xs"
-                >
-                  {visualGenerating ? (
-                    <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
-                  ) : (
-                    <Wand2 className="mr-2 h-4 w-4" />
-                  )}
-                  Generate Visual
-                </button>
-              </div>
-            </div>
-
-            <div className="mt-5 grid flex-1 gap-3 overflow-y-auto pr-1 sm:grid-cols-2">
-              {visualIdeas.length === 0 ? (
-                <div className="sm:col-span-2 rounded-[24px] border border-dashed border-slate-200 bg-slate-50 p-5 text-sm text-slate-500">
-                  Your slide design ideas will appear here. These results also
-                  stay in Media Studio history.
-                </div>
-              ) : (
-                visualIdeas.slice(0, 4).map((idea) => (
-                  <article
-                    key={idea.id}
-                    className="overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-[0_18px_50px_-42px_rgba(15,23,42,0.28)]"
-                  >
-                    <div className="aspect-[4/3] overflow-hidden bg-slate-100">
-                      {idea.assetUrl ? (
-                        <img
-                          src={idea.assetUrl}
-                          alt={idea.prompt}
-                          className="h-full w-full object-cover transition duration-500 hover:scale-[1.03]"
-                        />
-                      ) : (
-                        <div className="flex h-full items-center justify-center text-sm text-slate-400">
-                          Visual unavailable
-                        </div>
-                      )}
-                    </div>
-                    <div className="p-4">
-                      <p className="line-clamp-3 text-sm leading-relaxed text-slate-700">
-                        {idea.prompt}
-                      </p>
-                      <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
-                        <span>{formatDateTime(idea.createdAt)}</span>
-                        <a
-                          href={idea.assetUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 font-semibold text-sky-600"
-                        >
-                          Open
-                          <ArrowUpRight className="h-3.5 w-3.5" />
-                        </a>
-                      </div>
-                    </div>
-                  </article>
-                ))
-              )}
-            </div>
-          </div>
-        </aside>
-      </section>
     </div>
   );
 }
@@ -2487,7 +1913,7 @@ function MetricChip({
   icon?: ReactNode;
 }) {
   return (
-    <div className="rounded-[22px] border border-slate-200 bg-white px-4 py-3 shadow-[0_18px_50px_-42px_rgba(15,23,42,0.22)]">
+    <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-[0_18px_50px_-42px_rgba(15,23,42,0.22)]">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">
@@ -2518,7 +1944,7 @@ function SignalTile({
   hint: string;
 }) {
   return (
-    <div className="rounded-[20px] border border-slate-200 bg-slate-50/70 px-4 py-3">
+    <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3">
       <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-slate-500">
         {label}
       </p>
