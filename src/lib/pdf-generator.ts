@@ -170,11 +170,12 @@ async function loadEmbeddedAssets(): Promise<EmbeddedAssets> {
         const backgroundPath = path.join(process.cwd(), "public", "background.png");
         const simpleBackgroundPath = path.join(process.cwd(), "public", "simple-background.png");
 
+        // Logo is kept as PNG to preserve transparency — JPEG would make transparent areas black.
         const [fontBase64, backgroundDataUri, simpleBackgroundDataUri, logoDataUri] = await Promise.all([
             Promise.resolve(getFileBase64(fontPath)),
             compressImageToJpegDataUri(backgroundPath, 78),
             compressImageToJpegDataUri(simpleBackgroundPath, 78),
-            compressImageToJpegDataUri(logoPath, 90),
+            Promise.resolve(getFileDataUri(logoPath)),
         ]);
 
         return {
