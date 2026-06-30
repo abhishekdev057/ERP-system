@@ -1909,6 +1909,20 @@ function bufferToPngDataUri(buffer: Buffer): string {
     return `data:image/png;base64,${buffer.toString("base64")}`;
 }
 
+// Max pixel dimension for diagram images embedded in PDFs.
+// A 900px-wide image at 96dpi renders crisply on A4 print without bloating the file.
+const PDF_DIAGRAM_MAX_PX = 900;
+const PDF_DIAGRAM_JPEG_QUALITY = 82;
+
+async function bufferToJpegDataUri(buffer: Buffer, quality = PDF_DIAGRAM_JPEG_QUALITY): Promise<string> {
+    const compressed = await sharp(buffer, { failOn: "none" })
+        .resize(PDF_DIAGRAM_MAX_PX, PDF_DIAGRAM_MAX_PX, { fit: "inside", withoutEnlargement: true })
+        .jpeg({ quality, mozjpeg: true })
+        .toBuffer();
+    return `data:image/jpeg;base64,${compressed.toString("base64")}`;
+}
+
+
 function hexToRgbColor(value: string, fallback: RgbColor): RgbColor {
     const normalized = value.trim().replace(/^#/, "");
     const expanded =
@@ -1967,9 +1981,8 @@ async function cropDataUriToBounds(
                 width: Math.min(width, sourceWidth - left),
                 height: Math.min(height, sourceHeight - top),
             })
-            .png()
             .toBuffer();
-        return bufferToPngDataUri(cropped);
+        return bufferToJpegDataUri(cropped);
     } catch (error) {
         console.warn("[DiagramRenderer] Could not crop legacy diagram bounds:", error);
         return dataUri;
@@ -2020,13 +2033,14 @@ async function prepareDiagramDataUri(
         forceTransform: boolean;
     }
 ): Promise<{ dataUri: string; transformed: boolean }> {
-    if (!options.removeBackground && !options.tintToTextColor) {
-        return { dataUri, transformed: false };
-    }
-
     const parsed = parseImageDataUri(dataUri);
     if (!parsed) {
         return { dataUri, transformed: false };
+    }
+
+    if (!options.removeBackground && !options.tintToTextColor) {
+        // No visual transform needed — still compress + resize before embedding
+        return { dataUri: await bufferToJpegDataUri(parsed.buffer), transformed: false };
     }
 
     try {
@@ -2045,7 +2059,8 @@ async function prepareDiagramDataUri(
         const shouldTransform = options.forceTransform || isLikelyLineArt(raw.data, width, height);
 
         if (!shouldTransform) {
-            return { dataUri: bufferToPngDataUri(trimmedBuffer), transformed: false };
+            // Photo/scan — no transparency needed → JPEG saves 5-20× vs PNG
+            return { dataUri: await bufferToJpegDataUri(trimmedBuffer), transformed: false };
         }
 
         const tint = hexToRgbColor(options.tintColor, { r: 253, g: 224, b: 71 });
@@ -2073,14 +2088,12 @@ async function prepareDiagramDataUri(
             }
         }
 
+        // Line-art with alpha — must stay PNG, but resize to cap dimensions
         const transformed = await sharp(output, {
-            raw: {
-                width,
-                height,
-                channels: 4,
-            },
+            raw: { width, height, channels: 4 },
         })
-            .png()
+            .resize(PDF_DIAGRAM_MAX_PX, PDF_DIAGRAM_MAX_PX, { fit: "inside", withoutEnlargement: true })
+            .png({ compressionLevel: 9 })
             .toBuffer();
 
         return { dataUri: bufferToPngDataUri(transformed), transformed: true };

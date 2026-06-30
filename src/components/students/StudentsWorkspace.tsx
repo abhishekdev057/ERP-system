@@ -259,6 +259,7 @@ export function StudentsWorkspace() {
     const [savingFeeAudit, setSavingFeeAudit] = useState(false);
     const [deletingStudent, setDeletingStudent] = useState(false);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+    const [createModalTab, setCreateModalTab] = useState<"identity" | "contact" | "address" | "proofs">("identity");
     const [leadLocationSuggestion, setLeadLocationSuggestion] = useState<AddressSuggestion | null>(null);
     const [studentLocationSuggestion, setStudentLocationSuggestion] = useState<AddressSuggestion | null>(null);
     const [uploadingAssetKind, setUploadingAssetKind] = useState<"photo" | "idProof" | "gallery" | null>(null);
@@ -339,6 +340,7 @@ export function StudentsWorkspace() {
             if (data?.duplicate && student?.id) {
                 toast.success("Lead already exists. Opened the existing profile.");
                 setIsAddLeadModalOpen(false);
+                setCreateModalTab("identity");
                 setLeadForm(createEmptyLeadForm());
                 setLeadLocationSuggestion(null);
                 await Promise.all([fetchStudents(), fetchStudentDetails(student.id)]);
@@ -348,6 +350,7 @@ export function StudentsWorkspace() {
             toast.success("Lead registered!");
             setLeadForm(createEmptyLeadForm());
             setLeadLocationSuggestion(null);
+            setCreateModalTab("identity");
             setIsAddLeadModalOpen(false);
             await fetchStudents();
             if (student?.id) {
@@ -1230,57 +1233,84 @@ export function StudentsWorkspace() {
             />
 
             {isAddLeadModalOpen ? (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 px-4 backdrop-blur-sm">
-                    <div className="flex max-h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_40px_100px_-40px_rgba(15,23,42,0.35)]">
-                        <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-8 py-6">
-                            <div>
-                                <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-slate-400">Admissions</p>
-                                <h3 className="mt-1 text-2xl font-semibold text-slate-950">New student record</h3>
-                                <div className="mt-3 flex flex-wrap gap-2">
-                                    {["Identity", "Contact", "Admission", "Proofs"].map((item) => (
-                                        <span
-                                            key={item}
-                                            className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500"
-                                        >
-                                            {item}
-                                        </span>
-                                    ))}
-                                </div>
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 px-4 backdrop-blur-sm">
+                    <div className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-[32px] border border-slate-200/80 bg-white shadow-[0_40px_120px_-40px_rgba(15,23,42,0.4)]">
+                        {/* Header */}
+                        <div className="flex shrink-0 items-center gap-4 bg-gradient-to-r from-violet-600 to-violet-500 px-6 py-4">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white/20">
+                                <GraduationCap className="h-5 w-5 text-white" />
                             </div>
-                            <button type="button" disabled={creatingLead} onClick={() => setIsAddLeadModalOpen(false)} className="rounded-full border border-slate-200 p-2 text-slate-400 transition hover:text-slate-600 disabled:cursor-not-allowed disabled:opacity-50">
-                                <X className="h-5 w-5" />
-                            </button>
+                            <div className="min-w-0 flex-1">
+                                <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-violet-200">Admissions</p>
+                                <h3 className="text-lg font-bold text-white">New student record</h3>
+                            </div>
+                            <div className="flex items-center gap-3">
+                                <span className="rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold text-white">
+                                    Step {(["identity","contact","address","proofs"] as const).indexOf(createModalTab)+1} of 4
+                                </span>
+                                <button
+                                    type="button"
+                                    disabled={creatingLead}
+                                    onClick={() => { setIsAddLeadModalOpen(false); setCreateModalTab("identity"); }}
+                                    className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25 disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                    <X className="h-4 w-4" />
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Tab bar */}
+                        <div className="flex shrink-0 gap-1 border-b border-slate-100 bg-slate-50/60 px-4 pt-3">
+                            {([
+                                { key: "identity" as const, label: "Identity" },
+                                { key: "contact" as const, label: "Contact" },
+                                { key: "address" as const, label: "Address" },
+                                { key: "proofs" as const, label: "Proofs" },
+                            ]).map((tab) => (
+                                <button
+                                    key={tab.key}
+                                    type="button"
+                                    onClick={() => setCreateModalTab(tab.key)}
+                                    className={`rounded-t-xl border border-b-0 px-5 py-2.5 text-xs font-semibold transition ${
+                                        createModalTab === tab.key
+                                            ? "border-slate-200 bg-white text-violet-700"
+                                            : "border-transparent text-slate-500 hover:text-slate-700"
+                                    }`}
+                                >
+                                    {tab.label}
+                                </button>
+                            ))}
                         </div>
 
                         <form onSubmit={handleCreateLead} className="flex min-h-0 flex-1 flex-col">
-                            <div className="space-y-6 overflow-y-auto px-8 py-6">
-                                <section className="rounded-[24px] border border-slate-200 bg-slate-50/50 p-5">
-                                    <SectionTitle eyebrow="Identity" title="Core details" />
-                                    <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-                                        <label className="space-y-2">
+                            <div className="flex-1 overflow-y-auto p-6">
+                                {/* Identity tab */}
+                                {createModalTab === "identity" && (
+                                    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+                                        <label className="space-y-1.5">
                                             <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Student ID</span>
                                             <input
                                                 value={leadForm.studentCode}
                                                 onChange={(event) => setLeadForm((current) => ({ ...current, studentCode: event.target.value }))}
                                                 placeholder="Auto"
-                                                className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-slate-100"
+                                                className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
                                             />
                                         </label>
-                                        <label className="space-y-2 md:col-span-2">
-                                            <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Full Name</span>
+                                        <label className="space-y-1.5 md:col-span-2">
+                                            <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Full Name <span className="text-rose-500">*</span></span>
                                             <input
                                                 required
                                                 value={leadForm.name}
                                                 onChange={(event) => setLeadForm((current) => ({ ...current, name: event.target.value }))}
-                                                className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-slate-100"
+                                                className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
                                             />
                                         </label>
-                                        <label className="space-y-2">
+                                        <label className="space-y-1.5">
                                             <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Gender</span>
                                             <select
                                                 value={leadForm.gender}
                                                 onChange={(event) => setLeadForm((current) => ({ ...current, gender: event.target.value }))}
-                                                className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-slate-100"
+                                                className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
                                             >
                                                 <option value="">Select</option>
                                                 <option value="Male">Male</option>
@@ -1289,202 +1319,252 @@ export function StudentsWorkspace() {
                                                 <option value="Prefer not to say">Prefer not to say</option>
                                             </select>
                                         </label>
-                                        <label className="space-y-2 md:col-span-2">
+                                        <label className="space-y-1.5 md:col-span-2">
                                             <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Father / Mother Name</span>
                                             <input
                                                 value={leadForm.guardianName}
                                                 onChange={(event) => setLeadForm((current) => ({ ...current, guardianName: event.target.value }))}
-                                                className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-slate-100"
+                                                className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
                                             />
                                         </label>
-                                        <label className="space-y-2">
+                                        <label className="space-y-1.5">
                                             <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Date of Birth</span>
                                             <input
                                                 type="date"
                                                 value={leadForm.dateOfBirth}
                                                 onChange={(event) => setLeadForm((current) => ({ ...current, dateOfBirth: event.target.value }))}
-                                                className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-slate-100"
+                                                className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
                                             />
                                         </label>
-                                        <label className="space-y-2">
+                                        <label className="space-y-1.5">
                                             <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Target Class</span>
                                             <input
                                                 value={leadForm.classLevel}
                                                 onChange={(event) => setLeadForm((current) => ({ ...current, classLevel: event.target.value }))}
-                                                className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-slate-100"
+                                                className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
                                             />
                                         </label>
                                     </div>
-                                </section>
+                                )}
 
-                                <section className="rounded-[24px] border border-slate-200 bg-slate-50/50 p-5">
-                                    <SectionTitle eyebrow="Contact" title="Reach & admission" />
-                                    <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-                                        <label className="space-y-2">
+                                {/* Contact tab */}
+                                {createModalTab === "contact" && (
+                                    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+                                        <label className="space-y-1.5">
                                             <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Student Mobile</span>
                                             <input
                                                 value={leadForm.phone}
                                                 onChange={(event) => setLeadForm((current) => ({ ...current, phone: event.target.value }))}
-                                                className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-slate-100"
+                                                className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
                                             />
                                         </label>
-                                        <label className="space-y-2">
+                                        <label className="space-y-1.5">
                                             <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Parent Mobile</span>
                                             <input
                                                 value={leadForm.parentPhone}
                                                 onChange={(event) => setLeadForm((current) => ({ ...current, parentPhone: event.target.value }))}
-                                                className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-slate-100"
+                                                className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
                                             />
                                         </label>
-                                        <label className="space-y-2 md:col-span-2">
+                                        <label className="space-y-1.5 md:col-span-2">
                                             <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Email</span>
                                             <input
                                                 value={leadForm.email}
                                                 onChange={(event) => setLeadForm((current) => ({ ...current, email: event.target.value }))}
-                                                className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-slate-100"
+                                                className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
                                             />
                                         </label>
-                                        <label className="space-y-2">
+                                        <label className="space-y-1.5">
                                             <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Admission Date</span>
                                             <input
                                                 type="date"
                                                 value={leadForm.admissionDate}
                                                 onChange={(event) => setLeadForm((current) => ({ ...current, admissionDate: event.target.value }))}
-                                                className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-slate-100"
+                                                className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
                                             />
                                         </label>
-                                        <label className="space-y-2">
+                                        <label className="space-y-1.5">
                                             <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Course Enrolled</span>
                                             <input
                                                 value={leadForm.courseEnrolled}
                                                 onChange={(event) => setLeadForm((current) => ({ ...current, courseEnrolled: event.target.value }))}
-                                                className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-slate-100"
+                                                className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
                                             />
                                         </label>
-                                        <label className="space-y-2">
+                                        <label className="space-y-1.5">
                                             <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Batch ID</span>
                                             <input
                                                 value={leadForm.batchId}
                                                 onChange={(event) => setLeadForm((current) => ({ ...current, batchId: event.target.value }))}
-                                                className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-slate-100"
+                                                className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
                                             />
                                         </label>
-                                        <label className="space-y-2">
+                                        <label className="space-y-1.5">
                                             <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Total Fees</span>
                                             <input
                                                 value={leadForm.totalFees}
                                                 onChange={(event) => setLeadForm((current) => ({ ...current, totalFees: event.target.value }))}
                                                 placeholder="e.g. 45000"
-                                                className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-slate-100"
+                                                className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
                                             />
                                         </label>
-                                        <label className="space-y-2">
+                                        <label className="space-y-1.5 md:col-span-2">
                                             <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Tags</span>
                                             <input
                                                 value={leadForm.tags}
                                                 onChange={(event) => setLeadForm((current) => ({ ...current, tags: event.target.value }))}
                                                 placeholder="biology, agriculture"
-                                                className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-slate-100"
+                                                className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
                                             />
                                         </label>
                                     </div>
-                                </section>
+                                )}
 
-                                <section className="rounded-[24px] border border-slate-200 bg-slate-50/50 p-5">
-                                    <SectionTitle eyebrow="Address" title="Location" />
-                                    <div className="mt-4 space-y-4">
+                                {/* Address tab */}
+                                {createModalTab === "address" && (
+                                    <div className="space-y-4">
                                         <AddressLookupInput
                                             value={leadForm.location}
                                             onChange={(value) => setLeadForm((current) => ({ ...current, location: value }))}
                                             onSelectSuggestion={setLeadLocationSuggestion}
                                             placeholder="Search village, city, district, state..."
-                                            inputClassName="w-full rounded-2xl border border-slate-200 bg-white pl-10 pr-4 py-3 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-slate-100"
+                                            inputClassName="w-full rounded-2xl border border-slate-200 bg-white pl-10 pr-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
                                             panelClassName="relative z-20 mt-3 space-y-2 rounded-[20px] border border-slate-200 bg-white p-3 shadow-[0_24px_50px_-24px_rgba(15,23,42,0.3)]"
                                             helperText=""
                                         />
+                                        {leadLocationSuggestion ? (
+                                            <div className="grid gap-3 rounded-[20px] border border-slate-200 bg-white p-4 md:grid-cols-4">
+                                                {[
+                                                    { label: "Village", value: leadLocationSuggestion.village || "—" },
+                                                    { label: "City", value: leadLocationSuggestion.city || "—" },
+                                                    { label: "District", value: leadLocationSuggestion.district || "—" },
+                                                    { label: "State", value: leadLocationSuggestion.state || "—" },
+                                                ].map((item) => (
+                                                    <div key={item.label} className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3">
+                                                        <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">{item.label}</p>
+                                                        <p className="mt-2 text-sm font-semibold text-slate-900">{item.value}</p>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        ) : null}
                                         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-                                            <label className="space-y-2 xl:col-span-2">
+                                            <label className="space-y-1.5 xl:col-span-2">
                                                 <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Full Address</span>
                                                 <textarea
                                                     value={leadForm.addressLine}
                                                     onChange={(event) => setLeadForm((current) => ({ ...current, addressLine: event.target.value }))}
-                                                    className="min-h-[112px] w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-slate-100"
+                                                    className="min-h-[96px] w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
                                                 />
                                             </label>
-                                            <label className="space-y-2">
+                                            <label className="space-y-1.5">
                                                 <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">PIN Code</span>
                                                 <input
                                                     value={leadForm.pinCode}
                                                     onChange={(event) => setLeadForm((current) => ({ ...current, pinCode: event.target.value }))}
-                                                    className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-slate-100"
+                                                    className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
                                                 />
                                             </label>
-                                            <label className="space-y-2">
+                                            <label className="space-y-1.5">
                                                 <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Aadhaar / ID Number</span>
                                                 <input
                                                     value={leadForm.aadhaarOrIdNumber}
                                                     onChange={(event) => setLeadForm((current) => ({ ...current, aadhaarOrIdNumber: event.target.value }))}
-                                                    className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-slate-100"
+                                                    className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
                                                 />
                                             </label>
                                         </div>
                                     </div>
-                                </section>
+                                )}
 
-                                <section className="rounded-[24px] border border-slate-200 bg-slate-50/50 p-5">
-                                    <SectionTitle eyebrow="Proofs" title="Links & documents" />
-                                    <div className="mt-4 grid gap-4 md:grid-cols-2">
-                                        <label className="space-y-2">
-                                            <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Photo URL</span>
-                                            <input
-                                                value={leadForm.photoUrl}
-                                                onChange={(event) => setLeadForm((current) => ({ ...current, photoUrl: event.target.value }))}
-                                                placeholder="https://... or /uploads/..."
-                                                className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-slate-100"
-                                            />
-                                        </label>
-                                        <label className="space-y-2">
-                                            <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">ID Proof URL</span>
-                                            <input
-                                                value={leadForm.idProofUrl}
-                                                onChange={(event) => setLeadForm((current) => ({ ...current, idProofUrl: event.target.value }))}
-                                                placeholder="https://... or /uploads/..."
-                                                className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-slate-400 focus:ring-4 focus:ring-slate-100"
-                                            />
-                                        </label>
-                                    </div>
-                                </section>
-
-                                {leadLocationSuggestion ? (
-                                <div className="grid gap-3 rounded-[20px] border border-slate-200 bg-white p-4 md:grid-cols-4">
-                                    {[
-                                        { label: "Village", value: leadLocationSuggestion.village || "—" },
-                                        { label: "City", value: leadLocationSuggestion.city || "—" },
-                                        { label: "District", value: leadLocationSuggestion.district || "—" },
-                                        { label: "State", value: leadLocationSuggestion.state || "—" },
-                                    ].map((item) => (
-                                        <div key={item.label} className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3">
-                                            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">{item.label}</p>
-                                            <p className="mt-2 text-sm font-semibold text-slate-900">{item.value}</p>
+                                {/* Proofs tab */}
+                                {createModalTab === "proofs" && (
+                                    <div className="space-y-4">
+                                        <div className="grid gap-4 md:grid-cols-2">
+                                            <label className="space-y-1.5">
+                                                <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Photo URL</span>
+                                                <input
+                                                    value={leadForm.photoUrl}
+                                                    onChange={(event) => setLeadForm((current) => ({ ...current, photoUrl: event.target.value }))}
+                                                    placeholder="https://... or /uploads/..."
+                                                    className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
+                                                />
+                                            </label>
+                                            <label className="space-y-1.5">
+                                                <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">ID Proof URL</span>
+                                                <input
+                                                    value={leadForm.idProofUrl}
+                                                    onChange={(event) => setLeadForm((current) => ({ ...current, idProofUrl: event.target.value }))}
+                                                    placeholder="https://... or /uploads/..."
+                                                    className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
+                                                />
+                                            </label>
                                         </div>
-                                    ))}
-                                </div>
-                            ) : null}
+                                        <div className="rounded-[20px] border border-violet-100 bg-violet-50/40 p-4">
+                                            <p className="text-xs font-semibold text-violet-700">Ready to create</p>
+                                            <p className="mt-1 text-xs text-slate-500">Review fields in previous tabs then click Create student. Only Full Name is required.</p>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
 
-                            <div className="flex items-center justify-between gap-3 border-t border-slate-200 px-8 py-4">
-                                <button
-                                    type="button"
-                                    disabled={creatingLead}
-                                    onClick={() => setIsAddLeadModalOpen(false)}
-                                    className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-600 transition hover:border-slate-300 hover:text-slate-900"
-                                >
-                                    Cancel
-                                </button>
-                                <button type="submit" disabled={creatingLead} className="btn btn-primary min-w-[220px] justify-center rounded-2xl px-4 py-3 text-sm disabled:opacity-60">
-                                    {creatingLead ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-                                    {creatingLead ? "Saving..." : "Create student"}
-                                </button>
+                            {/* Footer */}
+                            <div className="flex shrink-0 items-center justify-between gap-3 border-t border-slate-100 px-6 py-4">
+                                <div className="flex items-center gap-2">
+                                    {createModalTab !== "identity" && (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                const tabs = ["identity", "contact", "address", "proofs"] as const;
+                                                const idx = tabs.indexOf(createModalTab);
+                                                if (idx > 0) setCreateModalTab(tabs[idx - 1]);
+                                            }}
+                                            className="rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:border-slate-300"
+                                        >
+                                            ← Back
+                                        </button>
+                                    )}
+                                    <button
+                                        type="button"
+                                        disabled={creatingLead}
+                                        onClick={() => { setIsAddLeadModalOpen(false); setCreateModalTab("identity"); }}
+                                        className="rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-500 transition hover:text-slate-700"
+                                    >
+                                        Cancel
+                                    </button>
+                                </div>
+                                <div className="flex items-center gap-3">
+                                    <div className="flex gap-1">
+                                        {(["identity", "contact", "address", "proofs"] as const).map((tab) => (
+                                            <button
+                                                key={tab}
+                                                type="button"
+                                                onClick={() => setCreateModalTab(tab)}
+                                                className={`h-1.5 rounded-full transition-all ${createModalTab === tab ? "w-5 bg-violet-500" : "w-1.5 bg-slate-200 hover:bg-slate-300"}`}
+                                            />
+                                        ))}
+                                    </div>
+                                    {createModalTab !== "proofs" ? (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                const tabs = ["identity", "contact", "address", "proofs"] as const;
+                                                const idx = tabs.indexOf(createModalTab);
+                                                if (idx < tabs.length - 1) setCreateModalTab(tabs[idx + 1]);
+                                            }}
+                                            className="rounded-2xl bg-violet-50 px-5 py-2.5 text-sm font-semibold text-violet-700 transition hover:bg-violet-100"
+                                        >
+                                            Next →
+                                        </button>
+                                    ) : null}
+                                    <button
+                                        type="submit"
+                                        disabled={creatingLead}
+                                        className="btn btn-primary min-w-[180px] justify-center rounded-2xl px-4 py-2.5 text-sm disabled:opacity-60"
+                                    >
+                                        {creatingLead ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                                        {creatingLead ? "Saving..." : "Create student"}
+                                    </button>
+                                </div>
                             </div>
                         </form>
                     </div>

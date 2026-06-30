@@ -32,6 +32,8 @@ import {
   SlidersHorizontal,
   Sparkles,
   Users,
+  UserCheck,
+  X,
   Youtube,
 } from "lucide-react";
 import toast from "react-hot-toast";
@@ -2011,30 +2013,32 @@ function ContentStudioHomePageContent() {
       </PageShell>
 
       {assignmentTargetDocIds.length > 0 && (
-        <div className="fixed inset-0 z-[90] bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="surface w-full max-w-2xl p-5 max-h-[80vh] flex flex-col">
-            <div className="flex items-start justify-between gap-3 mb-3">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
-                  Document Assignment
-                </p>
-                <h3 className="text-base font-bold text-slate-900 mt-1">
-                  {assignmentTargetLabel}
-                </h3>
-                <p className="text-xs text-slate-500 mt-1">
-                  Select members allowed to access this document set.
-                </p>
+        <div
+          className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/50 px-4 backdrop-blur-sm"
+          onMouseDown={(e) => { if (e.target === e.currentTarget) closeAssignmentModal(); }}
+        >
+          <div className="flex max-h-[80vh] w-full max-w-2xl flex-col overflow-hidden rounded-[32px] border border-slate-200/80 bg-white shadow-[0_40px_120px_-40px_rgba(15,23,42,0.4)]">
+            {/* Header */}
+            <div className="flex shrink-0 items-center gap-4 bg-gradient-to-r from-indigo-600 to-violet-500 px-6 py-4">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white/20">
+                <UserCheck className="h-5 w-5 text-white" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-indigo-200">Document Assignment</p>
+                <h3 className="truncate text-lg font-bold text-white">{assignmentTargetLabel}</h3>
               </div>
               <button
                 type="button"
-                className="btn btn-ghost text-xs"
                 onClick={closeAssignmentModal}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
               >
-                Close
+                <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="border border-slate-200 rounded-xl bg-slate-50 p-3 overflow-auto flex-1">
+            <p className="shrink-0 px-6 pt-4 text-sm text-slate-500">Select members allowed to access this document set.</p>
+
+            <div className="mx-6 mt-3 overflow-auto flex-1 rounded-[20px] border border-slate-200 bg-slate-50/70 p-3">
               {loadingOrgMembers ? (
                 <div className="space-y-2">
                   {Array.from({ length: 4 }).map((_, index) => (
@@ -2087,25 +2091,25 @@ function ContentStudioHomePageContent() {
               )}
             </div>
 
-            <div className="mt-3 flex items-center justify-between gap-3">
-              <span className="text-xs text-slate-500">
-                Assigned: {assignmentUserIds.length}
+            <div className="flex shrink-0 items-center justify-between gap-3 border-t border-slate-100 px-6 py-4">
+              <span className="text-xs font-semibold text-slate-500">
+                {assignmentUserIds.length} member{assignmentUserIds.length === 1 ? "" : "s"} assigned
               </span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  className="btn btn-ghost text-xs"
+                  className="rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-500 transition hover:text-slate-700"
                   onClick={closeAssignmentModal}
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
-                  className="btn btn-primary text-xs"
+                  className="btn btn-primary rounded-2xl px-5 py-2.5 text-sm"
                   onClick={saveAssignments}
                   disabled={isSavingAssignment}
                 >
-                  {isSavingAssignment ? "Saving..." : "Save Assignment"}
+                  {isSavingAssignment ? "Saving…" : "Save Assignment"}
                 </button>
               </div>
             </div>

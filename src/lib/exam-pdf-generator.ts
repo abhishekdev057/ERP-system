@@ -2,6 +2,7 @@ import fs from "fs";
 import fsp from "fs/promises";
 import os from "os";
 import path from "path";
+import sharp from "sharp";
 import { PdfData, Question } from "@/types/pdf";
 import { getQuestionAnswerText, isQuestionMeaningful } from "@/lib/question-utils";
 import { withServerBrowserPage } from "@/lib/server-browser";
@@ -377,37 +378,59 @@ function multilineHtml(value: string | undefined | null): string {
     return esc(value).replace(/\r\n?|\n/g, "<br />");
 }
 
-function getImageMimeType(imagePath: string): string {
-    const ext = path.extname(imagePath).toLowerCase();
-    switch (ext) {
-        case ".png":
-            return "image/png";
-        case ".jpg":
-        case ".jpeg":
-            return "image/jpeg";
-        case ".webp":
-            return "image/webp";
-        case ".gif":
-            return "image/gif";
-        case ".svg":
-            return "image/svg+xml";
-        default:
-            return "image/png";
+// ─── Image compression for PDF embedding ─────────────────────────────────────
+// Compress raster images to JPEG (max 900px wide, quality 82) before embedding.
+// This reduces a typical scanned-textbook PNG from 5-15 MB to 60-200 KB, cutting
+// PDF size by 20-100×. SVG/GIF fall back to raw embed.
+
+const PDF_IMG_MAX_PX = 900;
+const PDF_IMG_QUALITY = 82;
+
+async function compressRasterFileToJpeg(absolutePath: string): Promise<string> {
+    if (!fs.existsSync(absolutePath)) return "";
+    const ext = path.extname(absolutePath).toLowerCase();
+    if (ext === ".svg" || ext === ".gif") {
+        const base64 = fs.readFileSync(absolutePath).toString("base64");
+        const mime = ext === ".svg" ? "image/svg+xml" : "image/gif";
+        return `data:${mime};base64,${base64}`;
+    }
+    try {
+        const buf = await sharp(absolutePath)
+            .rotate()
+            .resize(PDF_IMG_MAX_PX, PDF_IMG_MAX_PX, { fit: "inside", withoutEnlargement: true })
+            .jpeg({ quality: PDF_IMG_QUALITY, mozjpeg: true })
+            .toBuffer();
+        return `data:image/jpeg;base64,${buf.toString("base64")}`;
+    } catch {
+        // Fallback: raw embed (better than blank)
+        const base64 = fs.readFileSync(absolutePath).toString("base64");
+        return `data:image/png;base64,${base64}`;
     }
 }
 
-function fileToDataUri(absolutePath: string): string {
-    if (!fs.existsSync(absolutePath)) return "";
-    const mimeType = getImageMimeType(absolutePath);
-    const base64 = fs.readFileSync(absolutePath).toString("base64");
-    return `data:${mimeType};base64,${base64}`;
+async function compressDataUriToJpeg(dataUri: string): Promise<string> {
+    const match = dataUri.match(/^data:([^;,]+);base64,(.+)$/);
+    if (!match) return dataUri;
+    const mime = match[1];
+    if (mime === "image/svg+xml" || mime === "image/gif") return dataUri;
+    try {
+        const inputBuf = Buffer.from(match[2], "base64");
+        const buf = await sharp(inputBuf)
+            .rotate()
+            .resize(PDF_IMG_MAX_PX, PDF_IMG_MAX_PX, { fit: "inside", withoutEnlargement: true })
+            .jpeg({ quality: PDF_IMG_QUALITY, mozjpeg: true })
+            .toBuffer();
+        return `data:image/jpeg;base64,${buf.toString("base64")}`;
+    } catch {
+        return dataUri;
+    }
 }
 
-function resolveExamImageSrc(imagePath: string | undefined): string {
+async function resolveExamImageSrc(imagePath: string | undefined): Promise<string> {
     if (!imagePath) return "";
 
     if (imagePath.startsWith("data:image/")) {
-        return imagePath;
+        return compressDataUriToJpeg(imagePath);
     }
 
     if (/^https?:\/\//i.test(imagePath)) {
@@ -417,7 +440,7 @@ function resolveExamImageSrc(imagePath: string | undefined): string {
     if (imagePath.startsWith("file://")) {
         try {
             const absolutePath = decodeURIComponent(new URL(imagePath).pathname);
-            return fileToDataUri(absolutePath);
+            return compressRasterFileToJpeg(absolutePath);
         } catch {
             return "";
         }
@@ -425,17 +448,17 @@ function resolveExamImageSrc(imagePath: string | undefined): string {
 
     if (imagePath.startsWith("/") && !imagePath.includes("..")) {
         const absolutePath = path.join(process.cwd(), "public", imagePath.replace(/^\/+/, ""));
-        return fileToDataUri(absolutePath);
+        return compressRasterFileToJpeg(absolutePath);
     }
 
     if (path.isAbsolute(imagePath)) {
-        return fileToDataUri(imagePath);
+        return compressRasterFileToJpeg(imagePath);
     }
 
     return "";
 }
 
-function diagramHtml(question: Question): string {
+async function diagramHtml(question: Question): Promise<string> {
     const configuredDiagramPath = question.diagramImagePath || question.autoDiagramImagePath;
     const hasLegacyCrop = Boolean(question.diagramBounds && question.sourceImagePath);
     const pathTarget = configuredDiagramPath || (hasLegacyCrop ? question.sourceImagePath : "");
@@ -446,7 +469,7 @@ function diagramHtml(question: Question): string {
         question.diagramCaptionHindi ||
         "Diagram";
 
-    const srcUri = resolveExamImageSrc(pathTarget);
+    const srcUri = await resolveExamImageSrc(pathTarget);
     if (!srcUri) return "";
 
     if (!configuredDiagramPath && question.diagramBounds && question.sourceImagePath) {
@@ -498,7 +521,7 @@ function isGenericExamTitle(value: string | undefined | null): boolean {
 
 // ─── Main HTML generator ──────────────────────────────────────────────────────
 
-export function generateExamHtml(data: PdfData): string {
+export async function generateExamHtml(data: PdfData): Promise<string> {
     const TYPE_LABELS: Record<string, string> = {
         MCQ: "Multiple Choice Questions",
         TRUE_FALSE: "True / False",
@@ -517,12 +540,12 @@ export function generateExamHtml(data: PdfData): string {
     const normalizedTitle = isGenericExamTitle(data.title)
         ? collapseWhitespace(data.subject) || "Exam Paper"
         : collapseWhitespace(data.title);
-    const logoSrc = resolveExamImageSrc(data.logoPath);
+    const logoSrc = await resolveExamImageSrc(data.logoPath);
     let body = "";
     let currentType: string | null = null;
     let globalCounter = 0;
 
-    questions.forEach((q, idx) => {
+    for (const q of questions) {
         globalCounter++;
         const qNum = globalCounter;
         const qType = q.questionType || "UNKNOWN";
@@ -538,9 +561,9 @@ export function generateExamHtml(data: PdfData): string {
 
         let inner = "";
 
-        // Question stem
+        // Question stem + diagram (async — compresses image before embedding)
         inner += stemHtml(qNum, q.questionHindi || "", q.questionEnglish || "");
-        inner += diagramHtml(q);
+        inner += await diagramHtml(q);
 
         // Type-specific options/body
         if (qType === "MCQ" || qType === "TRUE_FALSE") {
@@ -559,7 +582,6 @@ export function generateExamHtml(data: PdfData): string {
             if (left.length > 0 || right.length > 0) {
                 inner += matchTableHtml(left, right);
             }
-            // show MCQ options for codes if present
             if ((q.options || []).length > 0) {
                 inner += `<div style="margin-left:14px;font-size:10.5pt;margin-top:2px;font-style:italic;">Codes:</div>`;
                 inner += optionsHtml(q.options);
@@ -577,13 +599,12 @@ export function generateExamHtml(data: PdfData): string {
             inner += `<div style="margin:4px 0 6px 14px;">${lineHtml.repeat(lines)}</div>`;
         }
 
-        // Inline answer
         if (includeAnswers) {
             inner += answerHtml(ans, sol);
         }
 
         body += `<div class="question-block">${inner}</div>`;
-    });
+    }
 
     const metaParts = [
         data.subject,
@@ -618,7 +639,7 @@ export function generateExamHtml(data: PdfData): string {
 // ─── PDF renderer ─────────────────────────────────────────────────────────────
 
 export async function generateExamPdf(data: PdfData): Promise<Buffer> {
-    const html = generateExamHtml(data);
+    const html = await generateExamHtml(data);
     const questionCount = Array.isArray(data.questions) ? data.questions.length : 0;
     const navigationTimeout = Math.min(600000, Math.max(120000, questionCount * 80));
     const pdfTimeout = Math.min(600000, Math.max(180000, questionCount * 100));

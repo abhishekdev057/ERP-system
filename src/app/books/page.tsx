@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
-import { BookOpen, Upload } from "lucide-react";
+import { BookOpen, Upload, X } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
 
 interface Book {
@@ -489,109 +489,100 @@ export default function BooksPage() {
             )}
 
             {showUploadModal && (
-                <div className="fixed inset-0 z-[90] flex items-center justify-center p-4">
-                    <button
-                        className="absolute inset-0 modal-backdrop border-0"
-                        onClick={() => setShowUploadModal(false)}
-                        aria-label="Close upload dialog"
-                    />
-
-                    <div className="relative w-full max-w-xl bg-white border border-slate-200 rounded-3xl shadow-2xl p-6">
-                        <div className="flex items-start justify-between gap-3 mb-4">
-                            <div>
-                                <h2 className="text-xl font-bold text-slate-900">Upload PDF Book</h2>
-                                <p className="text-sm text-slate-600 mt-1">Add metadata so search and filtering remain accurate.</p>
+                <div
+                    className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/50 px-4 backdrop-blur-sm"
+                    onMouseDown={(e) => { if (e.target === e.currentTarget) setShowUploadModal(false); }}
+                >
+                    <div className="flex w-full max-w-xl flex-col overflow-hidden rounded-[32px] border border-slate-200/80 bg-white shadow-[0_40px_120px_-40px_rgba(15,23,42,0.4)]">
+                        {/* Header */}
+                        <div className="flex shrink-0 items-center gap-4 bg-gradient-to-r from-amber-500 to-orange-400 px-6 py-4">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white/20">
+                                <BookOpen className="h-5 w-5 text-white" />
                             </div>
-                            <button onClick={() => setShowUploadModal(false)} className="btn btn-ghost text-xs">
-                                Close
+                            <div className="min-w-0 flex-1">
+                                <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-amber-100">Library</p>
+                                <h2 className="text-lg font-bold text-white">Upload PDF Book</h2>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setShowUploadModal(false)}
+                                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
+                            >
+                                <X className="h-4 w-4" />
                             </button>
                         </div>
 
-                        <form onSubmit={handleUpload} className="space-y-3">
-                            <div>
-                                <label className="text-xs font-semibold text-slate-600 block mb-1">Title</label>
+                        <form onSubmit={handleUpload} className="space-y-4 p-6">
+                            <label className="block space-y-1.5">
+                                <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Title <span className="text-rose-500">*</span></span>
                                 <input
                                     type="text"
                                     value={uploadForm.title}
                                     onChange={(e) => setUploadForm((prev) => ({ ...prev, title: e.target.value }))}
-                                    className="input"
+                                    className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-amber-300 focus:ring-4 focus:ring-amber-50"
                                     required
                                 />
-                            </div>
+                            </label>
 
-                            <div>
-                                <label className="text-xs font-semibold text-slate-600 block mb-1">Description</label>
+                            <label className="block space-y-1.5">
+                                <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Description</span>
                                 <textarea
                                     value={uploadForm.description}
-                                    onChange={(e) =>
-                                        setUploadForm((prev) => ({ ...prev, description: e.target.value }))
-                                    }
-                                    className="textarea"
+                                    onChange={(e) => setUploadForm((prev) => ({ ...prev, description: e.target.value }))}
                                     rows={3}
+                                    className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-amber-300 focus:ring-4 focus:ring-amber-50"
                                 />
-                            </div>
+                            </label>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div>
-                                    <label className="text-xs font-semibold text-slate-600 block mb-1">Category</label>
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                <label className="block space-y-1.5">
+                                    <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Category</span>
                                     <select
                                         value={uploadForm.category}
-                                        onChange={(e) =>
-                                            setUploadForm((prev) => ({ ...prev, category: e.target.value }))
-                                        }
-                                        className="select"
+                                        onChange={(e) => setUploadForm((prev) => ({ ...prev, category: e.target.value }))}
+                                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-amber-300 focus:ring-4 focus:ring-amber-50"
                                     >
                                         {CATEGORIES.map((cat) => (
-                                            <option key={cat.value} value={cat.value}>
-                                                {cat.label}
-                                            </option>
+                                            <option key={cat.value} value={cat.value}>{cat.label}</option>
                                         ))}
                                     </select>
-                                </div>
+                                </label>
 
-                                <div>
-                                    <label className="text-xs font-semibold text-slate-600 block mb-1">Class Level</label>
+                                <label className="block space-y-1.5">
+                                    <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Class Level</span>
                                     <select
                                         value={uploadForm.classLevel}
-                                        onChange={(e) =>
-                                            setUploadForm((prev) => ({ ...prev, classLevel: e.target.value }))
-                                        }
-                                        className="select"
+                                        onChange={(e) => setUploadForm((prev) => ({ ...prev, classLevel: e.target.value }))}
+                                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-amber-300 focus:ring-4 focus:ring-amber-50"
                                     >
                                         <option value="">None</option>
                                         {CLASS_LEVELS.map((level) => (
-                                            <option key={level} value={level}>
-                                                {level}
-                                            </option>
+                                            <option key={level} value={level}>{level}</option>
                                         ))}
                                     </select>
-                                </div>
+                                </label>
                             </div>
 
-                            <div>
-                                <label className="text-xs font-semibold text-slate-600 block mb-1">PDF File</label>
+                            <label className="block space-y-1.5">
+                                <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">PDF File <span className="text-rose-500">*</span></span>
                                 <input
                                     type="file"
                                     accept="application/pdf"
                                     onChange={handleFileChange}
-                                    className="input"
+                                    className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition file:mr-3 file:rounded-xl file:border-0 file:bg-amber-50 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-amber-700 focus:border-amber-300 focus:ring-4 focus:ring-amber-50"
                                     required
                                 />
                                 {uploadForm.file && (
-                                    <p className="text-xs text-slate-600 mt-1">Selected: {uploadForm.file.name}</p>
+                                    <p className="text-xs text-slate-500">Selected: {uploadForm.file.name}</p>
                                 )}
-                            </div>
+                            </label>
 
-                            <div className="pt-2 flex items-center justify-end gap-2">
-                                <button
-                                    type="button"
-                                    onClick={() => setShowUploadModal(false)}
-                                    className="btn btn-ghost"
-                                >
+                            <div className="flex items-center justify-end gap-2 pt-1">
+                                <button type="button" onClick={() => setShowUploadModal(false)} className="rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-500 transition hover:text-slate-700">
                                     Cancel
                                 </button>
-                                <button type="submit" className="btn btn-primary" disabled={uploading}>
-                                    {uploading ? "Uploading..." : "Upload"}
+                                <button type="submit" disabled={uploading} className="btn btn-primary rounded-2xl px-5 py-2.5 text-sm">
+                                    {uploading ? "Uploading…" : "Upload book"}
                                 </button>
                             </div>
                         </form>

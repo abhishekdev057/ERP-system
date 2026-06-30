@@ -47,18 +47,25 @@ function resolveAssetPath(assetUrl: string | null | undefined) {
     return path.join(process.cwd(), "public", cleanPath.replace(/^\/+/, ""));
 }
 
-async function loadAssetBuffer(assetUrl: string | null | undefined) {
+// Compress slide asset images to JPEG before embedding in PDF.
+// PAGE_WIDTH × PAGE_HEIGHT is the physical max — images never need to exceed this.
+// JPEG 84% gives sharp 1600×900 slides at ~150-300 KB each vs 2-8 MB raw PNG.
+async function loadAssetBuffer(assetUrl: string | null | undefined, opts?: { keepPng?: boolean }) {
     const assetPath = resolveAssetPath(assetUrl);
     if (!assetPath) return null;
     try {
         const buffer = await readFile(assetPath);
-        const extension = path.extname(assetPath).toLowerCase();
-
-        if (extension === ".png" || extension === ".jpg" || extension === ".jpeg") {
-            return buffer;
+        if (opts?.keepPng) {
+            // Logo: keep as-is (small, may have transparency)
+            const ext = path.extname(assetPath).toLowerCase();
+            if (ext === ".png" || ext === ".jpg" || ext === ".jpeg") return buffer;
+            return await sharp(buffer).png().toBuffer();
         }
-
-        return await sharp(buffer).png().toBuffer();
+        // Slide content: resize to page dimensions and compress to JPEG
+        return await sharp(buffer)
+            .resize(PAGE_WIDTH, PAGE_HEIGHT, { fit: "inside", withoutEnlargement: true })
+            .jpeg({ quality: 84, mozjpeg: true })
+            .toBuffer();
     } catch {
         return null;
     }
@@ -481,7 +488,7 @@ export async function GET(request: NextRequest) {
             audienceSummary: organization?.audienceSummary,
             instituteName,
         });
-        const logoBuffer = await loadAssetBuffer(organization?.logo || null);
+        const logoBuffer = await loadAssetBuffer(organization?.logo || null, { keepPng: true });
 
         const doc = new PDFDocument({
             autoFirstPage: false,

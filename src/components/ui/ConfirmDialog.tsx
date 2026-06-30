@@ -54,53 +54,49 @@ export function ConfirmDialog({
 
     return (
         <div
-            className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 backdrop-blur-sm"
+            className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/50 px-4 backdrop-blur-sm"
             role="dialog"
             aria-modal="true"
             aria-label={title}
             onMouseDown={(e) => { if (e.target === e.currentTarget) onCancel(); }}
         >
-            <div className="surface rounded-2xl shadow-2xl p-6 w-full max-w-sm mx-4 flex flex-col gap-4">
-                <div className="flex items-start gap-3">
-                    <div className={cn(
-                        "w-10 h-10 rounded-xl flex items-center justify-center flex-none",
-                        variant === "danger" && "bg-red-100",
-                        variant === "warning" && "bg-amber-100",
-                        variant === "default" && "bg-blue-100",
-                    )}>
-                        <AlertTriangle className={cn(
-                            "h-5 w-5",
-                            variant === "danger" && "text-red-600",
-                            variant === "warning" && "text-amber-600",
-                            variant === "default" && "text-blue-600",
-                        )} />
+            <div className="w-full max-w-sm overflow-hidden rounded-[28px] border border-slate-200/80 bg-white shadow-[0_32px_90px_-40px_rgba(15,23,42,0.4)]">
+                {/* Coloured top strip */}
+                <div className={cn(
+                    "flex items-center gap-3 px-5 py-4",
+                    variant === "danger" && "bg-gradient-to-r from-red-500 to-rose-400",
+                    variant === "warning" && "bg-gradient-to-r from-amber-500 to-orange-400",
+                    variant === "default" && "bg-gradient-to-r from-blue-600 to-blue-500",
+                )}>
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-white/20">
+                        <AlertTriangle className="h-5 w-5 text-white" />
                     </div>
-                    <div className="flex flex-col gap-1 min-w-0">
-                        <p className="font-semibold text-slate-900 text-sm leading-snug">{title}</p>
-                        {description && (
-                            <p className="text-xs text-slate-500 leading-relaxed">{description}</p>
-                        )}
-                    </div>
+                    <p className="flex-1 text-sm font-bold text-white leading-snug">{title}</p>
                 </div>
 
-                <div className="flex items-center justify-end gap-2">
-                    <button
-                        ref={cancelRef}
-                        type="button"
-                        className="btn btn-ghost text-sm"
-                        onClick={onCancel}
-                        disabled={loading}
-                    >
-                        {cancelLabel}
-                    </button>
-                    <button
-                        type="button"
-                        className={confirmClass}
-                        onClick={onConfirm}
-                        disabled={loading}
-                    >
-                        {loading ? "Please wait…" : confirmLabel}
-                    </button>
+                <div className="flex flex-col gap-5 p-5">
+                    {description && (
+                        <p className="text-sm text-slate-600 leading-relaxed">{description}</p>
+                    )}
+                    <div className="flex items-center justify-end gap-2">
+                        <button
+                            ref={cancelRef}
+                            type="button"
+                            className="rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-500 transition hover:text-slate-700 disabled:opacity-50"
+                            onClick={onCancel}
+                            disabled={loading}
+                        >
+                            {cancelLabel}
+                        </button>
+                        <button
+                            type="button"
+                            className={cn(confirmClass, "rounded-2xl px-4 py-2.5 text-sm")}
+                            onClick={onConfirm}
+                            disabled={loading}
+                        >
+                            {loading ? "Please wait…" : confirmLabel}
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
