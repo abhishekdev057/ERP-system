@@ -450,271 +450,255 @@ export function SocialWorkspace({ platform }: SocialWorkspaceProps) {
     }
 
     return (
-        <div className="space-y-6">
-            <div className="grid gap-4 lg:grid-cols-3">
-                {statCard("Connection", dashboard?.connected ? "Live" : "Setup", meta.description, meta.accent)}
-                {statCard(
-                    "Recent Content",
-                    String(dashboard?.analytics.recentContentCount || 0),
-                    `${meta.label} items synced`,
-                    "border-slate-200 bg-[linear-gradient(180deg,#f8fafc,#fff)]"
-                )}
-                {statCard(
-                    "Saved Media",
-                    String(dashboard?.analytics.savedMediaCount || 0),
-                    "Assets ready to publish",
-                    "border-slate-200 bg-[linear-gradient(180deg,#fff,#f8fafc)]"
-                )}
+        <div className="mb-6 flex h-[88vh] min-h-[680px] flex-col overflow-hidden rounded-[32px] border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
+            {/* Header */}
+            <div className="flex shrink-0 items-center gap-3 border-b border-slate-100 px-5 py-3">
+                <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl text-white ${
+                    platform === "instagram"
+                        ? "bg-gradient-to-br from-pink-500 to-orange-400"
+                        : platform === "facebook"
+                            ? "bg-blue-600"
+                            : "bg-slate-900"
+                }`}>
+                    <Icon className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">{meta.eyebrow}</p>
+                    <p className="text-sm font-bold text-slate-900">{meta.label} Workspace</p>
+                </div>
+                <div className="hidden shrink-0 items-center gap-2 xl:flex">
+                    {dashboard?.connected
+                        ? <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700">Connected</span>
+                        : <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-semibold text-amber-700">Not connected</span>
+                    }
+                    <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-600">
+                        {dashboard?.analytics.recentContentCount || 0} items
+                    </span>
+                    <span className="rounded-full border border-violet-100 bg-violet-50 px-3 py-1 text-[11px] font-semibold text-violet-700">
+                        {dashboard?.analytics.savedMediaCount || 0} assets
+                    </span>
+                </div>
+                <div className="ml-auto flex shrink-0 items-center gap-2">
+                    <button
+                        type="button"
+                        onClick={() => void loadDashboard(true)}
+                        disabled={refreshing}
+                        className="btn btn-secondary text-xs"
+                    >
+                        {refreshing ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-1.5 h-4 w-4" />}
+                        Refresh
+                    </button>
+                </div>
             </div>
 
-            <div className="grid gap-6 xl:grid-cols-[380px_minmax(0,1fr)]">
-                <div className="space-y-6">
-                    <section className="rounded-[30px] border border-slate-200 bg-white p-6 shadow-[0_28px_80px_-50px_rgba(15,23,42,0.28)]">
-                        <div className="flex items-start justify-between gap-4">
-                            <div>
-                                <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-500">
-                                    {meta.eyebrow}
-                                </p>
-                                <div className="mt-3 flex items-center gap-3">
-                                    <div className={`flex h-12 w-12 items-center justify-center rounded-2xl border ${meta.accent}`}>
-                                        <Icon className="h-5 w-5 text-slate-700" />
-                                    </div>
-                                    <div>
-                                        <h3 className="text-xl font-semibold text-slate-950">{meta.label}</h3>
-                                        <p className="text-sm text-slate-500">{dashboard?.profile?.subtitle || meta.description}</p>
-                                    </div>
-                                </div>
-                            </div>
-                            {dashboard?.connected ? statusPill("Connected", "emerald") : statusPill("Not connected", "amber")}
-                        </div>
-
-                        {dashboard?.profile?.title ? (
-                            <div className="mt-5 rounded-[22px] border border-slate-100 bg-slate-50/70 p-4">
-                                <div className="flex items-center gap-3">
+            {/* Body */}
+            <div className="flex flex-1 overflow-hidden">
+                {/* Left panel: connection config + activity */}
+                <div className="flex w-[280px] shrink-0 flex-col overflow-hidden border-r border-slate-100 bg-[#f4f6f8]">
+                    <div className="flex-1 overflow-y-auto space-y-4 p-4">
+                        {/* Profile card */}
+                        <div>
+                            <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Connection</p>
+                            {dashboard?.profile?.title ? (
+                                <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3">
                                     {dashboard.profile.avatarUrl ? (
-                                        <img
-                                            src={dashboard.profile.avatarUrl}
-                                            alt={dashboard.profile.title}
-                                            className="h-12 w-12 rounded-2xl object-cover"
-                                        />
+                                        <img src={dashboard.profile.avatarUrl} alt={dashboard.profile.title} className="h-10 w-10 rounded-xl object-cover" />
                                     ) : (
-                                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-200 text-slate-500">
-                                            <BadgeCheck className="h-5 w-5" />
+                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-200">
+                                            <BadgeCheck className="h-4 w-4 text-slate-500" />
                                         </div>
                                     )}
-                                    <div>
-                                        <p className="font-semibold text-slate-900">{dashboard.profile.title}</p>
-                                        <p className="text-sm text-slate-500">{dashboard.profile.subtitle || "Connected account"}</p>
+                                    <div className="min-w-0">
+                                        <p className="truncate text-sm font-semibold text-slate-900">{dashboard.profile.title}</p>
+                                        <p className="truncate text-xs text-slate-500">{dashboard.profile.subtitle || "Connected account"}</p>
                                     </div>
                                 </div>
-                            </div>
-                        ) : null}
+                            ) : null}
+                            {dashboard?.warning ? (
+                                <div className="mt-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">{dashboard.warning}</div>
+                            ) : null}
+                        </div>
 
-                        {dashboard?.warning ? (
-                            <div className="mt-5 rounded-[20px] border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-                                {dashboard.warning}
-                            </div>
-                        ) : null}
-
-                        <div className="mt-5 space-y-3">
+                        {/* Credential fields */}
+                        <div className="space-y-2">
                             {dashboard?.fields.map((field) => (
                                 <label key={field.key} className="block">
-                                    <span className="mb-1.5 block text-sm font-semibold text-slate-700">
+                                    <span className="mb-1 block text-xs font-semibold text-slate-600">
                                         {field.label}
                                         {field.required ? <span className="text-rose-500"> *</span> : null}
                                     </span>
                                     <input
                                         type={field.secret ? "password" : "text"}
                                         value={formValues[field.key] || ""}
-                                        onChange={(event) =>
-                                            setFormValues((current) => ({
-                                                ...current,
-                                                [field.key]: event.target.value,
-                                            }))
-                                        }
+                                        onChange={(event) => setFormValues((current) => ({ ...current, [field.key]: event.target.value }))}
                                         placeholder={field.placeholder}
-                                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-100"
+                                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 outline-none transition focus:border-sky-300 focus:ring-2 focus:ring-sky-100"
                                     />
-                                    {field.helper ? <p className="mt-1 text-xs text-slate-500">{field.helper}</p> : null}
+                                    {field.helper ? <p className="mt-0.5 text-[10px] text-slate-400">{field.helper}</p> : null}
                                 </label>
                             ))}
                         </div>
 
-                        <div className="mt-5 flex flex-wrap gap-3">
+                        {/* Action buttons */}
+                        <div className="flex flex-wrap gap-2">
                             <button
                                 type="button"
                                 onClick={handleSaveConnection}
                                 disabled={saving}
-                                className="btn btn-primary"
+                                className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-sky-600 disabled:opacity-60"
                             >
-                                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
+                                {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <KeyRound className="h-3.5 w-3.5" />}
                                 {meta.secondaryActionLabel}
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => void loadDashboard(true)}
-                                disabled={refreshing}
-                                className="btn btn-secondary"
-                            >
-                                {refreshing ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-                                Refresh
                             </button>
                             <button
                                 type="button"
                                 onClick={handleDisconnect}
                                 disabled={disconnecting}
-                                className="btn btn-ghost text-rose-600 hover:border-rose-200 hover:bg-rose-50"
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-100 disabled:opacity-60"
                             >
-                                {disconnecting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                                {disconnecting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
                                 Disconnect
                             </button>
                         </div>
 
-                        <div className="mt-5 flex flex-wrap gap-2">
-                            {(dashboard?.capabilities || []).map((item) => (
-                                <span
-                                    key={item}
-                                    className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600"
-                                >
-                                    {item}
-                                </span>
-                            ))}
-                        </div>
-                    </section>
-
-                    <section className="rounded-[30px] border border-slate-200 bg-white p-6 shadow-[0_28px_80px_-50px_rgba(15,23,42,0.28)]">
-                        <div className="flex items-center justify-between gap-3">
+                        {/* Capabilities */}
+                        {(dashboard?.capabilities || []).length > 0 ? (
                             <div>
-                                <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-500">Recent activity</p>
-                                <h3 className="mt-2 text-lg font-semibold text-slate-950">Outbound log</h3>
-                            </div>
-                            <RadioTower className="h-5 w-5 text-slate-400" />
-                        </div>
-                        <div className="mt-4 space-y-3">
-                            {dashboard?.recentActivity.length ? (
-                                dashboard.recentActivity.map((item) => (
-                                    <div key={item.id} className="rounded-[22px] border border-slate-100 bg-slate-50/70 p-4">
-                                        <div className="flex items-center justify-between gap-3">
-                                            <p className="text-sm font-semibold text-slate-900">{item.action}</p>
-                                            {statusPill(item.status === "sent" ? "Sent" : "Failed", item.status === "sent" ? "emerald" : "amber")}
-                                        </div>
-                                        <p className="mt-2 text-xs text-slate-500">{formatDateTime(item.createdAt)}</p>
-                                        {item.textBody ? <p className="mt-2 text-sm text-slate-700 line-clamp-3">{item.textBody}</p> : null}
-                                        {item.externalUrl ? (
-                                            <a
-                                                href={item.externalUrl}
-                                                target="_blank"
-                                                rel="noreferrer"
-                                                className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-sky-700"
-                                            >
-                                                Open published item
-                                                <ExternalLink className="h-3.5 w-3.5" />
-                                            </a>
-                                        ) : null}
-                                    </div>
-                                ))
-                            ) : (
-                                <div className="rounded-[22px] border border-dashed border-slate-200 bg-slate-50/60 px-4 py-6 text-sm text-slate-500">
-                                    Publish once to see a delivery trail here.
+                                <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Capabilities</p>
+                                <div className="flex flex-wrap gap-1.5">
+                                    {(dashboard?.capabilities || []).map((item) => (
+                                        <span key={item} className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-600">{item}</span>
+                                    ))}
                                 </div>
-                            )}
+                            </div>
+                        ) : null}
+
+                        {/* Outbound log */}
+                        <div>
+                            <div className="mb-2 flex items-center justify-between">
+                                <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Outbound log</p>
+                                <RadioTower className="h-3.5 w-3.5 text-slate-400" />
+                            </div>
+                            <div className="space-y-2">
+                                {dashboard?.recentActivity.length ? (
+                                    dashboard.recentActivity.map((item) => (
+                                        <div key={item.id} className="rounded-2xl border border-slate-200 bg-white p-3">
+                                            <div className="flex items-center justify-between gap-2">
+                                                <p className="truncate text-xs font-semibold text-slate-900">{item.action}</p>
+                                                {statusPill(item.status === "sent" ? "Sent" : "Failed", item.status === "sent" ? "emerald" : "amber")}
+                                            </div>
+                                            <p className="mt-1 text-[10px] text-slate-400">{formatDateTime(item.createdAt)}</p>
+                                            {item.textBody ? <p className="mt-1 text-xs text-slate-600 line-clamp-2">{item.textBody}</p> : null}
+                                            {item.externalUrl ? (
+                                                <a href={item.externalUrl} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-sky-700">
+                                                    View post <ExternalLink className="h-3 w-3" />
+                                                </a>
+                                            ) : null}
+                                        </div>
+                                    ))
+                                ) : (
+                                    <div className="rounded-2xl border border-dashed border-slate-200 bg-white/60 px-3 py-4 text-xs text-slate-400">
+                                        Publish once to see a delivery trail here.
+                                    </div>
+                                )}
+                            </div>
                         </div>
-                    </section>
+                    </div>
                 </div>
 
-                <div className="space-y-6">
-                    <section className="rounded-[30px] border border-slate-200 bg-white p-6 shadow-[0_28px_80px_-50px_rgba(15,23,42,0.28)]">
-                        <div className="flex flex-wrap items-start justify-between gap-4">
-                            <div>
-                                <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-500">Publish deck</p>
-                                <h3 className="mt-2 text-lg font-semibold text-slate-950">Push Media Hub assets live</h3>
-                                <p className="mt-2 max-w-2xl text-sm text-slate-600">
-                                    Pick an asset, refine the copy, and publish to {meta.label}.
-                                </p>
-                            </div>
+                {/* Right side: publish composer + asset picker + recent content */}
+                <div className="flex flex-1 overflow-hidden">
+                    {/* Compose column */}
+                    <div className="flex flex-1 flex-col overflow-y-auto space-y-4 p-5">
+                        <div>
                             <div className="flex items-center gap-2">
-                                <ShieldCheck className="h-5 w-5 text-emerald-500" />
-                                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">
+                                <ShieldCheck className="h-4 w-4 text-emerald-500" />
+                                <p className="text-xs font-semibold text-slate-500">
                                     {dashboard?.connectionSource === "env" ? "Env linked" : dashboard?.connectionSource === "saved" ? "Workspace linked" : "Disconnected"}
                                 </p>
                             </div>
+                            <h3 className="mt-2 text-base font-bold text-slate-900">Push to {meta.label}</h3>
+                            <p className="mt-0.5 text-xs text-slate-500">Pick an asset, write the copy, and publish.</p>
                         </div>
 
-                        <div className="mt-6 grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
-                            <div className="space-y-4">
-                                {platform === "x" ? (
-                                    <label className="block">
-                                        <span className="mb-1.5 block text-sm font-semibold text-slate-700">Optional title / hook</span>
-                                        <input
-                                            value={title}
-                                            onChange={(event) => setTitle(event.target.value)}
-                                            placeholder="Optional title or hook..."
-                                            className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-100"
-                                        />
-                                    </label>
-                                ) : null}
+                        {platform === "x" ? (
+                            <label className="block">
+                                <span className="mb-1 block text-xs font-semibold text-slate-700">Optional title / hook</span>
+                                <input
+                                    value={title}
+                                    onChange={(event) => setTitle(event.target.value)}
+                                    placeholder="Optional title or hook..."
+                                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-100"
+                                />
+                            </label>
+                        ) : null}
 
-                                <label className="block">
-                                    <span className="mb-1.5 block text-sm font-semibold text-slate-700">{meta.publishLabel}</span>
-                                    <textarea
-                                        value={message}
-                                        onChange={(event) => setMessage(event.target.value)}
-                                        rows={7}
-                                        placeholder={`Write the ${meta.publishLabel.toLowerCase()}...`}
-                                        className="w-full rounded-[24px] border border-slate-200 px-4 py-4 text-sm outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-100"
-                                    />
-                                </label>
+                        <label className="block">
+                            <span className="mb-1 block text-xs font-semibold text-slate-700">{meta.publishLabel}</span>
+                            <textarea
+                                value={message}
+                                onChange={(event) => setMessage(event.target.value)}
+                                rows={6}
+                                placeholder={`Write the ${meta.publishLabel.toLowerCase()}...`}
+                                className="w-full rounded-[24px] border border-slate-200 px-4 py-4 text-sm outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-100"
+                            />
+                        </label>
 
-                                <label className="block">
-                                    <span className="mb-1.5 block text-sm font-semibold text-slate-700">Public asset URL override</span>
-                                    <input
-                                        value={externalAssetUrl}
-                                        onChange={(event) => setExternalAssetUrl(event.target.value)}
-                                        placeholder="Public URL to override selected asset (optional)"
-                                        className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-100"
-                                    />
-                                    <p className="mt-1 text-xs text-slate-500">
-                                        Empty = use the selected asset below.
-                                    </p>
-                                </label>
+                        <label className="block">
+                            <span className="mb-1 block text-xs font-semibold text-slate-700">Public asset URL override</span>
+                            <input
+                                value={externalAssetUrl}
+                                onChange={(event) => setExternalAssetUrl(event.target.value)}
+                                placeholder="Public URL to override selected asset (optional)"
+                                className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-100"
+                            />
+                            <p className="mt-1 text-xs text-slate-400">Empty = use the selected asset below.</p>
+                        </label>
 
-                                <div className="flex flex-wrap items-center gap-3">
-                                    <button
-                                        type="button"
-                                        onClick={handlePublish}
-                                        disabled={publishing || !dashboard?.connected}
-                                        className="btn btn-primary"
-                                    >
-                                        {publishing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                                        {meta.primaryActionLabel}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setMessage("");
-                                            setTitle("");
-                                            setExternalAssetUrl("");
-                                        }}
-                                        className="btn btn-ghost"
-                                    >
-                                        Reset composer
-                                    </button>
-                                </div>
+                        <div className="flex flex-wrap items-center gap-3">
+                            <button
+                                type="button"
+                                onClick={handlePublish}
+                                disabled={publishing || !dashboard?.connected}
+                                className="btn btn-primary"
+                            >
+                                {publishing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                                {meta.primaryActionLabel}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => { setMessage(""); setTitle(""); setExternalAssetUrl(""); }}
+                                className="btn btn-ghost"
+                            >
+                                Reset
+                            </button>
+                        </div>
+
+                        {resolvedAssetUrl ? (
+                            <div className="overflow-hidden rounded-[26px] border border-slate-200 bg-slate-50">
+                                <img src={resolvedAssetUrl} alt="Selected asset preview" className="aspect-[4/3] w-full object-cover" />
                             </div>
+                        ) : null}
 
-                            <div className="rounded-[26px] border border-slate-200 bg-slate-50/80 p-4">
-                                <div className="flex items-center justify-between gap-3">
-                                    <div>
-                                        <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-500">
-                                            Organization assets
-                                        </p>
-                                        <h4 className="mt-2 text-base font-semibold text-slate-950">Choose from Documents &amp; media</h4>
-                                    </div>
-                                    <Sparkles className="h-4 w-4 text-slate-400" />
-                                </div>
+                        <div className="rounded-[22px] border border-slate-100 bg-slate-50 p-4">
+                            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Routing notes</p>
+                            <ul className="mt-2 space-y-1.5 text-xs text-slate-600">
+                                <li>• Media Hub assets link directly to this workspace.</li>
+                                <li>• Instagram needs a public asset URL.</li>
+                                <li>• Facebook and X can upload from saved media.</li>
+                            </ul>
+                        </div>
+                    </div>
 
+                    {/* Asset picker + recent content */}
+                    <div className="flex w-[320px] shrink-0 flex-col overflow-y-auto border-l border-slate-100 bg-[#f4f6f8] space-y-4 p-4">
+                        <div>
+                            <div className="mb-2 flex items-center justify-between">
+                                <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Organization assets</p>
+                                <Sparkles className="h-3.5 w-3.5 text-slate-400" />
+                            </div>
+                            <div className="rounded-2xl border border-slate-200 bg-white p-3">
                                 <OrganizationAssetPicker
-                                    className="mt-4"
                                     compact
                                     value={selectedOrganizationAsset?.assetKey}
                                     allowedKinds={["image", "video"]}
@@ -724,48 +708,35 @@ export function SocialWorkspace({ platform }: SocialWorkspaceProps) {
                                         setExternalAssetUrl("");
                                     }}
                                 />
-                                <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
-                                    This platform accepts visual assets. PDFs and office documents remain available in Telegram and WhatsApp composers.
+                                <p className="mt-2 text-[10px] leading-relaxed text-slate-400">
+                                    PDFs and office docs available in Telegram and WhatsApp.
                                 </p>
                             </div>
                         </div>
-                    </section>
 
-                    <section className="grid gap-6 xl:grid-cols-2">
-                        <div className="rounded-[30px] border border-slate-200 bg-white p-6 shadow-[0_28px_80px_-50px_rgba(15,23,42,0.28)]">
-                            <div className="flex items-center justify-between gap-3">
-                                <div>
-                                    <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-500">Platform content</p>
-                                    <h3 className="mt-2 text-lg font-semibold text-slate-950">Recent published items</h3>
-                                </div>
-                                <WandSparkles className="h-4 w-4 text-slate-400" />
+                        <div>
+                            <div className="mb-2 flex items-center justify-between">
+                                <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Recent content</p>
+                                <WandSparkles className="h-3.5 w-3.5 text-slate-400" />
                             </div>
-                            <div className="mt-4 space-y-3">
+                            <div className="space-y-2">
                                 {dashboard?.recentContent.length ? (
                                     dashboard.recentContent.map((item) => (
-                                        <div key={item.id} className="rounded-[22px] border border-slate-100 bg-slate-50/70 p-4">
+                                        <div key={item.id} className="rounded-2xl border border-slate-200 bg-white p-3">
                                             <div className="flex items-start gap-3">
-                                                <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl bg-slate-100">
+                                                <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-100">
                                                     {item.mediaUrl ? (
                                                         <img src={item.mediaUrl} alt={item.title} className="h-full w-full object-cover" />
                                                     ) : (
-                                                        <Icon className="h-4 w-4 text-slate-500" />
+                                                        <Icon className="h-3.5 w-3.5 text-slate-500" />
                                                     )}
                                                 </div>
                                                 <div className="min-w-0 flex-1">
-                                                    <p className="text-sm font-semibold text-slate-900 line-clamp-2">{item.title}</p>
-                                                    <p className="mt-1 text-xs text-slate-500">
-                                                        {item.subtitle || "Published item"} · {formatDateTime(item.createdAt)}
-                                                    </p>
+                                                    <p className="text-xs font-semibold text-slate-900 line-clamp-2">{item.title}</p>
+                                                    <p className="mt-0.5 text-[10px] text-slate-400">{item.subtitle || "Published"} · {formatDateTime(item.createdAt)}</p>
                                                     {item.permalink ? (
-                                                        <a
-                                                            href={item.permalink}
-                                                            target="_blank"
-                                                            rel="noreferrer"
-                                                            className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-sky-700"
-                                                        >
-                                                            Open on {meta.label}
-                                                            <ExternalLink className="h-3.5 w-3.5" />
+                                                        <a href={item.permalink} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-sky-700">
+                                                            Open <ExternalLink className="h-3 w-3" />
                                                         </a>
                                                     ) : null}
                                                 </div>
@@ -773,42 +744,13 @@ export function SocialWorkspace({ platform }: SocialWorkspaceProps) {
                                         </div>
                                     ))
                                 ) : (
-                                    <div className="rounded-[22px] border border-dashed border-slate-200 bg-slate-50/60 px-4 py-6 text-sm text-slate-500">
+                                    <div className="rounded-2xl border border-dashed border-slate-200 bg-white/60 px-3 py-4 text-xs text-slate-400">
                                         Connect and refresh to see recent platform items.
                                     </div>
                                 )}
                             </div>
                         </div>
-
-                        <div className="rounded-[30px] border border-slate-200 bg-white p-6 shadow-[0_28px_80px_-50px_rgba(15,23,42,0.28)]">
-                            <div className="flex items-center justify-between gap-3">
-                                <div>
-                                    <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-500">Selected asset</p>
-                                    <h3 className="mt-2 text-lg font-semibold text-slate-950">Publish preview</h3>
-                                </div>
-                                <ImageIcon className="h-4 w-4 text-slate-400" />
-                            </div>
-
-                            <div className="mt-4 overflow-hidden rounded-[26px] border border-slate-200 bg-slate-50">
-                                {resolvedAssetUrl ? (
-                                    <img src={resolvedAssetUrl} alt="Selected media asset" className="aspect-[4/3] w-full object-cover" />
-                                ) : (
-                                    <div className="flex aspect-[4/3] items-center justify-center text-sm text-slate-500">
-                                        Pick a recent asset or paste a public URL to preview it here.
-                                    </div>
-                                )}
-                            </div>
-
-                            <div className="mt-4 rounded-[22px] border border-slate-100 bg-slate-50/70 p-4">
-                                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Routing notes</p>
-                                <ul className="mt-3 space-y-2 text-sm text-slate-600">
-                                    <li>• Media Hub assets link directly to this workspace.</li>
-                                    <li>• Instagram needs a public asset URL.</li>
-                                    <li>• Facebook and X can upload from saved media.</li>
-                                </ul>
-                            </div>
-                        </div>
-                    </section>
+                    </div>
                 </div>
             </div>
         </div>

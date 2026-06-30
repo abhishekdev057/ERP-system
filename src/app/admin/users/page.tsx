@@ -208,12 +208,24 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
 
     return (
         <div className="page-container page-container-wide">
-            <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-3">
-                <UserCog className="w-8 h-8 text-blue-600" /> User Management
-            </h1>
-            <p className="mt-2 text-sm text-slate-500">View and manage all registered users across the platform. You can configure users via Emails (for Google Login) or Auto-Credentials (for Org IDs).</p>
+            <header className="page-header mb-8 items-start">
+                <div className="max-w-4xl">
+                    <span className="eyebrow flex items-center gap-2 text-blue-600">
+                        <UserCog className="h-4 w-4" /> System Administration
+                    </span>
+                    <h1 className="heading-xl mt-3">User Management</h1>
+                    <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-600">
+                        View and manage all registered users across the platform. Configure via Email (Google Login) or Auto-Credentials (Org IDs).
+                    </p>
+                    <div className="mt-4 flex flex-wrap gap-2">
+                        <span className="tool-chip">{users.length} total users</span>
+                        <span className="tool-chip">{organizations.length} institutes</span>
+                        <span className="rounded-full border border-blue-100 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">Google + Auto-creds</span>
+                    </div>
+                </div>
+            </header>
 
-            <div className="mt-8">
+            <div className="mt-2">
                 {createUserError ? (
                     <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
                         {createUserError}
@@ -222,9 +234,15 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
                 <UserCreationForm organizations={organizations} action={createUser} />
             </div>
 
-            <div className="mt-12 bg-white rounded-2xl shadow-sm ring-1 ring-slate-200 overflow-hidden">
-                <div className="px-6 py-5 border-b border-slate-200 bg-slate-50">
-                    <h3 className="text-base font-semibold text-slate-900">Total System Users ({users.length})</h3>
+            <div className="mt-10 overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_28px_80px_-50px_rgba(15,23,42,0.18)]">
+                <div className="flex items-center justify-between gap-4 border-b border-slate-200 bg-slate-50/80 px-6 py-4">
+                    <div className="flex items-center gap-3">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-600 text-white">
+                            <UserCog className="h-4 w-4" />
+                        </div>
+                        <h3 className="text-base font-semibold text-slate-900">All Users</h3>
+                        <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-semibold text-slate-600">{users.length}</span>
+                    </div>
                 </div>
                 <div className="overflow-x-auto">
                     <table className="min-w-full divide-y divide-slate-200">
