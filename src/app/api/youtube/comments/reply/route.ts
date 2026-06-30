@@ -48,7 +48,7 @@ function normalizeTaggedReply(messageText: string, authorName?: string, options?
 
 export async function POST(request: NextRequest) {
     try {
-        const auth = await enforceToolAccess(["media-studio", "pdf-to-pdf"]);
+        const auth = await enforceToolAccess("youtube-comments");
         const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
         const messageText = String(body.messageText || "").trim();
         const liveChatId = String(body.liveChatId || "").trim();

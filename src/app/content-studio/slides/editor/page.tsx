@@ -1,1 +1,5 @@
-export { default } from "@/app/pdf-to-pdf/slides/editor/page";
+import { SlideManualEditorWorkspace } from "@/components/slides/SlideManualEditorWorkspace";
+
+export default function SlidesManualEditorPage() {
+    return <SlideManualEditorWorkspace />;
+}

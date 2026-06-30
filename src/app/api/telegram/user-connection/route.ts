@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
     try {
-        const auth = await enforceToolAccess(["media-studio", "pdf-to-pdf"]);
+        const auth = await enforceToolAccess("telegram");
         const state = await getTelegramUserConnectionState(auth.userId);
         return NextResponse.json(state);
     } catch (error) {
@@ -30,7 +30,7 @@ export async function GET() {
 
 export async function POST() {
     try {
-        const auth = await enforceToolAccess(["media-studio", "pdf-to-pdf"]);
+        const auth = await enforceToolAccess("telegram");
         const state = await startTelegramUserQrLogin({
             userId: auth.userId,
             organizationId: auth.organizationId,
@@ -51,7 +51,7 @@ export async function POST() {
 
 export async function PATCH(request: NextRequest) {
     try {
-        const auth = await enforceToolAccess(["media-studio", "pdf-to-pdf"]);
+        const auth = await enforceToolAccess("telegram");
         const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
         const password = String(body.password || "").trim();
         if (!password) {
@@ -78,7 +78,7 @@ export async function PATCH(request: NextRequest) {
 
 export async function DELETE() {
     try {
-        const auth = await enforceToolAccess(["media-studio", "pdf-to-pdf"]);
+        const auth = await enforceToolAccess("telegram");
         await disconnectTelegramUserConnection(auth.userId);
         return NextResponse.json({ disconnected: true });
     } catch (error) {

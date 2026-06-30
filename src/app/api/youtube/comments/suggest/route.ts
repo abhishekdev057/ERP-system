@@ -3,6 +3,7 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 import { enforceToolAccess } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import { buildOrganizationAiContext } from "@/lib/organization-profile";
+import { GEMINI_TEXT_MODEL, buildGroundedPrompt, parseGeminiJson } from "@/lib/gemini-policy";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +29,7 @@ function extractJsonObject(input: string): string {
 
 export async function POST(request: NextRequest) {
     try {
-        const auth = await enforceToolAccess(["media-studio", "pdf-to-pdf"]);
+        const auth = await enforceToolAccess("youtube-comments");
         const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
         const commentText = sanitizeInlineText(String(body.commentText || ""), 1500);
         const commentAuthorName = sanitizeInlineText(String(body.commentAuthorName || ""), 120);
@@ -94,46 +95,30 @@ export async function POST(request: NextRequest) {
 
         const genAI = new GoogleGenerativeAI(apiKey);
         const model = genAI.getGenerativeModel({
-            model: "gemini-2.5-flash",
+            model: GEMINI_TEXT_MODEL,
             generationConfig: {
                 temperature: 0.5,
                 responseMimeType: "application/json",
             },
         });
 
-        const prompt = `
-Generate a short, polished YouTube reply for an education institute.
-
-Rules:
-- Reply as the institute/community team, not as an AI assistant.
-- Use the institute context below.
-- Match the language of the incoming message whenever possible.
-- Keep the reply helpful, human, and natural.
-- Start the reply with exactly one leading @${commentAuthorName || "Viewer"} whenever this is a reply to a user's comment/chat.
-- Never repeat the @mention more than once.
-- Never invent fees, schedules, discounts, admissions promises, or unavailable facts.
-- If the user asks for information not present in context, politely invite them to DM/contact the institute.
-- Keep the reply under 320 characters.
-- Return strict JSON only.
-
-Institute context:
-${organizationContext}
-
-Stream title: ${broadcastTitle || "(not provided)"}
-Message type: ${commentKind}
-Author: ${commentAuthorName || "Viewer"}
-Incoming message:
-${commentText}
-
-Return:
-{
-  "reply": "..."
-}
-`;
+        const prompt = buildGroundedPrompt({
+            role: "Write as the education institute's human community team, never as an AI assistant.",
+            context: `Institute profile:\n${organizationContext}\n\nStream title: ${broadcastTitle || "Not provided"}\nMessage type: ${commentKind}\nAuthor: ${commentAuthorName || "Viewer"}`,
+            rules: [
+                "Match the language of the incoming message whenever possible.",
+                `Start with exactly one @${commentAuthorName || "Viewer"} mention and do not repeat it.`,
+                "Do not invent fees, schedules, discounts, admissions promises, or contact details.",
+                "If the requested fact is missing, invite the viewer to contact the institute without implying an unsupported answer.",
+                "Keep the reply natural, useful, and at most 320 characters.",
+            ],
+            outputContract: `Return strict JSON only: {"reply":"..."}`,
+            task: `Reply to this incoming message:\n${commentText}`,
+        });
 
         const result = await model.generateContent(prompt);
         const response = await result.response;
-        const parsed = JSON.parse(extractJsonObject(response.text())) as ReplySuggestionResponse;
+        const parsed = parseGeminiJson<ReplySuggestionResponse>(response.text());
         const reply = sanitizeInlineText(String(parsed.reply || ""), 320);
 
         if (!reply) {

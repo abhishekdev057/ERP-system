@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request: NextRequest) {
     try {
-        const auth = await enforceToolAccess(["media-studio", "pdf-to-pdf"]);
+        const auth = await enforceToolAccess("whatsapp");
         const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
         const code = String(body.code || "").trim();
         const wabaId = String(body.wabaId || "").trim();

@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
     try {
-        const auth = await enforceToolAccess(["media-studio", "pdf-to-pdf"]);
+        const auth = await enforceToolAccess("youtube");
         const origin = resolvePublicOrigin(request);
         const returnTo = normalizeYouTubeReturnPath(request.nextUrl.searchParams.get("returnTo"));
         const mode = request.nextUrl.searchParams.get("mode") === "poll" ? "poll" : "connect";

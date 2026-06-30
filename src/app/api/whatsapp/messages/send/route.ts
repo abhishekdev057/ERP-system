@@ -1,15 +1,32 @@
 import { NextRequest, NextResponse } from "next/server";
 import { enforceToolAccess } from "@/lib/api-auth";
-import { sendWhatsAppTemplateMessage, sendWhatsAppTextMessage, WhatsAppError } from "@/lib/whatsapp";
+import {
+    sendWhatsAppAssetMessage,
+    sendWhatsAppTemplateMessage,
+    sendWhatsAppTextMessage,
+    WhatsAppError,
+} from "@/lib/whatsapp";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: NextRequest) {
     try {
-        const auth = await enforceToolAccess(["media-studio", "pdf-to-pdf"]);
+        const auth = await enforceToolAccess("whatsapp");
         const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
         const type = String(body.type || "text").trim();
         const to = String(body.to || "").trim();
+
+        if (type === "asset") {
+            const result = await sendWhatsAppAssetMessage({
+                userId: auth.userId,
+                organizationId: auth.organizationId,
+                role: auth.role,
+                to,
+                assetKey: String(body.assetKey || "").trim(),
+                caption: String(body.caption || body.body || "").trim() || undefined,
+            });
+            return NextResponse.json({ result });
+        }
 
         if (type === "template") {
             const templateName = String(body.templateName || "").trim();

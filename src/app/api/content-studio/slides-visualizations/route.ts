@@ -15,7 +15,7 @@ function sanitizeText(value: unknown, maxLength = 200) {
 
 export async function GET(request: NextRequest) {
     try {
-        const auth = await enforceToolAccess(["pdf-to-pdf", "media-studio"]);
+        const auth = await enforceToolAccess("slides");
         const documentId = sanitizeText(request.nextUrl.searchParams.get("documentId"), 80);
 
         if (!documentId) {
@@ -78,7 +78,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
     try {
-        const auth = await enforceToolAccess(["pdf-to-pdf", "media-studio"]);
+        const auth = await enforceToolAccess("slides");
         const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
 
         const documentId = sanitizeText(body.documentId, 80);

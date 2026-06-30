@@ -14,7 +14,7 @@ export default function MembersWorkspacePage() {
                 theme="members"
                 eyebrow="Organization · People"
                 title="Staff Management"
-                description="Review and manage every staff profile with polished role editing, onboarding visibility, salary references, tool access context, and open-map location intelligence."
+                description="Manage staff profiles — roles, onboarding, access, and location."
                 highlights={["Role Assignments", "Access Visibility", "Address Intelligence"]}
                 actions={[
                     { href: "/content-studio", label: "Tool Hub", tone: "secondary" },

@@ -2,6 +2,7 @@ import { readFile } from "fs/promises";
 import path from "path";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { readOrganizationAssetContent } from "@/lib/organization-assets";
 
 const TELEGRAM_API_BASE = "https://api.telegram.org";
 const TELEGRAM_ALLOWED_UPDATES = ["message", "edited_message", "channel_post", "edited_channel_post"];
@@ -174,10 +175,12 @@ type UpsertTelegramConnectionOptions = {
 type SendTelegramPayloadOptions = {
     userId: string;
     organizationId: string | null;
-    type: "text" | "photo" | "video";
+    role?: string;
+    type: "text" | "photo" | "video" | "document";
     targets: string[];
     body?: string;
     mediaUrl?: string;
+    assetKey?: string;
     caption?: string;
     pinTargets?: boolean;
 };
@@ -875,6 +878,7 @@ export async function fetchTelegramDashboard(userId: string): Promise<TelegramDa
             "sendMessage",
             "sendPhoto",
             "sendVideo",
+            "sendDocument",
             "sendChatAction",
             "getMe",
             "getWebhookInfo",
@@ -895,14 +899,27 @@ export async function sendTelegramPayload(options: SendTelegramPayloadOptions) {
         throw new TelegramError("Message body is required.", "telegram_text_required", 400);
     }
 
-    if ((options.type === "photo" || options.type === "video") && !String(options.mediaUrl || "").trim()) {
-        throw new TelegramError("Media asset is required for photo/video sends.", "telegram_media_required", 400);
+    if (options.type !== "text" && !String(options.mediaUrl || "").trim() && !String(options.assetKey || "").trim()) {
+        throw new TelegramError("Choose an organization asset before sending.", "telegram_media_required", 400);
     }
 
-    const outgoingMedia =
-        options.type === "photo" || options.type === "video"
-            ? await resolveOutgoingMedia(String(options.mediaUrl || "").trim())
-            : null;
+    const organizationAsset = options.type !== "text" && options.assetKey
+        ? await readOrganizationAssetContent(options.assetKey, {
+            userId: options.userId,
+            organizationId: options.organizationId,
+            role: options.role || "MEMBER",
+        })
+        : null;
+    const outgoingMedia = options.type !== "text"
+        ? organizationAsset
+            ? {
+                kind: "file" as const,
+                buffer: organizationAsset.buffer,
+                fileName: organizationAsset.fileName,
+                contentType: organizationAsset.mimeType,
+            }
+            : await resolveOutgoingMedia(String(options.mediaUrl || "").trim())
+        : null;
 
     const results: Array<{ target: string; status: "sent" | "failed"; messageId?: number; error?: string }> = [];
 
@@ -925,8 +942,10 @@ export async function sendTelegramPayload(options: SendTelegramPayloadOptions) {
                 await sendChatActionSafe(connection.botToken, recipient, "typing");
             } else if (options.type === "photo") {
                 await sendChatActionSafe(connection.botToken, recipient, "upload_photo");
-            } else {
+            } else if (options.type === "video") {
                 await sendChatActionSafe(connection.botToken, recipient, "upload_video");
+            } else {
+                await sendChatActionSafe(connection.botToken, recipient, "upload_document");
             }
 
             let sent: TelegramSendResponse;
@@ -959,7 +978,7 @@ export async function sendTelegramPayload(options: SendTelegramPayloadOptions) {
                         ...(options.caption ? { caption: options.caption } : {}),
                     });
                 }
-            } else {
+            } else if (options.type === "video") {
                 if (outgoingMedia?.kind === "file") {
                     sent = await telegramMultipartRequest<TelegramSendResponse>(
                         connection.botToken,
@@ -981,6 +1000,29 @@ export async function sendTelegramPayload(options: SendTelegramPayloadOptions) {
                         video: outgoingMedia?.value,
                         ...(options.caption ? { caption: options.caption } : {}),
                     });
+                }
+            } else {
+                if (outgoingMedia?.kind !== "file") {
+                    sent = await telegramApiRequest<TelegramSendResponse>(connection.botToken, "sendDocument", {
+                        chat_id: recipient,
+                        document: outgoingMedia?.value,
+                        ...(options.caption ? { caption: options.caption } : {}),
+                    });
+                } else {
+                    sent = await telegramMultipartRequest<TelegramSendResponse>(
+                        connection.botToken,
+                        "sendDocument",
+                        {
+                            chat_id: recipient,
+                            ...(options.caption ? { caption: options.caption } : {}),
+                        },
+                        {
+                            fieldName: "document",
+                            fileName: outgoingMedia.fileName,
+                            contentType: outgoingMedia.contentType,
+                            buffer: outgoingMedia.buffer,
+                        }
+                    );
                 }
             }
 
@@ -1008,7 +1050,7 @@ export async function sendTelegramPayload(options: SendTelegramPayloadOptions) {
                     organizationId: connection.organizationId,
                     targetId: savedTarget.id,
                     direction: "OUTBOUND",
-                    method: options.type === "text" ? "sendMessage" : options.type === "photo" ? "sendPhoto" : "sendVideo",
+                    method: options.type === "text" ? "sendMessage" : options.type === "photo" ? "sendPhoto" : options.type === "video" ? "sendVideo" : "sendDocument",
                     telegramMessageId: sent.message_id || null,
                     targetChatId: savedTarget.chatId,
                     targetLabel: savedTarget.title,
@@ -1036,7 +1078,7 @@ export async function sendTelegramPayload(options: SendTelegramPayloadOptions) {
                     organizationId: connection.organizationId,
                     targetId: baseTarget.id,
                     direction: "OUTBOUND",
-                    method: options.type === "text" ? "sendMessage" : options.type === "photo" ? "sendPhoto" : "sendVideo",
+                    method: options.type === "text" ? "sendMessage" : options.type === "photo" ? "sendPhoto" : options.type === "video" ? "sendVideo" : "sendDocument",
                     targetChatId: baseTarget.chatId,
                     targetLabel: baseTarget.title,
                     authorName: connection.botFirstName || "Telegram Bot",

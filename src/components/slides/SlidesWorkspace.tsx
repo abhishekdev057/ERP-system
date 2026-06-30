@@ -493,6 +493,7 @@ export function SlidesWorkspace() {
   );
   const [visualGenerating, setVisualGenerating] = useState(false);
   const [visualIdeas, setVisualIdeas] = useState<VisualIdea[]>([]);
+  const [rightPanel, setRightPanel] = useState<"theme" | "colors" | "visual">("theme");
 
   useEffect(() => {
     setCustomTemplates(readStoredTemplates());
@@ -1003,7 +1004,7 @@ export function SlidesWorkspace() {
         theme="slides"
         eyebrow="Institute Suite · Slides"
         title="Slides Workspace"
-        description="Load a saved deck, tune the slide system, preview it in HD, and deliver the final PDF from one cleaner workspace."
+        description="Load a saved deck, tune settings, preview, and export PDF."
         highlights={[
           "Deck browser",
           "Template lab",
@@ -1030,570 +1031,355 @@ export function SlidesWorkspace() {
             tone: "ghost",
           },
         ]}
-        helperText="Slides runs on the same PDF engine as Extractor, but gives you a dedicated deck browser, theme surface, preview lane, and visualizer handoff."
+        helperText="Deck browser, theme controls, preview lane, and visualizer handoff."
         compact
       />
 
-      <section className="mb-5 grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_360px]">
-        <div className="rounded-3xl border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-5 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.24)]">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="min-w-0">
-              <span className="eyebrow">Slides Control Surface</span>
-              <h2 className="mt-2 text-[2rem] font-bold tracking-tight text-slate-950">
-                {selectedDocumentCard?.title ||
-                  "Pick a saved document to start"}
-              </h2>
-              <p className="mt-2 max-w-3xl text-sm text-slate-600">
-                {selectedDocumentCard
-                  ? `${selectedDocumentCard.subject} · ${selectedDocumentCard.date} · ${activeQuestionCount} questions · ${getLayoutFamilyLabel(templateDraft.baseTemplateId)} layout`
-                  : "Choose a saved extractor deck, then preview, style, and deliver the complete slide pack from here."}
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => void runPreviewRequest("preview")}
-                disabled={!canPreview || previewLoading}
-                className="btn btn-secondary text-xs"
-              >
-                {previewLoading ? (
-                  <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                  <MonitorPreviewIcon />
-                )}
-                Refresh Preview
-              </button>
-              <button
-                type="button"
-                onClick={() => void runPreviewRequest("download")}
-                disabled={!canPreview || previewLoading}
-                className="btn btn-primary text-xs"
-              >
-                <Download className="mr-2 h-4 w-4" />
-                Download PDF
-              </button>
-              <button
-                type="button"
-                onClick={openManualEditor}
-                disabled={!canPreview || previewLoading}
-                className="btn btn-secondary text-xs"
-              >
-                Manual Edit
-              </button>
-              <Link
-                href={
-                  selectedDocumentId
-                    ? `/content-studio/slides/visualize?documentId=${selectedDocumentId}`
-                    : "/content-studio/slides/visualize"
-                }
-                className="btn btn-ghost text-xs"
-              >
-                Visualize Slides
-              </Link>
-            </div>
+      {/* ── Premium 3-panel workspace shell ── */}
+      <div className="mb-6 flex h-[78vh] min-h-[580px] flex-col overflow-hidden rounded-[32px] border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
+
+        {/* Header bar */}
+        <div className="flex shrink-0 items-center gap-3 border-b border-slate-100 bg-white px-5 py-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-sky-500 text-white">
+            <BookImage className="h-4 w-4" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Slides Workspace</p>
+            <p className="line-clamp-1 text-sm font-bold text-slate-900">
+              {selectedDocumentCard?.title || "No document selected"}
+            </p>
           </div>
 
-          <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="hidden shrink-0 items-center gap-2 xl:flex">
             {[
-              {
-                label: "Documents",
-                value: statsSummary.totalDocuments,
-                detail: "Saved slide-ready decks",
-                icon: FileStack,
-              },
-              {
-                label: "Pages",
-                value: statsSummary.totalPages,
-                detail: "Pages loaded in browser scope",
-                icon: BookOpen,
-              },
-              {
-                label: "Questions",
-                value: statsSummary.totalQuestions,
-                detail: "Structured slide candidates",
-                icon: Sparkles,
-              },
-              {
-                label: "Templates",
-                value: templateChoices.length,
-                detail: `${builtinTemplateCount} built-in · ${customTemplates.length} custom`,
-                icon: SwatchBook,
-              },
-            ].map((stat) => {
-              const Icon = stat.icon;
-              return (
-                <MetricChip
-                  key={stat.label}
-                  label={stat.label}
-                  value={String(stat.value)}
-                  detail={stat.detail}
-                  icon={<Icon className="h-4 w-4 text-sky-500" />}
-                />
-              );
-            })}
+              { label: "Docs", value: statsSummary.totalDocuments },
+              { label: "Questions", value: statsSummary.totalQuestions },
+              { label: "Templates", value: templateChoices.length },
+            ].map((s) => (
+              <span
+                key={s.label}
+                className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-600"
+              >
+                {s.value} {s.label}
+              </span>
+            ))}
           </div>
 
-          <div className="mt-5 grid gap-3 xl:grid-cols-[minmax(0,1fr)_320px]">
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <SignalTile
-                  label="Subject"
-                  value={selectedDocumentCard?.subject || "No deck loaded"}
-                  hint={
-                    selectedDocumentCard
-                      ? `Date ${selectedDocumentCard.date}`
-                      : "Select from the browser rail"
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <label className="hidden items-center gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 xl:flex">
+              <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">Lang</span>
+              <select
+                value={outputLanguageMode}
+                onChange={(event) => {
+                  const nextMode = event.target.value as OutputLanguageMode;
+                  setOutputLanguageMode(nextMode);
+                  if (selectedDocument?.id) {
+                    setDocumentLanguageOverrides((previous) => ({
+                      ...previous,
+                      [selectedDocument.id]: nextMode,
+                    }));
                   }
-                />
-                <SignalTile
-                  label="Workspace"
-                  value={selectedDocumentCard?.workspaceType || "Slides"}
-                  hint={`${selectedDocumentCard?.workspaceStats?.pageCount || 0} pages · ${selectedDocumentCard?.workspaceStats?.questionCount || activeQuestionCount} questions`}
-                />
-                <SignalTile
-                  label="Output"
-                  value={
-                    outputLanguageMode === "both"
-                      ? "Hindi + English"
-                      : outputLanguageMode === "hindi"
-                        ? "Hindi"
-                        : "English"
-                  }
-                  hint="Answers stay hidden in slides preview"
-                />
-                <SignalTile
-                  label="Updated"
-                  value={
-                    selectedDocumentCard
-                      ? formatDateTime(selectedDocumentCard.updatedAt)
-                      : "Waiting"
-                  }
-                  hint={`${selectedDocumentCard?.correctionMarkCount || 0} correction marks`}
+                }}
+                className="border-0 bg-transparent text-xs font-semibold text-slate-700 outline-none"
+              >
+                <option value="both">Hi + En</option>
+                <option value="hindi">Hindi</option>
+                <option value="english">English</option>
+              </select>
+            </label>
+            <button
+              type="button"
+              onClick={() => void runPreviewRequest("preview")}
+              disabled={!canPreview || previewLoading}
+              className="btn btn-secondary text-xs"
+            >
+              {previewLoading ? (
+                <LoaderCircle className="mr-1.5 h-4 w-4 animate-spin" />
+              ) : (
+                <RefreshCcw className="mr-1.5 h-4 w-4" />
+              )}
+              Preview
+            </button>
+            <button
+              type="button"
+              onClick={() => void runPreviewRequest("download")}
+              disabled={!canPreview || previewLoading}
+              className="btn btn-primary text-xs"
+            >
+              <Download className="mr-1.5 h-4 w-4" />
+              Export PDF
+            </button>
+            <button
+              type="button"
+              onClick={openManualEditor}
+              disabled={!canPreview || previewLoading}
+              className="btn btn-secondary text-xs"
+            >
+              Manual Edit
+            </button>
+            <Link
+              href={
+                selectedDocumentId
+                  ? `/content-studio/slides/visualize?documentId=${selectedDocumentId}`
+                  : "/content-studio/slides/visualize"
+              }
+              className="btn btn-ghost text-xs"
+            >
+              <ArrowUpRight className="mr-1.5 h-4 w-4" />
+              Visualize
+            </Link>
+          </div>
+        </div>
+
+        {/* 3-column body */}
+        <div className="flex flex-1 overflow-hidden">
+
+          {/* ── LEFT: Document Browser ── */}
+          <div className="flex w-[252px] shrink-0 flex-col overflow-hidden border-r border-slate-100 bg-[#f4f6f8]">
+            <div className="shrink-0 border-b border-slate-200/60 p-3">
+              <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.24em] text-slate-400">
+                Documents · {pagination.total}
+              </p>
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <input
+                  value={searchInput}
+                  onChange={(event) => setSearchInput(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      setPagination((previous) => ({ ...previous, page: 1 }));
+                      setAppliedQuery(searchInput.trim());
+                    }
+                  }}
+                  placeholder="Search decks..."
+                  className="h-9 w-full rounded-2xl border border-slate-200 bg-white pl-9 pr-3 text-xs text-slate-700 outline-none transition focus:border-sky-300 focus:ring-2 focus:ring-sky-100"
                 />
               </div>
+            </div>
 
-              <div className="mt-4 flex flex-wrap gap-2">
-                <Link
-                  href={
-                    selectedDocumentId
-                      ? `/content-studio/extractor?load=${selectedDocumentId}`
-                      : "/content-studio/extractor"
-                  }
-                  className="btn btn-ghost text-xs"
-                >
-                  Open In Extractor
-                </Link>
-                <Link
-                  href="/content-studio/media"
-                  className="btn btn-ghost text-xs"
-                >
-                  Open Media Studio
-                </Link>
-                {previewGeneratedAt && (
-                  <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-medium text-slate-500">
-                    Preview ready · {formatDateTime(previewGeneratedAt)}
+            <div className="flex-1 space-y-2 overflow-y-auto p-3">
+              {documentsLoading ? (
+                <div className="flex h-32 items-center justify-center text-slate-400">
+                  <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
+                  <span className="text-xs">Loading…</span>
+                </div>
+              ) : documents.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-slate-200 bg-white/50 p-4 text-xs text-slate-500">
+                  No slide-ready documents. Use Extractor to save a deck first.
+                </div>
+              ) : (
+                documents.map((document) => (
+                  <button
+                    key={document.id}
+                    type="button"
+                    onClick={() => setSelectedDocumentId(document.id)}
+                    className={`w-full rounded-xl border p-3 text-left transition ${
+                      document.id === selectedDocumentId
+                        ? "border-sky-300 bg-white shadow-[0_8px_24px_-12px_rgba(59,130,246,0.3)]"
+                        : "border-slate-200/60 bg-white/50 hover:border-sky-200 hover:bg-white"
+                    }`}
+                  >
+                    <p className="line-clamp-1 text-xs font-semibold text-slate-900">
+                      {document.title}
+                    </p>
+                    <p className="mt-0.5 line-clamp-1 text-[10px] text-slate-400">
+                      {document.subject} · {document.date}
+                    </p>
+                    <div className="mt-2 flex items-center justify-between">
+                      <span className="text-[10px] text-slate-400">
+                        {document.workspaceStats?.questionCount || 0} Q ·{" "}
+                        {document.workspaceStats?.pageCount || 0} pg
+                      </span>
+                      <span
+                        className={`rounded-full border px-1.5 py-0.5 text-[9px] font-bold uppercase ${statusTone(document.workspaceStats?.extractionState)}`}
+                      >
+                        {document.workspaceStats?.extractionState || "ready"}
+                      </span>
+                    </div>
+                  </button>
+                ))
+              )}
+            </div>
+
+            <div className="shrink-0 flex items-center justify-between border-t border-slate-200/60 bg-[#f4f6f8] px-3 py-2">
+              <button
+                type="button"
+                onClick={() =>
+                  setPagination((previous) => ({
+                    ...previous,
+                    page: Math.max(previous.page - 1, 1),
+                  }))
+                }
+                disabled={pagination.page <= 1}
+                className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 disabled:opacity-40"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <span className="text-[11px] font-semibold text-slate-500">
+                {pagination.page} / {pagination.totalPages}
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  setPagination((previous) => ({
+                    ...previous,
+                    page: Math.min(previous.page + 1, pagination.totalPages),
+                  }))
+                }
+                disabled={pagination.page >= pagination.totalPages}
+                className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 disabled:opacity-40"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* ── CENTER: Preview cinema ── */}
+          <div className="flex flex-1 flex-col overflow-hidden bg-slate-950">
+            <div className="shrink-0 flex items-center justify-between border-b border-white/10 px-4 py-2.5">
+              <div className="flex items-center gap-2">
+                <span className="rounded-full bg-white/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-300">
+                  {selectedDocument
+                    ? `${activeQuestionCount} slides · ${templateDraft.baseTemplateId}`
+                    : "No deck loaded"}
+                </span>
+                {previewGeneratedAt && !previewStale && (
+                  <span className="rounded-full bg-emerald-500/20 px-3 py-1 text-[10px] font-semibold text-emerald-400">
+                    Ready · {formatDateTime(previewGeneratedAt)}
                   </span>
                 )}
                 {previewStale && (
-                  <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-medium text-amber-700">
-                    Preview out of date
+                  <span className="rounded-full bg-amber-500/20 px-3 py-1 text-[10px] font-semibold text-amber-400">
+                    Stale — regenerate
                   </span>
                 )}
               </div>
+              <span className="font-mono text-[10px] text-slate-600">{PREVIEW_RESOLUTION}</span>
             </div>
 
-            <div
-              className={`rounded-xl border border-white/70 bg-gradient-to-br ${templateTone(templateDraft.baseTemplateId)} p-4 shadow-sm`}
-            >
-              <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-600/80">
-                Current theme
-              </p>
-              <h3 className="mt-2 text-lg font-bold text-slate-950">
-                {templateDraft.name}
-              </h3>
-              <p className="mt-1 text-sm text-slate-600">
-                Layout family ·{" "}
-                {getLayoutFamilyLabel(templateDraft.baseTemplateId)}
-              </p>
-              <div
-                className="mt-4 rounded-xl border p-3"
-                style={{
-                  background: templateDraft.palette.panelBg,
-                  borderColor: templateDraft.palette.panelBorder,
-                  color: templateDraft.palette.title,
-                }}
-              >
-                <div
-                  className="text-[10px] font-semibold uppercase tracking-[0.24em]"
-                  style={{ color: templateDraft.palette.accent }}
-                >
-                  Palette snapshot
+            <div className="flex-1 overflow-hidden">
+              {documentLoading ? (
+                <div className="flex h-full items-center justify-center text-slate-400">
+                  <LoaderCircle className="mr-2 h-5 w-5 animate-spin" />
+                  <span className="text-sm">Loading document…</span>
                 </div>
-                <div className="mt-3 grid grid-cols-4 gap-2">
-                  {[
-                    templateDraft.palette.pageBg,
-                    templateDraft.palette.accent,
-                    templateDraft.palette.hindi,
-                    templateDraft.palette.optionLabel,
-                  ].map((color, index) => (
-                    <span
-                      key={`${index}-${color}`}
-                      className="h-9 rounded-3xl border border-white/70"
-                      style={{ background: color }}
-                    />
-                  ))}
+              ) : previewLoading ? (
+                <div className="flex h-full flex-col items-center justify-center gap-4">
+                  <LoaderCircle className="h-10 w-10 animate-spin text-sky-400" />
+                  <p className="text-sm text-slate-300">Rendering slides…</p>
                 </div>
-              </div>
+              ) : previewUrl ? (
+                <iframe
+                  title="Slides Preview PDF"
+                  src={previewUrl}
+                  className="h-full w-full bg-white"
+                />
+              ) : (
+                <div className="flex h-full flex-col items-center justify-center gap-5 p-8 text-center">
+                  <div className="flex h-20 w-20 items-center justify-center rounded-2xl border border-white/10 bg-white/5">
+                    <BookImage className="h-10 w-10 text-sky-400" />
+                  </div>
+                  <div>
+                    <h4 className="text-xl font-bold text-white">
+                      {selectedDocument ? "Preview your slide deck" : "Select a document"}
+                    </h4>
+                    <p className="mt-2 max-w-xs text-sm leading-relaxed text-slate-400">
+                      {selectedDocument
+                        ? `${activeQuestionCount} slides ready. Click Preview in the toolbar.`
+                        : "Pick a saved deck from the left panel to start."}
+                    </p>
+                  </div>
+                  {selectedDocument && (
+                    <button
+                      type="button"
+                      onClick={() => void runPreviewRequest("preview")}
+                      disabled={!canPreview || previewLoading}
+                      className="rounded-2xl bg-sky-500 px-6 py-2.5 text-sm font-semibold text-white hover:bg-sky-400 disabled:opacity-50"
+                    >
+                      Generate Preview
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
-          <section className="grid  items-start my-5 gap-5 xl:grid-cols-[300px_minmax(0,1.28fr)_380px]">
-            <aside className="flex flex-col rounded-2xl border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-4 shadow-sm xl:max-h-[calc(150vh)]">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <span className="eyebrow">Slides Browser</span>
-                  <h3 className="mt-2 text-lg font-bold text-slate-950">
-                    Document browser
-                  </h3>
-                </div>
-                <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold text-slate-500">
-                  {pagination.total} total
-                </span>
-              </div>
-
-              <div className="mt-4 flex gap-2">
-                <div className="relative flex-1">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                  <input
-                    value={searchInput}
-                    onChange={(event) => setSearchInput(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter") {
-                        setPagination((previous) => ({ ...previous, page: 1 }));
-                        setAppliedQuery(searchInput.trim());
-                      }
-                    }}
-                    placeholder="Search title, subject, or deck..."
-                    className="h-11 w-full rounded-3xl border border-slate-200 bg-white pl-10 pr-3 text-sm text-slate-700 outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-100"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPagination((previous) => ({ ...previous, page: 1 }));
-                    setAppliedQuery(searchInput.trim());
-                  }}
-                  className="btn btn-secondary text-xs"
-                >
-                  Search
-                </button>
-              </div>
-
-              <div className="mt-4 flex-1 space-y-3 overflow-y-auto pr-1">
-                {documentsLoading ? (
-                  <div className="flex min-h-[340px] items-center justify-center rounded-3xl border border-dashed border-slate-200 bg-slate-50 text-sm text-slate-500">
-                    <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
-                    Loading slide documents...
-                  </div>
-                ) : documents.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-5 text-sm text-slate-500">
-                    No saved slide-ready documents मिले. Extractor me koi deck
-                    save karke yahan wapas aao.
-                  </div>
-                ) : (
-                  documents.map((document) => (
-                    <button
-                      key={document.id}
-                      type="button"
-                      onClick={() => setSelectedDocumentId(document.id)}
-                      className={`w-full rounded-xl border p-3 text-left transition ${
-                        document.id === selectedDocumentId
-                          ? "border-sky-300 bg-[linear-gradient(180deg,#eff6ff,#fff)] shadow-[0_24px_60px_-42px_rgba(59,130,246,0.35)]"
-                          : "border-slate-200 bg-white hover:border-sky-200 hover:bg-slate-50"
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2.5">
-                        <div className="min-w-0">
-                          <p className="text-xs font-semibold text-slate-900 line-clamp-1">
-                            {document.title}
-                          </p>
-                          <p className="mt-0.5 text-[11px] text-slate-500 line-clamp-1">
-                            {document.subject} · {document.date}
-                          </p>
-                        </div>
-                        <span
-                          className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[9px] font-bold uppercase ${statusTone(document.workspaceStats?.extractionState)}`}
-                        >
-                          {document.workspaceStats?.extractionState || "ready"}
-                        </span>
-                      </div>
-
-                      <div className="mt-2.5 grid grid-cols-2 gap-2 text-[10px] text-slate-500">
-                        <div className="rounded-lg border border-slate-100 bg-slate-50/70 px-2 py-1 flex items-center justify-between">
-                          <span className="font-medium text-slate-400">
-                            Pages
-                          </span>
-                          <span className="font-bold text-slate-800">
-                            {document.workspaceStats?.pageCount || 0}
-                          </span>
-                        </div>
-                        <div className="rounded-lg border border-slate-100 bg-slate-50/70 px-2 py-1 flex items-center justify-between">
-                          <span className="font-medium text-slate-400">
-                            Questions
-                          </span>
-                          <span className="font-bold text-slate-800">
-                            {document.workspaceStats?.questionCount || 0}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] text-slate-400">
-                        <span className="rounded-md border border-slate-100 bg-slate-50 px-1.5 py-0.5 font-medium">
-                          {document.workspaceType || "PDF"}
-                        </span>
-                        <span className="rounded-md border border-slate-100 bg-slate-50 px-1.5 py-0.5 font-medium">
-                          {formatRelativeCount(
-                            document.correctionMarkCount || 0,
-                            "mark",
-                          )}
-                        </span>
-                        <span className="ml-auto text-[9px]">
-                          Updated {formatDateTime(document.updatedAt)}
-                        </span>
-                      </div>
-                    </button>
-                  ))
-                )}
-              </div>
-
-              <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setPagination((previous) => ({
-                      ...previous,
-                      page: Math.max(previous.page - 1, 1),
-                    }))
-                  }
-                  disabled={pagination.page <= 1}
-                  className="btn btn-ghost text-xs disabled:opacity-50"
-                >
-                  <ChevronLeft className="mr-1 h-4 w-4" />
-                  Prev
-                </button>
-                <span className="text-xs font-semibold text-slate-500">
-                  Page {pagination.page} / {pagination.totalPages}
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setPagination((previous) => ({
-                      ...previous,
-                      page: Math.min(previous.page + 1, pagination.totalPages),
-                    }))
-                  }
-                  disabled={pagination.page >= pagination.totalPages}
-                  className="btn btn-ghost text-xs disabled:opacity-50"
-                >
-                  Next
-                  <ChevronRight className="ml-1 h-4 w-4" />
-                </button>
-              </div>
-            </aside>
-
-            <section className="rounded-2xl border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-4 shadow-md">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <span className="eyebrow">Slides Preview</span>
-                  <h3 className="mt-2 text-lg font-bold text-slate-950">
-                    Preview lane
-                  </h3>
-                  <p className="mt-1 text-sm text-slate-500">
-                    Preview renders the full deck. Download PDF exports the same{" "}
-                    {activeQuestionCount} slides.
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <label className="flex items-center gap-2 rounded-3xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 shadow-[0_18px_44px_-38px_rgba(15,23,42,0.24)]">
-                    <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">
-                      Output
-                    </span>
-                    <select
-                      value={outputLanguageMode}
-                      onChange={(event) => {
-                        const nextMode = event.target
-                          .value as OutputLanguageMode;
-                        setOutputLanguageMode(nextMode);
-                        if (selectedDocument?.id) {
-                          setDocumentLanguageOverrides((previous) => ({
-                            ...previous,
-                            [selectedDocument.id]: nextMode,
-                          }));
-                        }
-                      }}
-                      className="rounded-xl border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-700 outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-100"
-                    >
-                      <option value="both">Both</option>
-                      <option value="hindi">Hindi</option>
-                      <option value="english">English</option>
-                    </select>
-                  </label>
+          {/* ── RIGHT: Template / Colors / AI Visual ── */}
+          <div className="flex w-[320px] shrink-0 flex-col overflow-hidden border-l border-slate-100 bg-[#f9fafb]">
+            {/* Tab bar */}
+            <div className="shrink-0 flex border-b border-slate-200/60 bg-white">
+              {(["theme", "colors", "visual"] as const).map((tab) => {
+                const labels: Record<string, string> = {
+                  theme: "Theme",
+                  colors: "Colors",
+                  visual: "AI Visual",
+                };
+                return (
                   <button
+                    key={tab}
                     type="button"
-                    onClick={() => void runPreviewRequest("preview")}
-                    disabled={!canPreview || previewLoading}
-                    className="btn btn-secondary text-xs"
+                    onClick={() => setRightPanel(tab)}
+                    className={`flex-1 py-3 text-[11px] font-semibold uppercase tracking-[0.18em] transition ${
+                      rightPanel === tab
+                        ? "border-b-2 border-sky-500 text-sky-600"
+                        : "text-slate-400 hover:text-slate-600"
+                    }`}
                   >
-                    {previewLoading ? (
-                      <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
-                    ) : (
-                      <RefreshCcw className="mr-2 h-4 w-4" />
-                    )}
-                    Generate Preview
+                    {labels[tab]}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => void runPreviewRequest("download")}
-                    disabled={!canPreview || previewLoading}
-                    className="btn btn-primary text-xs"
-                  >
-                    <Download className="mr-2 h-4 w-4" />
-                    Download PDF
-                  </button>
-                  <button
-                    type="button"
-                    onClick={openManualEditor}
-                    disabled={!canPreview || previewLoading}
-                    className="btn btn-secondary text-xs"
-                  >
-                    Manual Edit
-                  </button>
-                </div>
-              </div>
+                );
+              })}
+            </div>
 
-              <div className="mt-4 rounded-3xl border border-slate-200 bg-slate-950 p-3 shadow-[0_35px_90px_-48px_rgba(15,23,42,0.45)]">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-3 px-2">
-                  <div className="flex flex-wrap gap-2">
-                    <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-200">
-                      HD Preview
-                    </span>
-                    <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-200">
-                      {templateDraft.baseTemplateId}
-                    </span>
-                  </div>
-                  <span className="text-xs text-slate-300">
-                    {selectedDocument
-                      ? `${selectedDocument.title} · ${activeQuestionCount} questions`
-                      : "No document selected"}
-                  </span>
-                </div>
-
-                <div className="overflow-hidden rounded-xl border border-white/10 bg-white">
-                  {documentLoading ? (
-                    <div className="flex h-[760px] items-center justify-center text-sm text-slate-500">
-                      <LoaderCircle className="mr-2 h-5 w-5 animate-spin" />
-                      Loading selected document...
-                    </div>
-                  ) : previewUrl ? (
-                    <iframe
-                      title="Slides Preview PDF"
-                      src={previewUrl}
-                      className="h-[760px] w-full bg-white"
-                    />
-                  ) : (
-                    <div className="flex h-[760px] flex-col items-center justify-center gap-3 bg-[radial-gradient(circle_at_top,_rgba(56,189,248,0.08),_transparent_42%),linear-gradient(180deg,#f8fafc,#eef2ff)] p-8 text-center">
-                      <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-white shadow-[0_20px_50px_-34px_rgba(15,23,42,0.28)]">
-                        <BookImage className="h-8 w-8 text-sky-500" />
-                      </div>
-                      <div className="max-w-lg">
-                        <h4 className="text-xl font-bold text-slate-950">
-                          Render a live slide deck preview
-                        </h4>
-                        <p className="mt-2 text-sm leading-relaxed text-slate-500">
-                          Select a saved document, tune the template, then
-                          generate preview.
-                        </p>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </section>
-
-            <aside className="grid gap-5 xl:max-h-[150vh] xl:grid-rows-[minmax(0,1.24fr)_minmax(0,0.9fr)]">
-              <div className="flex min-h-0 flex-col rounded-3xl border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-4 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.26)]">
-                <div className="flex items-start justify-between gap-3">
+            {/* Theme tab */}
+            {rightPanel === "theme" && (
+              <div className="flex flex-1 flex-col overflow-hidden">
+                <div className="shrink-0 flex items-center justify-between px-4 py-3">
                   <div>
-                    <span className="eyebrow">Template Lab</span>
-                    <h3 className="mt-2 text-lg font-bold text-slate-950">
-                      Theme + layout
-                    </h3>
+                    <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Template Lab</p>
+                    <p className="mt-0.5 line-clamp-1 text-sm font-bold text-slate-900">{templateDraft.name}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => {
                       setSelectedTemplateId("builtin:board");
-                      setTemplateDraft(
-                        buildCustomTemplate("board", "New Slide Template"),
-                      );
+                      setTemplateDraft(buildCustomTemplate("board", "New Slide Template"));
                       setTemplateNote("");
                     }}
-                    className="btn btn-ghost text-xs"
+                    className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:bg-slate-50"
                   >
-                    <Plus className="mr-2 h-4 w-4" />
-                    New
+                    <Plus className="h-4 w-4" />
                   </button>
                 </div>
 
-                <div className="mt-4 max-h-[250px] space-y-3 overflow-y-auto pr-1">
-                  {templateChoices.map((template) => (
-                    <button
-                      key={template.id}
-                      type="button"
-                      onClick={() => setSelectedTemplateId(template.id)}
-                      className={`w-full rounded-xl border p-4 text-left transition ${
-                        template.id === selectedTemplateId
-                          ? "border-sky-300 bg-[linear-gradient(180deg,#eff6ff,#fff)] shadow-[0_24px_60px_-44px_rgba(59,130,246,0.35)]"
-                          : "border-slate-200 bg-white hover:border-sky-200 hover:bg-slate-50"
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <p className="text-sm font-semibold text-slate-900">
-                            {template.title}
-                          </p>
-                          <p className="mt-1 text-xs text-slate-500">
-                            {template.subtitle}
-                          </p>
-                        </div>
-                        <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">
-                          {template.badge}
-                        </span>
-                      </div>
-                      <div className="mt-4 grid grid-cols-4 gap-2">
-                        {[
-                          template.config.palette.pageBg,
-                          template.config.palette.accent,
-                          template.config.palette.hindi,
-                          template.config.palette.optionLabel,
-                        ].map((color, index) => (
-                          <span
-                            key={`${template.id}-${index}-${color}`}
-                            className="h-8 rounded-3xl border border-white/80"
-                            style={{ background: color }}
-                          />
-                        ))}
-                      </div>
-                    </button>
-                  ))}
-                </div>
+                <div className="flex-1 space-y-3 overflow-y-auto px-4 pb-4">
+                  {/* Current theme swatch */}
+                  <div
+                    className={`rounded-2xl border border-white/70 bg-gradient-to-br ${templateTone(templateDraft.baseTemplateId)} p-4`}
+                  >
+                    <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-600/80">Current theme</p>
+                    <p className="mt-1 text-sm font-bold text-slate-950">{templateDraft.name}</p>
+                    <p className="text-xs text-slate-600">{getLayoutFamilyLabel(templateDraft.baseTemplateId)}</p>
+                    <div className="mt-3 grid grid-cols-4 gap-1.5">
+                      {[
+                        templateDraft.palette.pageBg,
+                        templateDraft.palette.accent,
+                        templateDraft.palette.hindi,
+                        templateDraft.palette.optionLabel,
+                      ].map((color, index) => (
+                        <span
+                          key={`snap-${index}-${color}`}
+                          className="h-7 rounded-2xl border border-white/70"
+                          style={{ background: color }}
+                        />
+                      ))}
+                    </div>
+                  </div>
 
-                <div className="mt-5 flex-1 space-y-4 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-4 pr-3">
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="space-y-2 text-sm">
-                      <span className="font-semibold text-slate-700">
-                        Template name
-                      </span>
+                  {/* Name + layout selectors */}
+                  <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3">
+                    <label className="block space-y-1.5 text-xs">
+                      <span className="font-semibold text-slate-600">Template name</span>
                       <input
                         value={templateDraft.name}
                         onChange={(event) =>
@@ -1602,13 +1388,11 @@ export function SlidesWorkspace() {
                             name: event.target.value,
                           }))
                         }
-                        className="h-11 w-full rounded-3xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-100"
+                        className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-700 outline-none transition focus:border-sky-300 focus:ring-2 focus:ring-sky-100"
                       />
                     </label>
-                    <label className="space-y-2 text-sm">
-                      <span className="font-semibold text-slate-700">
-                        Layout family
-                      </span>
+                    <label className="block space-y-1.5 text-xs">
+                      <span className="font-semibold text-slate-600">Layout family</span>
                       <select
                         value={templateDraft.baseTemplateId}
                         onChange={(event) => {
@@ -1616,7 +1400,7 @@ export function SlidesWorkspace() {
                             applyTemplateBase(event.target.value);
                           }
                         }}
-                        className="h-11 w-full rounded-3xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-100"
+                        className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-700 outline-none transition focus:border-sky-300 focus:ring-2 focus:ring-sky-100"
                       >
                         {getPdfTemplateEntries().map((template) => (
                           <option key={template.id} value={template.id}>
@@ -1627,71 +1411,63 @@ export function SlidesWorkspace() {
                     </label>
                   </div>
 
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {(
-                      [
-                        ["pageBg", "Page Background"],
-                        ["panelBg", "Panel Background"],
-                        ["accent", "Accent"],
-                        ["title", "Title"],
-                        ["hindi", "Hindi Text"],
-                        ["english", "English Text"],
-                        ["optionLabel", "Option Label"],
-                        ["footer", "Footer"],
-                      ] as Array<
-                        [keyof CustomPdfTemplateConfig["palette"], string]
-                      >
-                    ).map(([key, label]) => (
-                      <label key={key} className="space-y-2 text-sm">
-                        <span className="font-semibold text-slate-700">
-                          {label}
-                        </span>
-                        <div className="flex items-center gap-2 rounded-3xl border border-slate-200 bg-white px-3 py-2">
-                          <input
-                            type="color"
-                            value={
-                              templateDraft.palette[key].startsWith("#")
-                                ? templateDraft.palette[key]
-                                : "#2563eb"
-                            }
-                            onChange={(event) =>
-                              updatePaletteValue(key, event.target.value)
-                            }
-                            className="h-8 w-10 shrink-0 cursor-pointer rounded-xl border-0 bg-transparent"
-                          />
-                          <input
-                            value={templateDraft.palette[key]}
-                            onChange={(event) =>
-                              updatePaletteValue(key, event.target.value)
-                            }
-                            className="w-full border-0 bg-transparent text-sm text-slate-700 outline-none"
-                          />
+                  {/* Template list */}
+                  {templateChoices.map((template) => (
+                    <button
+                      key={template.id}
+                      type="button"
+                      onClick={() => setSelectedTemplateId(template.id)}
+                      className={`w-full rounded-xl border p-3 text-left transition ${
+                        template.id === selectedTemplateId
+                          ? "border-sky-300 bg-white shadow-[0_8px_24px_-12px_rgba(59,130,246,0.3)]"
+                          : "border-slate-200 bg-white/60 hover:border-sky-200 hover:bg-white"
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="line-clamp-1 text-xs font-semibold text-slate-900">{template.title}</p>
+                          <p className="mt-0.5 line-clamp-1 text-[10px] text-slate-500">{template.subtitle}</p>
                         </div>
-                      </label>
-                    ))}
-                  </div>
+                        <span className="shrink-0 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.16em] text-slate-500">
+                          {template.badge}
+                        </span>
+                      </div>
+                      <div className="mt-2.5 grid grid-cols-4 gap-1.5">
+                        {[
+                          template.config.palette.pageBg,
+                          template.config.palette.accent,
+                          template.config.palette.hindi,
+                          template.config.palette.optionLabel,
+                        ].map((color, index) => (
+                          <span
+                            key={`${template.id}-${index}-${color}`}
+                            className="h-6 rounded-2xl border border-white/80"
+                            style={{ background: color }}
+                          />
+                        ))}
+                      </div>
+                    </button>
+                  ))}
 
-                  <label className="block space-y-2 text-sm">
-                    <span className="font-semibold text-slate-700">
-                      Theme note
-                    </span>
+                  {/* Note + actions */}
+                  <label className="block space-y-1.5 text-xs">
+                    <span className="font-semibold text-slate-600">Theme note</span>
                     <textarea
                       value={templateNote}
                       onChange={(event) => setTemplateNote(event.target.value)}
-                      rows={3}
-                      className="w-full rounded-3xl border border-slate-200 bg-white px-3 py-3 text-sm text-slate-700 outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-100"
-                      placeholder="Example: Use for bilingual agriculture workshops and high-contrast classroom projection."
+                      rows={2}
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 outline-none transition focus:border-sky-300 focus:ring-2 focus:ring-sky-100"
+                      placeholder="Describe theme usage..."
                     />
                   </label>
-
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-2 pt-1">
                     <button
                       type="button"
                       onClick={saveCurrentTemplate}
-                      className="btn btn-primary text-xs"
+                      className="btn btn-primary flex-1 text-xs"
                     >
-                      <Palette className="mr-2 h-4 w-4" />
-                      Save Template
+                      <Palette className="mr-1.5 h-3.5 w-3.5" />
+                      Save Theme
                     </button>
                     <button
                       type="button"
@@ -1705,7 +1481,7 @@ export function SlidesWorkspace() {
                       }}
                       className="btn btn-ghost text-xs"
                     >
-                      <RefreshCcw className="mr-2 h-4 w-4" />
+                      <RefreshCcw className="mr-1.5 h-3.5 w-3.5" />
                       Reset
                     </button>
                     {selectedTemplateId.startsWith("custom:") && (
@@ -1714,51 +1490,90 @@ export function SlidesWorkspace() {
                         onClick={deleteCurrentTemplate}
                         className="btn btn-ghost text-xs text-red-600 hover:text-red-700"
                       >
-                        Delete Saved Theme
+                        Delete
                       </button>
                     )}
                   </div>
                 </div>
               </div>
+            )}
 
-              <div className="flex min-h-0 flex-col rounded-3xl border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-4 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.26)]">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <span className="eyebrow">AI Visual Dock</span>
-                    <h3 className="mt-2 text-lg font-bold text-slate-950">
-                      Slide art direction
-                    </h3>
-                  </div>
-                  <Link
-                    href="/content-studio/media"
-                    className="btn btn-ghost text-xs"
+            {/* Colors tab */}
+            {rightPanel === "colors" && (
+              <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Palette Editor</p>
+                {(
+                  [
+                    ["pageBg", "Page Background"],
+                    ["panelBg", "Panel Background"],
+                    ["accent", "Accent"],
+                    ["title", "Title"],
+                    ["hindi", "Hindi Text"],
+                    ["english", "English Text"],
+                    ["optionLabel", "Option Label"],
+                    ["footer", "Footer"],
+                  ] as Array<[keyof CustomPdfTemplateConfig["palette"], string]>
+                ).map(([key, label]) => (
+                  <label key={key} className="block space-y-1.5 text-xs">
+                    <span className="font-semibold text-slate-600">{label}</span>
+                    <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2">
+                      <input
+                        type="color"
+                        value={
+                          templateDraft.palette[key].startsWith("#")
+                            ? templateDraft.palette[key]
+                            : "#2563eb"
+                        }
+                        onChange={(event) => updatePaletteValue(key, event.target.value)}
+                        className="h-7 w-8 shrink-0 cursor-pointer rounded-lg border-0 bg-transparent"
+                      />
+                      <input
+                        value={templateDraft.palette[key]}
+                        onChange={(event) => updatePaletteValue(key, event.target.value)}
+                        className="w-full border-0 bg-transparent text-xs text-slate-700 outline-none"
+                      />
+                    </div>
+                  </label>
+                ))}
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={saveCurrentTemplate}
+                    className="btn btn-primary w-full text-xs"
                   >
-                    Open Media
-                  </Link>
+                    <Palette className="mr-1.5 h-3.5 w-3.5" />
+                    Save Palette
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* AI Visual tab */}
+            {rightPanel === "visual" && (
+              <div className="flex flex-1 flex-col overflow-hidden">
+                <div className="shrink-0 px-4 py-3">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">AI Visual Dock</p>
+                  <p className="mt-0.5 text-sm font-bold text-slate-900">Slide art direction</p>
                 </div>
 
-                <div className="mt-4 space-y-3">
+                <div className="flex-1 space-y-3 overflow-y-auto px-4 pb-4">
                   <textarea
                     value={visualPrompt}
                     onChange={(event) => setVisualPrompt(event.target.value)}
                     rows={4}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-sky-300 focus:bg-white focus:ring-4 focus:ring-sky-100"
-                    placeholder="Example: Make a rich 16:9 opening slide visual for Agriculture Supervisor exam prep with chalkboard texture, data icons, and warm academic lighting."
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-xs text-slate-700 outline-none transition focus:border-sky-300 focus:ring-2 focus:ring-sky-100"
+                    placeholder="Describe the slide visual you want..."
                   />
-                  <div className="flex flex-wrap items-center gap-2">
-                    <label className="btn btn-ghost text-xs cursor-pointer">
-                      <Upload className="mr-2 h-4 w-4" />
-                      {visualReferenceFile
-                        ? visualReferenceFile.name
-                        : "Attach reference"}
+                  <div className="flex items-center gap-2">
+                    <label className="btn btn-ghost flex-1 cursor-pointer justify-center text-xs">
+                      <Upload className="mr-1.5 h-3.5 w-3.5" />
+                      {visualReferenceFile ? visualReferenceFile.name : "Attach reference"}
                       <input
                         type="file"
                         accept="image/*"
                         className="hidden"
                         onChange={(event) =>
-                          setVisualReferenceFile(
-                            event.target.files?.[0] || null,
-                          )
+                          setVisualReferenceFile(event.target.files?.[0] || null)
                         }
                       />
                     </label>
@@ -1769,137 +1584,101 @@ export function SlidesWorkspace() {
                       className="btn btn-secondary text-xs"
                     >
                       {visualGenerating ? (
-                        <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
+                        <LoaderCircle className="mr-1.5 h-3.5 w-3.5 animate-spin" />
                       ) : (
-                        <Wand2 className="mr-2 h-4 w-4" />
+                        <Wand2 className="mr-1.5 h-3.5 w-3.5" />
                       )}
-                      Generate Visual
+                      Generate
                     </button>
                   </div>
-                </div>
 
-                <div className="mt-5 grid flex-1 gap-3 overflow-y-auto pr-1 sm:grid-cols-2">
                   {visualIdeas.length === 0 ? (
-                    <div className="sm:col-span-2 rounded-xl border border-dashed border-slate-200 bg-slate-50 p-5 text-sm text-slate-500">
-                      Your slide design ideas will appear here. These results
-                      also stay in Media Studio history.
+                    <div className="rounded-xl border border-dashed border-slate-200 bg-white p-4 text-center text-xs text-slate-500">
+                      Generated slide visuals will appear here.
                     </div>
                   ) : (
-                    visualIdeas.slice(0, 4).map((idea) => (
-                      <article
-                        key={idea.id}
-                        className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_18px_50px_-42px_rgba(15,23,42,0.28)]"
-                      >
-                        <div className="aspect-[4/3] overflow-hidden bg-slate-100">
-                          {idea.assetUrl ? (
-                            <img
-                              src={idea.assetUrl}
-                              alt={idea.prompt}
-                              className="h-full w-full object-cover transition duration-500 hover:scale-[1.03]"
-                            />
-                          ) : (
-                            <div className="flex h-full items-center justify-center text-sm text-slate-400">
-                              Visual unavailable
-                            </div>
-                          )}
-                        </div>
-                        <div className="p-4">
-                          <p className="line-clamp-3 text-sm leading-relaxed text-slate-700">
-                            {idea.prompt}
-                          </p>
-                          <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
-                            <span>{formatDateTime(idea.createdAt)}</span>
+                    <div className="grid grid-cols-2 gap-2">
+                      {visualIdeas.slice(0, 6).map((idea) => (
+                        <article
+                          key={idea.id}
+                          className="overflow-hidden rounded-xl border border-slate-200 bg-white"
+                        >
+                          <div className="aspect-[4/3] overflow-hidden bg-slate-100">
+                            {idea.assetUrl ? (
+                              <img
+                                src={idea.assetUrl}
+                                alt={idea.prompt}
+                                className="h-full w-full object-cover transition duration-500 hover:scale-[1.03]"
+                              />
+                            ) : (
+                              <div className="flex h-full items-center justify-center text-xs text-slate-400">
+                                No image
+                              </div>
+                            )}
+                          </div>
+                          <div className="p-2">
+                            <p className="line-clamp-2 text-[10px] leading-relaxed text-slate-600">
+                              {idea.prompt}
+                            </p>
                             <a
                               href={idea.assetUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1 font-semibold text-sky-600"
+                              className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-sky-600"
                             >
-                              Open
-                              <ArrowUpRight className="h-3.5 w-3.5" />
+                              Open <ArrowUpRight className="h-3 w-3" />
                             </a>
                           </div>
-                        </div>
-                      </article>
-                    ))
+                        </article>
+                      ))}
+                    </div>
                   )}
                 </div>
               </div>
-            </aside>
-          </section>
-
-          <WorkflowBridge
-            title="Continue your workflow"
-            links={[
-              {
-                label: "Question Extractor",
-                href: "/content-studio/extractor",
-                icon: FileStack,
-                description: "Extract more questions from PDFs",
-              },
-              {
-                label: "Visualize Slides",
-                href: "/content-studio/slides/visualize",
-                icon: BookImage,
-                description: "Preview the full slide deck",
-              },
-              {
-                label: "Media Studio",
-                href: "/content-studio/media",
-                icon: Sparkles,
-                description: "Generate visuals for your deck",
-              },
-              {
-                label: "Library",
-                href: "/books",
-                icon: BookOpen,
-                description: "Open source books and references",
-              },
-              {
-                label: "Tool Hub",
-                href: "/content-studio",
-                icon: SwatchBook,
-                description: "Back to all studio tools",
-              },
-            ]}
-          />
-        </div>
-
-        <div className="rounded-3xl border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-4 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.24)]">
-          <span className="eyebrow">Workspace Signals</span>
-          <div className="mt-4 grid gap-3">
-            <SignalTile
-              label="Preview Engine"
-              value={
-                previewLoading ? "Rendering" : previewUrl ? "Ready" : "Idle"
-              }
-              hint={
-                previewLoading
-                  ? "Using the live PDF engine right now"
-                  : "Preview and download share the same render path"
-              }
-            />
-            <SignalTile
-              label="Template Lab"
-              value={`${templateChoices.length} themes`}
-              hint={`${customTemplates.length} saved custom layouts available`}
-            />
-            <SignalTile
-              label="Visualizer"
-              value="Question + topic imagery"
-              hint="Open the visualizer for question-first concept slides and topic visuals"
-            />
-            <SignalTile
-              label="Saved Ideas"
-              value={formatRelativeCount(visualIdeas.length, "idea")}
-              hint="Recent art direction references created inside Slides"
-            />
+            )}
           </div>
         </div>
-      </section>
+      </div>
+
+      <WorkflowBridge
+        title="Continue your workflow"
+        links={[
+          {
+            label: "Question Extractor",
+            href: "/content-studio/extractor",
+            icon: FileStack,
+            description: "Extract more questions from PDFs",
+          },
+          {
+            label: "Visualize Slides",
+            href: "/content-studio/slides/visualize",
+            icon: BookImage,
+            description: "Preview the full slide deck",
+          },
+          {
+            label: "Media Studio",
+            href: "/content-studio/media",
+            icon: Sparkles,
+            description: "Generate visuals for your deck",
+          },
+          {
+            label: "Library",
+            href: "/books",
+            icon: BookOpen,
+            description: "Open source books and references",
+          },
+          {
+            label: "Tool Hub",
+            href: "/content-studio",
+            icon: SwatchBook,
+            description: "Back to all studio tools",
+          },
+        ]}
+      />
     </div>
   );
 }
+
 
 function MetricChip({
   label,

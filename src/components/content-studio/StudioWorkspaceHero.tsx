@@ -58,17 +58,17 @@ function WorkspaceArt({
               <div className="col-span-2 h-9 rounded-2xl bg-white/14" />
             </div>
           </div>
-          <div className="absolute right-3 top-5 h-28 w-36 rotate-[8deg] rounded-[26px] border border-white/85 bg-white/92 p-4 shadow-[0_25px_60px_-36px_rgba(59,130,246,0.34)]">
-            <div className="text-[10px] font-bold uppercase tracking-[0.24em] text-slate-500">
+          <div className="absolute right-3 top-5 h-28 w-36 rotate-[8deg] rounded-[26px] border border-white/10 bg-[rgba(8,16,34,0.88)] p-4 shadow-[0_25px_60px_-36px_rgba(59,130,246,0.34)]">
+            <div className="text-[10px] font-bold uppercase tracking-[0.24em] text-slate-300">
               Theme Lab
             </div>
             <div className="mt-4 grid grid-cols-4 gap-2">
-              <div className="h-8 rounded-2xl bg-cyan-100" />
-              <div className="h-8 rounded-2xl bg-blue-100" />
-              <div className="h-8 rounded-2xl bg-slate-100" />
-              <div className="h-8 rounded-2xl bg-amber-100" />
+              <div className="h-8 rounded-2xl bg-cyan-500/20" />
+              <div className="h-8 rounded-2xl bg-blue-500/20" />
+              <div className="h-8 rounded-2xl bg-slate-500/20" />
+              <div className="h-8 rounded-2xl bg-amber-500/20" />
             </div>
-            <div className="mt-3 h-7 rounded-2xl bg-slate-100" />
+            <div className="mt-3 h-7 rounded-2xl bg-slate-500/20" />
           </div>
         </div>
       );
@@ -92,15 +92,15 @@ function WorkspaceArt({
               ))}
             </div>
           </div>
-          <div className="absolute right-3 top-5 h-28 w-36 rotate-[10deg] rounded-[26px] border border-white/85 bg-white/92 p-4 shadow-[0_25px_60px_-36px_rgba(5,150,105,0.38)]">
-            <div className="text-[10px] font-bold uppercase tracking-[0.24em] text-slate-500">
+          <div className="absolute right-3 top-5 h-28 w-36 rotate-[10deg] rounded-[26px] border border-white/10 bg-[rgba(8,16,34,0.88)] p-4 shadow-[0_25px_60px_-36px_rgba(5,150,105,0.38)]">
+            <div className="text-[10px] font-bold uppercase tracking-[0.24em] text-slate-300">
               Review
             </div>
             <div className="mt-4 grid grid-cols-2 gap-2">
-              <div className="h-10 rounded-2xl bg-emerald-100" />
-              <div className="h-10 rounded-2xl bg-teal-100" />
-              <div className="h-10 rounded-2xl bg-slate-100" />
-              <div className="h-10 rounded-2xl bg-emerald-50" />
+              <div className="h-10 rounded-2xl bg-emerald-500/20" />
+              <div className="h-10 rounded-2xl bg-teal-500/20" />
+              <div className="h-10 rounded-2xl bg-slate-500/20" />
+              <div className="h-10 rounded-2xl bg-emerald-500/14" />
             </div>
           </div>
         </div>
@@ -124,9 +124,9 @@ function WorkspaceArt({
               <div className="h-8 flex-1 rounded-2xl bg-white/16" />
             </div>
           </div>
-          <div className="absolute right-3 top-4 h-28 w-36 rotate-[9deg] rounded-[26px] border border-white/85 bg-white/92 p-4 shadow-[0_25px_60px_-36px_rgba(79,70,229,0.38)]">
-            <div className="h-full rounded-[20px] bg-gradient-to-br from-sky-100 to-indigo-100 p-3">
-              <div className="h-10 rounded-2xl bg-gradient-to-r from-fuchsia-300 to-sky-300" />
+          <div className="absolute right-3 top-4 h-28 w-36 rotate-[9deg] rounded-[26px] border border-white/10 bg-[rgba(8,16,34,0.88)] p-4 shadow-[0_25px_60px_-36px_rgba(79,70,229,0.38)]">
+            <div className="h-full rounded-[20px] bg-gradient-to-br from-sky-500/20 to-indigo-500/20 p-3">
+              <div className="h-10 rounded-2xl bg-gradient-to-r from-fuchsia-500/40 to-sky-500/40" />
               <div className="mt-3 flex gap-2">
                 <div className="h-5 flex-1 rounded-xl bg-white" />
                 <div className="h-5 flex-1 rounded-xl bg-white/80" />
@@ -160,14 +160,14 @@ function WorkspaceArt({
               <div className="h-8 flex-1 rounded-2xl bg-white/16" />
             </div>
           </div>
-          <div className="absolute right-3 top-5 h-28 w-36 rotate-[8deg] rounded-[26px] border border-white/85 bg-white/92 p-4 shadow-[0_25px_60px_-36px_rgba(249,115,22,0.34)]">
-            <div className="text-[10px] font-bold uppercase tracking-[0.24em] text-slate-500">
+          <div className="absolute right-3 top-5 h-28 w-36 rotate-[8deg] rounded-[26px] border border-white/10 bg-[rgba(8,16,34,0.88)] p-4 shadow-[0_25px_60px_-36px_rgba(249,115,22,0.34)]">
+            <div className="text-[10px] font-bold uppercase tracking-[0.24em] text-slate-300">
               Poll Queue
             </div>
             <div className="mt-4 space-y-2">
-              <div className="h-8 rounded-2xl bg-rose-100" />
-              <div className="h-8 rounded-2xl bg-orange-100" />
-              <div className="h-8 rounded-2xl bg-amber-100" />
+              <div className="h-8 rounded-2xl bg-rose-500/20" />
+              <div className="h-8 rounded-2xl bg-orange-500/20" />
+              <div className="h-8 rounded-2xl bg-amber-500/20" />
             </div>
           </div>
         </div>
@@ -187,14 +187,14 @@ function WorkspaceArt({
               <div className="h-9 w-36 rounded-[18px] bg-white/20" />
             </div>
           </div>
-          <div className="absolute right-3 top-5 h-28 w-36 rotate-[8deg] rounded-[26px] border border-white/85 bg-white/92 p-4 shadow-[0_25px_60px_-36px_rgba(5,150,105,0.34)]">
-            <div className="text-[10px] font-bold uppercase tracking-[0.24em] text-slate-500">
+          <div className="absolute right-3 top-5 h-28 w-36 rotate-[8deg] rounded-[26px] border border-white/10 bg-[rgba(8,16,34,0.88)] p-4 shadow-[0_25px_60px_-36px_rgba(5,150,105,0.34)]">
+            <div className="text-[10px] font-bold uppercase tracking-[0.24em] text-slate-300">
               Campaigns
             </div>
             <div className="mt-4 space-y-2">
-              <div className="h-7 rounded-2xl bg-lime-100" />
-              <div className="h-7 rounded-2xl bg-emerald-100" />
-              <div className="h-7 rounded-2xl bg-slate-100" />
+              <div className="h-7 rounded-2xl bg-lime-500/20" />
+              <div className="h-7 rounded-2xl bg-emerald-500/20" />
+              <div className="h-7 rounded-2xl bg-slate-500/20" />
             </div>
           </div>
         </div>
@@ -214,14 +214,14 @@ function WorkspaceArt({
               <div className="h-9 w-36 rounded-[18px] bg-white/20" />
             </div>
           </div>
-          <div className="absolute right-3 top-5 h-28 w-36 rotate-[8deg] rounded-[26px] border border-white/85 bg-white/92 p-4 shadow-[0_25px_60px_-36px_rgba(2,132,199,0.34)]">
-            <div className="text-[10px] font-bold uppercase tracking-[0.24em] text-slate-500">
+          <div className="absolute right-3 top-5 h-28 w-36 rotate-[8deg] rounded-[26px] border border-white/10 bg-[rgba(8,16,34,0.88)] p-4 shadow-[0_25px_60px_-36px_rgba(2,132,199,0.34)]">
+            <div className="text-[10px] font-bold uppercase tracking-[0.24em] text-slate-300">
               Targets
             </div>
             <div className="mt-4 space-y-2">
-              <div className="h-7 rounded-2xl bg-cyan-100" />
-              <div className="h-7 rounded-2xl bg-sky-100" />
-              <div className="h-7 rounded-2xl bg-slate-100" />
+              <div className="h-7 rounded-2xl bg-cyan-500/20" />
+              <div className="h-7 rounded-2xl bg-sky-500/20" />
+              <div className="h-7 rounded-2xl bg-slate-500/20" />
             </div>
           </div>
         </div>
@@ -242,14 +242,14 @@ function WorkspaceArt({
               <div className="h-10 rounded-2xl bg-white/18" />
             </div>
           </div>
-          <div className="absolute right-3 top-5 h-28 w-36 rotate-[8deg] rounded-[26px] border border-white/85 bg-white/92 p-4 shadow-[0_25px_60px_-36px_rgba(249,115,22,0.34)]">
-            <div className="text-[10px] font-bold uppercase tracking-[0.24em] text-slate-500">
+          <div className="absolute right-3 top-5 h-28 w-36 rotate-[8deg] rounded-[26px] border border-white/10 bg-[rgba(8,16,34,0.88)] p-4 shadow-[0_25px_60px_-36px_rgba(249,115,22,0.34)]">
+            <div className="text-[10px] font-bold uppercase tracking-[0.24em] text-slate-300">
               Feed
             </div>
             <div className="mt-4 space-y-2">
-              <div className="h-7 rounded-2xl bg-pink-100" />
-              <div className="h-7 rounded-2xl bg-orange-100" />
-              <div className="h-7 rounded-2xl bg-amber-50" />
+              <div className="h-7 rounded-2xl bg-pink-500/20" />
+              <div className="h-7 rounded-2xl bg-orange-500/20" />
+              <div className="h-7 rounded-2xl bg-amber-500/14" />
             </div>
           </div>
         </div>
@@ -269,14 +269,14 @@ function WorkspaceArt({
               <div className="h-10 w-4/5 rounded-[18px] bg-white/18" />
             </div>
           </div>
-          <div className="absolute right-3 top-5 h-28 w-36 rotate-[8deg] rounded-[26px] border border-white/85 bg-white/92 p-4 shadow-[0_25px_60px_-36px_rgba(79,70,229,0.32)]">
-            <div className="text-[10px] font-bold uppercase tracking-[0.24em] text-slate-500">
+          <div className="absolute right-3 top-5 h-28 w-36 rotate-[8deg] rounded-[26px] border border-white/10 bg-[rgba(8,16,34,0.88)] p-4 shadow-[0_25px_60px_-36px_rgba(79,70,229,0.32)]">
+            <div className="text-[10px] font-bold uppercase tracking-[0.24em] text-slate-300">
               Page Desk
             </div>
             <div className="mt-4 grid grid-cols-2 gap-2">
-              <div className="h-10 rounded-2xl bg-blue-100" />
-              <div className="h-10 rounded-2xl bg-indigo-100" />
-              <div className="col-span-2 h-8 rounded-2xl bg-slate-100" />
+              <div className="h-10 rounded-2xl bg-blue-500/20" />
+              <div className="h-10 rounded-2xl bg-indigo-500/20" />
+              <div className="col-span-2 h-8 rounded-2xl bg-slate-500/20" />
             </div>
           </div>
         </div>
@@ -298,14 +298,14 @@ function WorkspaceArt({
             </div>
             <div className="mt-4 h-14 rounded-[20px] bg-white/12" />
           </div>
-          <div className="absolute right-3 top-5 h-28 w-36 rotate-[8deg] rounded-[26px] border border-white/85 bg-white/92 p-4 shadow-[0_25px_60px_-36px_rgba(24,24,27,0.22)]">
-            <div className="text-[10px] font-bold uppercase tracking-[0.24em] text-slate-500">
+          <div className="absolute right-3 top-5 h-28 w-36 rotate-[8deg] rounded-[26px] border border-white/10 bg-[rgba(8,16,34,0.88)] p-4 shadow-[0_25px_60px_-36px_rgba(24,24,27,0.22)]">
+            <div className="text-[10px] font-bold uppercase tracking-[0.24em] text-slate-300">
               Timeline
             </div>
             <div className="mt-4 space-y-2">
-              <div className="h-7 rounded-2xl bg-slate-100" />
-              <div className="h-7 rounded-2xl bg-zinc-100" />
-              <div className="h-7 rounded-2xl bg-slate-50" />
+              <div className="h-7 rounded-2xl bg-slate-500/20" />
+              <div className="h-7 rounded-2xl bg-zinc-500/20" />
+              <div className="h-7 rounded-2xl bg-slate-500/20" />
             </div>
           </div>
         </div>
@@ -341,14 +341,14 @@ function WorkspaceArt({
               <div className="h-6 rounded-xl bg-white/14 text-center text-[8px] leading-6 font-bold">ALUMNI</div>
             </div>
           </div>
-          <div className="absolute right-3 top-5 h-28 w-36 rotate-[8deg] rounded-[26px] border border-white/85 bg-white/92 p-4 shadow-[0_25px_60px_-36px_rgba(124,58,237,0.34)]">
-            <div className="text-[10px] font-bold uppercase tracking-[0.24em] text-slate-500">
+          <div className="absolute right-3 top-5 h-28 w-36 rotate-[8deg] rounded-[26px] border border-white/10 bg-[rgba(8,16,34,0.88)] p-4 shadow-[0_25px_60px_-36px_rgba(124,58,237,0.34)]">
+            <div className="text-[10px] font-bold uppercase tracking-[0.24em] text-slate-300">
               Pipeline
             </div>
             <div className="mt-4 space-y-2">
-              <div className="h-7 rounded-2xl bg-violet-100" />
-              <div className="h-7 rounded-2xl bg-purple-100" />
-              <div className="h-7 rounded-2xl bg-slate-100" />
+              <div className="h-7 rounded-2xl bg-violet-500/20" />
+              <div className="h-7 rounded-2xl bg-purple-500/20" />
+              <div className="h-7 rounded-2xl bg-slate-500/20" />
             </div>
           </div>
         </div>
@@ -383,14 +383,14 @@ function WorkspaceArt({
               <div className="h-7 rounded-2xl bg-white/14" />
             </div>
           </div>
-          <div className="absolute right-3 top-5 h-28 w-36 rotate-[8deg] rounded-[26px] border border-white/85 bg-white/92 p-4 shadow-[0_25px_60px_-36px_rgba(234,88,12,0.32)]">
-            <div className="text-[10px] font-bold uppercase tracking-[0.24em] text-slate-500">
+          <div className="absolute right-3 top-5 h-28 w-36 rotate-[8deg] rounded-[26px] border border-white/10 bg-[rgba(8,16,34,0.88)] p-4 shadow-[0_25px_60px_-36px_rgba(234,88,12,0.32)]">
+            <div className="text-[10px] font-bold uppercase tracking-[0.24em] text-slate-300">
               Staff Desk
             </div>
             <div className="mt-4 space-y-2">
-              <div className="h-7 rounded-2xl bg-amber-100" />
-              <div className="h-7 rounded-2xl bg-orange-100" />
-              <div className="h-7 rounded-2xl bg-slate-100" />
+              <div className="h-7 rounded-2xl bg-amber-500/20" />
+              <div className="h-7 rounded-2xl bg-orange-500/20" />
+              <div className="h-7 rounded-2xl bg-slate-500/20" />
             </div>
           </div>
         </div>
@@ -442,8 +442,6 @@ export function StudioWorkspaceHero({
               </Link>
             ))}
           </div>
-
-          {helperText && <p className="workspace-hero-helper">{helperText}</p>}
         </div>
 
         <div className="workspace-hero-art" aria-hidden="true">

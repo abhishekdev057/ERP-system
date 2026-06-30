@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
-import { Trash2, UserCog, Building2, ShieldAlert, Key } from "lucide-react";
+import { Trash2, UserCog, Building2, ShieldAlert, Key, WifiOff } from "lucide-react";
 import { RoleSelect, DeleteButton, UserCreationForm } from "./client-actions";
 import UserAvatar from "@/components/ui/UserAvatar";
 
@@ -43,19 +43,46 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
         getFirstQueryValue(searchParams?.error)
     );
 
-    const users = await prisma.user.findMany({
-        include: {
-            organization: {
-                select: { name: true }
-            }
-        },
-        orderBy: { createdAt: "desc" }
-    });
+    let users: any[] = [];
+    let organizations: any[] = [];
 
-    const organizations = await prisma.organization.findMany({
-        select: { id: true, name: true },
-        orderBy: { name: "asc" }
-    });
+    try {
+        [users, organizations] = await Promise.all([
+            prisma.user.findMany({
+                include: {
+                    organization: {
+                        select: { name: true }
+                    }
+                },
+                orderBy: { createdAt: "desc" }
+            }),
+            prisma.organization.findMany({
+                select: { id: true, name: true },
+                orderBy: { name: "asc" }
+            }),
+        ]);
+    } catch (err) {
+        console.warn("[admin/users] Database unreachable:", (err as Error).message ?? err);
+        return (
+            <div className="page-container page-container-wide">
+                <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-3">
+                    <UserCog className="w-8 h-8 text-blue-600" /> User Management
+                </h1>
+                <div className="mt-8 flex flex-col items-start gap-4 surface surface-premium rounded-[28px] p-8 max-w-md">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100">
+                        <WifiOff className="h-6 w-6 text-slate-500" />
+                    </div>
+                    <div>
+                        <p className="text-base font-bold text-slate-900">Database unreachable</p>
+                        <p className="text-sm text-slate-500 mt-2 leading-relaxed">
+                            The server could not connect to the database right now. This is usually a temporary network issue. Please refresh the page in a moment.
+                        </p>
+                    </div>
+                    <a href="/admin/users" className="btn btn-secondary text-xs">Try again</a>
+                </div>
+            </div>
+        );
+    }
 
     async function deleteUser(formData: FormData) {
         "use server";
@@ -180,7 +207,7 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
     }
 
     return (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <div className="page-container page-container-wide">
             <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-3">
                 <UserCog className="w-8 h-8 text-blue-600" /> User Management
             </h1>

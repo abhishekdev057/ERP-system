@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request: NextRequest) {
     try {
-        const auth = await enforceToolAccess(["media-studio", "pdf-to-pdf"]);
+        const auth = await enforceToolAccess("telegram");
         const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
         const botToken = String(body.botToken || "").trim() || undefined;
 
@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
 
 export async function DELETE() {
     try {
-        const auth = await enforceToolAccess(["media-studio", "pdf-to-pdf"]);
+        const auth = await enforceToolAccess("telegram");
         const disconnected = await disconnectTelegramConnection(auth.userId);
         return NextResponse.json({ disconnected });
     } catch (error) {

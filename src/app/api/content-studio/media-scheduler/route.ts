@@ -109,7 +109,7 @@ async function validateLinkedMedia(
 
 export async function GET(request: NextRequest) {
     try {
-        const auth = await enforceToolAccess(["media-studio", "pdf-to-pdf"]);
+        const auth = await enforceToolAccess("media-scheduler");
         const { searchParams } = new URL(request.url);
         const now = new Date();
         const defaultFrom = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -191,7 +191,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
     try {
-        const auth = await enforceToolAccess(["media-studio", "pdf-to-pdf"]);
+        const auth = await enforceToolAccess("media-scheduler");
         const body = await request.json();
 
         const title = normalizeText(body?.title, 140);

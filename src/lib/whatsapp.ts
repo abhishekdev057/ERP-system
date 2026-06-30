@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { readOrganizationAssetContent } from "@/lib/organization-assets";
 
 const DEFAULT_GRAPH_API_VERSION = process.env.WHATSAPP_GRAPH_API_VERSION || "v22.0";
 const META_GRAPH_BASE_URL = `https://graph.facebook.com/${DEFAULT_GRAPH_API_VERSION}`;
@@ -80,6 +81,10 @@ type WhatsAppMessageSendResponse = {
         id?: string;
         message_status?: string;
     }>;
+};
+
+type WhatsAppMediaUploadResponse = {
+    id?: string;
 };
 
 export type WhatsAppTemplateSummary = {
@@ -228,6 +233,25 @@ async function graphApiRequest<T>(
     throw parseGraphError(payload, "WhatsApp API request failed.", response.status);
 }
 
+async function graphMultipartRequest<T>(
+    accessToken: string,
+    pathname: string,
+    formData: FormData
+): Promise<T> {
+    const response = await fetch(graphUrl(pathname), {
+        method: "POST",
+        headers: {
+            Authorization: `Bearer ${accessToken}`,
+            Accept: "application/json",
+        },
+        body: formData,
+        cache: "no-store",
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (response.ok) return payload as T;
+    throw parseGraphError(payload, "WhatsApp media upload failed.", response.status);
+}
+
 function normalizePhoneNumber(value: string) {
     return String(value || "").replace(/[^\d]/g, "");
 }
@@ -284,7 +308,7 @@ async function ensureConnectionOwnership(userId: string) {
 }
 
 export function buildWhatsAppRedirectUri(origin: string) {
-    return `${origin.replace(/\/$/, "")}/pdf-to-pdf/media`;
+    return `${origin.replace(/\/$/, "")}/content-studio/media`;
 }
 
 export function getWhatsAppPublicConfig(origin: string): WhatsAppPublicConfig {
@@ -669,6 +693,7 @@ async function createOutboundMessageRecord(options: {
     toWaId: string;
     textBody?: string;
     templateName?: string;
+    messageType?: string;
     status?: string;
     payload?: unknown;
 }) {
@@ -679,7 +704,7 @@ async function createOutboundMessageRecord(options: {
             campaignId: options.campaignId || null,
             wamid: options.wamid || null,
             direction: "outbound",
-            type: options.templateName ? "template" : "text",
+            type: options.templateName ? "template" : options.messageType || "text",
             toWaId: options.toWaId,
             textBody: options.textBody || null,
             templateName: options.templateName || null,
@@ -757,6 +782,90 @@ export async function sendWhatsAppTextMessage(options: {
     });
 
     return { wamid, conversationId: conversation.id };
+}
+
+export async function sendWhatsAppAssetMessage(options: {
+    userId: string;
+    organizationId: string | null;
+    role: string;
+    to: string;
+    assetKey: string;
+    caption?: string;
+}) {
+    const connection = await ensureConnectionOwnership(options.userId);
+    const to = normalizePhoneNumber(options.to);
+    if (!to) {
+        throw new WhatsAppError("Recipient phone number is required.", "whatsapp_recipient_required", 400);
+    }
+
+    const asset = await readOrganizationAssetContent(options.assetKey, {
+        userId: options.userId,
+        organizationId: options.organizationId,
+        role: options.role,
+    });
+    if (!asset) {
+        throw new WhatsAppError("The selected organization asset is unavailable.", "whatsapp_asset_missing", 404);
+    }
+
+    const messageType = asset.mimeType.startsWith("image/")
+        ? "image"
+        : asset.mimeType.startsWith("video/")
+            ? "video"
+            : asset.mimeType.startsWith("audio/")
+                ? "audio"
+                : "document";
+    const caption = String(options.caption || "").trim();
+    const form = new FormData();
+    form.set("messaging_product", "whatsapp");
+    form.set("type", asset.mimeType);
+    form.set(
+        "file",
+        new Blob([new Uint8Array(asset.buffer)], { type: asset.mimeType }),
+        asset.fileName
+    );
+    const upload = await graphMultipartRequest<WhatsAppMediaUploadResponse>(
+        connection.accessToken || "",
+        `${connection.phoneNumberId}/media`,
+        form
+    );
+    if (!upload.id) {
+        throw new WhatsAppError("WhatsApp accepted no media ID.", "whatsapp_media_upload_failed", 502);
+    }
+
+    const summary = caption || `Shared ${asset.fileName}`;
+    const conversation = await ensureConversation(connection.id, to, undefined, summary, "outbound", new Date());
+    const mediaPayload: Record<string, string> = { id: upload.id };
+    if (caption && messageType !== "audio") mediaPayload.caption = caption;
+    if (messageType === "document") mediaPayload.filename = asset.fileName;
+
+    const payload = await graphApiRequest<WhatsAppMessageSendResponse>(
+        connection.accessToken || "",
+        `${connection.phoneNumberId}/messages`,
+        {
+            method: "POST",
+            body: {
+                messaging_product: "whatsapp",
+                recipient_type: "individual",
+                to,
+                type: messageType,
+                [messageType]: mediaPayload,
+            },
+        }
+    );
+
+    const wamid = String(payload.messages?.[0]?.id || "").trim() || undefined;
+    await createOutboundMessageRecord({
+        connectionId: connection.id,
+        conversationId: conversation.id,
+        wamid,
+        toWaId: to,
+        textBody: summary,
+        messageType,
+        status: payload.messages?.[0]?.message_status || "sent",
+        payload: { send: payload, assetKey: options.assetKey, fileName: asset.fileName },
+    });
+
+    return { wamid, conversationId: conversation.id, messageType };
 }
 
 export async function sendWhatsAppTemplateMessage(options: {

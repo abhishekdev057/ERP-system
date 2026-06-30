@@ -1,12 +1,15 @@
-import { writeFile, mkdir } from "fs/promises";
-import path from "path";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/api-auth";
+import {
+    createStorageObjectKey,
+    getObjectStorage,
+    requirePublicObjectUrl,
+} from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
 
-const ALLOWED_TYPES = ["image/png", "image/jpeg", "image/jpg", "image/webp", "image/svg+xml", "image/gif"];
+const ALLOWED_TYPES = ["image/png", "image/jpeg", "image/jpg", "image/webp", "image/gif"];
 const MAX_SIZE = 5 * 1024 * 1024; // 5MB
 
 export async function POST(request: NextRequest) {
@@ -38,23 +41,31 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: "File too large. Maximum 5MB." }, { status: 413 });
         }
 
-        const ext = file.name.split(".").pop() || "png";
-        const uploadDir = path.join(process.cwd(), "public", "uploads", "logos");
-        await mkdir(uploadDir, { recursive: true });
-
-        const fileName = `${orgId}.${ext}`;
-        const filePath = path.join(uploadDir, fileName);
         const buffer = Buffer.from(await file.arrayBuffer());
-        await writeFile(filePath, buffer);
-
-        const logoPath = `/uploads/logos/${fileName}`;
+        const object = await getObjectStorage().putObject({
+            key: createStorageObjectKey({
+                organizationId: orgId,
+                userId: auth.userId,
+                scope: "logos",
+                contentType: file.type,
+                originalName: file.name,
+            }),
+            body: buffer,
+            contentType: file.type,
+            visibility: "public",
+            metadata: {
+                "nexora-user-id": auth.userId,
+                "nexora-organization-id": orgId,
+            },
+        });
+        const logoPath = requirePublicObjectUrl(object);
 
         await prisma.organization.update({
             where: { id: orgId },
             data: { logo: logoPath },
         });
 
-        return NextResponse.json({ success: true, logo: logoPath });
+        return NextResponse.json({ success: true, logo: logoPath, object });
     } catch (error) {
         if (error instanceof NextResponse) throw error;
         console.error("Logo upload error:", error);

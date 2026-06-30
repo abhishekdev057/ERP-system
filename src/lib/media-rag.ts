@@ -7,6 +7,7 @@ import {
     type MediaKnowledgeRetrievalResult,
 } from "@/lib/knowledge-index";
 import { prisma } from "@/lib/prisma";
+import { buildSourceId } from "@/lib/gemini-policy";
 
 export type {
     KnowledgeIndexSummary,
@@ -131,7 +132,8 @@ async function loadFallbackMediaKnowledgeContext(options: {
             ? (state.sourceCounts as Record<string, number>)
             : {};
 
-    const references: MediaKnowledgeReference[] = rows.map((row) => ({
+    const references: MediaKnowledgeReference[] = rows.map((row, index) => ({
+        citationId: buildSourceId(index),
         type: mapSourceTypeToReference(String(row.sourceType)),
         title: String(row.title || "Knowledge Item"),
         summary: String(row.summary || row.content || "")

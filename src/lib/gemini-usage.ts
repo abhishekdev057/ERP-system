@@ -1,5 +1,11 @@
 import { promises as fs } from "fs";
 import path from "path";
+import {
+    GEMINI_EMBEDDING_MODEL,
+    GEMINI_IMAGE_MODEL,
+    GEMINI_TEXT_MODEL,
+    GEMINI_VIDEO_MODEL,
+} from "@/lib/gemini-policy";
 
 const GEMINI_USAGE_STORE_DIR = path.join(process.cwd(), ".nexora-cache");
 const GEMINI_USAGE_STORE_FILE = path.join(GEMINI_USAGE_STORE_DIR, "gemini-usage.json");
@@ -94,55 +100,55 @@ export type GeminiRateLimitInfo = {
 const GEMINI_USAGE_ACTIONS: Record<string, GeminiActionDefinition> = {
     assistant_chat: {
         label: "Media assistant chat",
-        model: "gemini-2.5-flash",
+        model: GEMINI_TEXT_MODEL,
         weight: 1,
         note: "Knowledge and prompt-help chat runs.",
     },
     social_publish_copy: {
         label: "Social publish copy assist",
-        model: "gemini-2.5-flash",
+        model: GEMINI_TEXT_MODEL,
         weight: 1,
         note: "Caption or title generation before publishing.",
     },
     image_generation: {
         label: "Image generation",
-        model: "gemini-2.5-flash-image",
+        model: GEMINI_IMAGE_MODEL,
         weight: 4,
         note: "Still visual generation requests.",
     },
     image_validation: {
         label: "Image QA validation",
-        model: "gemini-2.5-flash",
+        model: GEMINI_TEXT_MODEL,
         weight: 1,
         note: "Post-generation text and logo verification.",
     },
     video_generation: {
         label: "Video generation job",
-        model: "veo-3.1-generate-preview",
+        model: GEMINI_VIDEO_MODEL,
         weight: 6,
         note: "Long-running video generation requests.",
     },
     video_status_poll: {
         label: "Video job status polling",
-        model: "veo-3.1-generate-preview",
+        model: GEMINI_VIDEO_MODEL,
         weight: 1,
         note: "Polling for video generation completion.",
     },
     knowledge_index_embedding: {
         label: "Knowledge index embedding",
-        model: "text-embedding-004",
+        model: GEMINI_EMBEDDING_MODEL,
         weight: 1,
         note: "Embedding refreshed knowledge chunks for enterprise retrieval.",
     },
     knowledge_query_embedding: {
         label: "Knowledge query embedding",
-        model: "text-embedding-004",
+        model: GEMINI_EMBEDDING_MODEL,
         weight: 1,
         note: "Embedding the active user query for semantic retrieval.",
     },
     svg_slide_generation: {
         label: "SVG slide generation",
-        model: "gemini-2.5-flash",
+        model: GEMINI_TEXT_MODEL,
         weight: 2,
         note: "Exact question slide generation as editable SVG markup.",
     },

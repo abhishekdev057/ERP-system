@@ -23,6 +23,7 @@ import {
     UserRoundCog,
     Users,
     Video,
+    WifiOff,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { authOptions } from "@/lib/auth";
@@ -36,10 +37,24 @@ import { CopyButton, DeleteOrgButton } from "./client-actions";
 
 const TOOL_ICONS: Record<string, LucideIcon> = {
     "pdf-to-pdf": Sparkles,
+    slides: MonitorPlay,
+    "documents-media": ClipboardList,
     library: BookOpen,
+    classes: GraduationCap,
+    "omr-evaluation": ScanLine,
     students: GraduationCap,
     members: Users,
     "media-studio": BrushCleaning,
+    "media-gallery": BrushCleaning,
+    "media-scheduler": CalendarCheck,
+    youtube: Video,
+    "youtube-comments": Headphones,
+    "youtube-polls": ClipboardList,
+    whatsapp: Radio,
+    telegram: Radio,
+    instagram: Radio,
+    facebook: Radio,
+    x: Radio,
     whiteboard: PenSquare,
     attendance: CalendarCheck,
     transport: Bus,
@@ -109,32 +124,62 @@ export default async function AdminWorkspacesPage() {
         redirect("/");
     }
 
-    const organizations = await prisma.organization.findMany({
-        include: {
-            users: {
-                select: {
-                    id: true,
-                    name: true,
-                    email: true,
-                    username: true,
-                    visiblePassword: true,
-                    role: true,
-                    designation: true,
-                    allowedTools: true,
+    let organizations: any[] = [];
+
+    try {
+        organizations = await prisma.organization.findMany({
+            include: {
+                users: {
+                    select: {
+                        id: true,
+                        name: true,
+                        email: true,
+                        username: true,
+                        visiblePassword: true,
+                        role: true,
+                        designation: true,
+                        allowedTools: true,
+                    },
+                    orderBy: { createdAt: "asc" },
                 },
-                orderBy: { createdAt: "asc" },
-            },
-            _count: {
-                select: {
-                    pdfDocuments: true,
-                    books: true,
-                    students: true,
-                    generatedMedia: true,
+                _count: {
+                    select: {
+                        pdfDocuments: true,
+                        books: true,
+                        students: true,
+                        generatedMedia: true,
+                    },
                 },
             },
-        },
-        orderBy: { createdAt: "desc" },
-    });
+            orderBy: { createdAt: "desc" },
+        });
+    } catch (err) {
+        console.warn("[admin/workspaces] Database unreachable:", (err as Error).message ?? err);
+        return (
+            <div className="page-container page-container-wide">
+                <header className="page-header mb-8 items-start">
+                    <div>
+                        <span className="eyebrow flex items-center gap-2 text-blue-600">
+                            <Building2 className="h-4 w-4" /> System Admin
+                        </span>
+                        <h1 className="heading-xl mt-3">Institute Command Center</h1>
+                    </div>
+                </header>
+                <div className="flex flex-col items-start gap-4 surface surface-premium rounded-[28px] p-8 max-w-md">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100">
+                        <WifiOff className="h-6 w-6 text-slate-500" />
+                    </div>
+                    <div>
+                        <p className="text-base font-bold text-slate-900">Database unreachable</p>
+                        <p className="text-sm text-slate-500 mt-2 leading-relaxed">
+                            The server could not connect to the database right now. This is usually a temporary network issue. Please refresh the page in a moment.
+                        </p>
+                    </div>
+                    <a href="/admin/workspaces" className="btn btn-secondary text-xs">Try again</a>
+                </div>
+            </div>
+        );
+    }
 
     async function createOrganization(formData: FormData) {
         "use server";
@@ -143,10 +188,7 @@ export default async function AdminWorkspacesPage() {
         const name = String(formData.get("name") || "").trim();
         if (!name) return;
 
-        const selectedTools = normalizeToolIds(formData.getAll("tools"));
-        const allowedTools = selectedTools.length > 0
-            ? selectedTools
-            : CORE_ORG_DEFAULT_TOOL_IDS;
+        const allowedTools = normalizeToolIds(formData.getAll("tools"));
         const id = await generateOrganizationId();
         const orgType = String(formData.get("orgType") || "").trim() || undefined;
         const location = String(formData.get("location") || "").trim() || undefined;
@@ -274,10 +316,6 @@ export default async function AdminWorkspacesPage() {
                         <span className="tool-chip">Module grants: {totalGrantedTools}</span>
                     </div>
                 </div>
-                <div className="flex flex-wrap gap-3">
-                    <a href="/admin/dashboard" className="btn btn-secondary">System Health</a>
-                    <a href="/admin/users" className="btn btn-primary">Provision Users</a>
-                </div>
             </header>
 
             <section className="grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_420px]">
@@ -346,9 +384,9 @@ export default async function AdminWorkspacesPage() {
 
                         <div className="space-y-4">
                             <div>
-                                <h3 className="text-sm font-bold text-slate-950">Module blueprint</h3>
+                                <h3 className="text-sm font-bold text-slate-950">Workspace permissions</h3>
                                 <p className="mt-1 text-xs leading-5 text-slate-500">
-                                    These are institute-level grants. Workspace admins can only assign members from this set.
+                                    Every workspace is granted independently. Organization admins can only assign members from this exact set.
                                 </p>
                             </div>
                             <div className="grid gap-4 lg:grid-cols-2">
@@ -405,8 +443,8 @@ export default async function AdminWorkspacesPage() {
                     <div className="surface rounded-[28px] p-5">
                         <h2 className="text-base font-bold text-slate-950">Access model</h2>
                         <div className="mt-4 space-y-3 text-sm leading-6 text-slate-600">
-                            <p><strong className="text-slate-900">System Admin</strong> grants modules to institutes.</p>
-                            <p><strong className="text-slate-900">Workspace Admin</strong> receives institute-level modules and assigns members.</p>
+                            <p><strong className="text-slate-900">System Admin</strong> grants each workspace independently to institutes.</p>
+                            <p><strong className="text-slate-900">Organization Admin</strong> assigns only those granted workspaces to members.</p>
                             <p><strong className="text-slate-900">Members</strong> get no automatic tools; they only use explicit grants.</p>
                             <p><strong className="text-slate-900">Virtual apps/hardware</strong> are modeled as access-controlled modules now, APIs later.</p>
                         </div>
@@ -440,8 +478,8 @@ export default async function AdminWorkspacesPage() {
                     <div className="grid gap-5 xl:grid-cols-2">
                         {organizations.map((org) => {
                             const orgTools = normalizeToolIds(org.allowedTools);
-                            const admins = org.users.filter((user) => user.role === "ORG_ADMIN");
-                            const members = org.users.filter((user) => user.role === "MEMBER");
+                            const admins = org.users.filter((user: any) => user.role === "ORG_ADMIN");
+                            const members = org.users.filter((user: any) => user.role === "MEMBER");
 
                             return (
                                 <article key={org.id} className="surface surface-premium overflow-hidden rounded-[28px]">
@@ -469,16 +507,11 @@ export default async function AdminWorkspacesPage() {
 
                                     <div className="grid gap-5 p-6 lg:grid-cols-[1fr_1.1fr]">
                                         <div>
-                                            <div className="flex items-center justify-between">
-                                                <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-500">
-                                                    People
-                                                </p>
-                                                <a href="/admin/users" className="text-xs font-bold text-blue-600 hover:text-blue-700">
-                                                    Manage users
-                                                </a>
-                                            </div>
+                                            <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-500">
+                                                People
+                                            </p>
                                             <div className="mt-3 space-y-2">
-                                                {org.users.slice(0, 5).map((user) => (
+                                                {org.users.slice(0, 5).map((user: any) => (
                                                     <div key={user.id} className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50/70 p-3">
                                                         <div className="min-w-0">
                                                             <p className="truncate text-sm font-bold text-slate-800">{user.name || user.username || user.email || "Unnamed"}</p>

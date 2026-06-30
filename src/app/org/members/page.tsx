@@ -3,8 +3,9 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
+import { WifiOff } from "lucide-react";
 import { OrgMembersClient } from "./client";
-import { PageShell } from "@/components/ui/PageShell";
+import { PageShell, PageSection } from "@/components/ui/PageShell";
 import { WorkflowBridge } from "@/components/ui/WorkflowBridge";
 import { normalizeToolIds } from "@/lib/tool-registry";
 
@@ -14,26 +15,52 @@ export default async function OrgMembersPage() {
     const role = (session?.user as any)?.role;
     const canManageMembers = role === "ORG_ADMIN" && Boolean(orgId);
 
-    const org = orgId
-        ? await prisma.organization.findUnique({
-            where: { id: orgId },
-            select: { id: true, name: true, allowedTools: true }
-        })
-        : null;
-    const orgAllowedTools = normalizeToolIds(org?.allowedTools || []);
+    let org: any = null;
+    let members: any[] = [];
 
-    const members = orgId
-        ? await prisma.user.findMany({
-            where: { organizationId: orgId },
-            orderBy: { createdAt: "desc" },
-            select: {
-                id: true, name: true, email: true, username: true,
-                role: true, designation: true, image: true,
-                visiblePassword: true, allowedTools: true, createdAt: true,
-                salaryMonthly: true, dateOfJoining: true,
-            }
-        })
-        : [];
+    try {
+        if (orgId) {
+            [org, members] = await Promise.all([
+                prisma.organization.findUnique({
+                    where: { id: orgId },
+                    select: { id: true, name: true, allowedTools: true }
+                }),
+                prisma.user.findMany({
+                    where: { organizationId: orgId },
+                    orderBy: { createdAt: "desc" },
+                    select: {
+                        id: true, name: true, email: true, username: true,
+                        role: true, designation: true, image: true,
+                        visiblePassword: true, allowedTools: true, createdAt: true,
+                        salaryMonthly: true, dateOfJoining: true,
+                    }
+                }),
+            ]);
+        }
+    } catch (err) {
+        console.warn("[org/members] Database unreachable:", (err as Error).message ?? err);
+        return (
+            <PageShell>
+                <PageSection tone="premium" padding="lg">
+                    <div className="flex flex-col items-start gap-4 max-w-md py-8">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100">
+                            <WifiOff className="h-6 w-6 text-slate-500" />
+                        </div>
+                        <div>
+                            <span className="eyebrow">Members</span>
+                            <h1 className="heading-xl mt-3">Database unreachable</h1>
+                            <p className="text-sm text-muted mt-3 leading-relaxed">
+                                The server could not connect to the database right now. This is usually a temporary network issue. Please refresh the page in a moment.
+                            </p>
+                        </div>
+                        <a href="/org/members" className="btn btn-secondary text-xs">Try again</a>
+                    </div>
+                </PageSection>
+            </PageShell>
+        );
+    }
+
+    const orgAllowedTools = normalizeToolIds(org?.allowedTools || []);
 
     async function addMemberByEmail(formData: FormData) {
         "use server";

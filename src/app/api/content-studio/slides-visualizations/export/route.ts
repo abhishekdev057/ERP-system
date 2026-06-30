@@ -414,7 +414,7 @@ function drawFullSlideAsset(
 
 export async function GET(request: NextRequest) {
     try {
-        const auth = await enforceToolAccess(["pdf-to-pdf", "media-studio"]);
+        const auth = await enforceToolAccess("slides");
         const documentId = sanitizeText(request.nextUrl.searchParams.get("documentId"), 80);
         const contentType: SlideVisualizationContentType =
             request.nextUrl.searchParams.get("contentType") === "topic" ? "topic" : "question";

@@ -18,6 +18,7 @@ import {
 } from "@/lib/services/image-extraction-service";
 import { getServerRuntimeProfile } from "@/lib/server-runtime-profile";
 import { normalizeAnswerFromCandidates } from "@/lib/question-utils";
+import { GEMINI_TEXT_FALLBACK_MODEL, GEMINI_TEXT_MODEL } from "@/lib/gemini-policy";
 
 export const dynamic = "force-dynamic";
 
@@ -46,9 +47,9 @@ const EXTRACTION_MODEL_CODES = Array.from(
         (process.env.GEMINI_EXTRACTION_MODELS ||
             [
                 process.env.GEMINI_EXTRACTION_MODEL,
-                "gemini-2.5-flash",
+                GEMINI_TEXT_MODEL,
                 process.env.GEMINI_EXTRACTION_FALLBACK_MODEL,
-                "gemini-2.5-flash-lite",
+                GEMINI_TEXT_FALLBACK_MODEL,
             ]
                 .filter(Boolean)
                 .join(","))

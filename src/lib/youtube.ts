@@ -1,5 +1,6 @@
 import { randomBytes } from "crypto";
 import { prisma } from "@/lib/prisma";
+import { readOrganizationAssetContent } from "@/lib/organization-assets";
 import {
     getYouTubeQuotaSummary,
     getYouTubeQuotaBlockStatus,
@@ -19,7 +20,8 @@ export const YOUTUBE_OAUTH_USER_COOKIE = "youtube_oauth_user";
 export const YOUTUBE_OAUTH_MODE_COOKIE = "youtube_oauth_mode";
 export const YOUTUBE_READONLY_SCOPE = "https://www.googleapis.com/auth/youtube.readonly";
 export const YOUTUBE_MANAGE_SCOPE = "https://www.googleapis.com/auth/youtube.force-ssl";
-export const YOUTUBE_CONNECT_SCOPES = [YOUTUBE_READONLY_SCOPE];
+export const YOUTUBE_UPLOAD_SCOPE = "https://www.googleapis.com/auth/youtube.upload";
+export const YOUTUBE_CONNECT_SCOPES = [YOUTUBE_READONLY_SCOPE, YOUTUBE_UPLOAD_SCOPE];
 export const YOUTUBE_POLL_SCOPES = [YOUTUBE_READONLY_SCOPE, YOUTUBE_MANAGE_SCOPE];
 
 type OAuthTokenResponse = {
@@ -1695,6 +1697,88 @@ export async function sendYouTubeVideoCommentThread(options: {
     );
     clearYouTubeRuntimeCache(options.userId);
     return thread;
+}
+
+export async function uploadYouTubeVideo(options: {
+    userId: string;
+    organizationId: string | null;
+    role: string;
+    assetKey: string;
+    title: string;
+    description?: string;
+    privacyStatus?: "private" | "unlisted" | "public";
+}) {
+    const account = await getRefreshedConnection(options.userId);
+    if (!account?.access_token) {
+        throw new YouTubeError("YouTube account is not connected.", "youtube_not_connected", 404);
+    }
+    if (!hasGrantedScopes(account.scope, YOUTUBE_UPLOAD_SCOPE)) {
+        throw new YouTubeError(
+            "Reconnect YouTube once to approve video upload access.",
+            "youtube_scope_upgrade_required",
+            403
+        );
+    }
+
+    const asset = await readOrganizationAssetContent(options.assetKey, {
+        userId: options.userId,
+        organizationId: options.organizationId,
+        role: options.role,
+    });
+    if (!asset) {
+        throw new YouTubeError("The selected organization asset is unavailable.", "youtube_asset_missing", 404);
+    }
+    if (!asset.mimeType.startsWith("video/")) {
+        throw new YouTubeError("YouTube upload requires a video asset.", "youtube_video_required", 400);
+    }
+
+    const title = String(options.title || "").replace(/\s+/g, " ").trim().slice(0, 100);
+    if (!title) {
+        throw new YouTubeError("Video title is required.", "youtube_title_required", 400);
+    }
+    const boundary = `nexora_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const metadata = JSON.stringify({
+        snippet: {
+            title,
+            description: String(options.description || "").trim().slice(0, 5_000),
+            categoryId: "27",
+        },
+        status: {
+            privacyStatus: options.privacyStatus || "private",
+            selfDeclaredMadeForKids: false,
+        },
+    });
+    const body = new Blob(
+        [
+            `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${metadata}\r\n`,
+            `--${boundary}\r\nContent-Type: ${asset.mimeType}\r\nContent-Disposition: attachment; filename*=UTF-8''${encodeURIComponent(asset.fileName)}\r\n\r\n`,
+            new Uint8Array(asset.buffer),
+            `\r\n--${boundary}--`,
+        ],
+        { type: `multipart/related; boundary=${boundary}` }
+    );
+
+    const uploaded = await youtubeApiRequest<{
+        id?: string;
+        snippet?: { title?: string };
+        status?: { privacyStatus?: string; uploadStatus?: string };
+    }>(
+        options.userId,
+        `https://www.googleapis.com/upload/youtube/v3/videos?part=snippet,status&uploadType=multipart`,
+        {
+            method: "POST",
+            headers: { "Content-Type": `multipart/related; boundary=${boundary}` },
+            body,
+        }
+    );
+    clearYouTubeRuntimeCache(options.userId);
+    return {
+        id: uploaded.id,
+        title: uploaded.snippet?.title || title,
+        privacyStatus: uploaded.status?.privacyStatus || options.privacyStatus || "private",
+        uploadStatus: uploaded.status?.uploadStatus,
+        watchUrl: uploaded.id ? `https://www.youtube.com/watch?v=${uploaded.id}` : undefined,
+    };
 }
 
 export async function storeYouTubeConnection(options: {

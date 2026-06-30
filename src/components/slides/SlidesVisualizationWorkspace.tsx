@@ -846,7 +846,7 @@ export function SlidesVisualizationWorkspace() {
         theme="slides"
         eyebrow="Institute Suite · Slides Visuals"
         title="Question-and-topic visual slide pipeline"
-        description="Load a saved document, switch between questions and topic-note chunks, generate premium 16:9 visual slides, save them one-by-one or in batches, and export the finished branded deck as PDF."
+        description="Generate 16:9 visual slides from questions or topic chunks and export as PDF."
         highlights={[
           "Nexen 2 visual slides",
           "Topic-note chunk mode",
@@ -866,11 +866,12 @@ export function SlidesVisualizationWorkspace() {
             tone: "ghost",
           },
         ]}
-        helperText="Every saved asset is now a complete 16:9 slide image. The generator aims for illustrated coaching-style visuals with exact question or topic text, shared institute branding, richer composition, and export-ready layout."
+        helperText="Each saved asset is a complete 16:9 slide — branded, illustrated, export-ready."
       />
 
-      <section className="mb-5 grid grid-cols-1 xl:grid-cols-[28%_70%] gap-6 w-full">
-        <aside className="flex flex-col rounded-3xl border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-4 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.26)] xl:max-h-[calc(100vh-180px)]">
+      <div className="mb-6 flex h-[82vh] min-h-[600px] overflow-hidden rounded-[32px] border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
+        <div className="flex w-[280px] shrink-0 flex-col overflow-hidden border-r border-slate-100 bg-[#f4f6f8]">
+        <div className="flex flex-1 flex-col overflow-hidden p-4">
           <div className="flex items-center justify-between gap-2">
             <div>
               <span className="eyebrow">Slides Browser</span>
@@ -1002,9 +1003,10 @@ export function SlidesVisualizationWorkspace() {
               <ChevronRight className="ml-1 h-4 w-4" />
             </button>
           </div>
-        </aside>
+        </div>
+        </div>
 
-        <section className="flex min-h-[760px] flex-col rounded-3xl border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-4 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.26)]">
+        <div className="flex flex-1 flex-col overflow-y-auto p-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <span className="eyebrow">Visualization Lane</span>
@@ -1014,7 +1016,7 @@ export function SlidesVisualizationWorkspace() {
               <p className="mt-1 text-sm text-slate-500">
                 {selectedDocumentCard
                   ? `${selectedDocumentCard.subject} · ${selectedDocumentCard.date} · ${getContentTypeLabel(contentMode, currentEntries.length)}`
-                  : "Switch between question visuals and topic-note visuals after loading a document."}
+                  : "Load a document to switch between question and topic-note visuals."}
               </p>
             </div>
 
@@ -1204,7 +1206,7 @@ export function SlidesVisualizationWorkspace() {
                   <div className="rounded-xl border border-dashed border-slate-200 bg-white p-4 text-sm text-slate-500 w-full">
                     {contentMode === "topic"
                       ? topicSourceCount > 0
-                        ? "This document has topic-source pages. Click Build Topic Chunks to prepare slide-fitted notes."
+                        ? "Topic-source pages found. Click Build Topic Chunks to prepare slides."
                         : "This document does not have topic-source pages yet."
                       : "This document does not have structured questions yet."}
                   </div>
@@ -1299,8 +1301,8 @@ export function SlidesVisualizationWorkspace() {
                   (!activeTopicLayout && !activeQuestionLayout) ? (
                     <div className="flex min-h-[320px] items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50 text-sm text-slate-500">
                       {contentMode === "topic"
-                        ? "Pick any saved topic chunk from the left rail to open the full prompt."
-                        : "Pick any single-line question from the left rail to open the full prompt."}
+                        ? "Pick a topic chunk from the left rail."
+                        : "Pick a question from the left rail."}
                     </div>
                   ) : (
                     <div className="rounded-xl border border-slate-200 bg-[linear-gradient(180deg,#fff,#f8fafc)] p-5">
@@ -1472,8 +1474,8 @@ export function SlidesVisualizationWorkspace() {
                           </p>
                           <p className="mt-1 text-xs text-slate-300">
                             {contentMode === "topic"
-                              ? "Generate this topic slide to save its art and include it in the export PDF."
-                              : "Generate this question to save its art and include it in the export PDF."}
+                              ? "Generate to save this topic slide and include it in the PDF."
+                              : "Generate to save this question slide and include it in the PDF."}
                           </p>
                         </div>
                       </div>
@@ -1531,8 +1533,8 @@ export function SlidesVisualizationWorkspace() {
               </div>
             </div>
           </div>
-        </section>
-      </section>
+        </div>
+      </div>
     </div>
   );
 }

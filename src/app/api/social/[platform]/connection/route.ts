@@ -17,8 +17,8 @@ type RouteContext = {
 
 export async function POST(request: NextRequest, context: RouteContext) {
     try {
-        const auth = await enforceToolAccess(["media-studio", "pdf-to-pdf"]);
         const platform = parseSocialPlatform(context.params.platform);
+        const auth = await enforceToolAccess(platform);
         const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
         const dashboard = await saveSocialConnection({
             platform,
@@ -42,8 +42,8 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
 export async function DELETE(_request: NextRequest, context: RouteContext) {
     try {
-        const auth = await enforceToolAccess(["media-studio", "pdf-to-pdf"]);
         const platform = parseSocialPlatform(context.params.platform);
+        const auth = await enforceToolAccess(platform);
         await disconnectSocialConnection(platform, auth.userId);
         return NextResponse.json({ disconnected: true });
     } catch (error) {

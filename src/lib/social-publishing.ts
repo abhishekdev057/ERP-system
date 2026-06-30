@@ -749,7 +749,7 @@ export async function disconnectSocialConnection(platform: SocialPlatform, userI
 
 function getPlatformCapabilities(platform: SocialPlatform) {
     if (platform === "instagram") {
-        return ["Feed image publish", "Reel publish", "Recent media sync"];
+        return ["Feed image publish", "Reel publish", "Story publish", "Recent media sync"];
     }
     if (platform === "facebook") {
         return ["Page posts", "Photo upload", "Video upload"];
@@ -789,15 +789,18 @@ async function publishToInstagram(connection: ConnectionDetails, payload: Publis
     }
 
     const isVideo = isVideoFile(absoluteAssetUrl);
+    const requestedAction = String(payload.action || "").toLowerCase();
+    const isStory = requestedAction.includes("story");
     const containerParams = new URLSearchParams();
     containerParams.set("access_token", accessToken);
-    if (text) {
+    if (text && !isStory) {
         containerParams.set("caption", text);
     }
     if (isVideo) {
-        containerParams.set("media_type", "REELS");
+        containerParams.set("media_type", isStory ? "STORIES" : "REELS");
         containerParams.set("video_url", absoluteAssetUrl);
     } else {
+        if (isStory) containerParams.set("media_type", "STORIES");
         containerParams.set("image_url", absoluteAssetUrl);
     }
 

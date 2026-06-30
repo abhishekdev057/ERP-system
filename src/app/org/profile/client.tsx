@@ -582,17 +582,17 @@ export default function OrganizationProfileClient({ organization }: Props) {
                 </div>
 
                 <aside className="space-y-6">
-                    <section className="rounded-[28px] border border-slate-200 bg-slate-950 p-6 text-white shadow-sm">
+                    <section className="rounded-2xl border border-slate-200 bg-slate-50 p-6 text-slate-900 shadow-sm">
                         <div className="flex items-center gap-3">
-                            <div className="rounded-2xl bg-white/10 p-3">
-                                <Sparkles className="h-5 w-5 text-sky-300" />
+                            <div className="rounded-xl border border-blue-100 bg-blue-50 p-3">
+                                <Sparkles className="h-5 w-5 text-blue-600" />
                             </div>
                             <div>
-                                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-sky-300">AI Context Preview</p>
+                                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-600">AI Context Preview</p>
                                 <h2 className="text-lg font-bold">What the product can understand</h2>
                             </div>
                         </div>
-                        <pre className="mt-5 whitespace-pre-wrap rounded-2xl bg-white/5 p-4 text-xs leading-6 text-slate-200">
+                        <pre className="mt-5 whitespace-pre-wrap rounded-xl border border-slate-200 bg-white p-4 text-xs leading-6 text-slate-600">
                             {aiBrief || "Complete the profile to create institution-specific AI context."}
                         </pre>
                     </section>

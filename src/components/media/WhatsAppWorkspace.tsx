@@ -6,16 +6,24 @@ import toast from "react-hot-toast";
 import {
     Activity,
     CheckCheck,
+    CheckCircle2,
+    Loader2,
     Megaphone,
     MessageCircle,
     MessagesSquare,
+    Paperclip,
     Send,
     ShieldCheck,
     Smartphone,
     Sparkles,
     Zap,
+    X,
 } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
+import {
+    OrganizationAssetPicker,
+    type OrganizationAsset,
+} from "@/components/media/OrganizationAssetPicker";
 
 type WhatsAppPublicConfig = {
     ready: boolean;
@@ -281,6 +289,8 @@ export function WhatsAppWorkspace() {
 
     const [textRecipient, setTextRecipient] = useState("");
     const [textBody, setTextBody] = useState("");
+    const [selectedAsset, setSelectedAsset] = useState<OrganizationAsset | null>(null);
+    const [assetPickerOpen, setAssetPickerOpen] = useState(false);
     const [campaignName, setCampaignName] = useState("");
     const [campaignTemplate, setCampaignTemplate] = useState("");
     const [campaignLanguage, setCampaignLanguage] = useState("en");
@@ -471,9 +481,11 @@ export function WhatsAppWorkspace() {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    type: "text",
+                    type: selectedAsset ? "asset" : "text",
                     to: textRecipient,
                     body: textBody,
+                    caption: textBody,
+                    assetKey: selectedAsset?.assetKey,
                 }),
             });
             const data = await response.json().catch(() => ({}));
@@ -481,6 +493,8 @@ export function WhatsAppWorkspace() {
                 throw new Error(data.error || "Failed to send WhatsApp message.");
             }
             setTextBody("");
+            setSelectedAsset(null);
+            setAssetPickerOpen(false);
             toast.success("WhatsApp message sent.");
             await loadDashboard();
             if (selectedConversationId) {
@@ -543,6 +557,60 @@ export function WhatsAppWorkspace() {
         );
     }
 
+    if (!loading && dashboard !== null && !dashboard.connected) {
+        return (
+            <div className="flex min-h-[520px] items-center justify-center py-10">
+                <div className="w-full max-w-[460px] rounded-[34px] border border-emerald-100 bg-white p-8 shadow-[0_40px_100px_-40px_rgba(15,23,42,0.18)]">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-100 bg-emerald-50">
+                        <Smartphone className="h-6 w-6 text-emerald-600" />
+                    </div>
+                    <h2 className="mt-5 text-2xl font-semibold tracking-tight text-slate-950">
+                        Connect WhatsApp Business
+                    </h2>
+                    <p className="mt-2 text-sm leading-6 text-slate-500">
+                        Link your WhatsApp Business number to manage conversations, send templates, and run campaigns.
+                    </p>
+                    <ul className="mt-5 space-y-2">
+                        {[
+                            "Live inbox for student conversations",
+                            "Send Meta-approved template campaigns in bulk",
+                            "Monitor template delivery stats",
+                            "Official Meta Cloud API — green-tick verified",
+                        ].map((benefit) => (
+                            <li key={benefit} className="flex items-center gap-2.5 text-sm text-slate-700">
+                                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
+                                {benefit}
+                            </li>
+                        ))}
+                    </ul>
+                    <div className="mt-6 space-y-3">
+                        <button
+                            type="button"
+                            onClick={handleEmbeddedSignup}
+                            disabled={action !== null || !config?.ready}
+                            className="btn btn-primary w-full"
+                        >
+                            {action === "connect" ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                                <MessageCircle className="h-4 w-4" />
+                            )}
+                            {action === "connect" ? "Opening Meta Signup…" : "Connect WhatsApp Business"}
+                        </button>
+                        {!config?.ready ? (
+                            <p className="text-xs text-amber-700">
+                                {config?.reason || "Server configuration required first."}
+                            </p>
+                        ) : null}
+                    </div>
+                    {dashboard.warning ? (
+                        <p className="mt-4 text-xs text-amber-700">{dashboard.warning}</p>
+                    ) : null}
+                </div>
+            </div>
+        );
+    }
+
     return (
         <section className="space-y-6">
             <div className="relative overflow-hidden rounded-[34px] border border-emerald-100 bg-[linear-gradient(135deg,#f0fdf4_0%,#fff_45%,#f8fafc_100%)] p-6 shadow-[0_40px_90px_rgba(15,23,42,0.08)]">
@@ -573,10 +641,10 @@ export function WhatsAppWorkspace() {
                         </div>
                         <div className="max-w-3xl">
                             <h2 className="text-4xl font-semibold tracking-tight text-slate-950 md:text-5xl">
-                                Run outreach campaigns, templates, and student conversations from one deck.
+                                Outreach, templates, and student conversations — one desk.
                             </h2>
                             <p className="mt-4 max-w-2xl text-base leading-7 text-slate-600">
-                                This workspace connects your official WhatsApp Business number directly to the studio, keeping student chats, lead nurturing, and bulk broadcast templates in one organized control surface.
+                                Student chats, lead nurturing, and bulk templates in one workspace.
                             </p>
                         </div>
 
@@ -658,7 +726,7 @@ export function WhatsAppWorkspace() {
 
                             {!dashboard?.connected && (
                                 <p className="mt-4 text-[10px] text-slate-500 leading-4">
-                                    {config?.reason || "Configuration requires Meta App ID and Webhook verify token setup."}
+                                    {config?.reason || "Needs Meta App ID and Webhook verify token."}
                                 </p>
                             )}
                             {dashboard?.warning && (
@@ -712,12 +780,12 @@ export function WhatsAppWorkspace() {
                         {!dashboard?.connected ? (
                             <div className="rounded-[28px] border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
                                 <p className="text-lg font-semibold text-slate-900">WhatsApp not connected</p>
-                                <p className="mt-2 text-sm text-slate-500">Use Embedded Signup to link a business number first.</p>
+                                <p className="mt-2 text-sm text-slate-500">Connect a business number to get started.</p>
                             </div>
                         ) : dashboard.conversations.length === 0 ? (
                             <div className="rounded-[28px] border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
                                 <p className="text-lg font-semibold text-slate-900">No conversations yet</p>
-                                <p className="mt-2 text-sm text-slate-500">Incoming webhook messages will start populating your inbox here.</p>
+                                <p className="mt-2 text-sm text-slate-500">Incoming messages will appear here.</p>
                             </div>
                         ) : (
                             dashboard.conversations.map((conversation) => (
@@ -779,7 +847,7 @@ export function WhatsAppWorkspace() {
                          {!selectedConversation ? (
                             <div className="flex h-full items-center justify-center">
                                 <div className="rounded-2xl bg-white/80 backdrop-blur px-6 py-4 text-center shadow-sm">
-                                    <p className="text-sm font-medium text-slate-600">Choose a thread from the inbox to read messages and reply faster.</p>
+                                    <p className="text-sm font-medium text-slate-600">Select a thread to read and reply.</p>
                                 </div>
                             </div>
                         ) : messagesLoading ? (
@@ -820,28 +888,74 @@ export function WhatsAppWorkspace() {
                     </div>
 
                     {selectedConversation && (
-                        <div className="relative z-10 bg-[#f0f2f5] rounded-b-[28px] p-3 shrink-0 flex items-end gap-2">
-                            <textarea
-                                value={textBody}
-                                onChange={(event) => setTextBody(event.target.value)}
-                                placeholder="Type a message"
-                                className="w-full bg-white rounded-2xl px-4 py-3 outline-none text-[15px] resize-none max-h-32 min-h-[44px] shadow-sm"
-                                rows={1}
-                                onKeyDown={(e) => {
-                                    if(e.key === 'Enter' && !e.shiftKey) {
-                                        e.preventDefault();
-                                        if(textBody.trim()) handleSendText();
-                                    }
-                                }}
-                            />
-                            <button
-                                type="button"
-                                onClick={handleSendText}
-                                disabled={!textBody.trim() || action !== null}
-                                className="bg-[#00a884] text-white p-3 rounded-full hover:bg-[#008f6f] transition disabled:opacity-50 shadow-sm shrink-0"
-                            >
-                                <Send className="h-5 w-5" />
-                            </button>
+                        <div className="relative z-10 shrink-0 rounded-b-[28px] bg-[#f0f2f5] p-3">
+                            {assetPickerOpen ? (
+                                <div className="absolute bottom-[calc(100%+8px)] left-3 right-3 z-30 rounded-[24px] bg-white p-3 shadow-[0_28px_80px_-28px_rgba(15,23,42,0.45)]">
+                                    <div className="mb-2 flex items-center justify-between gap-3 px-1">
+                                        <div>
+                                            <p className="text-xs font-semibold text-slate-900">Documents &amp; media</p>
+                                            <p className="mt-0.5 text-[10px] text-slate-500">Uploads, generated PDFs, Books, images, and videos</p>
+                                        </div>
+                                        <button type="button" onClick={() => setAssetPickerOpen(false)} className="rounded-full p-2 text-slate-400 hover:bg-slate-100">
+                                            <X className="h-4 w-4" />
+                                        </button>
+                                    </div>
+                                    <OrganizationAssetPicker
+                                        compact
+                                        value={selectedAsset?.assetKey}
+                                        onSelect={(asset) => {
+                                            setSelectedAsset(asset);
+                                            if (asset) setAssetPickerOpen(false);
+                                        }}
+                                    />
+                                </div>
+                            ) : null}
+
+                            {selectedAsset ? (
+                                <div className="mb-2 flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-3 py-2 text-xs text-slate-700">
+                                    <Paperclip className="h-3.5 w-3.5 text-emerald-600" />
+                                    <span className="min-w-0 flex-1 truncate font-medium">{selectedAsset.name}</span>
+                                    <span className="text-[10px] uppercase text-slate-400">{selectedAsset.extension}</span>
+                                    <button type="button" onClick={() => setSelectedAsset(null)} className="rounded-full p-1 text-slate-400 hover:bg-slate-100">
+                                        <X className="h-3.5 w-3.5" />
+                                    </button>
+                                </div>
+                            ) : null}
+
+                            <div className="flex items-end gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setAssetPickerOpen((current) => !current)}
+                                    className="rounded-full bg-white p-3 text-slate-500 shadow-sm transition hover:text-emerald-700"
+                                    title="Attach from Documents & media"
+                                >
+                                    <Paperclip className="h-5 w-5" />
+                                </button>
+                                <textarea
+                                    value={textBody}
+                                    onChange={(event) => setTextBody(event.target.value)}
+                                    placeholder={selectedAsset ? "Add an optional caption" : "Type a message"}
+                                    className="min-h-[44px] max-h-32 w-full resize-none rounded-2xl bg-white px-4 py-3 text-[15px] shadow-sm outline-none"
+                                    rows={1}
+                                    onKeyDown={(e) => {
+                                        if(e.key === 'Enter' && !e.shiftKey) {
+                                            e.preventDefault();
+                                            if(textBody.trim() || selectedAsset) handleSendText();
+                                        }
+                                    }}
+                                />
+                                <button
+                                    type="button"
+                                    onClick={handleSendText}
+                                    disabled={(!textBody.trim() && !selectedAsset) || action !== null}
+                                    className="shrink-0 rounded-full bg-[#00a884] p-3 text-white shadow-sm transition hover:bg-[#008f6f] disabled:opacity-50"
+                                >
+                                    <Send className="h-5 w-5" />
+                                </button>
+                            </div>
+                            <p className="mt-2 px-2 text-[10px] text-slate-500">
+                                Sends to the selected contact. Business-initiated sends outside the service window still require an approved template.
+                            </p>
                         </div>
                     )}
                 </article>
@@ -898,14 +1012,14 @@ export function WhatsAppWorkspace() {
                                     <textarea
                                         value={campaignRecipients}
                                         onChange={(event) => setCampaignRecipients(event.target.value)}
-                                        placeholder="Recipient numbers, one per line or comma separated..."
+                                        placeholder="Numbers, one per line or comma separated"
                                         className="textarea bg-white flex-1 min-h-[100px]"
                                         disabled={!dashboard?.connected}
                                     />
                                     <textarea
                                         value={campaignVariables}
                                         onChange={(event) => setCampaignVariables(event.target.value)}
-                                        placeholder="Variables (optional), e.g. John, Math Course"
+                                        placeholder="Variables, e.g. John, Math Course (optional)"
                                         className="textarea bg-white min-h-[60px]"
                                         disabled={!dashboard?.connected}
                                     />
@@ -963,7 +1077,7 @@ export function WhatsAppWorkspace() {
                             <div className="rounded-[28px] border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
                                 <p className="text-lg font-semibold text-slate-900">No campaigns launched</p>
                                 <p className="mt-2 text-sm text-slate-500">
-                                    Your distributed template broadcasts and analytics will appear here.
+                                    Template broadcasts and analytics appear here.
                                 </p>
                             </div>
                         )}
@@ -976,17 +1090,17 @@ export function WhatsAppWorkspace() {
                     {
                         icon: MessagesSquare,
                         title: "Live Chat Threads",
-                        description: "Student queries and automated flow drop-offs enter here, allowing seamless human takeover.",
+                        description: "Student queries and automated flows — easy human handoff.",
                     },
                     {
                         icon: Megaphone,
                         title: "Bulk Templates",
-                        description: "Push Meta-approved personalized templates to hundreds of numbers effortlessly.",
+                        description: "Send approved personalized templates in bulk.",
                     },
                     {
                         icon: ShieldCheck,
                         title: "Official API Access",
-                        description: "Using secure, enterprise Cloud APIs to guarantee high delivery rates and maintain green-tick verification.",
+                        description: "Enterprise Cloud APIs for high delivery rates and green-tick status.",
                     },
                 ].map((item) => (
                     <div key={item.title} className="rounded-[26px] border border-slate-200 bg-white p-5 shadow-[0_24px_60px_rgba(15,23,42,0.06)]">

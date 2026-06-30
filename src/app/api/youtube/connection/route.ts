@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export async function DELETE() {
     try {
-        const auth = await enforceToolAccess(["media-studio", "pdf-to-pdf"]);
+        const auth = await enforceToolAccess("youtube");
         const disconnected = await disconnectYouTubeConnection(auth.userId);
         return NextResponse.json({
             disconnected,

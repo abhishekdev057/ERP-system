@@ -6,6 +6,7 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prisma, runPrismaWithReconnect } from "@/lib/prisma";
 import { TOOL_IDS, normalizeToolIds } from "@/lib/tool-registry";
+import { getRoleLabel, isAccountRole } from "@/lib/access-control";
 
 const SYSTEM_ADMIN_EMAIL = "abhishekdev057@gmail.com";
 const AUTH_STATE_REFRESH_MS = 15 * 60 * 1000;
@@ -83,6 +84,7 @@ export const authOptions: NextAuthOptions = {
                 organizationId: { label: "Organization ID", type: "text" },
                 username: { label: "Username / Email", type: "text" },
                 password: { label: "Password", type: "password" },
+                accessRole: { label: "Access role", type: "text" },
             },
             async authorize(credentials) {
                 if (!credentials?.organizationId || !credentials?.username || !credentials?.password) {
@@ -124,12 +126,21 @@ export const authOptions: NextAuthOptions = {
                     throw new Error("Invalid username or password");
                 }
 
+                if (
+                    isAccountRole(credentials.accessRole) &&
+                    credentials.accessRole !== "SYSTEM_ADMIN" &&
+                    user.role !== credentials.accessRole
+                ) {
+                    throw new Error(`This account is registered as ${getRoleLabel(user.role)}.`);
+                }
+
                 return {
                     id: user.id,
                     name: user.name,
                     email: user.email,
                     role: user.role,
                     organizationId: user.organizationId,
+                    designation: user.designation,
                 };
             },
         }),
@@ -215,6 +226,7 @@ export const authOptions: NextAuthOptions = {
             if (user) {
                 token.role = user.role;
                 token.organizationId = (user as any).organizationId || null;
+                token.designation = (user as any).designation || null;
             }
 
             if (typeof (token as any).organizationName === "undefined") {
@@ -257,6 +269,7 @@ export const authOptions: NextAuthOptions = {
                         select: {
                             role: true,
                             organizationId: true,
+                            designation: true,
                             onboardingDone: true,
                             allowedTools: true,
                             organization: {
@@ -280,11 +293,13 @@ export const authOptions: NextAuthOptions = {
                     token.role = "SYSTEM_ADMIN";
                     token.allowedTools = [...ALL_TOOLS];
                     token.organizationId = null;
+                    token.designation = null;
                     (token as any).organizationName = null;
                     token.onboardingDone = true; // System admin skips onboarding
                 } else if (dbUser) {
                     token.role = dbUser.role;
                     token.organizationId = dbUser.organizationId;
+                    token.designation = dbUser.designation;
                     (token as any).organizationName = dbUser.organization?.name || null;
                     token.onboardingDone = dbUser.onboardingDone;
 
@@ -310,6 +325,7 @@ export const authOptions: NextAuthOptions = {
                 (session.user as any).role = token.role;
                 (session.user as any).organizationId = token.organizationId;
                 (session.user as any).organizationName = (token as any).organizationName || null;
+                (session.user as any).designation = token.designation || null;
                 (session.user as any).allowedTools = token.allowedTools;
                 (session.user as any).onboardingDone = token.onboardingDone;
             }

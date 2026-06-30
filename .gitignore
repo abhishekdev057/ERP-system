@@ -37,6 +37,7 @@ next-env.d.ts
 
 # local offline cache
 .nexora-cache/
+.nexora-storage/
 
 # runtime uploads and local scratch data
 public/uploads/

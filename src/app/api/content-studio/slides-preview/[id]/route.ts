@@ -17,7 +17,7 @@ export async function GET(
     { params }: { params: { id: string } }
 ) {
     try {
-        await enforceToolAccess("pdf-to-pdf");
+        await enforceToolAccess("slides");
 
         const metadata = await readSlidePreviewMetadata(params.id);
         const { stream, byteLength } = await getSlidePreviewPdfStream(params.id);

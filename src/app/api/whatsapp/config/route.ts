@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
     try {
-        await enforceToolAccess(["media-studio", "pdf-to-pdf"]);
+        await enforceToolAccess("whatsapp");
         const origin = resolvePublicOrigin(request);
         return NextResponse.json(getWhatsAppPublicConfig(origin));
     } catch (error) {

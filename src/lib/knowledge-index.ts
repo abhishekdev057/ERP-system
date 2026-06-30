@@ -4,6 +4,7 @@ import { prisma, PRISMA_SAFE_CONNECTION_LIMIT } from "@/lib/prisma";
 import { getBookReaderExtractedPages } from "@/lib/book-reader-state";
 import { computeStudentFeeSummary } from "@/lib/student-fees";
 import { recordGeminiUsage } from "@/lib/gemini-usage";
+import { GEMINI_EMBEDDING_MODEL, buildSourceId } from "@/lib/gemini-policy";
 import { extractTopicSlidesFromDocument } from "@/lib/slide-topics";
 
 export type MediaKnowledgeReferenceType =
@@ -17,6 +18,7 @@ export type MediaKnowledgeReferenceType =
     | "whiteboard";
 
 export type MediaKnowledgeReference = {
+    citationId?: string;
     type: MediaKnowledgeReferenceType;
     title: string;
     summary: string;
@@ -128,8 +130,8 @@ type TimelineConversationEntry = {
     } | null;
 };
 
-const EMBEDDING_MODEL = process.env.GEMINI_EMBEDDING_MODEL || "gemini-embedding-001";
-const EMBEDDING_VERSION = 2;
+const EMBEDDING_MODEL = GEMINI_EMBEDDING_MODEL;
+const EMBEDDING_VERSION = 3;
 const INDEX_SYNC_TTL_MS = 10 * 60 * 1000;
 const INDEX_SOURCE_CHECK_INTERVAL_MS = 3 * 60 * 1000;
 const LATEST_SOURCE_UPDATE_CACHE_TTL_MS = 2 * 60 * 1000;
@@ -142,7 +144,7 @@ const MAX_EMBED_BATCH_SIZE = 100;
 const EMBEDDING_DISABLE_MS = 30 * 60 * 1000;
 const BOOK_CHUNK_MAX = 1200;
 const DOC_CHUNK_MAX = 1300;
-const PROMPT_CONTEXT_LIMIT = 760;
+const PROMPT_CONTEXT_LIMIT = 3_200;
 const INDEX_SUMMARY_CACHE_TTL_MS = 60 * 1000;
 const RETRIEVAL_CACHE_TTL_MS = 90 * 1000;
 const QUERY_EMBED_CACHE_TTL_MS = 10 * 60 * 1000;
@@ -515,9 +517,9 @@ function sourceTypeToReferenceType(sourceType: KnowledgeSourceType): MediaKnowle
 function buildPromptContext(references: MediaKnowledgeReference[], prompt: string) {
     const promotional = isPromotionalCreativePrompt(prompt);
     const selected = references.slice(0, promotional ? 4 : 5);
-    return sanitizeRagText(
+    return sanitizeLongText(
         selected
-            .map((reference) => {
+            .map((reference, index) => {
                 const labelMap: Record<MediaKnowledgeReferenceType, string> = {
                     organization: "Institute",
                     member: "Member",
@@ -528,9 +530,10 @@ function buildPromptContext(references: MediaKnowledgeReference[], prompt: strin
                     schedule: "Scheduler",
                     whiteboard: "Whiteboard",
                 };
-                return `${labelMap[reference.type]} · ${reference.title}: ${sanitizeRagText(reference.summary, promotional ? 110 : 150)}`;
+                const citationId = reference.citationId || buildSourceId(index);
+                return `[${citationId}] ${labelMap[reference.type]} · ${reference.title}: ${sanitizeRagText(reference.summary, promotional ? 180 : 260)}`;
             })
-            .join("; "),
+            .join("\n"),
         PROMPT_CONTEXT_LIMIT
     );
 }
@@ -580,10 +583,24 @@ function buildReferenceSummary(row: IndexRow, prompt: string) {
         return buildStudentReferenceSummary(metadata, row.summary || row.content);
     }
 
-    return sanitizeRagText(
-        row.summary || row.content,
-        isPromotionalCreativePrompt(prompt) ? 120 : 180
-    );
+    const maxLength = isPromotionalCreativePrompt(prompt) ? 220 : 520;
+    const content = sanitizeLongText(row.content, 4_000);
+    const summary = sanitizeRagText(row.summary, 180);
+    if (!content) return summary;
+
+    const terms = extractPromptKeywords(prompt)
+        .filter((term) => term.length >= 3)
+        .slice(0, 8);
+    const normalizedContent = content.toLowerCase();
+    const matchAt = terms.reduce((best, term) => {
+        const index = normalizedContent.indexOf(term.toLowerCase());
+        if (index < 0) return best;
+        return best < 0 ? index : Math.min(best, index);
+    }, -1);
+    const excerptStart = matchAt >= 0 ? Math.max(0, matchAt - 140) : 0;
+    const passage = sanitizeRagText(content.slice(excerptStart, excerptStart + maxLength), maxLength);
+    if (!summary || passage.toLowerCase().startsWith(summary.toLowerCase())) return passage;
+    return sanitizeRagText(`${summary} — ${passage}`, maxLength);
 }
 
 function formatConversationChannel(value: unknown) {
@@ -2347,6 +2364,7 @@ async function fetchCandidateRows(organizationId: string, prompt: string, keywor
         chunkKey: true,
         title: true,
         summary: true,
+        content: true,
         keywords: true,
         metadata: true,
         contentHash: true,
@@ -2404,7 +2422,7 @@ async function fetchCandidateRows(organizationId: string, prompt: string, keywor
             chunkKey: String(row.chunkKey),
             title: String(row.title),
             summary: row.summary ? String(row.summary) : null,
-            content: "",
+            content: String(row.content || ""),
             keywords: Array.isArray(row.keywords) ? (row.keywords as string[]) : [],
             metadata: row.metadata && typeof row.metadata === "object" ? (row.metadata as Record<string, unknown>) : null,
             contentHash: String(row.contentHash || ""),
@@ -2496,19 +2514,21 @@ export async function retrieveKnowledgeForPrompt(options: {
         lexicalScore: computeLexicalScore(row, prompt, keywords),
     }));
     const usefulLexicalHits = preliminaryLexical.filter((entry) => entry.lexicalScore > 0).length;
-    const strongestLexicalHit = preliminaryLexical[0]?.lexicalScore || 0;
+    const strongestLexicalHit = preliminaryLexical.reduce(
+        (strongest, entry) => Math.max(strongest, entry.lexicalScore),
+        0
+    );
     const shouldUseSemantic =
         Boolean(prompt) &&
         embeddingsConfiguredAndAvailable() &&
         !intent.people &&
-        (keywords.length >= 4 || prompt.length >= 42) &&
+        (keywords.length >= 2 || prompt.length >= 24) &&
         (usefulLexicalHits < Math.min(4, limit) || strongestLexicalHit < 8);
     const queryEmbedding = shouldUseSemantic ? await embedQuery(prompt) : null;
     const semanticEmbeddings =
         queryEmbedding && shouldUseSemantic
             ? await hydrateSemanticEmbeddings(
                   preliminaryLexical
-                      .filter((entry) => entry.lexicalScore > 0 || !prompt)
                       .sort((left, right) => right.lexicalScore - left.lexicalScore)
                       .slice(0, SEMANTIC_SHORTLIST_LIMIT)
                       .map((entry) => entry.row)
@@ -2551,6 +2571,10 @@ export async function retrieveKnowledgeForPrompt(options: {
     const references: MediaKnowledgeReference[] = [];
 
     for (const row of scored) {
+        const hasRetrievalSignal =
+            !prompt || row.lexicalScore > 0 || row.semanticScore >= 0.28;
+        if (!hasRetrievalSignal) continue;
+
         const sourceKey = `${row.sourceType}:${row.sourceId}`;
         const usedCount = perSourceCount.get(sourceKey) || 0;
         if (usedCount >= 2) continue;
@@ -2564,6 +2588,7 @@ export async function retrieveKnowledgeForPrompt(options: {
         perSourceCount.set(sourceKey, usedCount + 1);
         perSourceTypeCount.set(row.sourceType, typeCount + 1);
         references.push({
+            citationId: buildSourceId(references.length),
             type: sourceTypeToReferenceType(row.sourceType),
             title: row.title,
             summary: buildReferenceSummary(row, prompt),

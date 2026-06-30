@@ -4,8 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import toast from "react-hot-toast";
-import { INSTITUTE_SUITE_TOOL_IDS } from "@/lib/tool-registry";
-import { ACTION_REGISTRY, CATEGORY_LABELS, type ActionCategory, type NexoraAction } from "@/lib/action-registry";
+import { CATEGORY_LABELS, COMMAND_ACTIONS, type ActionCategory, type NexoraAction } from "@/lib/action-registry";
 
 const starterPayload = `{
   "title": "Starter Nexora Set",
@@ -56,17 +55,12 @@ export default function CommandPalette() {
         ? ((session?.user as any)?.allowedTools as string[])
         : [];
     const allowedToolsSet = useMemo(() => new Set(allowedTools), [allowedTools]);
-    const hasInstituteSuiteAccess =
-        role === "SYSTEM_ADMIN" ||
-        INSTITUTE_SUITE_TOOL_IDS.some((toolId) => allowedToolsSet.has(toolId));
-
     useEffect(() => {
         if (isDisabled && isOpen) { setIsOpen(false); setQuery(""); }
     }, [isDisabled, isOpen]);
 
     const canAccess = (action: NexoraAction): boolean => {
         if (role === "SYSTEM_ADMIN") return true;
-        if (action.requiresInstituteSuiteAccess) return hasInstituteSuiteAccess;
         if (action.id === "go-profile" && role === "ORG_ADMIN") return false;
         if (!action.permission) return true;
         if (Array.isArray(action.permission)) {
@@ -96,12 +90,12 @@ export default function CommandPalette() {
 
     const resolvedActions = useMemo<ResolvedAction[]>(
         () =>
-            ACTION_REGISTRY.filter(canAccess).map((a) => ({
+            COMMAND_ACTIONS.filter(canAccess).map((a) => ({
                 ...a,
                 run: resolveRun(a),
             })),
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [allowedToolsSet, hasInstituteSuiteAccess, role]
+        [allowedToolsSet, role]
     );
 
     const filtered = useMemo(() => {
@@ -194,12 +188,12 @@ export default function CommandPalette() {
                 <div className="flex items-center gap-2">
                     <p className="command-item-title">{action.label}</p>
                     {action.status === "coming-soon" && (
-                        <span className="text-[10px] font-semibold bg-slate-100 text-slate-400 px-1.5 py-0.5 rounded-full uppercase tracking-wide flex-none">
+                        <span className="command-status command-status-soon">
                             Soon
                         </span>
                     )}
                     {action.status === "beta" && (
-                        <span className="text-[10px] font-semibold bg-blue-100 text-blue-500 px-1.5 py-0.5 rounded-full uppercase tracking-wide flex-none">
+                        <span className="command-status command-status-beta">
                             Beta
                         </span>
                     )}
@@ -260,7 +254,7 @@ export default function CommandPalette() {
                     <span><span className="cmd-kbd">↑↓</span> navigate</span>
                     <span><span className="cmd-kbd">Enter</span> run</span>
                     <span><span className="cmd-kbd">Esc</span> close</span>
-                    <span className="ml-auto text-slate-400">{filtered.length} actions</span>
+                    <span className="command-count ml-auto">{filtered.length} actions</span>
                 </div>
             </div>
         </div>

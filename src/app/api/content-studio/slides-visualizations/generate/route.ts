@@ -11,6 +11,7 @@ import {
     setGeminiRateBlocked,
 } from "@/lib/gemini-usage";
 import { prisma } from "@/lib/prisma";
+import { GEMINI_IMAGE_MODEL } from "@/lib/gemini-policy";
 import { getPdfDocumentById } from "@/lib/services/pdf-document-service";
 import {
     buildFallbackQuestionSlideSvg,
@@ -37,7 +38,7 @@ import type { Question } from "@/types/pdf";
 export const dynamic = "force-dynamic";
 
 const GEMINI_API_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
-const GEMINI_IMAGE_MODEL_NEXEN_2 = "gemini-3.1-flash-image-preview";
+const GEMINI_IMAGE_MODEL_NEXEN_2 = GEMINI_IMAGE_MODEL;
 const MAX_INLINE_REFERENCE_BYTES = 20 * 1024 * 1024;
 const MAX_REFERENCE_EDGE = 1024;
 
@@ -401,7 +402,7 @@ async function requestImageFromGemini(options: {
 
 export async function POST(request: NextRequest) {
     try {
-        const auth = await enforceToolAccess(["pdf-to-pdf", "media-studio"]);
+        const auth = await enforceToolAccess("slides");
         const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
 
         const documentId = sanitizeText(body.documentId, 80);

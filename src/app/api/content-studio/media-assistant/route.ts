@@ -12,6 +12,11 @@ import { loadMediaKnowledgeContextForPrompt } from "@/lib/media-rag";
 import { classifyMediaPromptRoute } from "@/lib/media-prompt-router";
 import { buildOrganizationAiContext } from "@/lib/organization-profile";
 import { prisma } from "@/lib/prisma";
+import {
+    GEMINI_TEXT_MODEL,
+    buildGroundedPrompt,
+    parseGeminiJson,
+} from "@/lib/gemini-policy";
 
 export const dynamic = "force-dynamic";
 
@@ -59,23 +64,25 @@ function formatKnowledgeLabel(type: string | undefined) {
 }
 
 function buildKnowledgeFactBlock(reference: {
+    citationId?: string;
     type?: string;
     title?: string;
     summary?: string;
     metadata?: Record<string, unknown>;
 }) {
+    const citation = reference.citationId ? `[${reference.citationId}] ` : "";
     const metadata =
         reference.metadata && typeof reference.metadata === "object"
             ? reference.metadata
             : null;
 
     if (!metadata) {
-        return `${formatKnowledgeLabel(reference.type)} · ${reference.title}: ${reference.summary}`;
+        return `${citation}${formatKnowledgeLabel(reference.type)} · ${reference.title}: ${reference.summary}`;
     }
 
     if (reference.type === "student") {
         return [
-            `Student · ${reference.title}`,
+            `${citation}Student · ${reference.title}`,
             typeof metadata.studentCode === "string" && metadata.studentCode ? `ID ${metadata.studentCode}` : "",
             typeof metadata.guardianName === "string" && metadata.guardianName ? `Guardian ${metadata.guardianName}` : "",
             typeof metadata.phone === "string" && metadata.phone ? `Student phone ${metadata.phone}` : "",
@@ -94,7 +101,7 @@ function buildKnowledgeFactBlock(reference: {
 
     if (reference.type === "member") {
         return [
-            `Staff · ${reference.title}`,
+            `${citation}Staff · ${reference.title}`,
             typeof metadata.designation === "string" && metadata.designation ? `Designation ${metadata.designation}` : "",
             typeof metadata.phone === "string" && metadata.phone ? `Phone ${metadata.phone}` : "",
             typeof metadata.email === "string" && metadata.email ? `Email ${metadata.email}` : "",
@@ -104,7 +111,7 @@ function buildKnowledgeFactBlock(reference: {
             .join(" · ");
     }
 
-    return `${formatKnowledgeLabel(reference.type)} · ${reference.title}: ${reference.summary}`;
+    return `${citation}${formatKnowledgeLabel(reference.type)} · ${reference.title}: ${reference.summary}`;
 }
 
 function sanitizeInlineText(value: unknown, maxLength: number) {
@@ -140,7 +147,7 @@ function extractJsonObject(input: string): string {
 
 export async function POST(request: NextRequest) {
     try {
-        const auth = await enforceToolAccess(["media-studio", "pdf-to-pdf"]);
+        const auth = await enforceToolAccess("media-studio");
         const apiKey = process.env.GEMINI_API_KEY;
 
         if (!apiKey) {
@@ -242,7 +249,7 @@ export async function POST(request: NextRequest) {
 
         const genAI = new GoogleGenerativeAI(apiKey);
         const model = genAI.getGenerativeModel({
-            model: "gemini-2.5-flash",
+            model: GEMINI_TEXT_MODEL,
             generationConfig: {
                 temperature: 0.45,
                 responseMimeType: "application/json",
@@ -261,65 +268,39 @@ export async function POST(request: NextRequest) {
                   .join("\n")
             : "No highly relevant knowledge hit was found for this message.";
 
-        const prompt = `
-You are the institute's media copilot inside Media Studio.
-
-Rules:
-- Use the institute context and retrieved knowledge below.
-- Answer in the same language/style as the user whenever possible.
-- Help with two things: (1) questions about the institute's resources/knowledge base, and (2) improving or planning a media-generation brief.
-- Prompt-routing signal: ${routing.action} using ${routing.mode}. Reason: ${routing.reason}
-- Stay grounded in the retrieved knowledge. If the answer is not clearly supported, say that briefly instead of inventing facts.
-- Do not claim that a resource contains something unless it is present in the retrieved context.
-- If the user is asking for a better creative prompt, you may include a short suggested prompt.
-- If the routing signal points to generation, treat the message like a creative brief or prompt-planning task unless the user is clearly asking for factual institute data.
-- If the message is ambiguous, could refer to multiple people/documents, or needs one missing detail, ask 1 to 3 clear clarifying questions instead of guessing.
-- When the user asks about students, staff, leads, remarks, timelines, follow-ups, books, PDFs, documents, whiteboards, or "what is inside" a resource, prefer retrieved facts over generic advice.
-- Keep the response practical and concise, but format it cleanly in sections when useful.
-- Return strict JSON only.
-
-Current generation mode: ${mode}
-
-Institute context:
-${organizationContext}
-
-Retrieved knowledge:
-${knowledgeBlock}
-
-Conversation so far:
-${conversationBlock}
-
-Latest user message:
-${message}
-
-Return:
-{
-  "reply": "short top-level answer",
-  "suggestedPrompt": "... or empty string",
-  "answerMode": "answer or clarify",
-  "clarificationQuestions": ["question 1", "question 2"],
-  "sections": [
-    {
-      "title": "What I found",
-      "body": "Grounded answer using retrieved context",
-      "tone": "neutral"
-    }
-  ]
-}
-`;
+        const prompt = buildGroundedPrompt({
+            role: "You are the institute's media copilot inside Nexora Media Studio.",
+            context: [
+                `Institute profile:\n${organizationContext}`,
+                `Retrieved organization sources:\n${knowledgeBlock}`,
+                `Conversation history:\n${conversationBlock}`,
+                `Current generation mode: ${mode}`,
+                `Prompt-routing signal: ${routing.action} using ${routing.mode}. Reason: ${routing.reason}`,
+            ].join("\n\n"),
+            rules: [
+                "Reply in the same language and conversational style as the user whenever possible.",
+                "Help with organization knowledge questions and with improving or planning media-generation briefs.",
+                "Do not claim that a book, PDF, document, whiteboard, person record, or media item contains something unless a retrieved [S#] source supports it.",
+                "For a creative request, suggestions may be imaginative but organization facts must remain grounded.",
+                "If the request is ambiguous or one critical detail is missing, ask one to three focused clarification questions.",
+                "Keep the answer concise, practical, and cleanly structured.",
+            ],
+            outputContract: `Return one strict JSON object only:\n{\n  "reply": "short top-level answer with [S#] citations where applicable",\n  "suggestedPrompt": "creative prompt or empty string",\n  "answerMode": "answer or clarify",\n  "clarificationQuestions": ["question 1"],\n  "sections": [{"title":"What I found","body":"grounded answer","tone":"neutral"}]\n}`,
+            task: `Respond to the latest user message:\n${message}`,
+        });
 
         await recordGeminiUsage(
             mode === "image_brand_strict" ? "social_publish_copy" : "assistant_chat"
         );
         const result = await model.generateContent(prompt);
         const response = await result.response;
-        const parsed = JSON.parse(extractJsonObject(response.text())) as {
+        const parsed = parseGeminiJson<{
             reply?: string;
             suggestedPrompt?: string;
             answerMode?: "answer" | "clarify";
             clarificationQuestions?: string[];
             sections?: AssistantResponseSection[];
-        };
+        }>(response.text());
 
         const reply = sanitizeInlineText(parsed.reply, 2200);
         const suggestedPrompt = sanitizeInlineText(parsed.suggestedPrompt, 900);

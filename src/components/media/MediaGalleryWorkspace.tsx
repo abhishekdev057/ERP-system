@@ -9,10 +9,12 @@ import {
     ImageIcon,
     LoaderCircle,
     RefreshCcw,
+    Share2,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { StudioWorkspaceHero } from "@/components/content-studio/StudioWorkspaceHero";
 import { formatDateTime } from "@/lib/utils";
+import { SocialPublishModal, type PublishConfig } from "@/components/media/SocialPublishModal";
 
 type MediaMode =
     | "text_to_image"
@@ -71,6 +73,7 @@ export function MediaGalleryWorkspace() {
     const [loading, setLoading] = useState(true);
     const [loadingMore, setLoadingMore] = useState(false);
     const [loadedIds, setLoadedIds] = useState<string[]>([]);
+    const [publishConfig, setPublishConfig] = useState<PublishConfig | null>(null);
     const sentinelRef = useRef<HTMLDivElement | null>(null);
 
     const loadPage = async (options?: { offset?: number; append?: boolean }) => {
@@ -153,67 +156,49 @@ export function MediaGalleryWorkspace() {
                 theme="media"
                 eyebrow="Institute Suite · Gallery"
                 title="Creative Output Gallery"
-                description="Scroll through the full saved Media Studio archive, preview assets quickly, and open any generated image or video in a richer full-history lane."
+                description="Browse the full Media Studio archive — preview images and videos."
                 highlights={["Full media history", "Infinite scroll archive", "Fast lazy loading", "Instant asset reopening"]}
                 actions={[
                     { href: "/content-studio/media", label: "Back to Media Studio", tone: "secondary" },
                     { href: "/content-studio", label: "Tool Hub", tone: "ghost" },
                 ]}
-                helperText="Older media loads automatically as you scroll, so the archive can stay long without freezing the workspace."
+                helperText="Older media loads automatically as you scroll."
             />
 
-            <section className="mb-5 grid gap-4 lg:grid-cols-[minmax(0,1.14fr)_320px]">
-                <div className="rounded-[30px] border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-5 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.26)]">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                            <span className="eyebrow">Archive Lane</span>
-                            <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-950">Saved outputs from Media Studio</h2>
-                            <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                                Every generated asset stays here. Scroll to progressively load older images and videos without leaving the studio family.
-                            </p>
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                            <Link href="/content-studio/media" className="btn btn-ghost text-xs">
-                                <ArrowLeft className="mr-2 h-4 w-4" />
-                                Media Studio
-                            </Link>
-                            <button type="button" onClick={() => void loadPage()} className="btn btn-secondary text-xs" disabled={loading}>
-                                {loading ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCcw className="mr-2 h-4 w-4" />}
-                                Refresh
-                            </button>
-                        </div>
+            <div className="mb-6 flex h-[82vh] min-h-[600px] flex-col overflow-hidden rounded-[32px] border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
+                {/* Header bar */}
+                <div className="flex shrink-0 items-center gap-3 border-b border-slate-100 px-5 py-3">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-violet-500 text-white">
+                        <ImageIcon className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
+                        <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Creative Output Gallery</p>
+                        <p className="text-sm font-bold text-slate-900">Media Archive</p>
+                    </div>
+                    <div className="hidden shrink-0 items-center gap-2 xl:flex">
+                        <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-600">
+                            {results.length} loaded{pageInfo.total !== null ? ` / ${pageInfo.total}` : ""}
+                        </span>
+                        <span className="rounded-full border border-violet-100 bg-violet-50 px-3 py-1 text-[11px] font-semibold text-violet-700">
+                            {stats.images} images
+                        </span>
+                        <span className="rounded-full border border-sky-100 bg-sky-50 px-3 py-1 text-[11px] font-semibold text-sky-700">
+                            {stats.videos} videos
+                        </span>
+                    </div>
+                    <div className="ml-auto flex shrink-0 items-center gap-2">
+                        <Link href="/content-studio/media" className="btn btn-ghost text-xs">
+                            <ArrowLeft className="mr-1.5 h-4 w-4" />
+                            Media Studio
+                        </Link>
+                        <button type="button" onClick={() => void loadPage()} disabled={loading} className="btn btn-secondary text-xs">
+                            {loading ? <LoaderCircle className="mr-1.5 h-4 w-4 animate-spin" /> : <RefreshCcw className="mr-1.5 h-4 w-4" />}
+                            Refresh
+                        </button>
                     </div>
                 </div>
 
-                <div className="rounded-[30px] border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-5 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.26)]">
-                    <span className="eyebrow">Gallery Stats</span>
-                    <div className="mt-4 grid gap-3">
-                        <div className="rounded-[24px] border border-slate-200 bg-white p-4">
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">Loaded Now</p>
-                            <p className="mt-2 text-2xl font-bold text-slate-950">{results.length}</p>
-                            <p className="mt-1 text-xs text-slate-500">
-                                {pageInfo.total === null
-                                    ? pageInfo.hasMore
-                                        ? "More outputs are available as you scroll."
-                                        : "All currently saved outputs are loaded."
-                                    : `of ${pageInfo.total} total saved outputs`}
-                            </p>
-                        </div>
-                        <div className="grid grid-cols-2 gap-3">
-                            <div className="rounded-[24px] border border-slate-200 bg-white p-4">
-                                <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">Images</p>
-                                <p className="mt-2 text-xl font-bold text-slate-950">{stats.images}</p>
-                            </div>
-                            <div className="rounded-[24px] border border-slate-200 bg-white p-4">
-                                <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">Videos</p>
-                                <p className="mt-2 text-xl font-bold text-slate-950">{stats.videos}</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <section className="rounded-[30px] border border-slate-200 bg-[linear-gradient(180deg,#fff,rgba(248,250,252,0.98))] p-5 shadow-[0_28px_80px_-48px_rgba(15,23,42,0.26)]">
+                <div className="flex-1 overflow-y-auto p-5">
                 {loading && results.length === 0 ? (
                     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                         {Array.from({ length: 9 }, (_, index) => (
@@ -229,7 +214,7 @@ export function MediaGalleryWorkspace() {
                     </div>
                 ) : results.length === 0 ? (
                     <div className="rounded-[24px] border border-dashed border-slate-200 bg-slate-50 p-8 text-center text-sm text-slate-500">
-                        No saved media found yet. Generate something in Media Studio and it will appear here.
+                        No saved media. Generate in Media Studio first.
                     </div>
                 ) : (
                     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -271,10 +256,22 @@ export function MediaGalleryWorkspace() {
                                                 {item.createdAt ? formatDateTime(item.createdAt) : "Saved"}
                                             </span>
                                         </div>
-                                        <div className="flex items-center justify-between">
-                                            <Link href="/content-studio/media" className="inline-flex items-center gap-1 text-sm font-semibold text-sky-600">
-                                                Open in studio
-                                            </Link>
+                                        <div className="flex items-center justify-between gap-3">
+                                            {item.assetUrl ? <button
+                                                type="button"
+                                                onClick={() => setPublishConfig({
+                                                    assetUrl: item.assetUrl || null,
+                                                    assetKey: `media:${item.id}`,
+                                                    platform: "telegram",
+                                                    action: "share",
+                                                    prompt: item.prompt,
+                                                    type: item.type,
+                                                })}
+                                                className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-100"
+                                            >
+                                                <Share2 className="h-3.5 w-3.5" />
+                                                Share
+                                            </button> : <span />}
                                             {assetUrl ? (
                                                 <a href={assetUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm font-semibold text-slate-600">
                                                     Open asset
@@ -301,7 +298,11 @@ export function MediaGalleryWorkspace() {
                         <div className="text-xs font-medium text-slate-400">You have reached the end of the saved gallery.</div>
                     ) : null}
                 </div>
-            </section>
+                </div>
+            </div>
+            {publishConfig ? (
+                <SocialPublishModal config={publishConfig} onClose={() => setPublishConfig(null)} />
+            ) : null}
         </div>
     );
 }

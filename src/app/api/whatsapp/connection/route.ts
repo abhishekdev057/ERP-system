@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export async function DELETE() {
     try {
-        const auth = await enforceToolAccess(["media-studio", "pdf-to-pdf"]);
+        const auth = await enforceToolAccess("whatsapp");
         const disconnected = await disconnectWhatsAppConnection(auth.userId);
         return NextResponse.json({ disconnected });
     } catch (error) {

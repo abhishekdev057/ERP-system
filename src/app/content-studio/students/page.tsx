@@ -14,7 +14,7 @@ export default function StudentsWorkspacePage() {
                 theme="students"
                 eyebrow="Organization · CRM"
                 title="Students Hub"
-                description="Manage your complete student pipeline from lead capture to active enrollment with premium profile desks, conversation history, and open-map address intelligence for village, city, district, and state."
+                description="Manage students from lead to enrollment — profiles, conversations, and address details."
                 highlights={["Lead Pipelines", "Conversation History", "Address Intelligence"]}
                 actions={[
                     { href: "/content-studio", label: "Tool Hub", tone: "secondary" },

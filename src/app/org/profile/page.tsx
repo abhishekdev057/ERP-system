@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import OrganizationProfileClient from "@/app/org/profile/client";
 import { PageSection, PageShell } from "@/components/ui/PageShell";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { WifiOff } from "lucide-react";
 
 export default async function OrganizationProfilePage() {
     const session = await getServerSession(authOptions);
@@ -27,40 +28,56 @@ export default async function OrganizationProfilePage() {
         );
     }
 
-    const organization = await prisma.organization.findUnique({
-        where: { id: organizationId },
-        select: {
-            id: true,
-            name: true,
-            logo: true,
-            orgType: true,
-            tagline: true,
-            description: true,
-            location: true,
-            website: true,
-            contactEmail: true,
-            contactPhone: true,
-            primaryContactName: true,
-            audienceSummary: true,
-            boards: true,
-            classLevels: true,
-            subjects: true,
-            languages: true,
-            documentTypes: true,
-            workflowNeeds: true,
-            creativeNeeds: true,
-            aiGoals: true,
-            brandTone: true,
-            notesForAI: true,
-            _count: {
-                select: {
-                    users: true,
-                    pdfDocuments: true,
-                    books: true,
+    let organization: any = null;
+
+    try {
+        organization = await prisma.organization.findUnique({
+            where: { id: organizationId },
+            select: {
+                id: true,
+                name: true,
+                logo: true,
+                orgType: true,
+                tagline: true,
+                description: true,
+                location: true,
+                website: true,
+                contactEmail: true,
+                contactPhone: true,
+                primaryContactName: true,
+                audienceSummary: true,
+                boards: true,
+                classLevels: true,
+                subjects: true,
+                languages: true,
+                documentTypes: true,
+                workflowNeeds: true,
+                creativeNeeds: true,
+                aiGoals: true,
+                brandTone: true,
+                notesForAI: true,
+                _count: {
+                    select: {
+                        users: true,
+                        pdfDocuments: true,
+                        books: true,
+                    },
                 },
             },
-        },
-    });
+        });
+    } catch (err) {
+        console.warn("[org/profile] Database unreachable:", (err as Error).message ?? err);
+        return (
+            <PageShell>
+                <EmptyState
+                    icon={WifiOff}
+                    title="Database unreachable"
+                    description="The server could not connect to the database right now. Please refresh in a moment."
+                    size="lg"
+                />
+            </PageShell>
+        );
+    }
 
     if (!organization) {
         return (

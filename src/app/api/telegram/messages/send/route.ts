@@ -7,9 +7,9 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request: NextRequest) {
     try {
-        const auth = await enforceToolAccess(["media-studio", "pdf-to-pdf"]);
+        const auth = await enforceToolAccess("telegram");
         const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-        const type = String(body.type || "text").trim().toLowerCase() as "text" | "photo" | "video";
+        const type = String(body.type || "text").trim().toLowerCase() as "text" | "photo" | "video" | "document";
         const targets = Array.isArray(body.targets)
             ? body.targets.map((item) => String(item || "").trim()).filter(Boolean)
             : String(body.targets || body.target || "")
@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
         const connectionMode = String(body.connectionMode || "bot").trim().toLowerCase();
 
         const result =
-            connectionMode === "user"
+            connectionMode === "user" && type !== "document"
                 ? await sendTelegramUserPayload({
                     userId: auth.userId,
                     organizationId: auth.organizationId,
@@ -32,10 +32,12 @@ export async function POST(request: NextRequest) {
                 : await sendTelegramPayload({
                     userId: auth.userId,
                     organizationId: auth.organizationId,
+                    role: auth.role,
                     type,
                     targets,
                     body: String(body.body || "").trim() || undefined,
                     mediaUrl: String(body.mediaUrl || "").trim() || undefined,
+                    assetKey: String(body.assetKey || "").trim() || undefined,
                     caption: String(body.caption || "").trim() || undefined,
                     pinTargets: Boolean(body.pinTargets),
                 });

@@ -17,17 +17,23 @@ import toast from "react-hot-toast";
 type Designation =
   | "TEACHER"
   | "STUDENT"
+  | "PARENT"
+  | "HELPER"
   | "STAFF"
   | "CONTENT_CREATOR"
   | "COORDINATOR"
+  | "DRIVER"
   | "OTHER";
 
 const DESIGNATIONS: { value: Designation; label: string; emoji: string }[] = [
   { value: "STUDENT", label: "Student", emoji: "🎒" },
   { value: "TEACHER", label: "Teacher / Faculty", emoji: "👨‍🏫" },
-  { value: "STAFF", label: "Support Staff", emoji: "🧑‍💼" },
+  { value: "PARENT", label: "Parent / Guardian", emoji: "👪" },
+  { value: "HELPER", label: "Helper / Support", emoji: "🤝" },
+  { value: "STAFF", label: "Institute Staff", emoji: "🧑‍💼" },
   { value: "COORDINATOR", label: "Coordinator", emoji: "📋" },
   { value: "CONTENT_CREATOR", label: "Content Creator", emoji: "✍️" },
+  { value: "DRIVER", label: "Driver / Transport", emoji: "🚌" },
   { value: "OTHER", label: "Other", emoji: "👤" },
 ];
 
@@ -74,7 +80,7 @@ export default function MemberOnboardingWizard() {
     const done = Boolean((session?.user as any)?.onboardingDone);
 
     if (done) {
-      window.location.href = "/";
+      window.location.href = "/member";
       return;
     }
 
@@ -186,12 +192,12 @@ export default function MemberOnboardingWizard() {
 
   const handleGoToDashboard = async () => {
     await updateSession({ forceUpdate: true });
-    window.location.href = "/?refresh=" + Date.now();
+    window.location.href = "/member?refresh=" + Date.now();
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-violet-50 to-purple-100 flex items-center justify-center p-4">
-      <div className="fixed inset-0 overflow-hidden pointer-events-none">
+    <div className="nx-onboarding-page">
+      <div className="nx-onboarding-decoration fixed inset-0 overflow-hidden pointer-events-none">
         <div className="absolute -top-40 -right-40 w-96 h-96 bg-purple-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse" />
         <div
           className="absolute -bottom-40 -left-40 w-96 h-96 bg-violet-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse"
@@ -222,7 +228,7 @@ export default function MemberOnboardingWizard() {
           ))}
         </div>
 
-        <div className="bg-white rounded-3xl shadow-xl shadow-slate-200/60 overflow-hidden border border-slate-100">
+        <div className="nx-onboarding-card bg-white rounded-3xl shadow-xl shadow-slate-200/60 overflow-hidden border border-slate-100">
           {/* STEP 1: Profile Photo */}
           {step === 1 && (
             <div className="p-8 animate-in fade-in slide-in-from-bottom-4 duration-500">

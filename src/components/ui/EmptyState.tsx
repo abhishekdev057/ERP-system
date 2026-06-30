@@ -37,9 +37,9 @@ export function EmptyState({
     const s = sizeMap[size];
 
     return (
-        <div className={cn("flex flex-col items-center justify-center text-center w-full", s.wrap, className)}>
+        <div className={cn("nx-empty-state flex flex-col items-center justify-center text-center w-full", s.wrap, className)}>
             {Icon && (
-                <div className={cn("rounded-2xl bg-slate-100 flex items-center justify-center flex-none mb-1", s.iconWrap)}>
+                <div className={cn("nx-empty-icon rounded-2xl bg-slate-100 flex items-center justify-center flex-none mb-1", s.iconWrap)}>
                     <Icon className={cn("text-slate-400", s.icon)} strokeWidth={1.5} />
                 </div>
             )}

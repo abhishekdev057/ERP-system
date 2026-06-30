@@ -9,7 +9,7 @@ export async function DELETE(
     context: { params: { id: string } }
 ) {
     try {
-        const auth = await enforceToolAccess(["media-studio", "pdf-to-pdf"]);
+        const auth = await enforceToolAccess("telegram");
         const deleted = await removeTelegramTarget({
             userId: auth.userId,
             targetId: context.params.id,

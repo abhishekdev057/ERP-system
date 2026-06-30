@@ -4,6 +4,8 @@
  * The command palette, module headers, and future AI automation all consume this.
  */
 
+import { CONTENT_WORKSPACE_TOOL_IDS } from "@/lib/tool-registry";
+
 export type ActionCategory =
     | "navigate"
     | "student"
@@ -26,7 +28,6 @@ export type NexoraAction = {
     hint?: string;
     route?: string;
     permission?: string | string[];
-    requiresInstituteSuiteAccess?: boolean;
     status?: ActionStatus;
 };
 
@@ -54,14 +55,14 @@ export const ACTION_REGISTRY: NexoraAction[] = [
     },
     {
         id: "go-studio",
-        label: "Open Institute Suite",
-        description: "Question extraction, PDF workflows, and slides",
-        module: "institute-suite",
+        label: "Open Workspaces",
+        description: "Open the tools assigned to your account",
+        module: "workspaces",
         category: "navigate",
-        keywords: ["studio", "content", "extract", "convert", "pdf", "question", "presentation", "suite"],
+        keywords: ["workspaces", "tools", "studio", "content", "extract", "pdf", "presentation"],
         hint: "Route",
         route: "/content-studio",
-        requiresInstituteSuiteAccess: true,
+        permission: CONTENT_WORKSPACE_TOOL_IDS,
     },
     {
         id: "go-extractor",
@@ -83,7 +84,7 @@ export const ACTION_REGISTRY: NexoraAction[] = [
         keywords: ["slides", "deck", "template", "preview", "presentation", "ppt"],
         hint: "Route",
         route: "/content-studio/slides",
-        permission: "pdf-to-pdf",
+        permission: "slides",
     },
     {
         id: "go-whiteboard",
@@ -98,7 +99,7 @@ export const ACTION_REGISTRY: NexoraAction[] = [
     },
     {
         id: "go-library",
-        label: "Open Library",
+        label: "Open Books",
         description: "Browse and manage uploaded books and references",
         module: "library",
         category: "navigate",
@@ -149,7 +150,7 @@ export const ACTION_REGISTRY: NexoraAction[] = [
         keywords: ["gallery", "media", "assets", "images", "generated"],
         hint: "Route",
         route: "/content-studio/media/gallery",
-        permission: "media-studio",
+        permission: "media-gallery",
     },
     {
         id: "go-media-scheduler",
@@ -160,7 +161,7 @@ export const ACTION_REGISTRY: NexoraAction[] = [
         keywords: ["scheduler", "calendar", "plan", "publish", "schedule", "social"],
         hint: "Route",
         route: "/content-studio/media/scheduler",
-        permission: "media-studio",
+        permission: "media-scheduler",
     },
     {
         id: "go-youtube",
@@ -171,7 +172,7 @@ export const ACTION_REGISTRY: NexoraAction[] = [
         keywords: ["youtube", "channel", "video", "comments", "live", "stream"],
         hint: "Route",
         route: "/content-studio/youtube",
-        permission: "media-studio",
+        permission: "youtube",
     },
     {
         id: "go-telegram",
@@ -182,7 +183,7 @@ export const ACTION_REGISTRY: NexoraAction[] = [
         keywords: ["telegram", "bot", "channel", "group", "publish", "broadcast"],
         hint: "Route",
         route: "/content-studio/telegram",
-        permission: "media-studio",
+        permission: "telegram",
     },
     {
         id: "go-whatsapp",
@@ -193,7 +194,7 @@ export const ACTION_REGISTRY: NexoraAction[] = [
         keywords: ["whatsapp", "message", "chat", "campaign", "broadcast", "wa"],
         hint: "Route",
         route: "/content-studio/whatsapp",
-        permission: "media-studio",
+        permission: "whatsapp",
     },
     {
         id: "go-instagram",
@@ -204,7 +205,7 @@ export const ACTION_REGISTRY: NexoraAction[] = [
         keywords: ["instagram", "meta", "reels", "feed", "publish", "ig"],
         hint: "Route",
         route: "/content-studio/instagram",
-        permission: "media-studio",
+        permission: "instagram",
     },
     {
         id: "go-facebook",
@@ -215,7 +216,7 @@ export const ACTION_REGISTRY: NexoraAction[] = [
         keywords: ["facebook", "meta", "page", "posts", "publish", "fb"],
         hint: "Route",
         route: "/content-studio/facebook",
-        permission: "media-studio",
+        permission: "facebook",
     },
     {
         id: "go-x",
@@ -226,7 +227,7 @@ export const ACTION_REGISTRY: NexoraAction[] = [
         keywords: ["x", "twitter", "tweets", "posts", "publish"],
         hint: "Route",
         route: "/content-studio/x",
-        permission: "media-studio",
+        permission: "x",
     },
     {
         id: "go-org",
@@ -257,6 +258,90 @@ export const ACTION_REGISTRY: NexoraAction[] = [
         keywords: ["org members", "workspace members", "add member", "team"],
         hint: "Route",
         route: "/org/members",
+    },
+    {
+        id: "go-operations",
+        label: "Open Institute Operations",
+        description: "Classes, transport, OMR, documents, attendance, timetable, and tasks",
+        module: "operations",
+        category: "navigate",
+        keywords: ["operations", "classes", "transport", "omr", "attendance", "timetable", "tasks"],
+        hint: "Route",
+        route: "/operations",
+        permission: ["classes", "transport", "omr-evaluation", "library", "attendance", "timetable", "task-followups"],
+        status: "beta",
+    },
+    {
+        id: "go-classes",
+        label: "Open Classes & Batches",
+        description: "Manage classes, schedules, capacity, rooms, and teachers",
+        module: "classes",
+        category: "navigate",
+        keywords: ["classes", "batches", "sections", "room", "teacher", "capacity"],
+        hint: "Route",
+        route: "/operations/classes",
+        permission: "classes",
+        status: "beta",
+    },
+    {
+        id: "go-transport",
+        label: "Open Transport Management",
+        description: "Manage routes, vehicles, drivers, stops, and riders",
+        module: "transport",
+        category: "navigate",
+        keywords: ["transport", "bus", "route", "vehicle", "driver", "pickup", "drop"],
+        hint: "Route",
+        route: "/operations/transport",
+        permission: "transport",
+        status: "beta",
+    },
+    {
+        id: "go-omr",
+        label: "Open OMR Evaluation",
+        description: "Process OMR sheets, review confidence, and publish scores",
+        module: "omr-evaluation",
+        category: "navigate",
+        keywords: ["omr", "scanner", "answer sheet", "evaluation", "marks", "exam"],
+        hint: "Route",
+        route: "/operations/omr",
+        permission: "omr-evaluation",
+        status: "beta",
+    },
+    {
+        id: "go-attendance",
+        label: "Open Attendance Command",
+        description: "View registers, attendance rates, late arrivals, and exceptions",
+        module: "attendance",
+        category: "navigate",
+        keywords: ["attendance", "present", "absent", "late", "register", "biometric"],
+        hint: "Route",
+        route: "/operations/attendance",
+        permission: "attendance",
+        status: "beta",
+    },
+    {
+        id: "go-timetable",
+        label: "Open Timetable & Substitution",
+        description: "Coordinate periods, rooms, faculty, and substitute coverage",
+        module: "timetable",
+        category: "navigate",
+        keywords: ["timetable", "schedule", "period", "room", "substitute", "faculty"],
+        hint: "Route",
+        route: "/operations/timetable",
+        permission: "timetable",
+        status: "beta",
+    },
+    {
+        id: "go-tasks",
+        label: "Open Tasks & Follow-ups",
+        description: "Assign operational work and monitor due dates",
+        module: "task-followups",
+        category: "navigate",
+        keywords: ["tasks", "follow up", "todo", "assign", "due", "owner"],
+        hint: "Route",
+        route: "/operations/tasks",
+        permission: "task-followups",
+        status: "beta",
     },
 
     // ─── Student Actions ─────────────────────────────────────────────────────────
@@ -364,7 +449,7 @@ export const ACTION_REGISTRY: NexoraAction[] = [
         status: "coming-soon",
     },
 
-    // ─── Content / Institute Suite Actions ───────────────────────────────────────
+    // ─── Content workspace actions ───────────────────────────────────────────────
     {
         id: "extract-questions",
         label: "Extract Questions from PDF",
@@ -385,7 +470,7 @@ export const ACTION_REGISTRY: NexoraAction[] = [
         keywords: ["slides", "create", "deck", "presentation", "generate", "ppt"],
         hint: "Action",
         route: "/content-studio/slides",
-        permission: "pdf-to-pdf",
+        permission: "slides",
     },
     {
         id: "generate-pdf",
@@ -424,7 +509,7 @@ export const ACTION_REGISTRY: NexoraAction[] = [
     // ─── Library Actions ─────────────────────────────────────────────────────────
     {
         id: "add-book",
-        label: "Add Book to Library",
+        label: "Add Book",
         description: "Upload and catalogue a new book or reference",
         module: "library",
         category: "library",
@@ -435,7 +520,7 @@ export const ACTION_REGISTRY: NexoraAction[] = [
     },
     {
         id: "search-books",
-        label: "Search Library",
+        label: "Search Books",
         description: "Find books and references by title, class, or category",
         module: "library",
         category: "library",
@@ -477,7 +562,7 @@ export const ACTION_REGISTRY: NexoraAction[] = [
         keywords: ["schedule", "post", "publish", "queue", "plan", "social", "calendar"],
         hint: "Action",
         route: "/content-studio/media/scheduler",
-        permission: "media-studio",
+        permission: "media-scheduler",
     },
     {
         id: "publish-social",
@@ -488,7 +573,7 @@ export const ACTION_REGISTRY: NexoraAction[] = [
         keywords: ["publish", "post", "social", "push", "send", "broadcast"],
         hint: "Action",
         route: "/content-studio/media",
-        permission: "media-studio",
+        permission: ["whatsapp", "telegram", "youtube", "instagram", "facebook", "x"],
     },
     {
         id: "generate-class-message",
@@ -499,7 +584,7 @@ export const ACTION_REGISTRY: NexoraAction[] = [
         keywords: ["class message", "whatsapp", "telegram", "batch", "generate", "announce", "notification"],
         hint: "Action",
         route: "/content-studio/whatsapp",
-        permission: "media-studio",
+        permission: ["whatsapp", "telegram"],
     },
     {
         id: "add-live-class",
@@ -510,7 +595,7 @@ export const ACTION_REGISTRY: NexoraAction[] = [
         keywords: ["live class", "youtube", "add", "link", "stream", "batch", "teacher"],
         hint: "Action",
         route: "/content-studio/youtube",
-        permission: "media-studio",
+        permission: "youtube",
     },
     {
         id: "mark-published",
@@ -521,7 +606,7 @@ export const ACTION_REGISTRY: NexoraAction[] = [
         keywords: ["mark", "published", "status", "done", "live", "released"],
         hint: "Action",
         route: "/content-studio/media/gallery",
-        permission: "media-studio",
+        permission: "media-gallery",
     },
 
     // ─── Settings / System ───────────────────────────────────────────────────────
@@ -555,19 +640,41 @@ export const ACTION_REGISTRY: NexoraAction[] = [
     },
 ];
 
-export const ACTION_BY_ID = new Map(ACTION_REGISTRY.map((a) => [a.id, a]));
-
-export function getAction(id: string): NexoraAction | undefined {
-    return ACTION_BY_ID.get(id);
+function actionTargetKey(action: NexoraAction) {
+    return action.route ? `route:${action.route}` : `action:${action.id}`;
 }
 
-export function getActionsByModule(module: string): NexoraAction[] {
-    return ACTION_REGISTRY.filter((a) => a.module === module);
+/**
+ * The registry keeps rich intent aliases for search and future automation, but
+ * the command palette must show each real outcome only once. Actions pointing
+ * to the same route are consolidated into the first canonical entry while
+ * their labels, descriptions, and keywords remain searchable.
+ */
+export function consolidateActionsByTarget(actions: NexoraAction[]): NexoraAction[] {
+    const consolidated = new Map<string, NexoraAction>();
+
+    for (const action of actions) {
+        const key = actionTargetKey(action);
+        const existing = consolidated.get(key);
+
+        if (!existing) {
+            consolidated.set(key, { ...action, keywords: [...action.keywords] });
+            continue;
+        }
+
+        existing.keywords = Array.from(new Set([
+            ...existing.keywords,
+            action.label,
+            action.description,
+            ...action.keywords,
+        ]));
+    }
+
+    return Array.from(consolidated.values());
 }
 
-export function getActionsByCategory(category: ActionCategory): NexoraAction[] {
-    return ACTION_REGISTRY.filter((a) => a.category === category);
-}
+export const COMMAND_ACTIONS = consolidateActionsByTarget(ACTION_REGISTRY);
+
 
 export const CATEGORY_LABELS: Record<ActionCategory, string> = {
     navigate: "Go to",
@@ -575,7 +682,7 @@ export const CATEGORY_LABELS: Record<ActionCategory, string> = {
     staff: "Staff",
     content: "Content",
     media: "Media & Publishing",
-    library: "Library",
+    library: "Books",
     settings: "Settings",
     system: "System",
 };

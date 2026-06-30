@@ -244,17 +244,17 @@ const MODE_META: ModeMeta[] = [
 
 const ACTION_STAGES: Record<ActionKind, ActionStage[]> = {
     assistant: [
-        { label: "Parsing", detail: "Decoding your creative intent..." },
-        { label: "Indexing", detail: "Surfacing relevant institute knowledge..." },
-        { label: "Drafting", detail: "Formulating a brand-aligned response..." },
-        { label: "Polishing", detail: "Prepping the final output for you..." },
+        { label: "Parsing", detail: "Reading your prompt..." },
+        { label: "Indexing", detail: "Searching knowledge..." },
+        { label: "Drafting", detail: "Generating response..." },
+        { label: "Polishing", detail: "Finalizing..." },
     ],
     generation: [
-        { label: "Igniting", detail: "Firing up the creative engine..." },
-        { label: "Aligning", detail: "Applying strict institute brand constraints..." },
-        { label: "Brewing", detail: "Conjuring pixels in Gemini's lab..." },
-        { label: "Refining", detail: "Adding the final magical touches..." },
-        { label: "Preserving", detail: "Locking masterpiece into shared memory..." },
+        { label: "Igniting", detail: "Starting generation..." },
+        { label: "Aligning", detail: "Applying brand context..." },
+        { label: "Brewing", detail: "Generating..." },
+        { label: "Refining", detail: "Refining output..." },
+        { label: "Preserving", detail: "Saving to history..." },
     ],
 };
 
@@ -319,8 +319,8 @@ function buildWelcomeMessage(organizationName?: string | null): AssistantMessage
         kind: "chat",
         createdAt: new Date().toISOString(),
         content: organizationName
-            ? `I’m ready to work with ${organizationName}'s media memory. Ask about your books, extracted documents, audience fit, or tell me what to generate and I’ll only pull institute context when the brief actually needs it.`
-            : "I’m ready to work as your media copilot. Ask about workspace knowledge, or give me a generation brief and I’ll only bring in institute context when it helps the result.",
+            ? `${organizationName} context loaded. Ask a question or give a generation brief.`
+            : "Ready — ask a question or give a generation brief.",
     };
 }
 
@@ -541,6 +541,7 @@ function AssetActionsBar({ asset, onPublish }: { asset: MediaResult, onPublish: 
         } else {
             onPublish({
                 assetUrl: asset.assetUrl || null,
+                assetKey: `media:${asset.id}`,
                 platform,
                 action,
                 prompt: asset.prompt
@@ -692,20 +693,20 @@ export function MediaGenerationWorkspace() {
     const DisplayedModeIcon = displayedModeMeta.icon;
     const composerPlaceholder = useMemo(() => {
         if (interactionMode === "auto") {
-            return "Describe a visual to generate or ask about institute data, students, books, PDFs, and indexed documents...";
+            return "Describe a visual or ask about institute data...";
         }
         if (interactionMode === "chat") {
-            return "Ask Copilot about institute resources, campaign ideas, prompt cleanup, or what to generate next...";
+            return "Ask Copilot...";
         }
         switch (effectiveMode) {
             case "text_to_image":
-                return "Describe the exact image you need... poster, folder cover, thumbnail, brochure cover, campus visual.";
+                return "Describe the image...";
             case "text_to_video":
-                return "Describe the exact video you need... duration, audience, mood, and what should happen on screen.";
+                return "Describe the video...";
             case "image_from_reference":
-                return "Explain how the reference should be transformed while keeping brand details intact.";
+                return "Describe the transformation...";
             case "video_from_reference":
-                return "Describe the motion output you want from the reference and what must stay faithful.";
+                return "Describe the motion output...";
         }
     }, [effectiveMode, interactionMode]);
     const hasVisualAttachments = attachmentFiles.length > 0;
@@ -1332,10 +1333,10 @@ export function MediaGenerationWorkspace() {
                     linkedResultId: next.id,
                     content:
                         next.type === "video"
-                            ? `I generated a video output and saved it to the shared creative history.`
+                            ? "Video generated and saved."
                             : next.type === "image"
-                                ? `I generated an image output and saved it to the shared creative history.`
-                                : `I prepared a structured video plan and saved it to the shared creative history.`,
+                                ? "Image generated and saved."
+                                : "Video plan saved.",
                     knowledgeReferences: next.knowledgeReferences,
                 },
             ]);
@@ -1435,7 +1436,7 @@ export function MediaGenerationWorkspace() {
     }
 
     return (
-        <div className="media-studio-root relative flex h-[calc(100vh-64px)] w-full flex-col overflow-hidden bg-[linear-gradient(180deg,#f5f9ff_0%,#ffffff_22%,#f8fafc_100%)]">
+        <div className="media-studio-root relative flex h-[calc(100dvh-68px)] w-full flex-col overflow-hidden bg-[linear-gradient(180deg,#f5f9ff_0%,#ffffff_22%,#f8fafc_100%)]">
             {publishConfig && <SocialPublishModal config={publishConfig} onClose={() => setPublishConfig(null)} />}
 
             <PageShell width="editor" className="media-studio-page flex min-h-0 flex-1 flex-col py-3">
@@ -1485,7 +1486,7 @@ export function MediaGenerationWorkspace() {
                                     </div>
                                 </div>
                                 <p className="workspace-compact-subtitle max-w-4xl">
-                                    Generate posters, thumbnails, and campaign visuals from a single full-screen creative desk with faster context loading.
+                                    Generate images and videos from a single creative desk.
                                 </p>
                             </div>
                         </div>
@@ -1550,7 +1551,7 @@ export function MediaGenerationWorkspace() {
                                     {summarizeKnowledgeRefs(visibleKnowledgeReferences)}
                                 </p>
                                 <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
-                                    The studio loads lightweight overview data first, then pulls deeper knowledge only when the prompt needs it.
+                                    Deeper knowledge pulled only when the prompt needs it.
                                 </p>
                                 {knowledgeSourceBreakdown.length ? (
                                     <div className="mt-3 flex flex-wrap gap-2">
@@ -1579,8 +1580,8 @@ export function MediaGenerationWorkspace() {
                                 </p>
                                 <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
                                     {usageState
-                                        ? `Next reset ${formatDateTime(usageState.nextResetAt)}. Remaining weighted usage ${usageState.remainingWeightedUsage}.`
-                                        : "Usage and request health will appear here after the first response."}
+                                        ? `Reset ${formatDateTime(usageState.nextResetAt)} · ${usageState.remainingWeightedUsage} remaining`
+                                        : "Usage appears after the first response."}
                                 </p>
                             </div>
 
@@ -1780,8 +1781,8 @@ export function MediaGenerationWorkspace() {
                                 {interactionMode === "auto"
                                     ? routedPrompt.reason
                                     : interactionMode === "generate"
-                                        ? "Create mode sends the prompt straight to media generation using the selected lane."
-                                        : "Ask AI mode keeps the interaction in grounded text chat for planning, facts, and prompt help."}
+                                        ? "Prompt goes straight to generation."
+                                        : "Grounded text reply — no generation."}
                             </p>
                         </div>
 
@@ -1792,10 +1793,10 @@ export function MediaGenerationWorkspace() {
                                         <Bot className="h-7 w-7" />
                                     </div>
                                     <h3 className="mt-5 text-xl font-semibold tracking-tight text-slate-950">
-                                        Start a clean creative conversation
+                                        Start creating
                                     </h3>
                                     <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-slate-500">
-                                        Ask about your institute resources, request a prompt cleanup, or generate a new visual directly from this desk.
+                                        Generate visuals or ask about your workspace.
                                     </p>
                                 </div>
                             ) : null}
@@ -1880,7 +1881,7 @@ export function MediaGenerationWorkspace() {
                                                                 Clarify this
                                                             </div>
                                                             <p className="mt-2 text-[12px] leading-relaxed text-amber-900">
-                                                                I need one of these quick clarifications before I can answer with full confidence.
+                                                                Pick a clarification:
                                                             </p>
                                                             <div className="mt-3 flex flex-wrap gap-2">
                                                                 {message.clarificationQuestions.map((question) => (
@@ -2037,7 +2038,7 @@ export function MediaGenerationWorkspace() {
                                         <div className="min-w-0">
                                             <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-indigo-500">
                                                 <Sparkles className="h-3.5 w-3.5" />
-                                                Suggested Creative Direction
+                                                Suggestion
                                             </div>
                                             <p className="mt-2 text-[12px] leading-relaxed text-slate-600">
                                                 {suggestedPrompt}
@@ -2239,7 +2240,7 @@ export function MediaGenerationWorkspace() {
                         <div className="flex h-16 items-center justify-between border-b border-slate-200/70 bg-white/72 px-5 backdrop-blur-md">
                             <div>
                                 <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-slate-500">Output Gallery</span>
-                                <p className="mt-1 text-[11px] text-slate-400">Live preview plus reusable history</p>
+                                <p className="mt-1 text-[11px] text-slate-400">Preview · History</p>
                             </div>
                             <div className="flex gap-2">
                                 <span className="tool-chip bg-white shadow-sm"><History className="mr-1 h-3.5 w-3.5" /> {results.length}</span>
@@ -2320,16 +2321,7 @@ export function MediaGenerationWorkspace() {
                             <div className="p-5 pb-10">
                                 {results.length > 0 ? (
                                     <div>
-                                        <div className="mb-3 flex items-center justify-between gap-3">
-                                            <h3 className="text-[10px] font-bold uppercase tracking-[0.24em] text-slate-400">Shared History</h3>
-                                            <Link
-                                                href="/content-studio/media/gallery"
-                                                className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:border-sky-200 hover:text-sky-700"
-                                            >
-                                                Open Full Gallery
-                                                <ArrowUpRight className="h-3.5 w-3.5" />
-                                            </Link>
-                                        </div>
+                                        <h3 className="mb-3 text-[10px] font-bold uppercase tracking-[0.24em] text-slate-400">Shared History</h3>
                                         <div className="grid grid-cols-2 gap-3">
                                             {results.map((r) => (
                                                 <button

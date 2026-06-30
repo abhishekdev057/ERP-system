@@ -3,338 +3,320 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSession, signOut } from "next-auth/react";
-import UserAvatar from "@/components/ui/UserAvatar";
-import { cn } from "@/lib/utils";
+import { signOut, useSession } from "next-auth/react";
+import type { LucideIcon } from "lucide-react";
 import {
-    Bell,
     BookOpen,
     Building2,
+    Bus,
+    CalendarCheck2,
+    CalendarDays,
     ChevronDown,
-    ChevronRight,
-    FileText,
-    Gauge,
+    ClipboardCheck,
+    FileSearch,
+    FileStack,
+    FolderKanban,
+    GraduationCap,
+    Images,
     LayoutDashboard,
+    LockKeyhole,
+    LogOut,
+    Menu,
+    MessageSquare,
+    Presentation,
+    ScanLine,
     Search,
-    ShieldCheck,
-    UserCircle2,
+    Send,
+    Sparkles,
     Users,
+    Youtube,
+    X,
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
-import { INSTITUTE_SUITE_TOOL_IDS } from "@/lib/tool-registry";
+import UserAvatar from "@/components/ui/UserAvatar";
+import { getRoleHome } from "@/lib/access-control";
 
 type NavItem = {
     id: string;
     href: string;
     label: string;
     icon: LucideIcon;
+    permission?: string | string[];
 };
 
-const memberNavItems: NavItem[] = [
-    { id: "dashboard", href: "/", label: "Dashboard", icon: LayoutDashboard },
-    { id: "pdf-to-pdf", href: "/content-studio", label: "Institute Suite", icon: Gauge },
-    { id: "library", href: "/books", label: "Library Stack", icon: BookOpen },
-    { id: "students", href: "/content-studio/students", label: "Students", icon: Users },
-    { id: "members", href: "/content-studio/members", label: "Members", icon: UserCircle2 },
+type NavGroup = {
+    id: string;
+    label: string;
+    icon: LucideIcon;
+    children: NavItem[];
+};
+
+const systemGroups: NavGroup[] = [
+    {
+        id: "system-overview",
+        label: "Overview",
+        icon: LayoutDashboard,
+        children: [
+            { id: "platform-health", href: "/admin/dashboard", label: "Platform health", icon: LayoutDashboard },
+            { id: "institutes", href: "/admin/workspaces", label: "Institutes", icon: Building2 },
+            { id: "access-directory", href: "/admin/users", label: "Access directory", icon: Users },
+        ],
+    },
 ];
 
-const orgAdminNavItems: NavItem[] = [
-    { id: "dashboard", href: "/", label: "Dashboard", icon: LayoutDashboard },
-    { id: "pdf-to-pdf", href: "/content-studio", label: "Institute Suite", icon: Gauge },
-    { id: "library", href: "/books", label: "Library Stack", icon: BookOpen },
-    { id: "students", href: "/content-studio/students", label: "Students", icon: Users },
-    { id: "members", href: "/content-studio/members", label: "Members", icon: UserCircle2 },
-    { id: "reports", href: "/profile", label: "Reports", icon: FileText },
+const organizationGroups: NavGroup[] = [
+    {
+        id: "org-overview",
+        label: "Overview",
+        icon: LayoutDashboard,
+        children: [
+            { id: "organization-summary", href: "/org", label: "Organization summary", icon: LayoutDashboard },
+            { id: "organization-profile", href: "/org/profile", label: "Organization profile", icon: Building2 },
+            { id: "members", href: "/org/members", label: "Members", icon: Users },
+        ],
+    },
+    {
+        id: "org-workspaces",
+        label: "Workspaces",
+        icon: FolderKanban,
+        children: [
+            { id: "all-workspaces", href: "/org/workspaces", label: "All workspaces", icon: FolderKanban },
+            { id: "books", href: "/books", label: "Books", icon: BookOpen, permission: "library" },
+            { id: "documents-media", href: "/org/assets", label: "Documents & media", icon: FileStack, permission: "documents-media" },
+            { id: "extractor", href: "/content-studio/extractor", label: "Question extractor", icon: FileSearch, permission: "pdf-to-pdf" },
+            { id: "slides", href: "/content-studio/slides", label: "Slides", icon: Presentation, permission: "slides" },
+            { id: "media-studio", href: "/content-studio/media", label: "Media studio", icon: Sparkles, permission: "media-studio" },
+            { id: "media-gallery", href: "/content-studio/media/gallery", label: "Media gallery", icon: Images, permission: "media-gallery" },
+            { id: "media-scheduler", href: "/content-studio/media/scheduler", label: "Media scheduler", icon: CalendarDays, permission: "media-scheduler" },
+            { id: "students", href: "/content-studio/students", label: "Students hub", icon: GraduationCap, permission: "students" },
+            { id: "staff", href: "/content-studio/members", label: "Staff workspace", icon: Users, permission: "members" },
+            { id: "youtube", href: "/content-studio/youtube", label: "YouTube", icon: Youtube, permission: "youtube" },
+            { id: "youtube-comments", href: "/content-studio/youtube/comments", label: "YouTube comments", icon: MessageSquare, permission: "youtube-comments" },
+            { id: "youtube-polls", href: "/content-studio/youtube/polls", label: "YouTube polls", icon: ClipboardCheck, permission: "youtube-polls" },
+            { id: "whatsapp", href: "/content-studio/whatsapp", label: "WhatsApp", icon: MessageSquare, permission: "whatsapp" },
+            { id: "telegram", href: "/content-studio/telegram", label: "Telegram", icon: Send, permission: "telegram" },
+            { id: "instagram", href: "/content-studio/instagram", label: "Instagram", icon: Images, permission: "instagram" },
+            { id: "facebook", href: "/content-studio/facebook", label: "Facebook", icon: MessageSquare, permission: "facebook" },
+            { id: "x", href: "/content-studio/x", label: "X", icon: Send, permission: "x" },
+            { id: "classes", href: "/operations/classes", label: "Classes & batches", icon: GraduationCap, permission: "classes" },
+            { id: "attendance", href: "/operations/attendance", label: "Attendance", icon: CalendarCheck2, permission: "attendance" },
+            { id: "timetable", href: "/operations/timetable", label: "Timetable", icon: CalendarDays, permission: "timetable" },
+            { id: "transport", href: "/operations/transport", label: "Transport", icon: Bus, permission: "transport" },
+            { id: "omr", href: "/operations/omr", label: "OMR evaluation", icon: ScanLine, permission: "omr-evaluation" },
+            { id: "tasks", href: "/operations/tasks", label: "Tasks", icon: ClipboardCheck, permission: "task-followups" },
+        ],
+    },
 ];
 
-const adminNavItems: NavItem[] = [
-    { id: "admin-analytics", href: "/admin/dashboard", label: "Platform Analytics", icon: ShieldCheck },
-    { id: "admin-institutes", href: "/admin/workspaces", label: "Institutes", icon: Building2 },
-    { id: "admin-users", href: "/admin/users", label: "Users", icon: Users },
+const memberGroups: NavGroup[] = [
+    {
+        id: "member-workspace",
+        label: "Workspace",
+        icon: LayoutDashboard,
+        children: [
+            { id: "member-overview", href: "/member", label: "Overview", icon: LayoutDashboard },
+            { id: "member-books", href: "/books", label: "Books", icon: BookOpen, permission: "library" },
+            { id: "member-classes", href: "/operations/classes", label: "Classes", icon: GraduationCap, permission: "classes" },
+            { id: "member-schedule", href: "/operations/timetable", label: "Schedule", icon: CalendarDays, permission: "timetable" },
+            { id: "member-operations", href: "/operations", label: "Operations", icon: ClipboardCheck, permission: ["transport", "omr-evaluation", "task-followups", "attendance"] },
+        ],
+    },
 ];
 
-function isItemActive(pathname: string, href: string) {
-    if (href === "/") return pathname === "/";
+const EMPTY_TOOL_IDS: string[] = [];
+
+function itemIsActive(pathname: string, href: string) {
+    if (href === "/org" || href === "/member") return pathname === href;
     return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function hasPermission(item: NavItem, allowed: Set<string>) {
+    if (!item.permission) return true;
+    if (Array.isArray(item.permission)) return item.permission.some((permission) => allowed.has(permission));
+    return allowed.has(item.permission);
+}
+
+function findActiveItem(pathname: string, groups: NavGroup[]) {
+    return groups
+        .flatMap((group) => group.children)
+        .reduce<NavItem | undefined>((bestMatch, item) => {
+            if (!itemIsActive(pathname, item.href)) return bestMatch;
+            if (!bestMatch || item.href.length > bestMatch.href.length) return item;
+            return bestMatch;
+        }, undefined);
 }
 
 export default function AppNavbar() {
     const pathname = usePathname();
     const { data: session, status } = useSession();
-    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-    const isWhiteboardRoute = pathname === "/whiteboard" || pathname.startsWith("/whiteboard/");
-    const isOnboardingRoute = pathname.startsWith("/onboarding");
-    const isInstituteSuiteRoute = pathname === "/content-studio" || pathname.startsWith("/content-studio/");
+    const [mobileOpen, setMobileOpen] = useState(false);
+    const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
+        "system-overview": true,
+        "org-overview": true,
+        "org-workspaces": true,
+        "member-workspace": true,
+    });
+    const role = session?.user?.role;
+    const allowedTools = session?.user?.allowedTools ?? EMPTY_TOOL_IDS;
+    const allowedSet = useMemo(() => new Set(allowedTools), [allowedTools]);
+    const hiddenRoute =
+        pathname === "/" ||
+        pathname.startsWith("/auth/") ||
+        pathname.startsWith("/onboarding") ||
+        pathname.startsWith("/whiteboard");
 
-    const role = (session?.user as any)?.role;
-    const onboardingDone = (session?.user as any)?.onboardingDone;
-    const allowedTools = Array.isArray((session?.user as any)?.allowedTools)
-        ? ((session?.user as any)?.allowedTools as string[])
-        : [];
-    const allowedToolsSet = new Set(allowedTools);
-    const hasInstituteSuiteAccess = INSTITUTE_SUITE_TOOL_IDS.some((toolId) => allowedToolsSet.has(toolId));
+    const navGroups = useMemo(() => {
+        const source = role === "SYSTEM_ADMIN"
+            ? systemGroups
+            : role === "ORG_ADMIN"
+                ? organizationGroups
+                : memberGroups;
 
-    const isToolAllowed = (id: string) => {
-        if (id === "dashboard" || id === "profile") return true;
-        if (id === "pdf-to-pdf") return hasInstituteSuiteAccess;
-        if (id === "students" || id === "members") return allowedToolsSet.has(id);
-        if (id === "reports") return true;
-        return allowedToolsSet.has(id);
-    };
+        return source
+            .map((group) => ({
+                ...group,
+                children: group.children.filter((item) => hasPermission(item, allowedSet)),
+            }))
+            .filter((group) => group.children.length > 0);
+    }, [allowedSet, role]);
+
+    const activeItem = findActiveItem(pathname, navGroups);
+    const roleLabel = role === "SYSTEM_ADMIN"
+        ? "System admin"
+        : role === "ORG_ADMIN"
+            ? "Organization admin"
+            : session?.user?.designation
+                ? session.user.designation.replaceAll("_", " ").toLowerCase()
+                : "Member";
+    const organizationName = session?.user?.organizationName || (role === "SYSTEM_ADMIN" ? "Nexora platform" : "Your organization");
+    const activePageLabel = pathname === "/org/tools" ? "Access control" : activeItem?.label || "Workspace";
 
     useEffect(() => {
-        setIsMobileMenuOpen(false);
+        setMobileOpen(false);
     }, [pathname]);
 
     useEffect(() => {
-        const closeMenuOnDesktop = () => {
-            if (window.innerWidth >= 961) {
-                setIsMobileMenuOpen(false);
-            }
+        if (!mobileOpen) return;
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+        return () => {
+            document.body.style.overflow = previousOverflow;
         };
+    }, [mobileOpen]);
 
-        closeMenuOnDesktop();
-        window.addEventListener("resize", closeMenuOnDesktop);
-        return () => window.removeEventListener("resize", closeMenuOnDesktop);
-    }, []);
+    if (hiddenRoute || status !== "authenticated" || !session?.user) return null;
 
-    const primaryNavItems = useMemo(() => {
-        if (role === "SYSTEM_ADMIN") {
-            return adminNavItems;
-        }
+    const home = getRoleHome(role, session.user.onboardingDone !== false);
+    const userName = session.user.name || session.user.email?.split("@")[0] || "Nexora user";
 
-        if (role === "ORG_ADMIN") {
-            return orgAdminNavItems.filter((item) => isToolAllowed(item.id));
-        }
+    const navigation = (
+        <>
+            <Link href={home} className="nx-brand" aria-label="Nexora home">
+                <span className="nx-brand-mark">N</span>
+                <span className="nx-brand-copy">
+                    <strong>Nexora</strong>
+                    <small>by Sigma Fusion</small>
+                </span>
+            </Link>
 
-        return memberNavItems.filter((item) => isToolAllowed(item.id));
-    }, [role, hasInstituteSuiteAccess, allowedTools]);
-
-    const activeNavLabel = useMemo(
-        () => primaryNavItems.find((item) => isItemActive(pathname, item.href))?.label || "Workspace",
-        [pathname, primaryNavItems]
-    );
-
-    const sessionRoleLabel =
-        role === "SYSTEM_ADMIN"
-            ? "System Admin"
-            : role === "ORG_ADMIN"
-                ? "Workspace Admin"
-                : (session?.user as any)?.organizationId
-                    ? "Workspace Member"
-                    : "No Workspace";
-    const organizationName = (session?.user as any)?.organizationName || "Sigma Institute";
-
-    if (isWhiteboardRoute || isOnboardingRoute || status !== "authenticated") {
-        return null;
-    }
-
-    return (
-        <header className="top-nav">
-            <div className={cn("top-nav-inner", isInstituteSuiteRoute && "top-nav-inner-wide")}>
-                <div className={`top-nav-shell ${isInstituteSuiteRoute ? "top-nav-shell-wide" : ""}`}>
-                    <div className="top-nav-brand">
-                        <Link href="/" className="top-nav-brand-link">
-                            <span className="brand-mark">N</span>
-                            <div className="top-nav-brand-copy min-w-0">
-                                <p className="text-sm font-extrabold leading-none tracking-tight text-slate-900">Nexora by Sigma Fusion</p>
-                                <p className="text-[10px] text-slate-500 uppercase tracking-[0.17em] font-semibold">Institute Management</p>
-                            </div>
-                        </Link>
-                        <button
-                            type="button"
-                            className="top-nav-app-switcher"
-                            aria-label="Open app switcher"
-                            onClick={() => window.dispatchEvent(new CustomEvent("open-command-palette"))}
-                        >
-                            <LayoutDashboard className="h-4 w-4" />
-                        </button>
-                    </div>
-
-                    <div className="top-nav-desktop">
-                        <div className={`top-nav-nav-shell ${isInstituteSuiteRoute ? "top-nav-nav-shell-wide" : ""}`}>
-                            <nav className="nav-links" aria-label="Primary">
-                                {primaryNavItems.map((item) => (
-                                    <Link
-                                        key={item.href}
-                                        href={item.href}
-                                        className={`nav-link ${isItemActive(pathname, item.href) ? "nav-link-active" : ""}`}
-                                    >
-                                        <item.icon className="h-4 w-4" aria-hidden="true" />
-                                        {item.label}
-                                    </Link>
-                                ))}
-                            </nav>
-                        </div>
-
-                        {role !== "SYSTEM_ADMIN" && (
-                            <Link href="/org" className="top-nav-org-card">
-                                <span className="top-nav-org-icon">
-                                    <Building2 className="h-4 w-4" />
-                                </span>
-                                <span className="top-nav-org-copy">
-                                    <strong>{organizationName}</strong>
-                                    <small>Jaipur, Rajasthan</small>
-                                </span>
-                                <ChevronDown className="h-4 w-4 text-slate-400" />
-                            </Link>
-                        )}
-
-                        <button
-                            type="button"
-                            className="top-nav-command-button"
-                            onClick={() => window.dispatchEvent(new CustomEvent("open-command-palette"))}
-                        >
-                            <Search className="h-4 w-4" />
-                            <span>⌘K</span>
-                        </button>
-
-                        <button type="button" className="top-nav-notify-button" aria-label="Notifications">
-                            <Bell className="h-4 w-4" />
-                            <span>3</span>
-                        </button>
-
-                        {session ? (
-                            <div className={`top-nav-session top-nav-session-card ${isInstituteSuiteRoute ? "top-nav-session-card-wide" : ""}`}>
-                                <div className="top-nav-session-copy">
-                                    <div className="top-nav-session-meta">
-                                        <span className="top-nav-session-kicker">Signed in</span>
-                                        <span className="top-nav-session-route">{activeNavLabel}</span>
-                                    </div>
-                                    <span className="text-sm font-semibold text-slate-900 leading-tight">
-                                        {session.user?.name || session.user?.email?.split('@')[0] || "User"}
-                                    </span>
-                                    <span className="text-xs text-slate-500 font-medium">
-                                        {sessionRoleLabel}
-                                    </span>
-                                </div>
-                                <div className="relative">
-                                    <UserAvatar
-                                        src={session.user?.image}
-                                        name={session.user?.name}
-                                        email={session.user?.email}
-                                        alt="Avatar"
-                                        sizeClass="w-8 h-8"
-                                        className="border border-slate-200"
-                                        textClassName="text-sm"
-                                    />
-                                    {!onboardingDone && role !== "SYSTEM_ADMIN" && (
-                                        <span
-                                            className="absolute -top-1 -right-1 w-3 h-3 bg-amber-400 border-2 border-white rounded-full animate-pulse"
-                                            title="Setup Required — click to complete your profile"
-                                        />
-                                    )}
-                                </div>
-                                <button
-                                    onClick={() => signOut({ callbackUrl: "/auth/signin" })}
-                                    className="top-nav-signout"
-                                >
-                                    Sign Out
-                                </button>
-                            </div>
-                        ) : (
-                            <div className="top-nav-session-card top-nav-session-card-guest">
-                                <Link href="/auth/signin" className="text-sm font-semibold text-blue-600 hover:text-blue-700">
-                                    Sign In
-                                </Link>
-                            </div>
-                        )}
-                    </div>
-
-                    <div className="top-nav-mobile-actions">
-                        <button
-                            type="button"
-                            className={`top-nav-icon-btn ${isMobileMenuOpen ? "is-active" : ""}`}
-                            aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
-                            aria-expanded={isMobileMenuOpen}
-                            onClick={() => setIsMobileMenuOpen((prev) => !prev)}
-                        >
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-                                {isMobileMenuOpen ? (
-                                    <>
-                                        <path d="M6 6L18 18" />
-                                        <path d="M18 6L6 18" />
-                                    </>
-                                ) : (
-                                    <>
-                                        <path d="M4 7H20" />
-                                        <path d="M4 12H20" />
-                                        <path d="M4 17H20" />
-                                    </>
-                                )}
-                            </svg>
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <div className={`top-nav-mobile-panel ${isMobileMenuOpen ? "is-open" : ""}`}>
-                <div className="top-nav-mobile-card">
-                    {session ? (
-                        <div className="top-nav-mobile-user">
-                            <div className="flex items-center gap-3 min-w-0">
-                                <div className="relative">
-                                    <UserAvatar
-                                        src={session.user?.image}
-                                        name={session.user?.name}
-                                        email={session.user?.email}
-                                        alt="Avatar"
-                                        sizeClass="w-10 h-10"
-                                        className="border border-slate-200"
-                                        textClassName="text-sm"
-                                    />
-                                    {!onboardingDone && role !== "SYSTEM_ADMIN" && (
-                                        <span
-                                            className="absolute -top-1 -right-1 w-3 h-3 bg-amber-400 border-2 border-white rounded-full animate-pulse"
-                                            title="Setup Required — click to complete your profile"
-                                        />
-                                    )}
-                                </div>
-                                <div className="min-w-0">
-                                    <p className="text-sm font-semibold text-slate-900 truncate">
-                                        {session.user?.name || session.user?.email?.split("@")[0] || "User"}
-                                    </p>
-                                    <p className="text-xs text-slate-500 font-medium truncate">{sessionRoleLabel}</p>
-                                </div>
-                            </div>
+            <nav className="nx-sidebar-nav" aria-label="Primary navigation">
+                {navGroups.map((group) => {
+                    const GroupIcon = group.icon;
+                    const expanded = expandedGroups[group.id] !== false;
+                    const groupActive = group.children.some((item) => item.id === activeItem?.id);
+                    return (
+                        <section key={group.id} className={`nx-nav-group ${groupActive ? "has-active" : ""}`}>
                             <button
                                 type="button"
-                                onClick={() => signOut({ callbackUrl: "/auth/signin" })}
-                                className="btn btn-ghost text-xs"
+                                className="nx-nav-group-trigger"
+                                aria-expanded={expanded}
+                                onClick={() => setExpandedGroups((current) => ({ ...current, [group.id]: !expanded }))}
                             >
-                                Sign Out
+                                <GroupIcon aria-hidden="true" />
+                                <span>{group.label}</span>
+                                <ChevronDown className={expanded ? "is-expanded" : ""} aria-hidden="true" />
                             </button>
-                        </div>
-                    ) : (
-                        <div className="top-nav-mobile-user">
-                            <div>
-                                <p className="text-sm font-semibold text-slate-900">Account</p>
-                                <p className="text-xs text-slate-500">Sign in to access the workspace.</p>
-                            </div>
-                            <Link href="/auth/signin" className="btn btn-secondary text-xs" onClick={() => setIsMobileMenuOpen(false)}>
-                                Sign In
-                            </Link>
-                        </div>
-                    )}
+                            {expanded ? (
+                                <div className="nx-nav-children">
+                                    {group.children.map((item) => {
+                                        const Icon = item.icon;
+                                        const active = activeItem?.id === item.id;
+                                        return (
+                                            <Link key={item.id} href={item.href} className={active ? "is-active" : ""}>
+                                                <Icon aria-hidden="true" />
+                                                <span>{item.label}</span>
+                                            </Link>
+                                        );
+                                    })}
+                                </div>
+                            ) : null}
+                        </section>
+                    );
+                })}
+            </nav>
 
-                    <nav className="top-nav-mobile-links" aria-label="Mobile primary">
-                        {primaryNavItems.map((item) => (
-                            <Link
-                                key={`mobile-${item.href}`}
-                                href={item.href}
-                                className={`top-nav-mobile-link ${isItemActive(pathname, item.href) ? "is-active" : ""}`}
-                                onClick={() => setIsMobileMenuOpen(false)}
-                            >
-                                <span className="inline-flex min-w-0 items-center gap-2">
-                                    <item.icon className="h-4 w-4 flex-none" aria-hidden="true" />
-                                    <span className="truncate">{item.label}</span>
-                                </span>
-                                <ChevronRight className="top-nav-mobile-link-arrow h-4 w-4" aria-hidden="true" />
-                            </Link>
-                        ))}
-                    </nav>
+            <div className="nx-sidebar-footer">
+                {role === "ORG_ADMIN" ? (
+                    <Link href="/org/tools" className={`nx-sidebar-utility ${pathname === "/org/tools" ? "is-active" : ""}`}>
+                        <LockKeyhole aria-hidden="true" />
+                        <span>Access control</span>
+                    </Link>
+                ) : null}
+                <div className="nx-sidebar-user">
+                    <Link href="/profile" className="nx-sidebar-profile" aria-label={`Open ${userName}'s profile`}>
+                        <UserAvatar
+                            src={session.user.image}
+                            name={session.user.name}
+                            email={session.user.email}
+                            alt="Profile"
+                            sizeClass="h-9 w-9"
+                            textClassName="text-xs"
+                        />
+                        <span>
+                            <strong>{userName}</strong>
+                            <small className="capitalize">{roleLabel}</small>
+                        </span>
+                    </Link>
+                    <button type="button" onClick={() => signOut({ callbackUrl: "/auth/signin" })} aria-label="Sign out">
+                        <LogOut aria-hidden="true" />
+                    </button>
                 </div>
             </div>
-        </header>
+        </>
+    );
+
+    return (
+        <>
+            <aside className="nx-sidebar">{navigation}</aside>
+
+            <header className="nx-topbar">
+                <button type="button" className="nx-mobile-menu" onClick={() => setMobileOpen(true)} aria-label="Open navigation">
+                    <Menu aria-hidden="true" />
+                </button>
+                <div className="nx-topbar-context">
+                    <span className="nx-topbar-org-icon"><Building2 aria-hidden="true" /></span>
+                    <span>
+                        <strong>{organizationName}</strong>
+                        <small>{activePageLabel}</small>
+                    </span>
+                </div>
+                <button type="button" className="nx-global-search" onClick={() => window.dispatchEvent(new CustomEvent("open-command-palette"))}>
+                    <Search aria-hidden="true" />
+                    <span>{role === "SYSTEM_ADMIN" ? "Search institutes and platform records…" : "Search workspaces, books, and people…"}</span>
+                    <kbd>⌘ K</kbd>
+                </button>
+            </header>
+
+            {mobileOpen ? (
+                <div className="nx-mobile-navigation" role="dialog" aria-modal="true" aria-label="Navigation">
+                    <button type="button" className="nx-mobile-backdrop" onClick={() => setMobileOpen(false)} aria-label="Close navigation" />
+                    <aside className="nx-mobile-drawer">
+                        <button type="button" className="nx-mobile-close" onClick={() => setMobileOpen(false)} aria-label="Close navigation">
+                            <X aria-hidden="true" />
+                        </button>
+                        {navigation}
+                    </aside>
+                </div>
+            ) : null}
+        </>
     );
 }

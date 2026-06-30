@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
     try {
-        const auth = await enforceToolAccess(["media-studio", "pdf-to-pdf"]);
+        const auth = await enforceToolAccess("telegram");
         const dashboard = await fetchTelegramDashboard(auth.userId);
         return NextResponse.json(dashboard);
     } catch (error) {

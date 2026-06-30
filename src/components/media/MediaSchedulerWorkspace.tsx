@@ -206,7 +206,7 @@ function LoadingSurface() {
                         Scheduler Booting
                     </p>
                     <p className="mt-2 text-sm text-slate-500">
-                        Pulling calendar lanes, linked media assets, and your next publishing rhythm.
+                        Loading calendar, media assets, and publishing schedule.
                     </p>
                 </div>
             </div>
@@ -452,588 +452,451 @@ export function MediaSchedulerWorkspace() {
         );
     }
 
+
     if (loading) {
         return (
-            <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+            <div className="page-container page-container-studio">
                 <LoadingSurface />
             </div>
         );
     }
 
     return (
-        <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8">
+        <div className="page-container page-container-studio">
             <StudioWorkspaceHero
                 theme="media"
                 eyebrow="Institute Suite · Scheduler"
                 title="Media Scheduler"
-                description="Plan generated media into a visual publishing calendar, connect assets to posting slots, and keep your institute campaigns paced across the week."
+                description="Schedule generated media into a publishing calendar."
                 highlights={["Calendar view", "Linked media assets", "Publishing rhythm"]}
                 actions={[
                     { href: "/content-studio/media", label: "Back to Media Studio", tone: "primary" },
                     { href: "/content-studio", label: "Tool Hub", tone: "secondary" },
                 ]}
                 compact
-                helperText="Use recent generated assets as planner inputs, or create clean campaign slots even before the creative is ready."
+                helperText="Link generated assets to slots, or plan slots before the creative is ready."
             />
 
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-                <div className="rounded-[26px] border border-sky-100 bg-white p-5 shadow-[0_24px_60px_-36px_rgba(59,130,246,0.28)]">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-500">Scheduled This Grid</p>
-                    <p className="mt-3 text-3xl font-bold tracking-tight text-slate-950">{stats.scheduledCount}</p>
-                    <p className="mt-2 text-sm text-slate-500">Items queued for the visible calendar range.</p>
+            <div className="mb-6 flex h-[85vh] min-h-[640px] flex-col overflow-hidden rounded-[32px] border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
+                {/* Header bar */}
+                <div className="flex shrink-0 items-center gap-3 border-b border-slate-100 px-5 py-3">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-sky-500 text-white">
+                        <CalendarDays className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
+                        <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Publishing Calendar</p>
+                        <p className="text-sm font-bold text-slate-900">Media Scheduler</p>
+                    </div>
+                    <div className="hidden shrink-0 items-center gap-2 xl:flex">
+                        <span className="rounded-full border border-sky-100 bg-sky-50 px-3 py-1 text-[11px] font-semibold text-sky-700">
+                            {stats.scheduledCount} scheduled
+                        </span>
+                        <span className="rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700">
+                            {stats.publishedCount} published
+                        </span>
+                        <span className="rounded-full border border-amber-100 bg-amber-50 px-3 py-1 text-[11px] font-semibold text-amber-700">
+                            {dueThisWeek} due this week
+                        </span>
+                    </div>
+                    <div className="ml-auto flex shrink-0 items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={() => startCreate(selectedDateKey)}
+                            className="btn btn-primary text-xs"
+                        >
+                            <Plus className="mr-1.5 h-4 w-4" />
+                            New Slot
+                        </button>
+                    </div>
                 </div>
-                <div className="rounded-[26px] border border-indigo-100 bg-[linear-gradient(180deg,#eef2ff,#fff)] p-5 shadow-[0_24px_60px_-36px_rgba(99,102,241,0.25)]">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-500">Due This Week</p>
-                    <p className="mt-3 text-3xl font-bold tracking-tight text-slate-950">{dueThisWeek}</p>
-                    <p className="mt-2 text-sm text-slate-500">Upcoming posts that still need execution attention.</p>
-                </div>
-                <div className="rounded-[26px] border border-emerald-100 bg-[linear-gradient(180deg,#ecfdf5,#fff)] p-5 shadow-[0_24px_60px_-36px_rgba(16,185,129,0.24)]">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-500">Published</p>
-                    <p className="mt-3 text-3xl font-bold tracking-tight text-slate-950">{stats.publishedCount}</p>
-                    <p className="mt-2 text-sm text-slate-500">Slots already marked complete in this board window.</p>
-                </div>
-                <div className="rounded-[26px] border border-amber-100 bg-[linear-gradient(180deg,#fffbeb,#fff)] p-5 shadow-[0_24px_60px_-36px_rgba(245,158,11,0.25)]">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-500">Asset Attach Rate</p>
-                    <p className="mt-3 text-3xl font-bold tracking-tight text-slate-950">{linkedAssetRate}%</p>
-                    <p className="mt-2 text-sm text-slate-500">{stats.attachedAssetCount} calendar items are linked to saved creatives.</p>
-                </div>
-            </div>
 
-            <div className="grid gap-5 xl:grid-cols-[1.35fr,0.95fr]">
-                <article className="rounded-[32px] border border-slate-200 bg-white p-5 shadow-[0_28px_80px_-40px_rgba(15,23,42,0.3)]">
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-                        <div>
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-500">Publishing Calendar</p>
-                            <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-950">{monthTitle(activeMonth)}</h2>
-                        </div>
-                        <div className="flex items-center gap-2">
+                {/* 3-column body */}
+                <div className="flex flex-1 overflow-hidden">
+                    {/* LEFT: Calendar (260px) */}
+                    <div className="flex w-[260px] shrink-0 flex-col overflow-hidden border-r border-slate-100 bg-[#f4f6f8]">
+                        {/* Month nav */}
+                        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200/70 px-3 py-2.5">
                             <button
                                 type="button"
                                 onClick={() => setActiveMonth(addMonths(activeMonth, -1))}
-                                className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:border-slate-300 hover:bg-slate-50"
+                                className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50"
                             >
-                                <ChevronLeft className="h-4 w-4" />
+                                <ChevronLeft className="h-3.5 w-3.5" />
                             </button>
                             <button
                                 type="button"
                                 onClick={() => {
-                                    const nextToday = startOfMonth(new Date());
-                                    setActiveMonth(nextToday);
+                                    setActiveMonth(startOfMonth(new Date()));
                                     setSelectedDateKey(formatDateKey(new Date()));
                                 }}
-                                className="rounded-full border border-sky-200 bg-sky-50 px-4 py-2 text-xs font-semibold text-sky-700 transition hover:bg-sky-100"
+                                className="flex-1 rounded-full border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-50"
                             >
-                                Today
+                                {monthTitle(activeMonth)}
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setActiveMonth(addMonths(activeMonth, 1))}
-                                className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:border-slate-300 hover:bg-slate-50"
+                                className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50"
                             >
-                                <ChevronRight className="h-4 w-4" />
+                                <ChevronRight className="h-3.5 w-3.5" />
                             </button>
+                        </div>
+                        {/* Weekday labels */}
+                        <div className="grid shrink-0 grid-cols-7 border-b border-slate-200/70 px-2 py-1.5">
+                            {WEEKDAY_LABELS.map((label) => (
+                                <div key={label} className="text-center text-[9px] font-bold uppercase tracking-[0.18em] text-slate-400">
+                                    {label}
+                                </div>
+                            ))}
+                        </div>
+                        {/* Calendar grid */}
+                        <div className="flex-1 overflow-y-auto px-2 py-2">
+                            <div className="grid grid-cols-7 gap-0.5">
+                                {calendarRange.days.map((day) => {
+                                    const dateKey = formatDateKey(day);
+                                    const itemsForDay = dayMap.get(dateKey) || [];
+                                    const inActiveMonth = day.getMonth() === activeMonth.getMonth();
+                                    const isSelected = dateKey === selectedDateKey;
+                                    const isToday = dateKey === formatDateKey(new Date());
+
+                                    return (
+                                        <button
+                                            key={dateKey}
+                                            type="button"
+                                            onClick={() => {
+                                                setSelectedDateKey(dateKey);
+                                                if (!selectedItemId) {
+                                                    setPlannerDraft((current) => ({
+                                                        ...current,
+                                                        scheduledFor: current.scheduledFor.startsWith(dateKey)
+                                                            ? current.scheduledFor
+                                                            : `${dateKey}T10:00`,
+                                                    }));
+                                                }
+                                            }}
+                                            className={`relative flex flex-col items-center rounded-xl px-0.5 py-1.5 transition ${
+                                                isSelected
+                                                    ? "bg-sky-500 text-white shadow-sm"
+                                                    : isToday
+                                                        ? "bg-sky-50 text-sky-700"
+                                                        : "text-slate-700 hover:bg-slate-200/60"
+                                            } ${!inActiveMonth ? "opacity-35" : ""}`}
+                                        >
+                                            <span className="text-[12px] font-semibold leading-none">{day.getDate()}</span>
+                                            {itemsForDay.length > 0 ? (
+                                                <span className={`mt-1 h-1.5 w-1.5 rounded-full ${isSelected ? "bg-white/80" : "bg-sky-400"}`} />
+                                            ) : (
+                                                <span className="mt-1 h-1.5 w-1.5" />
+                                            )}
+                                            {itemsForDay.length > 1 ? (
+                                                <span className={`text-[9px] font-bold leading-none ${isSelected ? "text-white/80" : "text-sky-500"}`}>
+                                                    {itemsForDay.length}
+                                                </span>
+                                            ) : null}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                        {/* Stats at bottom */}
+                        <div className="shrink-0 space-y-1.5 border-t border-slate-200/70 p-3">
+                            <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2">
+                                <span className="text-[11px] font-semibold text-slate-500">Asset attach rate</span>
+                                <span className="text-[13px] font-bold text-slate-900">{linkedAssetRate}%</span>
+                            </div>
+                            <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2">
+                                <span className="text-[11px] font-semibold text-slate-500">Paused</span>
+                                <span className="text-[13px] font-bold text-amber-700">{stats.pausedCount}</span>
+                            </div>
                         </div>
                     </div>
 
-                    <div className="mt-4 grid grid-cols-7 gap-2">
-                        {WEEKDAY_LABELS.map((label) => (
-                            <div
-                                key={label}
-                                className="rounded-2xl border border-slate-100 bg-slate-50 px-3 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500"
-                            >
-                                {label}
+                    {/* CENTER: Day Agenda (flex-1) */}
+                    <div className="flex flex-1 flex-col overflow-hidden">
+                        {/* Day header */}
+                        <div className="flex shrink-0 items-center gap-3 border-b border-slate-100 px-4 py-3">
+                            <div className="min-w-0 flex-1">
+                                <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Day View</p>
+                                <p className="text-sm font-bold text-slate-900">{dateLabel(selectedDateKey)}</p>
                             </div>
-                        ))}
-
-                        {calendarRange.days.map((day) => {
-                            const dateKey = formatDateKey(day);
-                            const itemsForDay = dayMap.get(dateKey) || [];
-                            const inActiveMonth = day.getMonth() === activeMonth.getMonth();
-                            const isSelected = dateKey === selectedDateKey;
-                            const isToday = dateKey === formatDateKey(new Date());
-
-                            return (
-                                <button
-                                    key={dateKey}
-                                    type="button"
-                                    onClick={() => {
-                                        setSelectedDateKey(dateKey);
-                                        if (!selectedItemId) {
-                                            setPlannerDraft((current) => ({
-                                                ...current,
-                                                scheduledFor: current.scheduledFor.startsWith(dateKey)
-                                                    ? current.scheduledFor
-                                                    : `${dateKey}T10:00`,
-                                            }));
-                                        }
-                                    }}
-                                    className={`min-h-[148px] rounded-[24px] border px-3 py-3 text-left transition ${
-                                        isSelected
-                                            ? "border-sky-300 bg-sky-50/70 shadow-[0_24px_60px_-40px_rgba(59,130,246,0.35)]"
-                                            : "border-slate-200 bg-[linear-gradient(180deg,#fff,#f8fafc)] hover:border-slate-300"
-                                    } ${!inActiveMonth ? "opacity-55" : ""}`}
-                                >
-                                    <div className="flex items-center justify-between">
-                                        <span
-                                            className={`text-sm font-semibold ${
-                                                isToday
-                                                    ? "text-sky-700"
-                                                    : isSelected
-                                                        ? "text-slate-950"
-                                                        : "text-slate-700"
-                                            }`}
-                                        >
-                                            {day.getDate()}
-                                        </span>
-                                        {isToday ? (
-                                            <span className="rounded-full border border-sky-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-sky-700">
-                                                Today
-                                            </span>
-                                        ) : null}
-                                    </div>
-
-                                    <div className="mt-3 space-y-2">
-                                        {itemsForDay.slice(0, 3).map((item) => {
-                                            const platform = PLATFORM_META[item.platform] || PLATFORM_META.generic;
-                                            return (
-                                                <div
-                                                    key={item.id}
-                                                    className={`rounded-[16px] border px-2.5 py-2 text-[11px] shadow-sm ${platform.tone}`}
-                                                >
-                                                    <div className="flex items-center justify-between gap-2">
-                                                        <span className="truncate font-semibold">{item.title}</span>
-                                                        <span className="shrink-0 text-[10px]">{formatTime(item.scheduledFor)}</span>
-                                                    </div>
-                                                </div>
-                                            );
-                                        })}
-                                        {itemsForDay.length > 3 ? (
-                                            <div className="rounded-[14px] border border-dashed border-slate-200 px-2.5 py-2 text-[11px] text-slate-500">
-                                                +{itemsForDay.length - 3} more planned
-                                            </div>
-                                        ) : null}
-                                        {!itemsForDay.length ? (
-                                            <div className="rounded-[16px] border border-dashed border-slate-200 px-2.5 py-3 text-[11px] text-slate-400">
-                                                No slot planned
-                                            </div>
-                                        ) : null}
-                                    </div>
-                                </button>
-                            );
-                        })}
-                    </div>
-                </article>
-
-                <aside className="space-y-5">
-                    <article className="rounded-[32px] border border-slate-200 bg-white p-5 shadow-[0_28px_80px_-40px_rgba(15,23,42,0.3)]">
-                        <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-4">
-                            <div>
-                                <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-500">Planner Desk</p>
-                                <h3 className="mt-2 text-xl font-bold tracking-tight text-slate-950">
-                                    {selectedItemId ? "Edit Slot" : "Create Slot"}
-                                </h3>
-                                <p className="mt-1 text-sm text-slate-500">
-                                    {dateLabel(selectedDateKey)}
-                                </p>
-                            </div>
+                            <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-600">
+                                {selectedDayItems.length} slot{selectedDayItems.length !== 1 ? "s" : ""}
+                            </span>
                             <button
                                 type="button"
                                 onClick={() => startCreate(selectedDateKey)}
-                                className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-sky-50 px-4 py-2 text-xs font-semibold text-sky-700 transition hover:bg-sky-100"
+                                className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-700 transition hover:bg-sky-100"
                             >
                                 <Plus className="h-3.5 w-3.5" />
-                                New
+                                Add Slot
                             </button>
                         </div>
+                        {/* Scrollable agenda */}
+                        <div className="flex-1 overflow-y-auto p-4">
+                            {selectedDayItems.length ? (
+                                <div className="space-y-3">
+                                    {selectedDayItems.map((item) => {
+                                        const platform = PLATFORM_META[item.platform] || PLATFORM_META.generic;
+                                        const status = STATUS_META[item.status] || STATUS_META.DRAFT;
+                                        const PlatformIcon = platform.icon;
+                                        const StatusIcon = status.icon;
 
-                        <div className="mt-4 space-y-4">
-                            <div>
-                                <label className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">
-                                    Title
-                                </label>
-                                <input
-                                    value={plannerDraft.title}
-                                    onChange={(event) =>
-                                        setPlannerDraft((current) => ({ ...current, title: event.target.value }))
-                                    }
-                                    className="w-full rounded-[18px] border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-sky-300 focus:bg-white focus:ring-4 focus:ring-sky-100"
-                                    placeholder="Biology folder cover - evening slot"
-                                />
-                            </div>
-
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                <div>
-                                    <label className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">
-                                        Platform
-                                    </label>
-                                    <select
-                                        value={plannerDraft.platform}
-                                        onChange={(event) =>
-                                            setPlannerDraft((current) => ({
-                                                ...current,
-                                                platform: event.target.value as SchedulePlatform,
-                                            }))
-                                        }
-                                        className="w-full rounded-[18px] border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-sky-300 focus:bg-white focus:ring-4 focus:ring-sky-100"
-                                    >
-                                        {Object.entries(PLATFORM_META).map(([key, value]) => (
-                                            <option key={key} value={key}>
-                                                {value.label}
-                                            </option>
-                                        ))}
-                                    </select>
+                                        return (
+                                            <div
+                                                key={item.id}
+                                                className={`rounded-[24px] border p-4 transition ${
+                                                    selectedItemId === item.id
+                                                        ? "border-sky-300 bg-sky-50/60"
+                                                        : "border-slate-200 bg-[linear-gradient(180deg,#fff,#f8fafc)]"
+                                                }`}
+                                            >
+                                                <div className="flex flex-wrap items-start justify-between gap-3">
+                                                    <div>
+                                                        <div className="flex flex-wrap items-center gap-2">
+                                                            <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${platform.tone}`}>
+                                                                <PlatformIcon className="h-3.5 w-3.5" />
+                                                                {platform.label}
+                                                            </span>
+                                                            <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${status.tone}`}>
+                                                                <StatusIcon className="h-3.5 w-3.5" />
+                                                                {status.label}
+                                                            </span>
+                                                        </div>
+                                                        <h4 className="mt-3 text-base font-semibold text-slate-950">{item.title}</h4>
+                                                        <p className="mt-1 text-sm text-slate-500">{formatTime(item.scheduledFor)} · {item.timezone}</p>
+                                                        {item.description ? (
+                                                            <p className="mt-2 text-sm leading-relaxed text-slate-600">{item.description}</p>
+                                                        ) : null}
+                                                        {item.generatedMedia ? (
+                                                            <p className="mt-2 text-xs font-medium text-sky-700">
+                                                                Linked: {item.generatedMedia.prompt.slice(0, 72)}
+                                                            </p>
+                                                        ) : null}
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setSelectedItemId(item.id)}
+                                                        className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                                                    >
+                                                        Edit
+                                                    </button>
+                                                </div>
+                                                <div className="mt-3 flex flex-wrap gap-2">
+                                                    {item.status !== "PUBLISHED" ? (
+                                                        <button type="button" onClick={() => quickStatusUpdate(item, "PUBLISHED")} className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-100">
+                                                            Mark Published
+                                                        </button>
+                                                    ) : null}
+                                                    {item.status !== "PAUSED" ? (
+                                                        <button type="button" onClick={() => quickStatusUpdate(item, "PAUSED")} className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-semibold text-amber-700 transition hover:bg-amber-100">
+                                                            Pause
+                                                        </button>
+                                                    ) : null}
+                                                    {item.status !== "SCHEDULED" ? (
+                                                        <button type="button" onClick={() => quickStatusUpdate(item, "SCHEDULED")} className="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-[11px] font-semibold text-sky-700 transition hover:bg-sky-100">
+                                                            Resume
+                                                        </button>
+                                                    ) : null}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
                                 </div>
-                                <div>
-                                    <label className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">
-                                        Status
-                                    </label>
-                                    <select
-                                        value={plannerDraft.status}
-                                        onChange={(event) =>
-                                            setPlannerDraft((current) => ({
-                                                ...current,
-                                                status: event.target.value as ScheduleStatus,
-                                            }))
-                                        }
-                                        className="w-full rounded-[18px] border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-sky-300 focus:bg-white focus:ring-4 focus:ring-sky-100"
-                                    >
-                                        {Object.entries(STATUS_META).map(([key, value]) => (
-                                            <option key={key} value={key}>
-                                                {value.label}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                <div>
-                                    <label className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">
-                                        Schedule Time
-                                    </label>
-                                    <input
-                                        type="datetime-local"
-                                        value={plannerDraft.scheduledFor}
-                                        onChange={(event) =>
-                                            setPlannerDraft((current) => ({ ...current, scheduledFor: event.target.value }))
-                                        }
-                                        className="w-full rounded-[18px] border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-sky-300 focus:bg-white focus:ring-4 focus:ring-sky-100"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">
-                                        Timezone
-                                    </label>
-                                    <input
-                                        value={plannerDraft.timezone}
-                                        onChange={(event) =>
-                                            setPlannerDraft((current) => ({ ...current, timezone: event.target.value }))
-                                        }
-                                        className="w-full rounded-[18px] border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-sky-300 focus:bg-white focus:ring-4 focus:ring-sky-100"
-                                        placeholder="Asia/Kolkata"
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                <div>
-                                    <label className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">
-                                        Campaign
-                                    </label>
-                                    <input
-                                        value={plannerDraft.campaign}
-                                        onChange={(event) =>
-                                            setPlannerDraft((current) => ({ ...current, campaign: event.target.value }))
-                                        }
-                                        className="w-full rounded-[18px] border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-sky-300 focus:bg-white focus:ring-4 focus:ring-sky-100"
-                                        placeholder="Biology folder refresh"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">
-                                        Slot Label
-                                    </label>
-                                    <input
-                                        value={plannerDraft.slotLabel}
-                                        onChange={(event) =>
-                                            setPlannerDraft((current) => ({ ...current, slotLabel: event.target.value }))
-                                        }
-                                        className="w-full rounded-[18px] border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-sky-300 focus:bg-white focus:ring-4 focus:ring-sky-100"
-                                        placeholder="Evening drop"
-                                    />
-                                </div>
-                            </div>
-
-                            <div>
-                                <label className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">
-                                    Notes
-                                </label>
-                                <textarea
-                                    value={plannerDraft.description}
-                                    onChange={(event) =>
-                                        setPlannerDraft((current) => ({ ...current, description: event.target.value }))
-                                    }
-                                    className="min-h-[96px] w-full rounded-[18px] border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-sky-300 focus:bg-white focus:ring-4 focus:ring-sky-100"
-                                    placeholder="What needs to be checked before this slot goes live?"
-                                />
-                            </div>
-
-                            <div className="rounded-[22px] border border-slate-200 bg-slate-50/70 p-4">
-                                <div className="flex items-center justify-between gap-3">
-                                    <div>
-                                        <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">
-                                            Linked Asset
-                                        </p>
-                                        <p className="mt-1 text-sm font-semibold text-slate-900">
-                                            {plannerDraft.generatedMediaId
-                                                ? recentAssets.find((asset) => asset.id === plannerDraft.generatedMediaId)?.prompt.slice(0, 48) || "Asset linked"
-                                                : "No asset attached yet"}
-                                        </p>
+                            ) : (
+                                <div className="flex h-full flex-col items-center justify-center text-center">
+                                    <div className="flex h-16 w-16 items-center justify-center rounded-[20px] border border-slate-200 bg-slate-50">
+                                        <CalendarDays className="h-7 w-7 text-slate-300" />
                                     </div>
-                                    {plannerDraft.generatedMediaId ? (
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                setPlannerDraft((current) => ({ ...current, generatedMediaId: null }))
-                                            }
-                                            className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
-                                        >
-                                            Clear
-                                        </button>
-                                    ) : null}
-                                </div>
-                            </div>
-
-                            <div className="flex flex-wrap gap-3">
-                                <button
-                                    type="button"
-                                    onClick={handleSave}
-                                    disabled={saving}
-                                    className="btn btn-primary"
-                                >
-                                    {saving ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> : null}
-                                    {selectedItemId ? "Update Slot" : "Save to Calendar"}
-                                </button>
-                                {selectedItemId ? (
-                                    <button
-                                        type="button"
-                                        onClick={handleDelete}
-                                        disabled={saving}
-                                        className="btn btn-ghost"
-                                    >
-                                        <Trash2 className="mr-2 h-4 w-4" />
-                                        Delete
-                                    </button>
-                                ) : null}
-                            </div>
-                        </div>
-                    </article>
-
-                    <article className="rounded-[32px] border border-slate-200 bg-white p-5 shadow-[0_28px_80px_-40px_rgba(15,23,42,0.3)]">
-                        <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-4">
-                            <div>
-                                <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-500">Recent Generated Assets</p>
-                                <h3 className="mt-2 text-xl font-bold tracking-tight text-slate-950">Link Media to Slots</h3>
-                            </div>
-                            <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600">
-                                {recentAssets.length} assets
-                            </span>
-                        </div>
-
-                        <div className="mt-4 space-y-3">
-                            {recentAssets.length ? recentAssets.map((asset) => (
-                                <button
-                                    key={asset.id}
-                                    type="button"
-                                    onClick={() =>
-                                        setPlannerDraft((current) => ({
-                                            ...current,
-                                            title: current.title || asset.prompt.slice(0, 64),
-                                            generatedMediaId: asset.id,
-                                        }))
-                                    }
-                                    className={`flex w-full items-start gap-3 rounded-[22px] border p-3 text-left transition ${
-                                        plannerDraft.generatedMediaId === asset.id
-                                            ? "border-sky-300 bg-sky-50"
-                                            : "border-slate-200 bg-[linear-gradient(180deg,#fff,#f8fafc)] hover:border-slate-300"
-                                    }`}
-                                >
-                                    <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-[18px] border border-slate-200 bg-slate-100">
-                                        {asset.assetUrl && asset.type === "image" ? (
-                                            // eslint-disable-next-line @next/next/no-img-element
-                                            <img src={asset.assetUrl} alt="" className="h-full w-full object-cover" />
-                                        ) : asset.type === "video" ? (
-                                            <Video className="h-5 w-5 text-slate-500" />
-                                        ) : (
-                                            <ImageIcon className="h-5 w-5 text-slate-500" />
-                                        )}
-                                    </div>
-                                    <div className="min-w-0 flex-1">
-                                        <p className="line-clamp-2 text-sm font-semibold text-slate-900">{asset.prompt}</p>
-                                        <p className="mt-1 text-xs text-slate-500">
-                                            {asset.type === "video" ? "Video" : "Image"} · {new Date(asset.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}
-                                        </p>
-                                    </div>
-                                    <Link2 className="mt-1 h-4 w-4 shrink-0 text-slate-400" />
-                                </button>
-                            )) : (
-                                <div className="rounded-[22px] border border-dashed border-slate-200 bg-slate-50/70 px-4 py-8 text-center text-sm text-slate-500">
-                                    Generate media in Media Studio first, then it will appear here for scheduling.
+                                    <p className="mt-4 text-sm font-semibold text-slate-500">No slots for this day</p>
+                                    <p className="mt-1 text-xs text-slate-400">Use the planner on the right to add one.</p>
                                 </div>
                             )}
                         </div>
-                    </article>
-                </aside>
-            </div>
-
-            <div className="grid gap-5 xl:grid-cols-[1.1fr,0.9fr]">
-                <article className="rounded-[32px] border border-slate-200 bg-white p-5 shadow-[0_28px_80px_-40px_rgba(15,23,42,0.3)]">
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-                        <div>
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-500">Day Agenda</p>
-                            <h3 className="mt-2 text-xl font-bold tracking-tight text-slate-950">{dateLabel(selectedDateKey)}</h3>
-                        </div>
-                        <button
-                            type="button"
-                            onClick={() => startCreate(selectedDateKey)}
-                            className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-                        >
-                            <Plus className="h-3.5 w-3.5" />
-                            Add Slot
-                        </button>
                     </div>
 
-                    <div className="mt-4 space-y-3">
-                        {selectedDayItems.length ? selectedDayItems.map((item) => {
-                            const platform = PLATFORM_META[item.platform] || PLATFORM_META.generic;
-                            const status = STATUS_META[item.status] || STATUS_META.DRAFT;
-                            const PlatformIcon = platform.icon;
-                            const StatusIcon = status.icon;
+                    {/* RIGHT: Planner form (320px) */}
+                    <div className="flex w-[320px] shrink-0 flex-col overflow-hidden border-l border-slate-100 bg-[#f4f6f8]">
+                        {/* Planner header */}
+                        <div className="flex shrink-0 items-center gap-3 border-b border-slate-200/70 px-4 py-3">
+                            <div className="min-w-0 flex-1">
+                                <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Planner Desk</p>
+                                <p className="text-sm font-bold text-slate-900">{selectedItemId ? "Edit Slot" : "New Slot"}</p>
+                            </div>
+                            {selectedItemId ? (
+                                <button type="button" onClick={() => startCreate(selectedDateKey)} className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-50">
+                                    Clear
+                                </button>
+                            ) : null}
+                        </div>
+                        {/* Scrollable planner form */}
+                        <div className="flex-1 overflow-y-auto p-4">
+                            <div className="space-y-3">
+                                <div>
+                                    <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">Title</label>
+                                    <input
+                                        value={plannerDraft.title}
+                                        onChange={(event) => setPlannerDraft((current) => ({ ...current, title: event.target.value }))}
+                                        className="w-full rounded-[16px] border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-sky-300 focus:ring-3 focus:ring-sky-100"
+                                        placeholder="Slot title..."
+                                    />
+                                </div>
 
-                            return (
-                                <div
-                                    key={item.id}
-                                    className={`rounded-[24px] border p-4 transition ${
-                                        selectedItemId === item.id
-                                            ? "border-sky-300 bg-sky-50/60"
-                                            : "border-slate-200 bg-[linear-gradient(180deg,#fff,#f8fafc)]"
-                                    }`}
-                                >
-                                    <div className="flex flex-wrap items-start justify-between gap-3">
-                                        <div>
-                                            <div className="flex flex-wrap items-center gap-2">
-                                                <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${platform.tone}`}>
-                                                    <PlatformIcon className="h-3.5 w-3.5" />
-                                                    {platform.label}
-                                                </span>
-                                                <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${status.tone}`}>
-                                                    <StatusIcon className="h-3.5 w-3.5" />
-                                                    {status.label}
-                                                </span>
-                                            </div>
-                                            <h4 className="mt-3 text-lg font-semibold text-slate-950">{item.title}</h4>
-                                            <p className="mt-1 text-sm text-slate-500">{formatTime(item.scheduledFor)} · {item.timezone}</p>
-                                            {item.description ? (
-                                                <p className="mt-3 text-sm leading-relaxed text-slate-600">{item.description}</p>
-                                            ) : null}
-                                            {item.generatedMedia ? (
-                                                <p className="mt-3 text-xs font-medium text-sky-700">
-                                                    Linked asset: {item.generatedMedia.prompt.slice(0, 72)}
-                                                </p>
-                                            ) : null}
-                                        </div>
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">Platform</label>
+                                        <select
+                                            value={plannerDraft.platform}
+                                            onChange={(event) => setPlannerDraft((current) => ({ ...current, platform: event.target.value as SchedulePlatform }))}
+                                            className="w-full rounded-[16px] border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-sky-300 focus:ring-3 focus:ring-sky-100"
+                                        >
+                                            {Object.entries(PLATFORM_META).map(([key, value]) => (
+                                                <option key={key} value={key}>{value.label}</option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">Status</label>
+                                        <select
+                                            value={plannerDraft.status}
+                                            onChange={(event) => setPlannerDraft((current) => ({ ...current, status: event.target.value as ScheduleStatus }))}
+                                            className="w-full rounded-[16px] border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-sky-300 focus:ring-3 focus:ring-sky-100"
+                                        >
+                                            {Object.entries(STATUS_META).map(([key, value]) => (
+                                                <option key={key} value={key}>{value.label}</option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">Schedule Time</label>
+                                    <input
+                                        type="datetime-local"
+                                        value={plannerDraft.scheduledFor}
+                                        onChange={(event) => setPlannerDraft((current) => ({ ...current, scheduledFor: event.target.value }))}
+                                        className="w-full rounded-[16px] border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-sky-300 focus:ring-3 focus:ring-sky-100"
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">Timezone</label>
+                                    <input
+                                        value={plannerDraft.timezone}
+                                        onChange={(event) => setPlannerDraft((current) => ({ ...current, timezone: event.target.value }))}
+                                        className="w-full rounded-[16px] border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-sky-300 focus:ring-3 focus:ring-sky-100"
+                                        placeholder="Asia/Kolkata"
+                                    />
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">Campaign</label>
+                                        <input
+                                            value={plannerDraft.campaign}
+                                            onChange={(event) => setPlannerDraft((current) => ({ ...current, campaign: event.target.value }))}
+                                            className="w-full rounded-[16px] border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-sky-300 focus:ring-3 focus:ring-sky-100"
+                                            placeholder="Campaign name"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">Slot Label</label>
+                                        <input
+                                            value={plannerDraft.slotLabel}
+                                            onChange={(event) => setPlannerDraft((current) => ({ ...current, slotLabel: event.target.value }))}
+                                            className="w-full rounded-[16px] border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-sky-300 focus:ring-3 focus:ring-sky-100"
+                                            placeholder="Evening drop"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">Notes</label>
+                                    <textarea
+                                        value={plannerDraft.description}
+                                        onChange={(event) => setPlannerDraft((current) => ({ ...current, description: event.target.value }))}
+                                        className="min-h-[72px] w-full rounded-[16px] border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-sky-300 focus:ring-3 focus:ring-sky-100"
+                                        placeholder="Notes for this slot..."
+                                    />
+                                </div>
+
+                                {/* Linked asset row */}
+                                <div className="rounded-[18px] border border-slate-200 bg-white p-3">
+                                    <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">Linked Asset</p>
+                                    <p className="mt-1 text-sm font-semibold text-slate-900 line-clamp-2">
+                                        {plannerDraft.generatedMediaId
+                                            ? recentAssets.find((asset) => asset.id === plannerDraft.generatedMediaId)?.prompt.slice(0, 48) || "Asset linked"
+                                            : "No asset attached"}
+                                    </p>
+                                    {plannerDraft.generatedMediaId ? (
                                         <button
                                             type="button"
-                                            onClick={() => setSelectedItemId(item.id)}
-                                            className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                                            onClick={() => setPlannerDraft((current) => ({ ...current, generatedMediaId: null }))}
+                                            className="mt-2 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-100"
                                         >
-                                            Open in Planner
+                                            Clear link
                                         </button>
-                                    </div>
-
-                                    <div className="mt-4 flex flex-wrap gap-2">
-                                        {item.status !== "PUBLISHED" ? (
-                                            <button
-                                                type="button"
-                                                onClick={() => quickStatusUpdate(item, "PUBLISHED")}
-                                                className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
-                                            >
-                                                Mark Published
-                                            </button>
-                                        ) : null}
-                                        {item.status !== "PAUSED" ? (
-                                            <button
-                                                type="button"
-                                                onClick={() => quickStatusUpdate(item, "PAUSED")}
-                                                className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700 transition hover:bg-amber-100"
-                                            >
-                                                Pause Slot
-                                            </button>
-                                        ) : null}
-                                        {item.status !== "SCHEDULED" ? (
-                                            <button
-                                                type="button"
-                                                onClick={() => quickStatusUpdate(item, "SCHEDULED")}
-                                                className="rounded-full border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-700 transition hover:bg-sky-100"
-                                            >
-                                                Resume Slot
-                                            </button>
-                                        ) : null}
-                                    </div>
+                                    ) : null}
                                 </div>
-                            );
-                        }) : (
-                            <div className="rounded-[24px] border border-dashed border-slate-200 bg-slate-50/70 px-5 py-10 text-center text-sm text-slate-500">
-                                No posting slot planned for this day yet. Use the planner desk to create one.
-                            </div>
-                        )}
-                    </div>
-                </article>
 
-                <article className="rounded-[32px] border border-slate-200 bg-white p-5 shadow-[0_28px_80px_-40px_rgba(15,23,42,0.3)]">
-                    <div className="border-b border-slate-100 pb-4">
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-500">Planner Pulse</p>
-                        <h3 className="mt-2 text-xl font-bold tracking-tight text-slate-950">Channel Mix & Execution Hints</h3>
-                    </div>
+                                {/* Action buttons */}
+                                <div className="flex gap-2 pt-1">
+                                    <button type="button" onClick={handleSave} disabled={saving} className="btn btn-primary flex-1 text-xs">
+                                        {saving ? <LoaderCircle className="mr-1.5 h-4 w-4 animate-spin" /> : null}
+                                        {selectedItemId ? "Update" : "Save"}
+                                    </button>
+                                    {selectedItemId ? (
+                                        <button type="button" onClick={handleDelete} disabled={saving} className="btn btn-ghost text-xs">
+                                            <Trash2 className="h-4 w-4" />
+                                        </button>
+                                    ) : null}
+                                </div>
 
-                    <div className="mt-4 space-y-4">
-                        {Object.entries(PLATFORM_META).map(([key, platform]) => {
-                            const count = items.filter((item) => item.platform === key).length;
-                            const Icon = platform.icon;
-
-                            return (
-                                <div key={key} className="rounded-[22px] border border-slate-200 bg-[linear-gradient(180deg,#fff,#f8fafc)] p-4">
-                                    <div className="flex items-center justify-between gap-3">
-                                        <div className="flex items-center gap-3">
-                                            <div className={`flex h-11 w-11 items-center justify-center rounded-[16px] border ${platform.tone}`}>
-                                                <Icon className="h-4.5 w-4.5" />
-                                            </div>
-                                            <div>
-                                                <p className="text-sm font-semibold text-slate-900">{platform.label}</p>
-                                                <p className="text-xs text-slate-500">Scheduled items in this visible board</p>
-                                            </div>
+                                {/* Recent assets to link */}
+                                {recentAssets.length > 0 ? (
+                                    <div className="pt-2">
+                                        <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">Link an Asset</p>
+                                        <div className="space-y-2">
+                                            {recentAssets.slice(0, 6).map((asset) => (
+                                                <button
+                                                    key={asset.id}
+                                                    type="button"
+                                                    onClick={() => setPlannerDraft((current) => ({
+                                                        ...current,
+                                                        title: current.title || asset.prompt.slice(0, 64),
+                                                        generatedMediaId: asset.id,
+                                                    }))}
+                                                    className={`flex w-full items-start gap-2.5 rounded-[18px] border p-2.5 text-left transition ${
+                                                        plannerDraft.generatedMediaId === asset.id
+                                                            ? "border-sky-300 bg-sky-50"
+                                                            : "border-slate-200 bg-white hover:border-slate-300"
+                                                    }`}
+                                                >
+                                                    <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-[14px] border border-slate-200 bg-slate-100">
+                                                        {asset.assetUrl && asset.type === "image" ? (
+                                                            // eslint-disable-next-line @next/next/no-img-element
+                                                            <img src={asset.assetUrl} alt="" className="h-full w-full object-cover" />
+                                                        ) : asset.type === "video" ? (
+                                                            <Video className="h-4 w-4 text-slate-500" />
+                                                        ) : (
+                                                            <ImageIcon className="h-4 w-4 text-slate-500" />
+                                                        )}
+                                                    </div>
+                                                    <div className="min-w-0 flex-1">
+                                                        <p className="line-clamp-2 text-[11px] font-semibold text-slate-900">{asset.prompt}</p>
+                                                        <p className="mt-0.5 text-[10px] text-slate-500">
+                                                            {asset.type === "video" ? "Video" : "Image"} · {new Date(asset.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}
+                                                        </p>
+                                                    </div>
+                                                    <Link2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
+                                                </button>
+                                            ))}
                                         </div>
-                                        <span className="text-2xl font-bold tracking-tight text-slate-950">{count}</span>
                                     </div>
-                                </div>
-                            );
-                        })}
-
-                        <div className="rounded-[24px] border border-sky-100 bg-[linear-gradient(135deg,#eff6ff,#fff,#eef2ff)] p-5">
-                            <div className="flex items-center gap-3">
-                                <div className="flex h-12 w-12 items-center justify-center rounded-[18px] bg-white shadow-sm">
-                                    <CalendarDays className="h-5 w-5 text-sky-600" />
-                                </div>
-                                <div>
-                                    <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-sky-700">Execution Note</p>
-                                    <p className="mt-1 text-sm leading-relaxed text-slate-600">
-                                        Keep linked assets on the busiest days first. If a slot is still in draft, attach a saved creative before the posting window opens.
-                                    </p>
-                                </div>
+                                ) : null}
                             </div>
                         </div>
                     </div>
-                </article>
+                </div>
             </div>
         </div>
     );

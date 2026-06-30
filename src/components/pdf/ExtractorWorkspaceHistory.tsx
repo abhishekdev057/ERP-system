@@ -344,10 +344,10 @@ export function ExtractorWorkspaceHistory({
                         Workspace Browser
                     </p>
                     <h2 className="mt-1 text-lg font-bold text-slate-900">
-                        Browse saved extractor workspaces with stats, pages, and extraction state
+                        Saved workspaces
                     </h2>
                     <p className="mt-1 max-w-3xl text-sm leading-relaxed text-slate-500">
-                        View compact workspace cards or switch to a calendar lens. Clicking any saved deck loads it into the live extractor workspace and jumps you straight back into review.
+                        Cards or calendar view. Click any deck to load it.
                     </p>
                 </div>
 
@@ -385,18 +385,18 @@ export function ExtractorWorkspaceHistory({
                     <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-slate-500">Visible decks</p>
                     <p className="mt-3 text-3xl font-semibold text-slate-950">{summary.docs}</p>
                     <p className="mt-1 text-sm text-slate-500">
-                        {pagination.total} total workspace(s) saved
+                        {pagination.total} total saved
                     </p>
                 </div>
                 <div className="rounded-[24px] border border-slate-200 bg-slate-50/80 px-4 py-4">
                     <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-slate-500">Pages</p>
                     <p className="mt-3 text-3xl font-semibold text-slate-950">{summary.pages}</p>
-                    <p className="mt-1 text-sm text-slate-500">Combined pages in the current view</p>
+                    <p className="mt-1 text-sm text-slate-500">Pages in view</p>
                 </div>
                 <div className="rounded-[24px] border border-slate-200 bg-slate-50/80 px-4 py-4">
                     <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-slate-500">Questions extracted</p>
                     <p className="mt-3 text-3xl font-semibold text-slate-950">{summary.questions}</p>
-                    <p className="mt-1 text-sm text-slate-500">Question count across visible workspaces</p>
+                    <p className="mt-1 text-sm text-slate-500">Questions in view</p>
                 </div>
                 <div className="rounded-[24px] border border-slate-200 bg-emerald-50/70 px-4 py-4">
                     <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-emerald-700">Ready</p>
@@ -497,7 +497,7 @@ export function ExtractorWorkspaceHistory({
                 </div>
             ) : workspaces.length === 0 ? (
                 <div className="mt-5 rounded-[24px] border border-dashed border-slate-300 bg-slate-50/80 px-4 py-6 text-sm text-slate-500">
-                    No saved extractor workspace found yet. Upload a PDF or image set and save once to build your recent history here.
+                    No saved workspaces yet. Upload a PDF and save to start building history.
                 </div>
             ) : viewMode === "cards" ? (
                 <div className="mt-5 grid grid-cols-1 gap-3 xl:grid-cols-3">
@@ -687,7 +687,7 @@ export function ExtractorWorkspaceHistory({
                                 })
                             ) : (
                                 <div className="rounded-[22px] border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-sm text-slate-500">
-                                    No workspace entries on the currently visible page for this month.
+                                    No entries for this month.
                                 </div>
                             )}
                         </div>

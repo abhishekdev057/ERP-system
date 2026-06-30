@@ -11,7 +11,7 @@ datasource db {
 model Organization {
   id                 String   @id
   name               String
-  allowedTools       String[] @default(["pdf-to-pdf", "library", "students", "members", "media-studio", "whiteboard"])
+  allowedTools       String[] @default([])
   // Phase 8: Org Profile
   logo               String? // Stored path to uploaded logo image
   orgType            String?
@@ -55,6 +55,7 @@ model Organization {
   knowledgeIndexItems KnowledgeIndexItem[]
   knowledgeIndexState KnowledgeIndexState?
   whiteboardSnapshots WhiteboardSnapshot[]
+  operationsRecords   OperationsRecord[]
 
   @@map("organizations")
 }
@@ -671,6 +672,25 @@ model KnowledgeIndexState {
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@map("knowledge_index_states")
+}
+
+model OperationsRecord {
+  id             String   @id @default(cuid())
+  organizationId String
+  moduleId       String
+  title          String
+  secondary      String   @default("")
+  owner          String   @default("")
+  status         String
+  meta           String   @default("")
+  metadata       Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, moduleId, createdAt(sort: Desc)])
+  @@map("operations_records")
 }
 
 model WhiteboardSnapshot {

@@ -12,8 +12,8 @@ type RouteContext = {
 
 export async function GET(_request: Request, context: RouteContext) {
     try {
-        const auth = await enforceToolAccess(["media-studio", "pdf-to-pdf"]);
         const platform = parseSocialPlatform(context.params.platform);
+        const auth = await enforceToolAccess(platform);
         const dashboard = await getSocialDashboard({
             platform,
             userId: auth.userId,

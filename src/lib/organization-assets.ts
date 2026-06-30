@@ -1,0 +1,305 @@
+import { readFile } from "fs/promises";
+import path from "path";
+import { generatePdf } from "@/lib/pdf-generator";
+import { validateAndNormalizePdfInput } from "@/lib/pdf-validation";
+import { prisma } from "@/lib/prisma";
+import { getPdfDocumentById } from "@/lib/services/pdf-document-service";
+
+export type OrganizationAssetSource = "uploads" | "generated" | "books";
+export type OrganizationAssetKind = "document" | "image" | "video" | "audio" | "other";
+
+export type OrganizationAsset = {
+    id: string;
+    assetKey: string;
+    sourceId: string;
+    source: OrganizationAssetSource;
+    kind: OrganizationAssetKind;
+    name: string;
+    description?: string;
+    extension: string;
+    mimeType: string;
+    size?: number;
+    previewUrl?: string;
+    assetUrl?: string;
+    downloadUrl?: string;
+    shareable: boolean;
+    createdAt: string;
+    updatedAt: string;
+    metadata?: Record<string, unknown>;
+};
+
+export type OrganizationAssetAuth = {
+    userId: string;
+    organizationId: string | null;
+    role: string;
+};
+
+export type OrganizationAssetContent = {
+    buffer: Buffer;
+    fileName: string;
+    mimeType: string;
+};
+
+function sanitizeFileName(value: string, fallback: string) {
+    return String(value || fallback)
+        .replace(/[\\/:*?"<>|]+/g, "-")
+        .replace(/\s+/g, " ")
+        .trim() || fallback;
+}
+
+function extensionFromValue(value: string | null | undefined, fallback = "") {
+    const clean = String(value || "").split(/[?#]/)[0];
+    return path.extname(clean).replace(/^\./, "").toLowerCase() || fallback;
+}
+
+function mimeTypeFromExtension(extension: string) {
+    const ext = extension.toLowerCase();
+    if (ext === "pdf") return "application/pdf";
+    if (ext === "png") return "image/png";
+    if (ext === "jpg" || ext === "jpeg") return "image/jpeg";
+    if (ext === "webp") return "image/webp";
+    if (ext === "gif") return "image/gif";
+    if (ext === "svg") return "image/svg+xml";
+    if (ext === "mp4") return "video/mp4";
+    if (ext === "mov") return "video/quicktime";
+    if (ext === "webm") return "video/webm";
+    if (ext === "mp3") return "audio/mpeg";
+    if (ext === "wav") return "audio/wav";
+    if (ext === "docx") return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+    if (ext === "pptx") return "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+    if (ext === "xlsx") return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    return "application/octet-stream";
+}
+
+function kindFromMime(mimeType: string): OrganizationAssetKind {
+    if (mimeType.startsWith("image/")) return "image";
+    if (mimeType.startsWith("video/")) return "video";
+    if (mimeType.startsWith("audio/")) return "audio";
+    if (mimeType === "application/pdf" || mimeType.includes("document") || mimeType.includes("presentation") || mimeType.includes("spreadsheet")) {
+        return "document";
+    }
+    return "other";
+}
+
+function scopedWhere(auth: OrganizationAssetAuth, includeGlobal = false) {
+    if (auth.organizationId) {
+        return includeGlobal
+            ? { OR: [{ organizationId: auth.organizationId }, { organizationId: null }] }
+            : { organizationId: auth.organizationId };
+    }
+    return { organizationId: null, userId: auth.userId };
+}
+
+export async function listOrganizationAssets(auth: OrganizationAssetAuth): Promise<OrganizationAsset[]> {
+    const [documents, books, generated] = await Promise.all([
+        prisma.pdfDocument.findMany({
+            where: scopedWhere(auth),
+            orderBy: { updatedAt: "desc" },
+            take: 120,
+            select: {
+                id: true,
+                title: true,
+                subject: true,
+                date: true,
+                createdAt: true,
+                updatedAt: true,
+            },
+        }),
+        prisma.book.findMany({
+            where: auth.organizationId
+                ? { OR: [{ organizationId: auth.organizationId }, { organizationId: null }] }
+                : { organizationId: null },
+            orderBy: { updatedAt: "desc" },
+            take: 120,
+            select: {
+                id: true,
+                title: true,
+                description: true,
+                fileName: true,
+                fileSize: true,
+                filePath: true,
+                category: true,
+                classLevel: true,
+                uploadedAt: true,
+                updatedAt: true,
+            },
+        }),
+        prisma.generatedMedia.findMany({
+            where: scopedWhere(auth),
+            orderBy: { updatedAt: "desc" },
+            take: 120,
+            select: {
+                id: true,
+                type: true,
+                mode: true,
+                status: true,
+                prompt: true,
+                assetUrl: true,
+                aspectRatio: true,
+                durationSec: true,
+                createdAt: true,
+                updatedAt: true,
+            },
+        }),
+    ]);
+
+    const documentAssets: OrganizationAsset[] = documents.map((document) => ({
+        id: `document:${document.id}`,
+        assetKey: `document:${document.id}`,
+        sourceId: document.id,
+        source: "uploads",
+        kind: "document",
+        name: `${sanitizeFileName(document.title, "Nexora document")}.pdf`,
+        description: [document.subject, document.date].filter(Boolean).join(" · ") || undefined,
+        extension: "pdf",
+        mimeType: "application/pdf",
+        downloadUrl: `/api/assets/${encodeURIComponent(`document:${document.id}`)}/content`,
+        shareable: true,
+        createdAt: document.createdAt.toISOString(),
+        updatedAt: document.updatedAt.toISOString(),
+        metadata: { subject: document.subject, date: document.date, generatedPdf: true },
+    }));
+
+    const bookAssets: OrganizationAsset[] = books.map((book) => {
+        const extension = extensionFromValue(book.fileName, "pdf");
+        const mimeType = mimeTypeFromExtension(extension);
+        return {
+            id: `book:${book.id}`,
+            assetKey: `book:${book.id}`,
+            sourceId: book.id,
+            source: "books",
+            kind: kindFromMime(mimeType),
+            name: sanitizeFileName(book.fileName || book.title, `${book.title}.pdf`),
+            description: book.description || undefined,
+            extension,
+            mimeType,
+            size: book.fileSize,
+            previewUrl: book.filePath,
+            assetUrl: book.filePath,
+            downloadUrl: `/api/assets/${encodeURIComponent(`book:${book.id}`)}/content`,
+            shareable: Boolean(book.filePath),
+            createdAt: book.uploadedAt.toISOString(),
+            updatedAt: book.updatedAt.toISOString(),
+            metadata: { category: book.category, classLevel: book.classLevel },
+        };
+    });
+
+    const generatedAssets: OrganizationAsset[] = generated.map((item) => {
+        const fallbackExtension = item.type === "video" ? "mp4" : item.type === "image" ? "png" : "";
+        const extension = extensionFromValue(item.assetUrl, fallbackExtension);
+        const mimeType = mimeTypeFromExtension(extension);
+        const nameBase = sanitizeFileName(item.prompt, `Generated ${item.type}`).slice(0, 80);
+        return {
+            id: `media:${item.id}`,
+            assetKey: `media:${item.id}`,
+            sourceId: item.id,
+            source: "generated",
+            kind: kindFromMime(mimeType),
+            name: extension ? `${nameBase}.${extension}` : nameBase,
+            description: item.prompt,
+            extension: extension || "asset",
+            mimeType,
+            previewUrl: item.assetUrl || undefined,
+            assetUrl: item.assetUrl || undefined,
+            downloadUrl: item.assetUrl
+                ? `/api/assets/${encodeURIComponent(`media:${item.id}`)}/content`
+                : undefined,
+            shareable: Boolean(item.assetUrl),
+            createdAt: item.createdAt.toISOString(),
+            updatedAt: item.updatedAt.toISOString(),
+            metadata: {
+                mode: item.mode,
+                status: item.status,
+                aspectRatio: item.aspectRatio,
+                durationSec: item.durationSec,
+            },
+        };
+    });
+
+    return [...documentAssets, ...bookAssets, ...generatedAssets].sort(
+        (left, right) => new Date(right.updatedAt).getTime() - new Date(left.updatedAt).getTime()
+    );
+}
+
+async function readPublicAsset(assetUrl: string): Promise<Buffer> {
+    const normalized = String(assetUrl || "").trim();
+    if (!normalized) throw new Error("Asset file is unavailable.");
+
+    if (/^https?:\/\//i.test(normalized)) {
+        const response = await fetch(normalized, { cache: "no-store" });
+        if (!response.ok) throw new Error(`Asset download failed with ${response.status}.`);
+        return Buffer.from(await response.arrayBuffer());
+    }
+
+    const relativePath = normalized.split(/[?#]/)[0].replace(/^\/+/, "");
+    const publicRoot = path.resolve(process.cwd(), "public");
+    const filePath = path.resolve(publicRoot, relativePath);
+    if (!filePath.startsWith(`${publicRoot}${path.sep}`)) {
+        throw new Error("Asset path is outside public storage.");
+    }
+    return readFile(filePath);
+}
+
+export async function readOrganizationAssetContent(
+    assetKey: string,
+    auth: OrganizationAssetAuth
+): Promise<OrganizationAssetContent | null> {
+    const [source, sourceId] = decodeURIComponent(String(assetKey || "")).split(":", 2);
+    if (!source || !sourceId) return null;
+
+    if (source === "document") {
+        const document = await getPdfDocumentById(
+            sourceId,
+            auth.organizationId,
+            auth.userId,
+            auth.role
+        );
+        if (!document) return null;
+        const validation = validateAndNormalizePdfInput(document.jsonData);
+        if (!validation.ok) throw new Error("Stored document cannot be rendered as a PDF.");
+        const buffer = await generatePdf(validation.value);
+        return {
+            buffer: Buffer.from(buffer),
+            fileName: `${sanitizeFileName(document.title, "Nexora document")}.pdf`,
+            mimeType: "application/pdf",
+        };
+    }
+
+    if (source === "book") {
+        const book = await prisma.book.findFirst({
+            where: {
+                id: sourceId,
+                ...(auth.organizationId
+                    ? { OR: [{ organizationId: auth.organizationId }, { organizationId: null }] }
+                    : { organizationId: null }),
+            },
+            select: { fileName: true, filePath: true },
+        });
+        if (!book?.filePath) return null;
+        const extension = extensionFromValue(book.fileName, "pdf");
+        return {
+            buffer: await readPublicAsset(book.filePath),
+            fileName: sanitizeFileName(book.fileName, `Nexora book.${extension}`),
+            mimeType: mimeTypeFromExtension(extension),
+        };
+    }
+
+    if (source === "media") {
+        const media = await prisma.generatedMedia.findFirst({
+            where: { id: sourceId, ...scopedWhere(auth) },
+            select: { assetUrl: true, prompt: true, type: true },
+        });
+        if (!media?.assetUrl) return null;
+        const extension = extensionFromValue(
+            media.assetUrl,
+            media.type === "video" ? "mp4" : "png"
+        );
+        return {
+            buffer: await readPublicAsset(media.assetUrl),
+            fileName: `${sanitizeFileName(media.prompt, `Generated ${media.type}`).slice(0, 80)}.${extension}`,
+            mimeType: mimeTypeFromExtension(extension),
+        };
+    }
+
+    return null;
+}

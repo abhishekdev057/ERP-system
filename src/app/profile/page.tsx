@@ -9,7 +9,6 @@ import {
   Briefcase,
   Building2,
   FileText,
-  LayoutDashboard,
   MapPin,
   Sparkles,
   User2,
@@ -19,7 +18,6 @@ import { prisma } from "@/lib/prisma";
 import { PageSection, PageShell } from "@/components/ui/PageShell";
 import {
   getToolLabel,
-  INSTITUTE_SUITE_TOOL_IDS,
   normalizeToolIds,
   TOOL_IDS,
 } from "@/lib/tool-registry";
@@ -52,29 +50,54 @@ export default async function ProfilePage() {
     redirect("/auth/signin");
   }
 
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      username: true,
-      role: true,
-      designation: true,
-      image: true,
-      location: true,
-      salaryMonthly: true,
-      dateOfJoining: true,
-      allowedTools: true,
-      organization: {
-        select: {
-          name: true,
-          id: true,
-          allowedTools: true,
+  let user: any = null;
+
+  try {
+    user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        username: true,
+        role: true,
+        designation: true,
+        image: true,
+        location: true,
+        salaryMonthly: true,
+        dateOfJoining: true,
+        allowedTools: true,
+        organization: {
+          select: {
+            name: true,
+            id: true,
+            allowedTools: true,
+          },
         },
       },
-    },
-  });
+    });
+  } catch (err) {
+    console.warn("[profile] Database unreachable:", (err as Error).message ?? err);
+    return (
+      <PageShell>
+        <PageSection padding="lg" tone="premium">
+          <div className="flex flex-col items-start gap-4 max-w-md py-4">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100">
+              <User2 className="h-6 w-6 text-slate-400" />
+            </div>
+            <div>
+              <span className="eyebrow">Profile</span>
+              <h1 className="heading-xl mt-4">Database unreachable</h1>
+              <p className="text-sm text-muted mt-3 leading-relaxed">
+                The server could not connect to the database right now. Please refresh the page in a moment.
+              </p>
+            </div>
+            <a href="/profile" className="btn btn-secondary text-xs">Try again</a>
+          </div>
+        </PageSection>
+      </PageShell>
+    );
+  }
 
   if (!user) {
     return (
@@ -99,11 +122,6 @@ export default async function ProfilePage() {
     user.role === "SYSTEM_ADMIN"
       ? TOOL_IDS
       : explicitUserTools.filter((toolId) => orgAllowedTools.includes(toolId));
-  const hasInstituteSuiteAccess = effectiveTools.some((toolId) =>
-    INSTITUTE_SUITE_TOOL_IDS.includes(toolId),
-  );
-  const hasOrganizationAccess = false;
-
   const initials = String(user.name || user.email || "N")
     .split(/\s+/)
     .filter(Boolean)
@@ -114,7 +132,7 @@ export default async function ProfilePage() {
   return (
     <PageShell>
       <section className="dashboard-hero surface-premium fade-in-up !flex !flex-col gap-6">
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.5fr_1fr]">
+        <div>
           <div className="dashboard-hero-copy">
             <span className="eyebrow">Member Profile</span>
             <div className="mt-6 flex flex-col gap-5 sm:flex-row sm:items-start">
@@ -164,82 +182,6 @@ export default async function ProfilePage() {
               </div>
             </div>
 
-            <div className="dashboard-quick-grid mt-6">
-              {hasInstituteSuiteAccess && (
-                <Link
-                  href="/content-studio"
-                  className="dashboard-quick-card items-start"
-                >
-                  <div className="dashboard-quick-icon">
-                    <LayoutDashboard className="h-4.5 w-4.5" />
-                  </div>
-                  <div className="dashboard-quick-copy">
-                    <span className="dashboard-quick-kicker">Workspace</span>
-                    <strong>Open Institute Suite</strong>
-                    <span>
-                      Jump into the exact tool hub your organization has access
-                      to right now.
-                    </span>
-                  </div>
-                  <ArrowRight className="dashboard-quick-arrow h-4 w-4" />
-                </Link>
-              )}
-              {hasOrganizationAccess && (
-                <Link href="/org" className="dashboard-quick-card items-start">
-                  <div className="dashboard-quick-icon">
-                    <Building2 className="h-4.5 w-4.5" />
-                  </div>
-                  <div className="dashboard-quick-copy">
-                    <span className="dashboard-quick-kicker">Organization</span>
-                    <strong>View organization overview</strong>
-                    <span>
-                      See institute context, AI readiness, members, and
-                      workspace status.
-                    </span>
-                  </div>
-                  <ArrowRight className="dashboard-quick-arrow h-4 w-4" />
-                </Link>
-              )}
-              {effectiveTools.includes("library") && (
-                <Link
-                  href="/books"
-                  className="dashboard-quick-card items-start"
-                >
-                  <div className="dashboard-quick-icon">
-                    <BookOpen className="h-4.5 w-4.5" />
-                  </div>
-                  <div className="dashboard-quick-copy">
-                    <span className="dashboard-quick-kicker">Library</span>
-                    <strong>Browse the reference library</strong>
-                    <span>
-                      Open your institution materials and source references in
-                      one place.
-                    </span>
-                  </div>
-                  <ArrowRight className="dashboard-quick-arrow h-4 w-4" />
-                </Link>
-              )}
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-3 pt-6 lg:pt-2 lg:border-l lg:border-slate-200/60 lg:pl-6">
-            <div className="dashboard-mini-grid">
-              <article className="dashboard-mini-card">
-                <span>Joined</span>
-                <strong>{formatDate(user.dateOfJoining)}</strong>
-                <p>Employment start date recorded for this member.</p>
-              </article>
-              <article className="dashboard-mini-card">
-                <span>Salary</span>
-                <strong>{formatCurrency(user.salaryMonthly)}</strong>
-                <p>Current monthly compensation shown in the profile record.</p>
-              </article>
-              <article className="dashboard-mini-card">
-                <span>Org</span>
-                <strong>{user.organization?.id ? "Linked" : "Pending"}</strong>
-                <p>Organization membership and inherited access status.</p>
-              </article>
-            </div>
           </div>
         </div>
 
@@ -330,9 +272,9 @@ export default async function ProfilePage() {
               </p>
             </div>
           </div>
-          <div className="mt-5 rounded-[24px] border border-slate-200 bg-slate-950 p-5 text-slate-100">
+          <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-5 text-slate-800">
             <div className="flex items-center gap-2 text-sm font-semibold">
-              <BadgeCheck className="h-4 w-4 text-sky-300" />
+              <BadgeCheck className="h-4 w-4 text-blue-600" />
               {user.organization?.name || "No organization linked"}
             </div>
             <p className="text-xs text-slate-400 mt-2">
@@ -342,26 +284,11 @@ export default async function ProfilePage() {
               {orgAllowedTools.map((toolId) => (
                 <span
                   key={toolId}
-                  className="status-badge bg-white/10 text-slate-100 border-white/10"
+                  className="status-badge border-blue-100 bg-blue-50 text-blue-700"
                 >
                   {getToolLabel(toolId)}
                 </span>
               ))}
-            </div>
-            <div className="mt-5 flex flex-wrap gap-2">
-              {hasOrganizationAccess && (
-                <Link href="/org" className="btn btn-secondary text-xs">
-                  View Organization
-                </Link>
-              )}
-              {hasOrganizationAccess && (
-                <Link
-                  href="/org/tools"
-                  className="btn btn-ghost text-xs text-slate-200"
-                >
-                  Tool Policies
-                </Link>
-              )}
             </div>
           </div>
         </article>

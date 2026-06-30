@@ -1,8 +1,11 @@
-import { writeFile, mkdir } from "fs/promises";
-import path from "path";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/api-auth";
+import {
+    createStorageObjectKey,
+    getObjectStorage,
+    requirePublicObjectUrl,
+} from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
 
@@ -28,23 +31,28 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: "File too large. Maximum 5MB." }, { status: 413 });
         }
 
-        const ext = file.name.split(".").pop() || "jpg";
-        const uploadDir = path.join(process.cwd(), "public", "uploads", "avatars");
-        await mkdir(uploadDir, { recursive: true });
-
-        const fileName = `${auth.userId}.${ext}`;
-        const filePath = path.join(uploadDir, fileName);
         const buffer = Buffer.from(await file.arrayBuffer());
-        await writeFile(filePath, buffer);
-
-        const avatarPath = `/uploads/avatars/${fileName}`;
+        const object = await getObjectStorage().putObject({
+            key: createStorageObjectKey({
+                organizationId: auth.organizationId,
+                userId: auth.userId,
+                scope: "avatars",
+                contentType: file.type,
+                originalName: file.name,
+            }),
+            body: buffer,
+            contentType: file.type,
+            visibility: "public",
+            metadata: { "nexora-user-id": auth.userId },
+        });
+        const avatarPath = requirePublicObjectUrl(object);
 
         await prisma.user.update({
             where: { id: auth.userId },
             data: { image: avatarPath },
         });
 
-        return NextResponse.json({ success: true, image: avatarPath });
+        return NextResponse.json({ success: true, image: avatarPath, object });
     } catch (error) {
         if (error instanceof NextResponse) throw error;
         console.error("Avatar upload error:", error);

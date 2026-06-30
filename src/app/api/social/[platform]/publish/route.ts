@@ -12,8 +12,8 @@ type RouteContext = {
 
 export async function POST(request: NextRequest, context: RouteContext) {
     try {
-        const auth = await enforceToolAccess(["media-studio", "pdf-to-pdf"]);
         const platform = parseSocialPlatform(context.params.platform);
+        const auth = await enforceToolAccess(platform);
         const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
 
         const result = await publishToSocial({

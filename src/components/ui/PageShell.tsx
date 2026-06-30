@@ -1,5 +1,3 @@
-"use client";
-
 import type { HTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
@@ -66,7 +64,7 @@ export function PageShell({
 
     return (
         <Component
-            className={cn("page-container", pageWidthClassMap[width], className)}
+            className={cn("page-container nx-page", pageWidthClassMap[width], className)}
             {...props}
         >
             {children}
@@ -82,7 +80,7 @@ export function PageStack({
 }: PageStackProps) {
     return (
         <div
-            className={cn("flex flex-col", stackGapClassMap[gap], className)}
+            className={cn("nx-page-stack flex flex-col", stackGapClassMap[gap], className)}
             {...props}
         >
             {children}
@@ -103,6 +101,7 @@ export function PageSection({
     return (
         <Component
             className={cn(
+                "nx-page-section",
                 sectionToneClassMap[tone],
                 sectionPaddingClassMap[padding],
                 className

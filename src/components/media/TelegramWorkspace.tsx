@@ -1,27 +1,45 @@
 "use client";
 
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import {
+    type DragEvent,
+    useCallback,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+} from "react";
 import { useSession } from "next-auth/react";
 import toast from "react-hot-toast";
 import {
     Bot,
+    Calendar,
+    CheckCircle2,
     CircleDashed,
-    Compass,
+    Clock,
+    FileText,
     ImageIcon,
     KeyRound,
     Loader2,
+    MessageSquare,
+    Paperclip,
     Pin,
+    Plus,
     QrCode,
     RefreshCw,
-    Rocket,
     Send,
     Trash2,
+    Upload,
     UserRound,
     Video,
-    Webhook,
+    X,
 } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { WorkflowBridge } from "@/components/ui/WorkflowBridge";
+import {
+    OrganizationAssetPicker,
+    type OrganizationAsset,
+} from "@/components/media/OrganizationAssetPicker";
+
+/* ─────────────────────────────── Types ─────────────────────────────────── */
 
 type TelegramTargetSummary = {
     id: string;
@@ -136,8 +154,37 @@ type TelegramUserConnectionState = {
     recentActivity: TelegramUserActivitySummary[];
 };
 
-type SendMode = "text" | "photo" | "video";
+type LibBook = {
+    id: string;
+    title: string;
+    filePath?: string;
+    category?: string;
+    uploadedAt?: string;
+};
+
+type LibMedia = {
+    id: string;
+    type: string;
+    prompt: string;
+    assetUrl?: string;
+    createdAt: string;
+};
+
+type ScheduleItem = {
+    id: string;
+    title: string;
+    description?: string;
+    scheduledFor: string;
+    status: string;
+    metadata?: { targets?: string; type?: string };
+};
+
+type SendMode = "text" | "photo" | "video" | "document";
 type ConnectionMode = "bot" | "user";
+type LeftTab = "chats" | "targets" | "schedule";
+type RightTab = "compose" | "docs" | "media";
+
+/* ─────────────────────────────── Helpers ───────────────────────────────── */
 
 function formatDateTime(value?: string) {
     if (!value) return "Unknown";
@@ -146,49 +193,31 @@ function formatDateTime(value?: string) {
     return parsed.toLocaleString("en-IN", {
         day: "2-digit",
         month: "short",
-        year: "numeric",
         hour: "2-digit",
         minute: "2-digit",
     });
 }
 
-function statCard(label: string, value: string, meta: string, tone: string) {
-    return (
-        <div className={`relative overflow-hidden rounded-[28px] border p-5 shadow-[0_30px_60px_rgba(15,23,42,0.08)] ${tone}`}>
-            <div className="absolute right-4 top-4 h-16 w-16 rounded-full bg-white/40 blur-2xl" />
-            <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-500">{label}</p>
-            <p className="mt-4 text-3xl font-semibold text-slate-950">{value}</p>
-            <p className="mt-2 text-sm text-slate-600">{meta}</p>
-        </div>
-    );
+function formatRelative(value?: string) {
+    if (!value) return "";
+    const diff = Date.now() - new Date(value).getTime();
+    if (diff < 60000) return "just now";
+    if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
+    if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
+    return formatDateTime(value);
 }
 
-function workspaceShell(children: ReactNode) {
-    return (
-        <div className="rounded-[34px] border border-sky-100/80 bg-[linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,252,0.98))] p-6 shadow-[0_32px_90px_-54px_rgba(15,23,42,0.45)]">
-            {children}
-        </div>
-    );
+function buildIdleUserConnection(): TelegramUserConnectionState {
+    return {
+        configured: false,
+        connected: false,
+        status: "idle",
+        recentDialogs: [],
+        recentActivity: [],
+    };
 }
 
-function statusPill(label: string, tone: "sky" | "emerald" | "amber" | "rose" | "slate" = "slate") {
-    const toneClass =
-        tone === "sky"
-            ? "border-sky-200 bg-sky-50 text-sky-700"
-            : tone === "emerald"
-                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                : tone === "amber"
-                    ? "border-amber-200 bg-amber-50 text-amber-700"
-                    : tone === "rose"
-                        ? "border-rose-200 bg-rose-50 text-rose-700"
-                        : "border-slate-200 bg-slate-50 text-slate-600";
-
-    return (
-        <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${toneClass}`}>
-            {label}
-        </span>
-    );
-}
+/* ─────────────────────────────── Component ─────────────────────────────── */
 
 export function TelegramWorkspace() {
     const { data: session } = useSession();
@@ -197,6 +226,7 @@ export function TelegramWorkspace() {
         : [];
     const hasAccess = allowedTools.includes("media-studio");
 
+    /* ── Core state ── */
     const [dashboard, setDashboard] = useState<TelegramDashboard | null>(null);
     const [userConnection, setUserConnection] = useState<TelegramUserConnectionState | null>(null);
     const [loading, setLoading] = useState(true);
@@ -215,11 +245,36 @@ export function TelegramWorkspace() {
     const [connectionMode, setConnectionMode] = useState<ConnectionMode>("bot");
     const [body, setBody] = useState("");
     const [mediaUrl, setMediaUrl] = useState("");
+    const [selectedAsset, setSelectedAsset] = useState<OrganizationAsset | null>(null);
     const [caption, setCaption] = useState("");
     const [pinTargets, setPinTargets] = useState(true);
     const [removingTargetId, setRemovingTargetId] = useState<string | null>(null);
     const [userPassword, setUserPassword] = useState("");
 
+    /* ── UI tab state ── */
+    const [leftTab, setLeftTab] = useState<LeftTab>("chats");
+    const [rightTab, setRightTab] = useState<RightTab>("compose");
+
+    /* ── Library state ── */
+    const [libBooks, setLibBooks] = useState<LibBook[]>([]);
+    const [libMedia, setLibMedia] = useState<LibMedia[]>([]);
+    const [loadingLib, setLoadingLib] = useState(false);
+
+    /* ── Schedule state ── */
+    const [scheduleItems, setScheduleItems] = useState<ScheduleItem[]>([]);
+    const [showScheduleForm, setShowScheduleForm] = useState(false);
+    const [schedulingNew, setSchedulingNew] = useState(false);
+    const [scheduleTargets, setScheduleTargets] = useState("");
+    const [scheduleContent, setScheduleContent] = useState("");
+    const [scheduleAt, setScheduleAt] = useState("");
+    const [scheduleType, setScheduleType] = useState<"text" | "photo" | "video">("text");
+
+    /* ── Drag & drop state ── */
+    const [dragOver, setDragOver] = useState(false);
+    const [uploadingFile, setUploadingFile] = useState(false);
+    const dropRef = useRef<HTMLDivElement>(null);
+
+    /* ── Data loading ── */
     const loadWorkspace = async (showBusyState = false) => {
         try {
             if (showBusyState) {
@@ -255,10 +310,37 @@ export function TelegramWorkspace() {
         }
     };
 
+    const fetchLibrary = useCallback(async () => {
+        setLoadingLib(true);
+        try {
+            const [booksRes, mediaRes, schedRes] = await Promise.all([
+                fetch("/api/books?limit=20", { cache: "no-store" }),
+                fetch("/api/content-studio/media-generate?historyOnly=1&limit=20", { cache: "no-store" }),
+                fetch("/api/content-studio/media-scheduler?platform=telegram&limit=20", { cache: "no-store" }),
+            ]);
+            const booksData = await booksRes.json().catch(() => ({}));
+            const mediaData = await mediaRes.json().catch(() => ({}));
+            const schedData = await schedRes.json().catch(() => ({}));
+            setLibBooks((booksData.books || []).slice(0, 20));
+            setLibMedia((mediaData.savedMedia || []).slice(0, 20));
+            setScheduleItems(schedData.items || []);
+        } catch {
+            // non-critical
+        } finally {
+            setLoadingLib(false);
+        }
+    }, []);
+
     useEffect(() => {
         if (!hasAccess) return;
         void loadWorkspace(false);
     }, [hasAccess]);
+
+    useEffect(() => {
+        if (dashboard?.connected) {
+            void fetchLibrary();
+        }
+    }, [dashboard?.connected, fetchLibrary]);
 
     useEffect(() => {
         if (userConnection?.connected) {
@@ -272,7 +354,6 @@ export function TelegramWorkspace() {
 
     useEffect(() => {
         if (!hasAccess) return;
-
         const fastPolling =
             userConnection?.status === "awaiting_qr" ||
             userConnection?.status === "awaiting_scan" ||
@@ -281,35 +362,46 @@ export function TelegramWorkspace() {
             dashboard?.connected ||
             Boolean(userConnection?.connected) ||
             fastPolling;
-
         if (!shouldPoll) return;
-
         const interval = window.setInterval(() => {
             if (document.visibilityState !== "visible") return;
             void loadWorkspace(true);
         }, fastPolling ? 4000 : 25000);
-
         return () => window.clearInterval(interval);
     }, [dashboard?.connected, hasAccess, userConnection?.connected, userConnection?.status]);
 
-    const targetsPreview = useMemo(() => dashboard?.targets.slice(0, 8) || [], [dashboard?.targets]);
+    /* ── Derived ── */
+    const targetsPreview = useMemo(() => dashboard?.targets.slice(0, 10) || [], [dashboard?.targets]);
     const dialogPreview = useMemo(
-        () => userConnection?.recentDialogs.slice(0, 10) || [],
+        () => userConnection?.recentDialogs.slice(0, 12) || [],
         [userConnection?.recentDialogs]
     );
     const userActivityPreview = useMemo(
         () => userConnection?.recentActivity.slice(0, 8) || [],
         [userConnection?.recentActivity]
     );
+    const allActivity = useMemo(() => {
+        const botActivity = (dashboard?.recentActivity || []).map((a) => ({ ...a, _src: "bot" as const }));
+        const userActivity = userActivityPreview.map((a) => ({
+            id: a.id, direction: a.direction, method: a.method, status: a.status,
+            updateType: undefined, targetChatId: a.targetPeer, targetLabel: a.targetLabel,
+            authorName: "User relay", authorUsername: undefined,
+            textBody: a.textBody, mediaUrl: a.mediaUrl, createdAt: a.createdAt, _src: "user" as const,
+        }));
+        return [...botActivity, ...userActivity].sort(
+            (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        );
+    }, [dashboard?.recentActivity, userActivityPreview]);
 
+    const connectionModeReady =
+        connectionMode === "bot" ? Boolean(dashboard?.connected) : Boolean(userConnection?.connected);
+
+    /* ── Action helpers ── */
     const appendTarget = (value: string) => {
         const clean = String(value || "").trim();
         if (!clean) return;
         setTargetInput((current) => {
-            const existing = current
-                .split(/[\n,]/)
-                .map((entry) => entry.trim())
-                .filter(Boolean);
+            const existing = current.split(/[\n,]/).map((e) => e.trim()).filter(Boolean);
             if (existing.includes(clean)) return current;
             return existing.length ? `${current.trim()}, ${clean}` : clean;
         });
@@ -321,19 +413,14 @@ export function TelegramWorkspace() {
             const response = await fetch("/api/telegram/connection", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    botToken: useConfiguredBot ? "" : botToken.trim(),
-                }),
+                body: JSON.stringify({ botToken: useConfiguredBot ? "" : botToken.trim() }),
             });
             const data = await response.json().catch(() => ({}));
-            if (!response.ok) {
-                throw new Error(data.error || "Failed to connect Telegram bot.");
-            }
+            if (!response.ok) throw new Error(data.error || "Failed to connect Telegram bot.");
             toast.success("Telegram bot connected.");
             setBotToken("");
             await loadWorkspace(true);
         } catch (error) {
-            console.error(error);
             toast.error(error instanceof Error ? error.message : "Failed to connect Telegram bot.");
         } finally {
             setConnecting(false);
@@ -343,17 +430,12 @@ export function TelegramWorkspace() {
     const handleDisconnect = async () => {
         setDisconnecting(true);
         try {
-            const response = await fetch("/api/telegram/connection", {
-                method: "DELETE",
-            });
+            const response = await fetch("/api/telegram/connection", { method: "DELETE" });
             const data = await response.json().catch(() => ({}));
-            if (!response.ok) {
-                throw new Error(data.error || "Failed to disconnect Telegram bot.");
-            }
+            if (!response.ok) throw new Error(data.error || "Failed to disconnect Telegram bot.");
             toast.success("Telegram bot disconnected.");
             await loadWorkspace(true);
         } catch (error) {
-            console.error(error);
             toast.error(error instanceof Error ? error.message : "Failed to disconnect Telegram bot.");
         } finally {
             setDisconnecting(false);
@@ -363,18 +445,13 @@ export function TelegramWorkspace() {
     const handleStartUserConnection = async () => {
         setStartingUserConnection(true);
         try {
-            const response = await fetch("/api/telegram/user-connection", {
-                method: "POST",
-            });
+            const response = await fetch("/api/telegram/user-connection", { method: "POST" });
             const data = await response.json().catch(() => ({}));
-            if (!response.ok) {
-                throw new Error(data.error || "Failed to start Telegram QR login.");
-            }
+            if (!response.ok) throw new Error(data.error || "Failed to start QR login.");
             setUserConnection(data as TelegramUserConnectionState);
-            toast.success("Telegram QR connect started.");
+            toast.success("QR connect started.");
         } catch (error) {
-            console.error(error);
-            toast.error(error instanceof Error ? error.message : "Failed to start Telegram QR login.");
+            toast.error(error instanceof Error ? error.message : "Failed to start QR login.");
         } finally {
             setStartingUserConnection(false);
         }
@@ -389,15 +466,12 @@ export function TelegramWorkspace() {
                 body: JSON.stringify({ password: userPassword.trim() }),
             });
             const data = await response.json().catch(() => ({}));
-            if (!response.ok) {
-                throw new Error(data.error || "Failed to submit Telegram password.");
-            }
+            if (!response.ok) throw new Error(data.error || "Failed to submit password.");
             setUserPassword("");
             setUserConnection(data as TelegramUserConnectionState);
             toast.success("Password submitted.");
         } catch (error) {
-            console.error(error);
-            toast.error(error instanceof Error ? error.message : "Failed to submit Telegram password.");
+            toast.error(error instanceof Error ? error.message : "Failed to submit password.");
         } finally {
             setSubmittingUserPassword(false);
         }
@@ -406,20 +480,15 @@ export function TelegramWorkspace() {
     const handleDisconnectUserConnection = async () => {
         setDisconnectingUserConnection(true);
         try {
-            const response = await fetch("/api/telegram/user-connection", {
-                method: "DELETE",
-            });
+            const response = await fetch("/api/telegram/user-connection", { method: "DELETE" });
             const data = await response.json().catch(() => ({}));
-            if (!response.ok) {
-                throw new Error(data.error || "Failed to disconnect Telegram user account.");
-            }
+            if (!response.ok) throw new Error(data.error || "Failed to disconnect user account.");
             setUserConnection(data.disconnected ? null : buildIdleUserConnection());
             setConnectionMode(dashboard?.connected ? "bot" : "user");
-            toast.success("Telegram user account disconnected.");
+            toast.success("User account disconnected.");
             await loadWorkspace(true);
         } catch (error) {
-            console.error(error);
-            toast.error(error instanceof Error ? error.message : "Failed to disconnect Telegram user account.");
+            toast.error(error instanceof Error ? error.message : "Failed to disconnect user account.");
         } finally {
             setDisconnectingUserConnection(false);
         }
@@ -431,21 +500,14 @@ export function TelegramWorkspace() {
             const response = await fetch("/api/telegram/targets", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    chatId: targetInput.trim(),
-                    title: targetTitle.trim(),
-                    isPinned: true,
-                }),
+                body: JSON.stringify({ chatId: targetInput.trim(), title: targetTitle.trim(), isPinned: true }),
             });
             const data = await response.json().catch(() => ({}));
-            if (!response.ok) {
-                throw new Error(data.error || "Failed to save Telegram target.");
-            }
+            if (!response.ok) throw new Error(data.error || "Failed to save target.");
             toast.success("Target pinned.");
             await loadWorkspace(true);
         } catch (error) {
-            console.error(error);
-            toast.error(error instanceof Error ? error.message : "Failed to save Telegram target.");
+            toast.error(error instanceof Error ? error.message : "Failed to save target.");
         } finally {
             setSavingTarget(false);
         }
@@ -454,17 +516,12 @@ export function TelegramWorkspace() {
     const handleRemoveTarget = async (targetId: string) => {
         setRemovingTargetId(targetId);
         try {
-            const response = await fetch(`/api/telegram/targets/${targetId}`, {
-                method: "DELETE",
-            });
+            const response = await fetch(`/api/telegram/targets/${targetId}`, { method: "DELETE" });
             const data = await response.json().catch(() => ({}));
-            if (!response.ok) {
-                throw new Error(data.error || "Failed to remove target.");
-            }
+            if (!response.ok) throw new Error(data.error || "Failed to remove target.");
             toast.success("Target removed.");
             await loadWorkspace(true);
         } catch (error) {
-            console.error(error);
             toast.error(error instanceof Error ? error.message : "Failed to remove target.");
         } finally {
             setRemovingTargetId(null);
@@ -478,784 +535,752 @@ export function TelegramWorkspace() {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    connectionMode,
-                    type: sendMode,
-                    targets: targetInput,
-                    body,
-                    mediaUrl,
-                    caption,
-                    pinTargets,
+                    connectionMode, type: sendMode,
+                    targets: targetInput, body, mediaUrl, assetKey: selectedAsset?.assetKey, caption, pinTargets,
                 }),
             });
             const data = await response.json().catch(() => ({}));
-            if (!response.ok) {
-                throw new Error(data.error || "Failed to send Telegram payload.");
-            }
+            if (!response.ok) throw new Error(data.error || "Failed to send payload.");
             const result = data.result as { sentCount: number; failedCount: number };
             toast.success(
                 result.failedCount
                     ? `Sent ${result.sentCount}, failed ${result.failedCount}.`
                     : `Sent to ${result.sentCount} target${result.sentCount === 1 ? "" : "s"}.`
             );
+            setBody("");
+            setMediaUrl("");
+            setSelectedAsset(null);
+            setCaption("");
             await loadWorkspace(true);
         } catch (error) {
-            console.error(error);
-            toast.error(error instanceof Error ? error.message : "Failed to send Telegram payload.");
+            toast.error(error instanceof Error ? error.message : "Failed to send payload.");
         } finally {
             setSending(false);
         }
     };
 
-    const connectionModeReady =
-        connectionMode === "bot" ? Boolean(dashboard?.connected) : Boolean(userConnection?.connected);
+    const handleCreateSchedule = async () => {
+        if (!scheduleTargets.trim() || !scheduleContent.trim() || !scheduleAt) return;
+        setSchedulingNew(true);
+        try {
+            const res = await fetch("/api/content-studio/media-scheduler", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    title: scheduleContent.slice(0, 80),
+                    description: scheduleContent,
+                    platform: "telegram",
+                    scheduledFor: new Date(scheduleAt).toISOString(),
+                    status: "SCHEDULED",
+                    metadata: { targets: scheduleTargets, type: scheduleType },
+                }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || "Schedule failed.");
+            toast.success("Message scheduled.");
+            setScheduleTargets("");
+            setScheduleContent("");
+            setScheduleAt("");
+            setScheduleType("text");
+            setShowScheduleForm(false);
+            await fetchLibrary();
+        } catch (err) {
+            toast.error(err instanceof Error ? err.message : "Schedule failed.");
+        } finally {
+            setSchedulingNew(false);
+        }
+    };
 
+    /* ── Drag & Drop ── */
+    const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
+        e.preventDefault();
+        setDragOver(true);
+    };
+    const handleDragLeave = () => setDragOver(false);
+    const handleDrop = async (e: DragEvent<HTMLDivElement>) => {
+        e.preventDefault();
+        setDragOver(false);
+        const file = e.dataTransfer.files[0];
+        if (!file) return;
+        await uploadFile(file);
+    };
+    const handleFileInput = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        await uploadFile(file);
+        e.target.value = "";
+    };
+    const uploadFile = async (file: File) => {
+        setUploadingFile(true);
+        try {
+            const form = new FormData();
+            form.append("file", file);
+            const res = await fetch("/api/uploads/telegram-media", { method: "POST", body: form });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || "Upload failed.");
+            setMediaUrl(data.url);
+            setSelectedAsset(null);
+            setSendMode(file.type.startsWith("video/") ? "video" : file.type.startsWith("image/") ? "photo" : "document");
+            setRightTab("compose");
+            toast.success("File uploaded and ready to send.");
+        } catch (err) {
+            toast.error(err instanceof Error ? err.message : "Upload failed.");
+        } finally {
+            setUploadingFile(false);
+        }
+    };
+
+    /* ─── Early returns ─── */
     if (!hasAccess) {
-        return workspaceShell(
-            <EmptyState
-                icon={Send}
-                title="Telegram Workspace Access Required"
-                description="Ask an admin to enable media-studio or pdf-to-pdf access to use Telegram publishing tools."
-                size="lg"
-            />
+        return (
+            <div className="rounded-[34px] border border-sky-100/80 bg-white p-8 shadow-[0_32px_90px_-54px_rgba(15,23,42,0.45)]">
+                <EmptyState
+                    icon={Send}
+                    title="Telegram Workspace Access Required"
+                    description="Ask an admin to enable media-studio access to use Telegram publishing tools."
+                    size="lg"
+                />
+            </div>
         );
     }
 
     if (loading && !dashboard) {
-        return workspaceShell(
-            <div className="grid gap-4 lg:grid-cols-[1.05fr_1.2fr_0.95fr]">
-                {Array.from({ length: 3 }).map((_, index) => (
-                    <div key={index} className="rounded-[30px] border border-slate-200 bg-white/80 p-6 shadow-[0_28px_70px_-45px_rgba(15,23,42,0.38)]">
-                        <div className="h-4 w-32 animate-pulse rounded-full bg-slate-200" />
-                        <div className="mt-4 h-24 animate-pulse rounded-[24px] bg-slate-100" />
-                        <div className="mt-4 h-24 animate-pulse rounded-[24px] bg-slate-100" />
-                    </div>
-                ))}
+        return (
+            <div className="flex h-[75vh] min-h-[560px] animate-pulse flex-col overflow-hidden rounded-[32px] border border-slate-200 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
+                <div className="h-14 border-b border-slate-100 bg-slate-50" />
+                <div className="flex flex-1">
+                    <div className="w-64 border-r border-slate-100 bg-[#f0f2f5]" />
+                    <div className="flex-1 bg-white" />
+                    <div className="w-80 border-l border-slate-100 bg-slate-50" />
+                </div>
             </div>
         );
     }
 
-    return workspaceShell(
-        <div className="space-y-6">
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-                {statCard(
-                    "Bot Targets",
-                    String(dashboard?.analytics.savedTargets || 0),
-                    "Pinned bot targets for fast channel and group pushes.",
-                    "border-sky-200 bg-sky-50/90"
-                )}
-                {statCard(
-                    "Bot Flow",
-                    String(dashboard?.analytics.outboundToday || 0),
-                    "Outbound bot sends recorded today.",
-                    "border-cyan-200 bg-cyan-50/90"
-                )}
-                {statCard(
-                    "User Dialogs",
-                    String(userConnection?.recentDialogs.length || 0),
-                    "Recent direct chats, groups, and channels from QR login.",
-                    "border-emerald-200 bg-emerald-50/90"
-                )}
-                {statCard(
-                    "User Relay",
-                    String(userConnection?.recentActivity.length || 0),
-                    "Recent user-account sends stored in this workspace.",
-                    "border-indigo-200 bg-indigo-50/90"
-                )}
-                {statCard(
-                    "Webhook Queue",
-                    String(dashboard?.analytics.pendingWebhookUpdates || 0),
-                    dashboard?.webhook?.canPoll
-                        ? "Polling mode is active for the bot relay."
-                        : "Webhook mode is active on the bot relay.",
-                    "border-violet-200 bg-violet-50/90"
-                )}
-            </div>
-
-            {(dashboard?.warning || userConnection?.warning) && (
-                <div className="grid gap-3 lg:grid-cols-2">
-                    {dashboard?.warning ? (
-                        <div className="rounded-[24px] border border-amber-200 bg-amber-50/90 px-5 py-4 text-sm text-amber-900 shadow-[0_20px_50px_-38px_rgba(217,119,6,0.4)]">
-                            {dashboard.warning}
-                        </div>
-                    ) : null}
-                    {userConnection?.warning ? (
-                        <div className="rounded-[24px] border border-amber-200 bg-amber-50/90 px-5 py-4 text-sm text-amber-900 shadow-[0_20px_50px_-38px_rgba(217,119,6,0.4)]">
-                            {userConnection.warning}
-                        </div>
-                    ) : null}
-                </div>
-            )}
-
-            <div className="grid gap-5 xl:grid-cols-[1.05fr_1.15fr_0.98fr]">
-                <section className="space-y-5">
-                    <div className="rounded-[30px] border border-slate-200 bg-white/90 p-6 shadow-[0_30px_80px_-48px_rgba(15,23,42,0.42)]">
-                        <div className="flex items-start justify-between gap-4">
-                            <div>
-                                <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-400">Bot Relay</p>
-                                <h3 className="mt-2 text-2xl font-semibold text-slate-950">
-                                    {dashboard?.connected ? dashboard.bot?.firstName || "Telegram Bot" : "Connect Bot"}
-                                </h3>
-                            </div>
-                            {dashboard?.connected ? statusPill("Connected", "sky") : statusPill("Idle")}
-                        </div>
-
-                        {dashboard?.connected ? (
-                            <div className="mt-5 space-y-4">
-                                <div className="rounded-[24px] border border-slate-200 bg-slate-50/90 p-4">
-                                    <div className="flex items-center gap-3">
-                                        <div className="flex h-12 w-12 items-center justify-center rounded-[18px] bg-sky-100 text-sky-700">
-                                            <Bot className="h-5 w-5" />
-                                        </div>
-                                        <div className="min-w-0">
-                                            <p className="truncate text-lg font-semibold text-slate-900">
-                                                {dashboard.bot?.username ? `@${dashboard.bot.username}` : dashboard.bot?.firstName}
-                                            </p>
-                                            <p className="text-sm text-slate-500">Token preview: {dashboard.connection?.tokenPreview}</p>
-                                        </div>
-                                    </div>
-                                    <div className="mt-4 flex flex-wrap gap-2">
-                                        <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600">
-                                            {dashboard.bot?.canJoinGroups ? "Can join groups" : "Groups restricted"}
-                                        </span>
-                                        <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600">
-                                            {dashboard.bot?.supportsInlineQueries ? "Inline ready" : "Inline off"}
-                                        </span>
-                                        <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600">
-                                            {dashboard.webhook?.canPoll ? "Polling active" : "Webhook active"}
-                                        </span>
-                                    </div>
-                                </div>
-
-                                <div className="rounded-[24px] border border-slate-200 bg-white p-4">
-                                    <div className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-                                        <Webhook className="h-4 w-4 text-sky-500" />
-                                        Webhook + sync
-                                    </div>
-                                    <p className="mt-3 text-sm text-slate-600">
-                                        URL: {dashboard.webhook?.url || "No webhook configured. Polling via getUpdates is active."}
-                                    </p>
-                                    <p className="mt-2 text-xs text-slate-500">
-                                        Last sync: {formatDateTime(dashboard.connection?.lastSyncAt)} · Pending: {dashboard.webhook?.pendingUpdateCount || 0}
-                                    </p>
-                                </div>
-
-                                <div className="grid gap-3 sm:grid-cols-2">
-                                    <button
-                                        type="button"
-                                        className="btn btn-secondary text-xs"
-                                        onClick={() => void loadWorkspace(true)}
-                                        disabled={refreshing}
-                                    >
-                                        {refreshing ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-                                        Refresh status
-                                    </button>
-                                    <button
-                                        type="button"
-                                        className="btn btn-ghost text-xs"
-                                        onClick={handleDisconnect}
-                                        disabled={disconnecting}
-                                    >
-                                        {disconnecting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CircleDashed className="h-4 w-4" />}
-                                        Disconnect
-                                    </button>
-                                </div>
-                            </div>
-                        ) : (
-                            <div className="mt-5 space-y-4">
-                                <div className="rounded-[24px] border border-slate-200 bg-slate-50/90 p-4">
-                                    <p className="text-sm text-slate-600">
-                                        Paste a BotFather token to connect your bot, or use the server-level configured token if one is already available.
-                                    </p>
-                                </div>
-                                <input
-                                    type="password"
-                                    value={botToken}
-                                    onChange={(event) => setBotToken(event.target.value)}
-                                    className="input w-full border-slate-200 bg-white"
-                                    placeholder="1234567890:AAExampleBotToken"
-                                />
-                                <div className="grid gap-3 sm:grid-cols-2">
-                                    <button
-                                        type="button"
-                                        className="btn btn-primary text-xs"
-                                        onClick={() => handleConnect(false)}
-                                        disabled={connecting}
-                                    >
-                                        {connecting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Rocket className="h-4 w-4" />}
-                                        Connect bot
-                                    </button>
-                                    <button
-                                        type="button"
-                                        className="btn btn-secondary text-xs"
-                                        onClick={() => handleConnect(true)}
-                                        disabled={connecting || !dashboard?.configuredBotAvailable}
-                                    >
-                                        Use configured bot
-                                    </button>
-                                </div>
-                            </div>
-                        )}
+    if (!loading && dashboard !== null && !dashboard.connected) {
+        return (
+            <div className="flex min-h-[520px] items-center justify-center py-10">
+                <div className="w-full max-w-[460px] rounded-[34px] border border-sky-100 bg-white p-8 shadow-[0_40px_100px_-40px_rgba(15,23,42,0.18)]">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-sky-100 bg-sky-50">
+                        <Bot className="h-6 w-6 text-sky-600" />
                     </div>
-
-                    <div className="rounded-[30px] border border-slate-200 bg-white/90 p-6 shadow-[0_30px_80px_-48px_rgba(15,23,42,0.42)]">
-                        <div className="flex items-start justify-between gap-4">
-                            <div>
-                                <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-400">User Account Relay</p>
-                                <h3 className="mt-2 text-2xl font-semibold text-slate-950">
-                                    {userConnection?.connected ? userConnection.displayName || userConnection.username || "Telegram User" : "Connect with QR"}
-                                </h3>
-                            </div>
-                            {userConnection?.connected
-                                ? statusPill("Connected", "emerald")
-                                : userConnection?.status === "awaiting_scan"
-                                    ? statusPill("Scan QR", "amber")
-                                    : userConnection?.status === "awaiting_password"
-                                        ? statusPill("2FA needed", "amber")
-                                        : statusPill(userConnection?.configured ? "Ready" : "Config needed", userConnection?.configured ? "slate" : "rose")}
-                        </div>
-
-                        {!userConnection?.configured ? (
-                            <div className="mt-5 rounded-[24px] border border-rose-200 bg-rose-50/90 p-4 text-sm text-rose-800">
-                                Set `TELEGRAM_USER_API_ID` and `TELEGRAM_USER_API_HASH` on the server to unlock QR login for direct chats, groups, and channels.
-                            </div>
-                        ) : userConnection.connected ? (
-                            <div className="mt-5 space-y-4">
-                                <div className="rounded-[24px] border border-slate-200 bg-slate-50/90 p-4">
-                                    <div className="flex items-center gap-3">
-                                        <div className="flex h-12 w-12 items-center justify-center rounded-[18px] bg-emerald-100 text-emerald-700">
-                                            <UserRound className="h-5 w-5" />
-                                        </div>
-                                        <div className="min-w-0">
-                                            <p className="truncate text-lg font-semibold text-slate-900">
-                                                {userConnection.displayName || userConnection.username || "Telegram User"}
-                                            </p>
-                                            <p className="text-sm text-slate-500">
-                                                {[userConnection.username, userConnection.phone].filter(Boolean).join(" · ") || "User account relay"}
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <p className="mt-3 text-xs text-slate-500">
-                                        Last sync: {formatDateTime(userConnection.lastSyncAt)}
-                                    </p>
-                                </div>
-
-                                <div className="grid gap-3 sm:grid-cols-2">
-                                    <button
-                                        type="button"
-                                        className="btn btn-secondary text-xs"
-                                        onClick={() => void loadWorkspace(true)}
-                                        disabled={refreshing}
-                                    >
-                                        {refreshing ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-                                        Refresh dialogs
-                                    </button>
-                                    <button
-                                        type="button"
-                                        className="btn btn-ghost text-xs"
-                                        onClick={handleDisconnectUserConnection}
-                                        disabled={disconnectingUserConnection}
-                                    >
-                                        {disconnectingUserConnection ? <Loader2 className="h-4 w-4 animate-spin" /> : <CircleDashed className="h-4 w-4" />}
-                                        Disconnect user
-                                    </button>
-                                </div>
-                            </div>
-                        ) : userConnection.status === "awaiting_password" ? (
-                            <div className="mt-5 space-y-4">
-                                <div className="rounded-[24px] border border-amber-200 bg-amber-50/90 p-4 text-sm text-amber-900">
-                                    Telegram needs your 2FA password before the session can finish connecting.
-                                    {userConnection.passwordHint ? ` Hint: ${userConnection.passwordHint}` : ""}
-                                </div>
-                                <div className="flex items-center gap-3 rounded-[22px] border border-slate-200 bg-slate-50/80 px-4 py-3">
-                                    <KeyRound className="h-4 w-4 text-slate-500" />
-                                    <input
-                                        type="password"
-                                        value={userPassword}
-                                        onChange={(event) => setUserPassword(event.target.value)}
-                                        className="w-full bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
-                                        placeholder="Enter Telegram 2FA password"
-                                    />
-                                </div>
+                    <h2 className="mt-5 text-2xl font-semibold tracking-tight text-slate-950">
+                        Connect Telegram Bot
+                    </h2>
+                    <p className="mt-2 text-sm leading-6 text-slate-500">
+                        Paste your BotFather token to link a Telegram bot and start sending to channels and groups.
+                    </p>
+                    <ul className="mt-5 space-y-2">
+                        {[
+                            "Send messages to channels, groups, and chats",
+                            "Pin frequently-used targets for fast sends",
+                            "Broadcast images and videos from Media Studio",
+                            "Schedule automated sends to multiple targets",
+                        ].map((benefit) => (
+                            <li key={benefit} className="flex items-center gap-2.5 text-sm text-slate-700">
+                                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
+                                {benefit}
+                            </li>
+                        ))}
+                    </ul>
+                    <div className="mt-6 space-y-3">
+                        <label className="block">
+                            <span className="mb-1.5 block text-sm font-semibold text-slate-700">BotFather token</span>
+                            <input
+                                type="password"
+                                value={botToken}
+                                onChange={(e) => setBotToken(e.target.value)}
+                                placeholder="110201543:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw"
+                                className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-100"
+                            />
+                        </label>
+                        <div className="flex gap-2">
+                            <button
+                                type="button"
+                                onClick={() => void handleConnect(false)}
+                                disabled={connecting || !botToken.trim()}
+                                className="btn btn-primary flex-1"
+                            >
+                                {connecting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bot className="h-4 w-4" />}
+                                {connecting ? "Connecting…" : "Connect Bot"}
+                            </button>
+                            {dashboard.configuredBotAvailable ? (
                                 <button
                                     type="button"
-                                    className="btn btn-primary text-xs w-full"
-                                    onClick={handleSubmitUserPassword}
-                                    disabled={submittingUserPassword || !userPassword.trim()}
+                                    onClick={() => void handleConnect(true)}
+                                    disabled={connecting}
+                                    className="btn btn-secondary"
                                 >
-                                    {submittingUserPassword ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
-                                    Submit password
+                                    Use server token
                                 </button>
-                            </div>
-                        ) : userConnection.status === "awaiting_scan" && userConnection.qrCodeDataUrl ? (
-                            <div className="mt-5 space-y-4">
-                                <div className="rounded-[24px] border border-slate-200 bg-slate-50/90 p-4">
-                                    <div className="flex items-start gap-4">
-                                        <div className="overflow-hidden rounded-[18px] border border-slate-200 bg-white p-2">
-                                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                                            <img
-                                                src={userConnection.qrCodeDataUrl}
-                                                alt="Telegram QR code"
-                                                className="h-40 w-40 rounded-[12px] object-cover"
-                                            />
-                                        </div>
-                                        <div className="min-w-0 flex-1">
-                                            <p className="text-sm font-semibold text-slate-900">Scan this QR in Telegram</p>
-                                            <p className="mt-2 text-sm text-slate-600">
-                                                Open Telegram on your phone, use QR login, and scan this code to connect your actual user account.
-                                            </p>
-                                            <p className="mt-3 text-xs text-slate-500">
-                                                Expires: {formatDateTime(userConnection.qrExpiresAt)}
-                                            </p>
-                                            {userConnection.qrLink ? (
-                                                <a
-                                                    href={userConnection.qrLink}
-                                                    className="mt-4 inline-flex rounded-full border border-sky-200 bg-sky-50 px-4 py-2 text-xs font-semibold text-sky-700"
-                                                >
-                                                    Open in Telegram
-                                                </a>
-                                            ) : null}
-                                        </div>
-                                    </div>
-                                </div>
-                                <button
-                                    type="button"
-                                    className="btn btn-secondary text-xs w-full"
-                                    onClick={handleStartUserConnection}
-                                    disabled={startingUserConnection}
-                                >
-                                    {startingUserConnection ? <Loader2 className="h-4 w-4 animate-spin" /> : <QrCode className="h-4 w-4" />}
-                                    Refresh QR code
-                                </button>
-                            </div>
-                        ) : (
-                            <div className="mt-5 space-y-4">
-                                <div className="rounded-[24px] border border-slate-200 bg-slate-50/90 p-4">
-                                    <p className="text-sm text-slate-600">
-                                        Connect your real Telegram user account by QR. That unlocks direct sends to personal chats, groups, and channels you already use.
-                                    </p>
-                                </div>
-                                <button
-                                    type="button"
-                                    className="btn btn-primary text-xs w-full"
-                                    onClick={handleStartUserConnection}
-                                    disabled={startingUserConnection || !userConnection?.configured}
-                                >
-                                    {startingUserConnection ? <Loader2 className="h-4 w-4 animate-spin" /> : <QrCode className="h-4 w-4" />}
-                                    Start QR connect
-                                </button>
-                            </div>
-                        )}
-                    </div>
-
-                    <div className="rounded-[30px] border border-slate-200 bg-white/90 p-6 shadow-[0_30px_80px_-48px_rgba(15,23,42,0.42)]">
-                        <div className="flex items-center justify-between gap-3">
-                            <div>
-                                <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-400">User Dialog Deck</p>
-                                <h3 className="mt-2 text-xl font-semibold text-slate-950">Recent directs, groups, and channels</h3>
-                            </div>
-                            <div className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600">
-                                {dialogPreview.length} dialog(s)
-                            </div>
-                        </div>
-
-                        <div className="mt-5 space-y-3">
-                            {dialogPreview.length ? dialogPreview.map((dialog) => (
-                                <button
-                                    key={dialog.id}
-                                    type="button"
-                                    onClick={() => appendTarget(dialog.username || dialog.peerRef)}
-                                    className="w-full rounded-[22px] border border-slate-200 bg-slate-50/70 p-4 text-left transition hover:border-emerald-200 hover:bg-emerald-50/70"
-                                >
-                                    <div className="flex items-start justify-between gap-3">
-                                        <div className="min-w-0">
-                                            <p className="truncate text-sm font-semibold text-slate-900">{dialog.title}</p>
-                                            <p className="mt-1 truncate text-xs text-slate-500">
-                                                {dialog.username || dialog.peerRef} · {dialog.type}
-                                            </p>
-                                        </div>
-                                        {dialog.unreadCount ? (
-                                            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
-                                                {dialog.unreadCount} unread
-                                            </span>
-                                        ) : null}
-                                    </div>
-                                    <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">
-                                        Tap to add target · {formatDateTime(dialog.lastMessageAt)}
-                                    </p>
-                                </button>
-                            )) : (
-                                <div className="rounded-[24px] border border-dashed border-slate-200 bg-slate-50/70 p-5 text-sm text-slate-500">
-                                    Connect a Telegram user account to surface recent personal chats, groups, and channels here.
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                </section>
-
-                <section className="space-y-5">
-                    <div className="rounded-[30px] border border-slate-200 bg-white/90 p-6 shadow-[0_30px_80px_-48px_rgba(15,23,42,0.42)]">
-                        <div className="flex items-center justify-between gap-3">
-                            <div>
-                                <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-400">Activity Stream</p>
-                                <h3 className="mt-2 text-xl font-semibold text-slate-950">Bot updates and user-account sends</h3>
-                            </div>
-                            <div className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600">
-                                {(dashboard?.recentActivity.length || 0) + userActivityPreview.length} events
-                            </div>
-                        </div>
-
-                        <div className="mt-5 space-y-3">
-                            {dashboard?.recentActivity.length ? dashboard.recentActivity.map((item) => (
-                                <div
-                                    key={item.id}
-                                    className={`rounded-[24px] border p-4 ${item.direction === "INBOUND" ? "border-cyan-200 bg-cyan-50/70" : item.status === "failed" ? "border-rose-200 bg-rose-50/70" : "border-indigo-200 bg-indigo-50/70"}`}
-                                >
-                                    <div className="flex items-center justify-between gap-3">
-                                        <div className="min-w-0">
-                                            <p className="truncate text-sm font-semibold text-slate-900">
-                                                {item.targetLabel || item.targetChatId}
-                                            </p>
-                                            <p className="mt-1 text-xs text-slate-500">
-                                                {item.authorUsername ? `@${item.authorUsername}` : item.authorName || "Telegram"} · {item.method}
-                                            </p>
-                                        </div>
-                                        <div className="rounded-full border border-white/80 bg-white/90 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-600">
-                                            {item.direction}
-                                        </div>
-                                    </div>
-                                    <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-slate-700">
-                                        {item.textBody || (item.mediaUrl ? "Media payload sent." : "No message preview available.")}
-                                    </p>
-                                    <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
-                                        <span>{item.status}</span>
-                                        {item.updateType ? <span>· {item.updateType}</span> : null}
-                                        <span>· {formatDateTime(item.createdAt)}</span>
-                                    </div>
-                                </div>
-                            )) : null}
-
-                            {userActivityPreview.length ? userActivityPreview.map((item) => (
-                                <div
-                                    key={item.id}
-                                    className={`rounded-[24px] border p-4 ${item.status === "failed" ? "border-rose-200 bg-rose-50/70" : "border-emerald-200 bg-emerald-50/70"}`}
-                                >
-                                    <div className="flex items-center justify-between gap-3">
-                                        <div className="min-w-0">
-                                            <p className="truncate text-sm font-semibold text-slate-900">
-                                                {item.targetLabel || item.targetPeer}
-                                            </p>
-                                            <p className="mt-1 text-xs text-slate-500">
-                                                User relay · {item.method}
-                                            </p>
-                                        </div>
-                                        <div className="rounded-full border border-white/80 bg-white/90 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-600">
-                                            {item.status}
-                                        </div>
-                                    </div>
-                                    <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-slate-700">
-                                        {item.textBody || (item.mediaUrl ? "Media payload sent from user account." : "No preview available.")}
-                                    </p>
-                                    <div className="mt-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
-                                        {formatDateTime(item.createdAt)}
-                                    </div>
-                                </div>
-                            )) : null}
-
-                            {!dashboard?.recentActivity.length && !userActivityPreview.length ? (
-                                <div className="rounded-[24px] border border-dashed border-slate-200 bg-slate-50/70 p-6 text-sm text-slate-500">
-                                    Activity will appear here as soon as the bot receives updates or the QR-connected user account sends content.
-                                </div>
                             ) : null}
                         </div>
                     </div>
-                </section>
+                    {dashboard.warning ? (
+                        <p className="mt-4 text-xs text-amber-700">{dashboard.warning}</p>
+                    ) : null}
+                </div>
+            </div>
+        );
+    }
 
-                <section className="space-y-5">
-                    <div className="rounded-[30px] border border-slate-200 bg-white/90 p-6 shadow-[0_30px_80px_-48px_rgba(15,23,42,0.42)]">
-                        <div className="flex items-center justify-between gap-3">
-                            <div>
-                                <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-400">Composer</p>
-                                <h3 className="mt-2 text-xl font-semibold text-slate-950">Send text, images, or videos</h3>
-                            </div>
+    /* ─── Main 3-panel layout (connected) ─── */
+    return (
+        <div className="flex h-[75vh] min-h-[560px] flex-col overflow-hidden rounded-[32px] border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
+
+            {/* ── Top Header Bar ── */}
+            <div className="flex flex-shrink-0 items-center gap-4 border-b border-slate-100 bg-white px-5 py-3">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-100">
+                        <Bot className="h-4 w-4 text-sky-600" />
+                        {dashboard?.connected && (
+                            <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500" />
+                        )}
+                    </div>
+                    <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-slate-900">
+                            {dashboard?.bot?.username ? `@${dashboard.bot.username}` : dashboard?.bot?.firstName || "Telegram Bot"}
+                        </p>
+                        <p className="text-[11px] text-slate-500 leading-none mt-0.5">
+                            {dashboard?.webhook?.canPoll ? "Polling active" : "Webhook active"} ·{" "}
+                            {dashboard?.analytics.savedTargets || 0} targets
+                        </p>
+                    </div>
+                </div>
+
+                {userConnection?.connected && (
+                    <div className="flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                        <span className="text-xs font-semibold text-emerald-700">
+                            {userConnection.displayName || userConnection.username || "User linked"}
+                        </span>
+                    </div>
+                )}
+
+                <div className="flex items-center gap-2">
+                    <button
+                        type="button"
+                        onClick={() => void loadWorkspace(true)}
+                        disabled={refreshing}
+                        className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50 hover:text-slate-700"
+                        title="Refresh"
+                    >
+                        {refreshing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={handleDisconnect}
+                        disabled={disconnecting}
+                        className="flex h-8 w-8 items-center justify-center rounded-full border border-rose-200 bg-rose-50 text-rose-500 transition hover:bg-rose-100"
+                        title="Disconnect bot"
+                    >
+                        {disconnecting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CircleDashed className="h-3.5 w-3.5" />}
+                    </button>
+                </div>
+            </div>
+
+            {/* ── 3-Column Body ── */}
+            <div className="flex flex-1 overflow-hidden">
+
+                {/* ── LEFT PANEL: Chats / Targets / Schedule ── */}
+                <div className="flex w-[240px] shrink-0 flex-col border-r border-slate-100 bg-[#f4f6f8]">
+                    {/* Tab bar */}
+                    <div className="flex shrink-0 border-b border-slate-200/60">
+                        {(["chats", "targets", "schedule"] as LeftTab[]).map((tab) => (
                             <button
+                                key={tab}
                                 type="button"
-                                className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600"
-                                onClick={() => void loadWorkspace(true)}
-                                disabled={refreshing}
+                                onClick={() => setLeftTab(tab)}
+                                className={`flex-1 py-2.5 text-[11px] font-semibold capitalize transition ${leftTab === tab
+                                    ? "border-b-2 border-sky-500 text-sky-700 bg-white"
+                                    : "text-slate-500 hover:text-slate-700"
+                                    }`}
                             >
-                                {refreshing ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+                                {tab}
                             </button>
-                        </div>
+                        ))}
+                    </div>
 
-                        <div className="mt-5 space-y-4">
-                            <div className="grid gap-3 sm:grid-cols-2">
-                                <button
-                                    type="button"
-                                    onClick={() => setConnectionMode("bot")}
-                                    className={`rounded-[20px] border px-4 py-3 text-left transition ${connectionMode === "bot" ? "border-sky-300 bg-sky-50 shadow-[0_18px_40px_-28px_rgba(14,165,233,0.5)]" : "border-slate-200 bg-white"}`}
-                                >
-                                    <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                                        <Bot className="h-4 w-4 text-sky-600" />
-                                        Bot mode
-                                    </div>
-                                    <p className="mt-2 text-xs text-slate-500">
-                                        Best for saved targets, bot channels, and automated pushes.
-                                    </p>
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setConnectionMode("user")}
-                                    className={`rounded-[20px] border px-4 py-3 text-left transition ${connectionMode === "user" ? "border-emerald-300 bg-emerald-50 shadow-[0_18px_40px_-28px_rgba(16,185,129,0.5)]" : "border-slate-200 bg-white"}`}
-                                >
-                                    <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                                        <UserRound className="h-4 w-4 text-emerald-600" />
-                                        User account
-                                    </div>
-                                    <p className="mt-2 text-xs text-slate-500">
-                                        Best for personal directs, joined groups, and user-managed channels.
-                                    </p>
-                                </button>
-                            </div>
-
-                            <div className="flex flex-wrap gap-2">
-                                {(["text", "photo", "video"] as SendMode[]).map((mode) => (
-                                    <button
-                                        key={mode}
-                                        type="button"
-                                        onClick={() => setSendMode(mode)}
-                                        className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${sendMode === mode ? "bg-slate-900 text-white shadow-[0_18px_35px_-24px_rgba(15,23,42,0.5)]" : "border border-slate-200 bg-white text-slate-600"}`}
-                                    >
-                                        {mode === "text" ? "Text" : mode === "photo" ? "Photo" : "Video"}
-                                    </button>
-                                ))}
-                            </div>
-
-                            <textarea
-                                value={targetInput}
-                                onChange={(event) => setTargetInput(event.target.value)}
-                                className="input min-h-[84px] w-full border-slate-200 bg-white py-3"
-                                placeholder={
-                                    connectionMode === "user"
-                                        ? "@username, @groupname, @channelname, or peer ids from user dialogs"
-                                        : "@channelusername, -1001234567890, @groupusername"
-                                }
-                            />
-
-                            <div className="flex flex-wrap gap-2">
-                                {targetsPreview.map((target) => (
-                                    <button
-                                        key={target.id}
-                                        type="button"
-                                        onClick={() => appendTarget(target.username || target.chatId)}
-                                        className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-sky-200 hover:bg-sky-50"
-                                    >
-                                        {target.title}
-                                    </button>
-                                ))}
-                                {dialogPreview.slice(0, 6).map((dialog) => (
+                    {/* Chats tab */}
+                    {leftTab === "chats" && (
+                        <div className="flex flex-1 flex-col overflow-hidden">
+                            <div className="flex-1 overflow-y-auto p-2 space-y-0.5">
+                                {dialogPreview.length ? dialogPreview.map((dialog) => (
                                     <button
                                         key={dialog.id}
                                         type="button"
                                         onClick={() => appendTarget(dialog.username || dialog.peerRef)}
-                                        className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:border-emerald-300"
+                                        className="w-full flex items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition hover:bg-white hover:shadow-sm"
                                     >
-                                        {dialog.title}
-                                    </button>
-                                ))}
-                            </div>
-
-                            {sendMode === "text" ? (
-                                <textarea
-                                    value={body}
-                                    onChange={(event) => setBody(event.target.value)}
-                                    className="input min-h-[140px] w-full border-slate-200 bg-white py-3"
-                                    placeholder="Write the Telegram message..."
-                                />
-                            ) : (
-                                <>
-                                    <input
-                                        value={mediaUrl}
-                                        onChange={(event) => setMediaUrl(event.target.value)}
-                                        className="input w-full border-slate-200 bg-white"
-                                        placeholder="/uploads/generated-media/... or a public image/video URL"
-                                    />
-                                    <textarea
-                                        value={caption}
-                                        onChange={(event) => setCaption(event.target.value)}
-                                        className="input min-h-[120px] w-full border-slate-200 bg-white py-3"
-                                        placeholder="Optional caption..."
-                                    />
-                                </>
-                            )}
-
-                            <label className="flex items-center gap-3 rounded-[18px] border border-slate-200 bg-slate-50/80 px-4 py-3 text-sm text-slate-600">
-                                <input
-                                    type="checkbox"
-                                    checked={pinTargets}
-                                    onChange={(event) => setPinTargets(event.target.checked)}
-                                    className="h-4 w-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500"
-                                    disabled={connectionMode === "user"}
-                                />
-                                {connectionMode === "user"
-                                    ? "Bot-only pinning is disabled while sending from the user account relay."
-                                    : "Save these targets to the bot deck after send"}
-                            </label>
-
-                            <button
-                                type="button"
-                                className="btn btn-primary text-sm w-full"
-                                onClick={handleSend}
-                                disabled={!connectionModeReady || sending}
-                            >
-                                {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                                {connectionMode === "user" ? "Send via user account" : "Send via bot"}
-                            </button>
-                        </div>
-                    </div>
-
-                    <div className="rounded-[30px] border border-slate-200 bg-white/90 p-6 shadow-[0_30px_80px_-48px_rgba(15,23,42,0.42)]">
-                        <div className="flex items-center justify-between gap-3">
-                            <div>
-                                <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-400">Target Deck</p>
-                                <h3 className="mt-2 text-xl font-semibold text-slate-950">Pinned bot chats, groups, and channels</h3>
-                            </div>
-                            <div className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600">
-                                {dashboard?.targets.length || 0} target(s)
-                            </div>
-                        </div>
-
-                        <div className="mt-5 space-y-3">
-                            <input
-                                value={targetTitle}
-                                onChange={(event) => setTargetTitle(event.target.value)}
-                                className="input w-full border-slate-200 bg-white"
-                                placeholder="Optional label like NACC Biology Channel"
-                            />
-                            <button
-                                type="button"
-                                className="btn btn-secondary text-xs w-full"
-                                onClick={handleSaveTarget}
-                                disabled={savingTarget || !dashboard?.connected || !targetInput.trim()}
-                            >
-                                {savingTarget ? <Loader2 className="h-4 w-4 animate-spin" /> : <Pin className="h-4 w-4" />}
-                                Pin current targets to bot deck
-                            </button>
-                        </div>
-
-                        <div className="mt-5 space-y-3">
-                            {targetsPreview.length ? targetsPreview.map((target) => (
-                                <div key={target.id} className="rounded-[22px] border border-slate-200 bg-slate-50/70 p-4">
-                                    <div className="flex items-start justify-between gap-3">
-                                        <button
-                                            type="button"
-                                            onClick={() => appendTarget(target.username || target.chatId)}
-                                            className="min-w-0 flex-1 text-left"
-                                        >
-                                            <p className="truncate text-sm font-semibold text-slate-900">{target.title}</p>
-                                            <p className="mt-1 truncate text-xs text-slate-500">
-                                                {target.username ? `@${target.username}` : target.chatId} · {target.type}
+                                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-200 text-sky-700 text-sm font-bold uppercase">
+                                            {(dialog.title || "?")[0]}
+                                        </div>
+                                        <div className="min-w-0 flex-1">
+                                            <p className="truncate text-[13px] font-semibold text-slate-900">{dialog.title}</p>
+                                            <p className="truncate text-[11px] text-slate-500">
+                                                {dialog.type} · {formatRelative(dialog.lastMessageAt)}
                                             </p>
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className="rounded-full border border-slate-200 bg-white p-2 text-slate-500 transition hover:text-rose-600"
-                                            onClick={() => void handleRemoveTarget(target.id)}
-                                            disabled={removingTargetId === target.id}
-                                        >
-                                            {removingTargetId === target.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
-                                        </button>
+                                        </div>
+                                        {dialog.unreadCount ? (
+                                            <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-sky-500 px-1.5 text-[10px] font-bold text-white">
+                                                {dialog.unreadCount}
+                                            </span>
+                                        ) : null}
+                                    </button>
+                                )) : (
+                                    <div className="p-4 text-center">
+                                        <UserRound className="mx-auto h-8 w-8 text-slate-300" />
+                                        <p className="mt-2 text-xs text-slate-500">No dialogs yet. Connect a user account to see chats.</p>
                                     </div>
-                                    <div className="mt-3 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
-                                        <span>{target.isPinned ? "Pinned" : "Saved"}</span>
-                                        <span>·</span>
-                                        <span>{target.source}</span>
-                                        <span>·</span>
-                                        <span>{formatDateTime(target.lastSeenAt)}</span>
-                                    </div>
+                                )}
+                            </div>
+                            {/* User account quick-connect */}
+                            {!userConnection?.connected && userConnection?.configured && (
+                                <div className="shrink-0 border-t border-slate-200/60 p-3">
+                                    {userConnection.status === "awaiting_scan" && userConnection.qrCodeDataUrl ? (
+                                        <div className="space-y-2">
+                                            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white p-2">
+                                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                <img src={userConnection.qrCodeDataUrl} alt="QR" className="h-28 w-28 mx-auto rounded-lg object-cover" />
+                                            </div>
+                                            <p className="text-[11px] text-center text-slate-500">Scan in Telegram app</p>
+                                            <button type="button" onClick={handleStartUserConnection} disabled={startingUserConnection}
+                                                className="w-full rounded-xl border border-slate-200 bg-white py-1.5 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-50">
+                                                {startingUserConnection ? "Refreshing…" : "Refresh QR"}
+                                            </button>
+                                        </div>
+                                    ) : userConnection.status === "awaiting_password" ? (
+                                        <div className="space-y-2">
+                                            <input type="password" value={userPassword} onChange={(e) => setUserPassword(e.target.value)}
+                                                placeholder="2FA password" className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-sky-300" />
+                                            <button type="button" onClick={handleSubmitUserPassword} disabled={submittingUserPassword || !userPassword.trim()}
+                                                className="btn btn-primary w-full text-xs py-1.5">
+                                                {submittingUserPassword ? <Loader2 className="h-3 w-3 animate-spin" /> : <KeyRound className="h-3 w-3" />}
+                                                Submit password
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <button type="button" onClick={handleStartUserConnection} disabled={startingUserConnection}
+                                            className="w-full flex items-center justify-center gap-2 rounded-xl border border-sky-200 bg-sky-50 py-2 text-[11px] font-semibold text-sky-700 transition hover:bg-sky-100">
+                                            <QrCode className="h-3.5 w-3.5" />
+                                            {startingUserConnection ? "Starting…" : "Connect via QR"}
+                                        </button>
+                                    )}
                                 </div>
-                            )) : (
-                                <div className="rounded-[24px] border border-dashed border-slate-200 bg-slate-50/70 p-5 text-sm text-slate-500">
-                                    No bot targets saved yet. Pin your first Telegram channel, group, or direct chat to make automated sending faster.
+                            )}
+                            {userConnection?.connected && (
+                                <div className="shrink-0 border-t border-slate-200/60 p-3">
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-[11px] text-emerald-700 font-semibold">User linked</span>
+                                        <button type="button" onClick={handleDisconnectUserConnection} disabled={disconnectingUserConnection}
+                                            className="text-[11px] text-rose-500 hover:text-rose-700 transition">
+                                            Disconnect
+                                        </button>
+                                    </div>
                                 </div>
                             )}
                         </div>
-                    </div>
+                    )}
 
-                    <div className="rounded-[30px] border border-slate-200 bg-white/90 p-6 shadow-[0_30px_80px_-48px_rgba(15,23,42,0.42)]">
-                        <div className="flex items-center justify-between gap-3">
-                            <div>
-                                <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-400">Recent Media</p>
-                                <h3 className="mt-2 text-xl font-semibold text-slate-950">Attach saved creative outputs fast</h3>
-                            </div>
-                            <div className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600">
-                                {dashboard?.recentMedia.length || 0} asset(s)
-                            </div>
-                        </div>
-
-                        <div className="mt-5 space-y-3">
-                            {dashboard?.recentMedia.length ? dashboard.recentMedia.map((asset) => (
-                                <button
-                                    key={asset.id}
-                                    type="button"
-                                    onClick={() => {
-                                        setMediaUrl(asset.assetUrl || "");
-                                        setSendMode(asset.type === "video" ? "video" : "photo");
-                                    }}
-                                    className="group flex w-full items-start gap-3 rounded-[22px] border border-slate-200 bg-slate-50/70 p-4 text-left transition hover:border-sky-200 hover:bg-sky-50/70"
-                                >
-                                    <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[16px] ${asset.type === "video" ? "bg-indigo-100 text-indigo-700" : "bg-sky-100 text-sky-700"}`}>
-                                        {asset.type === "video" ? <Video className="h-5 w-5" /> : <ImageIcon className="h-5 w-5" />}
+                    {/* Targets tab */}
+                    {leftTab === "targets" && (
+                        <div className="flex flex-1 flex-col overflow-hidden">
+                            <div className="flex-1 overflow-y-auto p-2 space-y-0.5">
+                                {targetsPreview.length ? targetsPreview.map((target) => (
+                                    <div key={target.id} className="group flex items-center gap-2 rounded-2xl px-3 py-2.5 transition hover:bg-white hover:shadow-sm">
+                                        <button type="button" onClick={() => appendTarget(target.username || target.chatId)}
+                                            className="flex items-center gap-2.5 min-w-0 flex-1 text-left">
+                                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sky-100 text-sky-600">
+                                                <Pin className="h-3.5 w-3.5" />
+                                            </div>
+                                            <div className="min-w-0">
+                                                <p className="truncate text-[13px] font-semibold text-slate-900">{target.title}</p>
+                                                <p className="truncate text-[11px] text-slate-500">{target.username ? `@${target.username}` : target.chatId}</p>
+                                            </div>
+                                        </button>
+                                        <button type="button" onClick={() => void handleRemoveTarget(target.id)} disabled={removingTargetId === target.id}
+                                            className="shrink-0 opacity-0 group-hover:opacity-100 transition text-slate-400 hover:text-rose-500">
+                                            {removingTargetId === target.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+                                        </button>
                                     </div>
-                                    <div className="min-w-0">
-                                        <p className="line-clamp-2 text-sm font-semibold text-slate-900">{asset.prompt}</p>
-                                        <p className="mt-1 text-xs text-slate-500">
-                                            {asset.type} · {formatDateTime(asset.createdAt)}
-                                        </p>
+                                )) : (
+                                    <div className="p-4 text-center">
+                                        <Pin className="mx-auto h-8 w-8 text-slate-300" />
+                                        <p className="mt-2 text-xs text-slate-500">No pinned targets yet.</p>
                                     </div>
+                                )}
+                            </div>
+                            {/* Pin target form */}
+                            <div className="shrink-0 border-t border-slate-200/60 p-3 space-y-2">
+                                <input value={targetTitle} onChange={(e) => setTargetTitle(e.target.value)}
+                                    placeholder="Label (optional)" className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-sky-300" />
+                                <button type="button" onClick={handleSaveTarget} disabled={savingTarget || !dashboard?.connected || !targetInput.trim()}
+                                    className="w-full flex items-center justify-center gap-2 rounded-xl bg-sky-500 py-2 text-[11px] font-semibold text-white transition hover:bg-sky-600 disabled:opacity-50">
+                                    {savingTarget ? <Loader2 className="h-3 w-3 animate-spin" /> : <Pin className="h-3 w-3" />}
+                                    Pin targets from compose
                                 </button>
-                            )) : (
-                                <div className="rounded-[24px] border border-dashed border-slate-200 bg-slate-50/70 p-5 text-sm text-slate-500">
-                                    As soon as your team generates new media in Media Studio, it will appear here for Telegram pushes.
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Schedule tab */}
+                    {leftTab === "schedule" && (
+                        <div className="flex flex-1 flex-col overflow-hidden">
+                            <div className="shrink-0 p-3">
+                                <button type="button" onClick={() => setShowScheduleForm((s) => !s)}
+                                    className="w-full flex items-center justify-center gap-2 rounded-xl border border-sky-200 bg-sky-50 py-2 text-[11px] font-semibold text-sky-700 transition hover:bg-sky-100">
+                                    <Plus className="h-3.5 w-3.5" />
+                                    New Scheduled Send
+                                </button>
+                            </div>
+                            {showScheduleForm && (
+                                <div className="shrink-0 mx-3 mb-3 rounded-2xl border border-slate-200 bg-white p-3 space-y-2">
+                                    <textarea value={scheduleTargets} onChange={(e) => setScheduleTargets(e.target.value)}
+                                        placeholder="@channel, @group, or chat ID" rows={2}
+                                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none resize-none focus:border-sky-300" />
+                                    <textarea value={scheduleContent} onChange={(e) => setScheduleContent(e.target.value)}
+                                        placeholder="Message content…" rows={3}
+                                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none resize-none focus:border-sky-300" />
+                                    <input type="datetime-local" value={scheduleAt} onChange={(e) => setScheduleAt(e.target.value)}
+                                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none focus:border-sky-300" />
+                                    <div className="flex gap-2">
+                                        {(["text", "photo", "video"] as const).map((t) => (
+                                            <button key={t} type="button" onClick={() => setScheduleType(t)}
+                                                className={`flex-1 rounded-xl py-1.5 text-[11px] font-semibold capitalize transition ${scheduleType === t ? "bg-sky-500 text-white" : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
+                                                {t}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    <div className="flex gap-2">
+                                        <button type="button" onClick={handleCreateSchedule}
+                                            disabled={schedulingNew || !scheduleTargets.trim() || !scheduleContent.trim() || !scheduleAt}
+                                            className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-sky-500 py-2 text-[11px] font-semibold text-white transition hover:bg-sky-600 disabled:opacity-50">
+                                            {schedulingNew ? <Loader2 className="h-3 w-3 animate-spin" /> : <Calendar className="h-3 w-3" />}
+                                            Schedule
+                                        </button>
+                                        <button type="button" onClick={() => setShowScheduleForm(false)}
+                                            className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50">
+                                            <X className="h-3 w-3" />
+                                        </button>
+                                    </div>
                                 </div>
                             )}
+                            <div className="flex-1 overflow-y-auto px-3 pb-3 space-y-2">
+                                {scheduleItems.length ? scheduleItems.map((item) => (
+                                    <div key={item.id} className="rounded-2xl border border-slate-200 bg-white p-3">
+                                        <div className="flex items-start justify-between gap-2">
+                                            <p className="text-[12px] font-semibold text-slate-900 line-clamp-2 flex-1">{item.title}</p>
+                                            <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${item.status === "SCHEDULED" ? "bg-amber-100 text-amber-700" : item.status === "PUBLISHED" ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
+                                                {item.status}
+                                            </span>
+                                        </div>
+                                        {item.metadata?.targets && (
+                                            <p className="mt-1 text-[11px] text-slate-500 truncate">→ {item.metadata.targets}</p>
+                                        )}
+                                        <div className="mt-2 flex items-center gap-1.5 text-[10px] text-slate-400">
+                                            <Clock className="h-3 w-3" />
+                                            {formatDateTime(item.scheduledFor)}
+                                        </div>
+                                    </div>
+                                )) : (
+                                    <div className="pt-2 text-center">
+                                        <Clock className="mx-auto h-8 w-8 text-slate-300" />
+                                        <p className="mt-2 text-xs text-slate-500">No scheduled sends yet.</p>
+                                    </div>
+                                )}
+                            </div>
                         </div>
+                    )}
+                </div>
 
-                        <div className="mt-5 rounded-[24px] border border-slate-200 bg-slate-50/80 p-4">
-                            <div className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-                                <Compass className="h-4 w-4 text-sky-500" />
-                                Telegram methods live in this workspace
-                            </div>
-                            <div className="mt-3 flex flex-wrap gap-2">
-                                {(dashboard?.capabilities || []).map((capability) => (
-                                    <span key={capability} className="rounded-full border border-white/90 bg-white px-3 py-1 text-[11px] font-semibold text-slate-600">
-                                        {capability}
-                                    </span>
-                                ))}
-                            </div>
+                {/* ── CENTER PANEL: Activity Stream ── */}
+                <div className="flex flex-1 flex-col overflow-hidden bg-white">
+                    <div className="shrink-0 flex items-center justify-between border-b border-slate-100 px-5 py-3">
+                        <div>
+                            <p className="text-sm font-semibold text-slate-900">Activity Stream</p>
+                            <p className="text-[11px] text-slate-500">
+                                {allActivity.length} event{allActivity.length !== 1 ? "s" : ""} ·{" "}
+                                {dashboard?.analytics.inboundToday || 0} in · {dashboard?.analytics.outboundToday || 0} out today
+                            </p>
+                        </div>
+                        {/* Connection mode toggle */}
+                        <div className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-1">
+                            <button type="button" onClick={() => setConnectionMode("bot")}
+                                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-semibold transition ${connectionMode === "bot" ? "bg-sky-500 text-white shadow-sm" : "text-slate-500 hover:text-slate-700"}`}>
+                                <Bot className="h-3.5 w-3.5" /> Bot
+                            </button>
+                            <button type="button" onClick={() => setConnectionMode("user")}
+                                disabled={!userConnection?.connected}
+                                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-semibold transition disabled:opacity-40 ${connectionMode === "user" ? "bg-emerald-500 text-white shadow-sm" : "text-slate-500 hover:text-slate-700"}`}>
+                                <UserRound className="h-3.5 w-3.5" /> User
+                            </button>
                         </div>
                     </div>
-                </section>
 
-                <WorkflowBridge
-                    title="Related workflows"
-                    links={[
-                        { label: "Media Studio", href: "/content-studio/media", icon: ImageIcon, description: "Generate visuals for Telegram posts" },
-                        { label: "Question Extractor", href: "/content-studio/extractor", icon: Bot, description: "Create content for bot broadcasts" },
-                        { label: "WhatsApp Workspace", href: "/content-studio/whatsapp", icon: Send, description: "Switch to WhatsApp channel" },
-                        { label: "Tool Hub", href: "/content-studio", icon: Rocket, description: "All studio workspaces" },
-                    ]}
-                />
+                    <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
+                        {allActivity.length ? allActivity.map((item) => {
+                            const isInbound = item.direction === "INBOUND";
+                            const isFailed = item.status === "failed";
+                            return (
+                                <div key={item.id}
+                                    className={`flex gap-3 ${isInbound ? "flex-row" : "flex-row-reverse"}`}>
+                                    <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white text-[10px] font-bold ${isInbound ? "bg-sky-400" : isFailed ? "bg-rose-400" : "bg-slate-700"}`}>
+                                        {isInbound ? "IN" : "OUT"}
+                                    </div>
+                                    <div className={`max-w-[70%] rounded-[18px] px-4 py-3 ${isInbound
+                                        ? "rounded-tl-[4px] bg-[#f0f2f5]"
+                                        : isFailed
+                                            ? "rounded-tr-[4px] bg-rose-50 border border-rose-200"
+                                            : "rounded-tr-[4px] bg-sky-500 text-white"
+                                        }`}>
+                                        <p className={`text-sm leading-relaxed ${isInbound ? "text-slate-800" : isFailed ? "text-rose-800" : "text-white"}`}>
+                                            {item.textBody || (item.mediaUrl ? "📎 Media" : "—")}
+                                        </p>
+                                        <div className={`mt-1.5 flex items-center gap-2 text-[10px] ${isInbound ? "text-slate-500" : isFailed ? "text-rose-500" : "text-sky-100"}`}>
+                                            <span>{item.targetLabel || item.targetChatId}</span>
+                                            <span>·</span>
+                                            <span>{formatRelative(item.createdAt)}</span>
+                                            {isFailed && <span className="font-semibold">· FAILED</span>}
+                                        </div>
+                                    </div>
+                                </div>
+                            );
+                        }) : (
+                            <div className="flex flex-1 flex-col items-center justify-center py-16 text-center">
+                                <MessageSquare className="h-12 w-12 text-slate-200" />
+                                <p className="mt-4 text-sm font-semibold text-slate-400">No activity yet</p>
+                                <p className="mt-1 text-xs text-slate-400">
+                                    Send a message to see activity here.
+                                </p>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Warnings */}
+                    {(dashboard?.warning || userConnection?.warning) && (
+                        <div className="shrink-0 border-t border-slate-100 px-5 py-3 space-y-2">
+                            {dashboard?.warning && (
+                                <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-800">{dashboard.warning}</p>
+                            )}
+                            {userConnection?.warning && (
+                                <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-800">{userConnection.warning}</p>
+                            )}
+                        </div>
+                    )}
+                </div>
+
+                {/* ── RIGHT PANEL: Compose / Docs / Media ── */}
+                <div className="flex w-[300px] shrink-0 flex-col border-l border-slate-100 bg-[#f9fafb]">
+                    {/* Tab bar */}
+                    <div className="flex shrink-0 border-b border-slate-200/60 bg-white">
+                        {(["compose", "docs", "media"] as RightTab[]).map((tab) => (
+                            <button key={tab} type="button" onClick={() => setRightTab(tab)}
+                                className={`flex-1 py-2.5 text-[11px] font-semibold capitalize transition ${rightTab === tab
+                                    ? "border-b-2 border-sky-500 text-sky-700"
+                                    : "text-slate-500 hover:text-slate-700"
+                                    }`}>
+                                {tab === "compose" ? "Compose" : tab === "docs" ? "Documents" : "Media"}
+                            </button>
+                        ))}
+                    </div>
+
+                    {/* Compose tab */}
+                    {rightTab === "compose" && (
+                        <div className="flex flex-1 flex-col overflow-hidden">
+                            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                                {/* Send mode pills */}
+                                <div className="flex gap-1.5">
+                                    {(["text", "photo", "video", "document"] as SendMode[]).map((mode) => (
+                                        <button key={mode} type="button" onClick={() => {
+                                            setSendMode(mode);
+                                            if (mode === "document" && connectionMode === "user") setConnectionMode("bot");
+                                        }}
+                                            className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${sendMode === mode ? "bg-sky-500 text-white" : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
+                                            {mode === "text" ? <MessageSquare className="h-3 w-3" /> : mode === "photo" ? <ImageIcon className="h-3 w-3" /> : mode === "video" ? <Video className="h-3 w-3" /> : <FileText className="h-3 w-3" />}
+                                            {mode.charAt(0).toUpperCase() + mode.slice(1)}
+                                        </button>
+                                    ))}
+                                </div>
+
+                                {/* Target input */}
+                                <div>
+                                    <label className="mb-1 block text-[11px] font-semibold text-slate-600">Targets</label>
+                                    <textarea
+                                        value={targetInput}
+                                        onChange={(e) => setTargetInput(e.target.value)}
+                                        rows={2}
+                                        placeholder={connectionMode === "user" ? "@username, @group" : "@channel or -1001234567890"}
+                                        className="w-full resize-none rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100"
+                                    />
+                                    {/* Quick-add from pinned */}
+                                    <div className="mt-1.5 flex flex-wrap gap-1">
+                                        {targetsPreview.slice(0, 5).map((t) => (
+                                            <button key={t.id} type="button" onClick={() => appendTarget(t.username || t.chatId)}
+                                                className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-600 transition hover:border-sky-200 hover:bg-sky-50 hover:text-sky-700">
+                                                {t.title}
+                                            </button>
+                                        ))}
+                                        {dialogPreview.slice(0, 4).map((d) => (
+                                            <button key={d.id} type="button" onClick={() => appendTarget(d.username || d.peerRef)}
+                                                className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 transition hover:bg-emerald-100">
+                                                {d.title}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                {/* Message body */}
+                                {sendMode === "text" ? (
+                                    <div>
+                                        <label className="mb-1 block text-[11px] font-semibold text-slate-600">Message</label>
+                                        <textarea
+                                            value={body}
+                                            onChange={(e) => setBody(e.target.value)}
+                                            rows={5}
+                                            placeholder="Write your Telegram message…"
+                                            className="w-full resize-none rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100"
+                                        />
+                                    </div>
+                                ) : (
+                                    <div className="space-y-2">
+                                        {/* Drag & drop zone */}
+                                        <div
+                                            ref={dropRef}
+                                            onDragOver={handleDragOver}
+                                            onDragLeave={handleDragLeave}
+                                            onDrop={handleDrop}
+                                            className={`relative rounded-xl border-2 border-dashed p-4 text-center transition ${dragOver
+                                                ? "border-sky-400 bg-sky-50"
+                                                : "border-slate-200 bg-white hover:border-slate-300"
+                                                }`}
+                                        >
+                                            {uploadingFile ? (
+                                                <div className="flex flex-col items-center gap-2">
+                                                    <Loader2 className="h-6 w-6 animate-spin text-sky-500" />
+                                                    <p className="text-xs text-slate-500">Uploading…</p>
+                                                </div>
+                                            ) : mediaUrl ? (
+                                                <div className="flex flex-col items-center gap-2">
+                                                    {sendMode === "video"
+                                                        ? <Video className="h-6 w-6 text-sky-500" />
+                                                        : sendMode === "photo"
+                                                            ? <ImageIcon className="h-6 w-6 text-sky-500" />
+                                                            : <FileText className="h-6 w-6 text-sky-500" />
+                                                    }
+                                                    <p className="text-[11px] text-slate-600 break-all line-clamp-2">{mediaUrl.split("/").pop()}</p>
+                                                    <button type="button" onClick={() => { setMediaUrl(""); setSelectedAsset(null); }}
+                                                        className="flex items-center gap-1 text-[11px] text-rose-500 hover:text-rose-700">
+                                                        <X className="h-3 w-3" /> Remove
+                                                    </button>
+                                                </div>
+                                            ) : (
+                                                <div className="flex flex-col items-center gap-2">
+                                                    <Upload className="h-6 w-6 text-slate-400" />
+                                                    <p className="text-xs text-slate-500">Drop image or video here</p>
+                                                    <label className="cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-100">
+                                                        <Paperclip className="mr-1 inline h-3 w-3" />
+                                                        Select file
+                                                        <input type="file" accept="image/*,video/mp4,video/quicktime,video/webm,application/pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx"
+                                                            onChange={handleFileInput} className="hidden" />
+                                                    </label>
+                                                </div>
+                                            )}
+                                        </div>
+                                        {!mediaUrl && (
+                                            <div>
+                                                <label className="mb-1 block text-[11px] font-semibold text-slate-600">Or paste URL</label>
+                                                <input value={mediaUrl} onChange={(e) => { setMediaUrl(e.target.value); setSelectedAsset(null); }}
+                                                    placeholder="https://example.com/image.jpg"
+                                                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-sky-300" />
+                                            </div>
+                                        )}
+                                        <div>
+                                            <label className="mb-1 block text-[11px] font-semibold text-slate-600">Caption (optional)</label>
+                                            <textarea value={caption} onChange={(e) => setCaption(e.target.value)} rows={3}
+                                                placeholder="Optional caption…"
+                                                className="w-full resize-none rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-sky-300" />
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Pin targets checkbox */}
+                                {connectionMode === "bot" && (
+                                    <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+                                        <input type="checkbox" checked={pinTargets} onChange={(e) => setPinTargets(e.target.checked)}
+                                            className="h-3.5 w-3.5 rounded border-slate-300 text-sky-600" />
+                                        Save targets to bot deck after send
+                                    </label>
+                                )}
+                            </div>
+
+                            {/* Send button fixed at bottom */}
+                            <div className="shrink-0 border-t border-slate-100 bg-white p-4">
+                                <button
+                                    type="button"
+                                    onClick={handleSend}
+                                    disabled={!connectionModeReady || sending || (sendMode !== "text" && !mediaUrl && !selectedAsset)}
+                                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-sky-500 py-2.5 text-sm font-semibold text-white shadow-[0_8px_20px_-8px_rgba(14,165,233,0.5)] transition hover:bg-sky-600 disabled:opacity-50 disabled:shadow-none"
+                                >
+                                    {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                                    {sending ? "Sending…" : connectionMode === "user" ? "Send via user account" : "Send via bot"}
+                                </button>
+                                {!connectionModeReady && (
+                                    <p className="mt-2 text-center text-[11px] text-slate-400">
+                                        {connectionMode === "user" ? "Connect a user account first" : "Bot not connected"}
+                                    </p>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Documents tab */}
+                    {rightTab === "docs" && (
+                        <div className="flex flex-1 flex-col overflow-hidden">
+                            <div className="shrink-0 border-b border-slate-100 bg-white px-4 py-2.5">
+                                <p className="text-[11px] text-slate-500">Uploads, generated PDFs, and Books — sent as real Telegram documents.</p>
+                            </div>
+                            <div className="flex-1 overflow-y-auto p-3">
+                                <OrganizationAssetPicker
+                                    value={selectedAsset?.assetKey}
+                                    allowedKinds={["document", "other"]}
+                                    onSelect={(asset) => {
+                                        if (!asset) return;
+                                        setSelectedAsset(asset);
+                                        setMediaUrl(asset.downloadUrl || asset.assetUrl || "");
+                                        setSendMode("document");
+                                        setConnectionMode("bot");
+                                        setRightTab("compose");
+                                        toast.success(`${asset.name} is ready for Telegram.`);
+                                    }}
+                                />
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Media tab */}
+                    {rightTab === "media" && (
+                        <div className="flex flex-1 flex-col overflow-hidden">
+                            <div className="shrink-0 border-b border-slate-100 bg-white px-4 py-2.5">
+                                <p className="text-[11px] text-slate-500">Choose generated or uploaded visual media.</p>
+                            </div>
+                            <div className="flex-1 overflow-y-auto p-3">
+                                <OrganizationAssetPicker
+                                    value={selectedAsset?.assetKey}
+                                    allowedKinds={["image", "video"]}
+                                    onSelect={(asset) => {
+                                        if (!asset) return;
+                                        setSelectedAsset(asset);
+                                        setMediaUrl(asset.assetUrl || asset.downloadUrl || "");
+                                        setSendMode(asset.kind === "video" ? "video" : "photo");
+                                        setRightTab("compose");
+                                    }}
+                                />
+                            </div>
+                        </div>
+                    )}
+                </div>
+
             </div>
         </div>
     );
-}
-
-function buildIdleUserConnection(): TelegramUserConnectionState {
-    return {
-        configured: false,
-        connected: false,
-        status: "idle",
-        recentDialogs: [],
-        recentActivity: [],
-    };
 }

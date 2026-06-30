@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
     try {
-        const auth = await enforceToolAccess(["media-studio", "pdf-to-pdf"]);
+        const auth = await enforceToolAccess("youtube-comments");
         const { searchParams } = new URL(request.url);
         const broadcastId = String(searchParams.get("broadcastId") || "").trim();
         const liveChatPageToken = String(searchParams.get("liveChatPageToken") || "").trim();

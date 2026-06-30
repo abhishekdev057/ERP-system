@@ -9,7 +9,7 @@ export async function GET(
     { params }: { params: { id: string } }
 ) {
     try {
-        const auth = await enforceToolAccess(["media-studio", "pdf-to-pdf"]);
+        const auth = await enforceToolAccess("whatsapp");
         const data = await listWhatsAppConversationMessages(auth.userId, params.id);
         return NextResponse.json(data);
     } catch (error) {

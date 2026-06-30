@@ -7,6 +7,7 @@ import AmbientScene from "@/components/layout/AmbientScene";
 import AppNavbar from "@/components/layout/AppNavbar";
 import CommandPalette from "@/components/layout/CommandPalette";
 import "./globals.css";
+import "./nexora-ui.css";
 
 const inter = Inter({
     subsets: ["latin"],
@@ -33,7 +34,7 @@ export default function RootLayout({
 }) {
     return (
         <html lang="en">
-            <body className={`${inter.variable} ${jetBrainsMono.variable} font-sans`}>
+            <body className={`${inter.variable} ${jetBrainsMono.variable} font-sans nx-body`}>
                 <SessionProvider>
                     <div className="app-shell">
                         <AmbientScene />
@@ -49,11 +50,11 @@ export default function RootLayout({
                                 duration: 3600,
                                 className: "nexora-toast nexora-toast-info",
                                 style: {
-                                    background: "transparent",
-                                    color: "#f8fafc",
-                                    border: "none",
-                                    borderRadius: "14px",
-                                    boxShadow: "none",
+                                    background: "#ffffff",
+                                    color: "#172033",
+                                    border: "1px solid #e3e8f0",
+                                    borderRadius: "12px",
+                                    boxShadow: "0 16px 40px rgba(23, 32, 51, 0.14)",
                                     fontSize: "13px",
                                     fontWeight: 600,
                                     maxWidth: "420px",

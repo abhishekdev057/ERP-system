@@ -194,13 +194,12 @@ export default function OrgOnboardingWizard() {
 
   const handleGoToDashboard = async () => {
     await updateSession({ forceUpdate: true });
-    // Hard redirect with cache-busting to bypass aggressive Next.js App Router loops
-    window.location.href = "/?refresh=" + Date.now();
+    window.location.href = "/org?refresh=" + Date.now();
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 flex items-center justify-center p-4">
-      <div className="fixed inset-0 overflow-hidden pointer-events-none">
+    <div className="nx-onboarding-page">
+      <div className="nx-onboarding-decoration fixed inset-0 overflow-hidden pointer-events-none">
         <div className="absolute -top-40 -right-40 w-96 h-96 bg-blue-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse" />
         <div
           className="absolute -bottom-40 -left-40 w-96 h-96 bg-indigo-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse"
@@ -231,7 +230,7 @@ export default function OrgOnboardingWizard() {
           ))}
         </div>
 
-        <div className="bg-white rounded-3xl shadow-xl shadow-slate-200/60 overflow-hidden">
+        <div className="nx-onboarding-card bg-white rounded-3xl shadow-xl shadow-slate-200/60 overflow-hidden">
           {/* STEP 1: Logo Upload */}
           {step === 1 && (
             <div className="p-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -283,7 +282,7 @@ export default function OrgOnboardingWizard() {
                         Drop your logo here
                       </p>
                       <p className="text-xs text-slate-400 mt-1">
-                        PNG, JPG, SVG, WEBP — up to 5MB
+                        PNG, JPG, WEBP — up to 5MB
                       </p>
                     </div>
                   </div>

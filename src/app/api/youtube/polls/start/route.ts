@@ -19,7 +19,7 @@ function normalizeOptionTexts(value: unknown): string[] {
 
 export async function POST(request: NextRequest) {
     try {
-        const auth = await enforceToolAccess(["media-studio", "pdf-to-pdf"]);
+        const auth = await enforceToolAccess("youtube-polls");
         const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
         const liveChatId = String(body.liveChatId || "").trim();
         const questionText = String(body.questionText || "").trim();

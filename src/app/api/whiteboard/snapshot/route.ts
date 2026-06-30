@@ -22,7 +22,7 @@ function sanitizeText(value: unknown, maxLength: number) {
 
 export async function POST(request: NextRequest) {
     try {
-        const auth = await enforceToolAccess(["whiteboard", "pdf-to-pdf"]);
+        const auth = await enforceToolAccess("whiteboard");
         const body = (await request.json().catch(() => ({}))) as WhiteboardSnapshotBody;
         const storageKey = sanitizeText(body.storageKey, 180);
 

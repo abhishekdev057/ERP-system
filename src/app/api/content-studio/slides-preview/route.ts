@@ -12,7 +12,7 @@ export const maxDuration = 300;
 
 export async function POST(request: NextRequest) {
     try {
-        await enforceToolAccess("pdf-to-pdf");
+        await enforceToolAccess("slides");
 
         const body = (await request.json()) as Record<string, unknown>;
         const validation = validateAndNormalizePdfInput(body);

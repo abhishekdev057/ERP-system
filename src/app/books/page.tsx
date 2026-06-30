@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
-import { FileSearch, LibraryBig, PenSquare, LayoutPanelTop, GraduationCap } from "lucide-react";
+import { BookOpen, Upload } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { WorkflowBridge } from "@/components/ui/WorkflowBridge";
 
 interface Book {
     id: string;
@@ -66,6 +65,7 @@ export default function BooksPage() {
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedCategory, setSelectedCategory] = useState("");
     const [selectedClass, setSelectedClass] = useState("");
+    const [sortBy, setSortBy] = useState("newest");
     const [showUploadModal, setShowUploadModal] = useState(false);
 
     const [uploadForm, setUploadForm] = useState({
@@ -233,82 +233,37 @@ export default function BooksPage() {
         return books.filter((book) => now - new Date(book.uploadedAt).getTime() <= sevenDays).length;
     }, [books]);
 
-    const activeFilters = [selectedCategory, selectedClass, searchQuery.trim()].filter(Boolean).length;
+    const sortedBooks = useMemo(() => {
+        return [...books].sort((a, b) => {
+            if (sortBy === "oldest") return new Date(a.uploadedAt).getTime() - new Date(b.uploadedAt).getTime();
+            if (sortBy === "title") return a.title.localeCompare(b.title);
+            if (sortBy === "pages") return (b.pageCount || 0) - (a.pageCount || 0);
+            return new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime();
+        });
+    }, [books, sortBy]);
 
     return (
         <div className="page-container">
-            <section className="library-hero surface-premium fade-in-up">
-                <div className="library-hero-copy">
-                    <span className="eyebrow">Library</span>
-                    <h1 className="heading-xl mt-4">Institution Knowledge Repository</h1>
-                    <p className="text-sm text-muted mt-3 max-w-2xl">
-                        Organize institute books, notes, and reference PDFs so search, AI context, and studio workflows stay grounded in your real material.
-                    </p>
-
-                    <div className="library-hero-actions">
-                        {loading ? (
-                            <span className="status-badge">
-                                <span className="skeleton skeleton-chip w-24" />
-                            </span>
-                        ) : error ? (
-                            <span className="status-badge">Data unavailable</span>
-                        ) : (
-                            <span className="status-badge">
-                                <span className="status-dot" />
-                                {books.length} results
-                            </span>
-                        )}
-                        <button onClick={() => setShowUploadModal(true)} className="btn btn-primary">
-                            Upload Book
-                        </button>
-                    </div>
-
-                    <div className="library-stat-row">
-                        <article className="library-stat-card">
-                            <span>Total Files</span>
-                            <strong>{loading ? "—" : books.length}</strong>
-                            <p>Available across the active filter scope.</p>
-                        </article>
-                        <article className="library-stat-card">
-                            <span>Total Pages</span>
-                            <strong>{loading ? "—" : totalPages}</strong>
-                            <p>Quick signal for study volume stored here.</p>
-                        </article>
-                        <article className="library-stat-card">
-                            <span>Recent Adds</span>
-                            <strong>{loading ? "—" : recentUploads}</strong>
-                            <p>Files uploaded during the last 7 days.</p>
-                        </article>
-                        <article className="library-stat-card">
-                            <span>Extracted Pages</span>
-                            <strong>{loading ? "—" : totalExtractedPages}</strong>
-                            <p>{loading ? "—" : totalExtractedQuestions} questions structured from library workspaces.</p>
-                        </article>
-                    </div>
+            <header className="page-header nx-books-header">
+                <div>
+                    <h1>Books</h1>
+                    <p>Organize curriculum books, notes, and reference PDFs for search, teaching, and AI-assisted workflows.</p>
                 </div>
+                <button onClick={() => setShowUploadModal(true)} className="btn btn-primary">
+                    <Upload className="h-4 w-4" />
+                    Upload book
+                </button>
+            </header>
 
-                <div className="library-side-panel">
-                    <p className="dashboard-side-label">Filter State</p>
-                    <div className="library-side-metric">
-                        <strong>{activeFilters}</strong>
-                        <span>active filter(s)</span>
-                    </div>
-                    <div className="library-side-list">
-                        {CATEGORIES.slice(0, 4).map((cat) => (
-                            <div key={cat.value} className="library-side-item">
-                                <span>{cat.label}</span>
-                                <strong>{loading ? "—" : categoryCounts.get(cat.value) || 0}</strong>
-                            </div>
-                        ))}
-                    </div>
-                    <p className="text-xs text-slate-500">
-                        Search, filter, and reopen materials without leaving the main library shelf.
-                    </p>
-                </div>
+            <section className="nx-books-summary" aria-label="Books summary">
+                <article><span>Total books</span><strong>{loading ? "—" : books.length}</strong><p>Available in the current scope.</p></article>
+                <article><span>Total pages</span><strong>{loading ? "—" : totalPages}</strong><p>Across uploaded PDF books.</p></article>
+                <article><span>Recent additions</span><strong>{loading ? "—" : recentUploads}</strong><p>Added during the last 7 days.</p></article>
+                <article><span>Extracted pages</span><strong>{loading ? "—" : totalExtractedPages}</strong><p>{loading ? "—" : totalExtractedQuestions} structured questions.</p></article>
             </section>
 
             <section className="surface p-4 md:p-5 mb-4 library-filter-shell">
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
                     <div className="md:col-span-2">
                         <label className="text-xs font-semibold text-slate-600 block mb-1">Search</label>
                         <div className="flex flex-col gap-2 sm:flex-row">
@@ -355,6 +310,16 @@ export default function BooksPage() {
                                     {level}
                                 </option>
                             ))}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label className="text-xs font-semibold text-slate-600 block mb-1">Sort by</label>
+                        <select value={sortBy} onChange={(event) => setSortBy(event.target.value)} className="select">
+                            <option value="newest">Newest first</option>
+                            <option value="oldest">Oldest first</option>
+                            <option value="title">Title A–Z</option>
+                            <option value="pages">Most pages</option>
                         </select>
                     </div>
                 </div>
@@ -410,8 +375,8 @@ export default function BooksPage() {
             ) : error ? (
                 <section className="surface p-8">
                     <EmptyState
-                        icon={LibraryBig}
-                        title="Could not load library data"
+                        icon={BookOpen}
+                        title="Could not load books"
                         description={error}
                         action={{ label: "Retry", onClick: fetchBooks }}
                     />
@@ -419,7 +384,7 @@ export default function BooksPage() {
             ) : books.length === 0 ? (
                 <section className="surface p-8">
                     <EmptyState
-                        icon={LibraryBig}
+                        icon={BookOpen}
                         title="No books found"
                         description="Try changing the filters or upload your first PDF book to get started."
                         action={{ label: "Upload First Book", onClick: () => setShowUploadModal(true) }}
@@ -428,7 +393,7 @@ export default function BooksPage() {
                 </section>
             ) : (
                 <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-                    {books.map((book) => (
+                    {sortedBooks.map((book) => (
                         <Link
                             key={book.id}
                             href={`/books/${book.id}`}
@@ -436,7 +401,7 @@ export default function BooksPage() {
                         >
                             <div className="library-book-card-spine" />
                             <div className="flex items-start justify-between gap-2">
-                                <span className="status-badge">{book.category}</span>
+                                <span className="status-badge">PDF · {book.category}</span>
                                 {book.classLevel && <span className="status-badge">Class {book.classLevel}</span>}
                             </div>
 
@@ -522,17 +487,6 @@ export default function BooksPage() {
                     ))}
                 </section>
             )}
-
-            <WorkflowBridge
-                title="Use your library in workflows"
-                links={[
-                    { label: "Question Extractor", href: "/content-studio/extractor", icon: FileSearch, description: "Extract questions from book pages" },
-                    { label: "Slides Workspace", href: "/content-studio/slides", icon: LayoutPanelTop, description: "Turn extractions into slide decks" },
-                    { label: "Whiteboard", href: "/whiteboard", icon: PenSquare, description: "Annotate and review book pages" },
-                    { label: "Students Hub", href: "/content-studio/students", icon: GraduationCap, description: "Assign materials to students" },
-                    { label: "Content Studio", href: "/content-studio", icon: LibraryBig, description: "Back to all tools" },
-                ]}
-            />
 
             {showUploadModal && (
                 <div className="fixed inset-0 z-[90] flex items-center justify-center p-4">

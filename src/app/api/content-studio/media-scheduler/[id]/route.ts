@@ -101,7 +101,7 @@ export async function PATCH(
     { params }: { params: { id: string } }
 ) {
     try {
-        const auth = await enforceToolAccess(["media-studio", "pdf-to-pdf"]);
+        const auth = await enforceToolAccess("media-scheduler");
         const id = normalizeText(params.id, 80);
         const body = await request.json();
 
@@ -196,7 +196,7 @@ export async function DELETE(
     { params }: { params: { id: string } }
 ) {
     try {
-        const auth = await enforceToolAccess(["media-studio", "pdf-to-pdf"]);
+        const auth = await enforceToolAccess("media-scheduler");
         const id = normalizeText(params.id, 80);
 
         const existing = await prisma.mediaScheduleItem.findFirst({

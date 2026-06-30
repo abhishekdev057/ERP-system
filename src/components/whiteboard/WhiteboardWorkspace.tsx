@@ -4248,7 +4248,7 @@ export default function WhiteboardWorkspace() {
     );
 
     return (
-        <div ref={workspaceRef} className="fixed inset-0 z-[82] bg-slate-950 text-slate-100 flex flex-col overflow-hidden">
+        <div ref={workspaceRef} className="whiteboard-workspace fixed inset-0 z-[82] bg-white text-slate-900 flex flex-col overflow-hidden">
             <input
                 ref={importInputRef}
                 type="file"
@@ -4265,7 +4265,7 @@ export default function WhiteboardWorkspace() {
             />
 
             {!isImmersiveMode && (
-                <header className={`border-b border-slate-800/80 bg-[radial-gradient(circle_at_top_left,rgba(37,99,235,0.16),transparent_28%),linear-gradient(180deg,rgba(2,6,23,0.96),rgba(15,23,42,0.94))] backdrop-blur px-4 flex gap-3 ${isMobileViewport ? "min-h-[4.8rem] flex-wrap items-start justify-between py-3" : "h-[4.5rem] items-center justify-between"}`}>
+                <header className={`whiteboard-header border-b border-slate-200 bg-white/95 backdrop-blur px-4 flex gap-3 ${isMobileViewport ? "min-h-[4.8rem] flex-wrap items-start justify-between py-3" : "h-[4.5rem] items-center justify-between"}`}>
                     <div className="flex items-center gap-3 min-w-0">
                         <button
                             onClick={() => persistAndNavigate("/content-studio")}
@@ -4276,8 +4276,8 @@ export default function WhiteboardWorkspace() {
                         </button>
                         <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
-                                <p className="text-sm font-semibold truncate text-white">{pdfTitle}</p>
-                                <span className="rounded-full border border-blue-500/30 bg-blue-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-blue-200">
+                                <p className="text-sm font-semibold truncate text-slate-900">{pdfTitle}</p>
+                                <span className="rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-blue-700">
                                     {documentId ? "Saved Doc" : "Ad-Hoc"}
                                 </span>
                             </div>
@@ -4531,21 +4531,21 @@ export default function WhiteboardWorkspace() {
             {/* Bottom-Left Menu Panel */}
             {
                 showMenuPanel && (
-                    <div className={`absolute z-40 border border-slate-700/80 bg-slate-900/95 shadow-2xl rounded-[24px] flex flex-col overflow-hidden backdrop-blur-xl ${isMobileViewport ? "left-2 right-2 bottom-24 max-h-[72vh]" : "left-4 bottom-24 w-[320px] max-h-[70vh]"}`}>
-                        <div className="flex items-center justify-between p-3 border-b border-slate-700">
-                            <span className="text-white text-sm font-semibold flex items-center gap-2">
+                    <div className={`whiteboard-menu-panel absolute z-40 border border-slate-200 bg-white/95 shadow-2xl rounded-[18px] flex flex-col overflow-hidden backdrop-blur-xl ${isMobileViewport ? "left-2 right-2 bottom-24 max-h-[72vh]" : "left-4 bottom-24 w-[320px] max-h-[70vh]"}`}>
+                        <div className="flex items-center justify-between p-3 border-b border-slate-200">
+                            <span className="text-slate-900 text-sm font-semibold flex items-center gap-2">
                                 <Menu className="w-4 h-4" /> Workspace Panel
                             </span>
-                            <button onClick={() => setShowMenuPanel(false)} className="text-slate-400 hover:text-white p-1">
+                            <button onClick={() => setShowMenuPanel(false)} className="text-slate-400 hover:text-slate-900 p-1">
                                 <X className="h-4 w-4" />
                             </button>
                         </div>
                         <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-5">
-                            <div className="rounded-2xl border border-slate-700 bg-slate-900/60 p-3">
+                            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
                                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Board Status</p>
                                 <div className="mt-3 flex items-start justify-between gap-3">
                                     <div>
-                                        <p className="text-sm font-semibold text-white truncate">{pdfTitle || "Blank Canvas Board"}</p>
+                                        <p className="text-sm font-semibold text-slate-900 truncate">{pdfTitle || "Blank Canvas Board"}</p>
                                         <p className="text-xs text-slate-400 mt-1">
                                             {documentId ? "Linked to your saved document workspace" : "Working on an ad-hoc board"}
                                         </p>
@@ -4556,7 +4556,7 @@ export default function WhiteboardWorkspace() {
                                 </div>
                                 <div className="mt-3 flex items-center justify-between text-xs text-slate-400">
                                     <span>Last saved</span>
-                                    <span className="font-semibold text-slate-200">{lastSavedAt || "Just started"}</span>
+                                    <span className="font-semibold text-slate-700">{lastSavedAt || "Just started"}</span>
                                 </div>
                             </div>
 
@@ -4634,7 +4634,7 @@ export default function WhiteboardWorkspace() {
                                 {isLoadingRecent ? (
                                     <div className="text-xs text-slate-400 italic px-1">Loading your documents...</div>
                                 ) : recentDocs.length === 0 ? (
-                                    <div className="rounded-xl border border-slate-800 bg-slate-900/60 px-3 py-3 text-xs text-slate-500">
+                                    <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-xs text-slate-500">
                                         No saved workspace documents available yet. You can still open an external PDF from your device.
                                     </div>
                                 ) : (
@@ -4922,7 +4922,7 @@ export default function WhiteboardWorkspace() {
 
 
                                 {/* Unified Dock Row */}
-                                <div className="bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 shadow-2xl rounded-[24px] p-2 flex items-center gap-1.5 w-max max-w-[calc(100vw-1rem)] overflow-x-auto mx-auto whitespace-nowrap">
+                                <div className="whiteboard-dock bg-white/95 backdrop-blur-xl border border-slate-200 shadow-2xl rounded-[18px] p-2 flex items-center gap-1.5 w-max max-w-[calc(100vw-1rem)] overflow-x-auto mx-auto whitespace-nowrap">
                                     <button
                                         onClick={() => setShowMenuPanel(prev => !prev)}
                                         className={`btn relative h-12 w-12 rounded-2xl flex items-center justify-center transition-colors ${showMenuPanel ? "bg-blue-600 text-white shadow-lg" : "text-white hover:bg-slate-800"}`}

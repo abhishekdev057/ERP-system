@@ -1,7 +1,6 @@
 "use client";
 
 import axios from "axios";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -335,12 +334,6 @@ export default function AdminDashboardPage() {
             />
             Refresh Status
           </button>
-          <Link href="/admin/workspaces" className="btn btn-secondary">
-            Manage Institutes
-          </Link>
-          <Link href="/admin/users" className="btn btn-primary">
-            Manage Users
-          </Link>
         </div>
       </header>
 
@@ -726,47 +719,6 @@ export default function AdminDashboardPage() {
         </div>
       </section>
 
-      <section className="mt-12 surface rounded-2xl p-6">
-        <h2 className="mb-4 text-lg font-bold text-slate-900">
-          Quick Governance Actions
-        </h2>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <Link
-            href="/admin/workspaces"
-            className="flex items-start gap-4 rounded-xl border border-slate-200 p-4 transition-colors hover:bg-slate-50"
-          >
-            <div className="rounded-lg bg-slate-100 p-2">
-              <Building2 className="h-5 w-5 text-slate-700" />
-            </div>
-            <div>
-              <h4 className="font-semibold text-slate-900">
-                Provision Institutes
-              </h4>
-              <p className="mt-1 text-sm text-slate-500">
-                Create new orgs, assign tool permissions, and manage tenant
-                lifecycles.
-              </p>
-            </div>
-          </Link>
-          <Link
-            href="/admin/users"
-            className="flex items-start gap-4 rounded-xl border border-slate-200 p-4 transition-colors hover:bg-slate-50"
-          >
-            <div className="rounded-lg bg-slate-100 p-2">
-              <Users className="h-5 w-5 text-slate-700" />
-            </div>
-            <div>
-              <h4 className="font-semibold text-slate-900">
-                User Identity & Access
-              </h4>
-              <p className="mt-1 text-sm text-slate-500">
-                Review users, issue credentials, and monitor cross-org usage
-                pressure.
-              </p>
-            </div>
-          </Link>
-        </div>
-      </section>
     </div>
   );
 }

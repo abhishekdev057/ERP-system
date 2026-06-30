@@ -25,7 +25,7 @@ function sanitizeText(value: unknown, maxLength = 120) {
 
 export async function POST(request: NextRequest) {
     try {
-        const auth = await enforceToolAccess(["pdf-to-pdf", "media-studio"]);
+        const auth = await enforceToolAccess("slides");
         const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
 
         const documentId = sanitizeText(body.documentId, 80);

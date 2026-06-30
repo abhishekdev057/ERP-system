@@ -23,6 +23,12 @@ import {
     buildOrganizationCreativeContext,
     buildOrganizationCreativeSummary,
 } from "@/lib/organization-profile";
+import {
+    GEMINI_IMAGE_FALLBACK_MODEL,
+    GEMINI_IMAGE_MODEL,
+    GEMINI_TEXT_MODEL,
+    GEMINI_VIDEO_MODEL,
+} from "@/lib/gemini-policy";
 
 export const dynamic = "force-dynamic";
 
@@ -181,10 +187,8 @@ const mediaOrganizationSelect = {
 } as const;
 
 const GEMINI_API_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
-const GEMINI_TEXT_MODEL = "gemini-2.5-flash";
-const GEMINI_IMAGE_MODEL_NANO_BANANA = "gemini-2.5-flash-image";
-const GEMINI_IMAGE_MODEL_NANO_BANANA_2 = "gemini-3.1-flash-image-preview";
-const GEMINI_VIDEO_MODEL = "veo-3.1-generate-preview";
+const GEMINI_IMAGE_MODEL_NANO_BANANA = GEMINI_IMAGE_FALLBACK_MODEL;
+const GEMINI_IMAGE_MODEL_NANO_BANANA_2 = GEMINI_IMAGE_MODEL;
 const DEFAULT_IMAGE_MODEL_SELECTION: ImageModelSelection = "auto";
 const MAX_INLINE_REFERENCE_BYTES = 20 * 1024 * 1024;
 const IMAGE_GENERATION_TIMEOUT_MS = 35 * 1000;
@@ -1022,11 +1026,18 @@ function normalizeKnowledgeReferences(value: unknown): MediaKnowledgeReference[]
                     : null;
             const title = sanitizePromptFragment(String(item.title || ""), 160);
             const summary = sanitizePromptFragment(String(item.summary || ""), 240);
+            const citationId = sanitizePromptFragment(String(item.citationId || ""), 16);
+            const sourceType = sanitizePromptFragment(String(item.sourceType || ""), 48);
+            const sourceId = sanitizePromptFragment(String(item.sourceId || ""), 120);
             if (!type || !title) return null;
             return {
+                citationId: citationId || undefined,
                 type,
                 title,
                 summary,
+                sourceType: sourceType || undefined,
+                sourceId: sourceId || undefined,
+                score: Number.isFinite(Number(item.score)) ? Number(item.score) : undefined,
             } satisfies MediaKnowledgeReference;
         })
         .filter(Boolean) as MediaKnowledgeReference[];
@@ -2220,7 +2231,7 @@ function buildMediaPromptPack(input: {
 
 export async function GET(request: NextRequest) {
     try {
-        const auth = await enforceToolAccess(["media-studio", "pdf-to-pdf"]);
+        const auth = await enforceToolAccess(["media-studio", "media-gallery"]);
         const url = new URL(request.url);
         const historyOnly =
             url.searchParams.get("historyOnly") === "1" ||
@@ -2324,7 +2335,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
     try {
-        const auth = await enforceToolAccess(["media-studio", "pdf-to-pdf"]);
+        const auth = await enforceToolAccess(["media-studio", "slides"]);
         const apiKey = process.env.GEMINI_API_KEY;
         if (!apiKey) {
             return NextResponse.json({ error: "GEMINI_API_KEY is not configured." }, { status: 500 });

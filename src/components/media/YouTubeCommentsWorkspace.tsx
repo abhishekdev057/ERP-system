@@ -574,7 +574,33 @@ export function YouTubeCommentsWorkspace() {
         : "";
 
     return (
-        <section className="grid grid-cols-1 gap-5 xl:grid-cols-[360px,minmax(0,1fr)]">
+        <div className="overflow-hidden rounded-[32px] border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
+            {/* Premium header bar */}
+            <div className="flex shrink-0 items-center gap-4 border-b border-slate-100 bg-white px-5 py-3.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-sky-100">
+                    <MessagesSquare className="h-4 w-4 text-sky-600" />
+                </div>
+                <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-slate-900">Comment Desk</p>
+                    <p className="text-[11px] text-slate-500">
+                        {dashboard?.channel?.title ? `@${dashboard.channel.title}` : "Live chat + video comment workflow"}
+                    </p>
+                </div>
+                <div className="flex items-center gap-2">
+                    {dashboard?.connected && (
+                        <span className="flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-emerald-700">
+                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                            Connected
+                        </span>
+                    )}
+                    <button type="button"
+                        onClick={() => { void loadDashboard(); void loadComments({ resetLivePageToken: true }); }}
+                        className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50">
+                        <RefreshCcw className={`h-3.5 w-3.5 ${dashboardLoading || commentsLoading ? "animate-spin" : ""}`} />
+                    </button>
+                </div>
+            </div>
+        <section className="grid grid-cols-1 gap-5 xl:grid-cols-[360px,minmax(0,1fr)] p-5">
             <article className="space-y-5">
                 <div className="overflow-hidden rounded-[30px] border border-sky-100 bg-[linear-gradient(180deg,#eff6ff,#fff)] p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
                     <div className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.24em] text-sky-700">
@@ -983,6 +1009,7 @@ export function YouTubeCommentsWorkspace() {
                 </div>
             </article>
         </section>
+        </div>
     );
 }
 

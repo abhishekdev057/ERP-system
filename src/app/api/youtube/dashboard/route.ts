@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
     let userId = "";
     try {
-        const auth = await enforceToolAccess(["media-studio", "pdf-to-pdf"]);
+        const auth = await enforceToolAccess("youtube");
         userId = auth.userId;
         const dashboard = await fetchYouTubeDashboard(userId);
         return NextResponse.json(dashboard);
