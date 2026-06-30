@@ -83,14 +83,23 @@ export function OrgMembersClient({
     return (
         <div className="space-y-6">
             {/* Header */}
-            <div>
-                <h1 className="text-2xl font-extrabold text-slate-900">Members</h1>
-                <p className="text-sm text-slate-500 mt-1">Add and manage members of <span className="font-semibold text-slate-700">{orgName}</span>.</p>
-            </div>
+            <header className="page-header mb-2 items-start">
+                <div className="max-w-4xl">
+                    <span className="eyebrow text-blue-600">Organization Members</span>
+                    <h1 className="heading-xl mt-2">Members</h1>
+                    <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
+                        Add and manage members of <span className="font-semibold text-slate-900">{orgName}</span>. Configure credentials, designations, and tool access for each member.
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                        <span className="tool-chip">{members.length} member{members.length === 1 ? "" : "s"}</span>
+                        <span className="rounded-full border border-blue-100 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">Email + Auto-creds</span>
+                    </div>
+                </div>
+            </header>
 
             {/* Add Member Card */}
             {canManageMembers ? (
-            <div className="bg-white rounded-2xl ring-1 ring-slate-200 p-6">
+            <div className="overflow-hidden rounded-[28px] border border-slate-200 bg-white p-6 shadow-[0_28px_80px_-50px_rgba(15,23,42,0.18)]">
                 <div className="flex items-center justify-between mb-5">
                     <h2 className="font-semibold text-slate-900">Add New Member</h2>
                     <div className="flex bg-slate-100 p-0.5 rounded-lg">
@@ -206,10 +215,11 @@ export function OrgMembersClient({
                 </div>
             )}
 
-            {/* Members Table */}
-            <div className="bg-white rounded-2xl ring-1 ring-slate-200 overflow-hidden">
-                <div className="px-6 py-4 border-b border-slate-100">
-                    <h2 className="font-semibold text-slate-900">All Members ({members.length})</h2>
+            {/* Members List */}
+            <div className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_28px_80px_-50px_rgba(15,23,42,0.18)]">
+                <div className="flex items-center gap-3 border-b border-slate-100 bg-slate-50/80 px-6 py-4">
+                    <h2 className="font-semibold text-slate-900">All Members</h2>
+                    <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-semibold text-slate-600">{members.length}</span>
                 </div>
                 {members.length === 0 ? (
                     <p className="text-center text-sm text-slate-400 py-10">No members yet. Add one above.</p>
