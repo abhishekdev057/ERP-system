@@ -252,8 +252,35 @@ export async function getSystemStatusSnapshot(options?: {
             : [];
 
     const totalMemoryBytes = os.totalmem();
-    const freeMemoryBytes = os.freemem();
-    const usedMemoryBytes = Math.max(0, totalMemoryBytes - freeMemoryBytes);
+    // os.freemem() only returns truly free pages — it misses reclaimable cache/inactive pages.
+    // On Linux use MemAvailable; on macOS parse vm_stat free+inactive pages.
+    let availableMemoryBytes = os.freemem();
+    if (process.platform === "linux") {
+        try {
+            const meminfo = await fs.readFile("/proc/meminfo", "utf8");
+            const match = meminfo.match(/^MemAvailable:\s+(\d+)\s+kB/m);
+            if (match) availableMemoryBytes = parseInt(match[1], 10) * 1024;
+        } catch { /* fall back to os.freemem() */ }
+    } else if (process.platform === "darwin") {
+        try {
+            const { execFile } = await import("child_process");
+            const { promisify } = await import("util");
+            const execFileAsync = promisify(execFile);
+            const { stdout } = await execFileAsync("vm_stat");
+            const pageMatch = stdout.match(/page size of (\d+) bytes/);
+            const freeMatch = stdout.match(/Pages free:\s+(\d+)/);
+            const inactiveMatch = stdout.match(/Pages inactive:\s+(\d+)/);
+            const speculativeMatch = stdout.match(/Pages speculative:\s+(\d+)/);
+            if (pageMatch && freeMatch) {
+                const pageSize = parseInt(pageMatch[1], 10);
+                const freePages = parseInt(freeMatch[1], 10);
+                const inactivePages = inactiveMatch ? parseInt(inactiveMatch[1], 10) : 0;
+                const speculativePages = speculativeMatch ? parseInt(speculativeMatch[1], 10) : 0;
+                availableMemoryBytes = (freePages + inactivePages + speculativePages) * pageSize;
+            }
+        } catch { /* fall back to os.freemem() */ }
+    }
+    const usedMemoryBytes = Math.max(0, totalMemoryBytes - availableMemoryBytes);
     const avgSpeed = cpus.length
         ? Math.round(cpus.reduce((sum, cpu) => sum + (cpu.speed || 0), 0) / cpus.length)
         : 0;
@@ -279,7 +306,7 @@ export async function getSystemStatusSnapshot(options?: {
             },
             memory: {
                 totalBytes: totalMemoryBytes,
-                freeBytes: freeMemoryBytes,
+                freeBytes: availableMemoryBytes,
                 usedBytes: usedMemoryBytes,
                 usedPercent: totalMemoryBytes ? Number(((usedMemoryBytes / totalMemoryBytes) * 100).toFixed(1)) : 0,
             },

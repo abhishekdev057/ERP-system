@@ -1,6 +1,7 @@
 import { getServerSession } from "next-auth";
 import {
     BookOpen,
+    Brain,
     Building2,
     CheckCircle2,
     FileText,
@@ -171,6 +172,22 @@ export default async function OrgOverviewPage() {
                         </article>
                     ))}
                 </div>
+            </section>
+
+            <section className="surface" style={{ padding: "1.25rem 1.5rem" }}>
+                <header style={{ marginBottom: "0.75rem" }}>
+                    <div>
+                        <h2 style={{ fontSize: "0.9rem", fontWeight: 700 }}>AI Knowledge Base</h2>
+                        <p style={{ fontSize: "0.75rem", color: "#6b7280" }}>Manage what data the AI uses when generating content for your institute.</p>
+                    </div>
+                </header>
+                <a
+                    href="/org/knowledge"
+                    className="inline-flex items-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-4 py-2.5 text-[12px] font-bold text-violet-700 transition hover:bg-violet-100"
+                >
+                    <Brain className="h-4 w-4" />
+                    Open Knowledge Manager →
+                </a>
             </section>
         </PageShell>
     );

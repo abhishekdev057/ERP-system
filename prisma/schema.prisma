@@ -34,6 +34,7 @@ model Organization {
   aiGoals            String?  @db.Text
   brandTone          String?
   notesForAI         String?  @db.Text
+  ragSourceExclusions String[] @default([])
   onboardingDone     Boolean  @default(false)
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt

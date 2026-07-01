@@ -3138,11 +3138,15 @@ async function generateHtml(payload: PdfInput, template: PdfTemplateConfig, page
     // that crashes Puppeteer. Instead, we use CSS to reference a single definition.
     const isSimpleTemplate = template.id === "simple";
     const isBoardTemplate = template.id === "board";
-    const bgUri = isBoardTemplate
-        ? ""
-        : isSimpleTemplate
-            ? (assets.simpleBackgroundDataUri || assets.backgroundDataUri)
-            : assets.backgroundDataUri;
+    // Custom user-uploaded background takes priority over server-side assets
+    const customBgUri = payload.customTemplate?.backgroundImageUri || "";
+    const bgUri = customBgUri
+        ? customBgUri
+        : isBoardTemplate
+            ? ""
+            : isSimpleTemplate
+                ? (assets.simpleBackgroundDataUri || assets.backgroundDataUri)
+                : assets.backgroundDataUri;
 
     const backgroundCss = bgUri
         ? `

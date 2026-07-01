@@ -25,6 +25,7 @@ import {
     LoaderCircle,
     MessageCircle,
     MessagesSquare,
+    Minus,
     Plus,
     RefreshCcw,
     Send,
@@ -638,6 +639,7 @@ export function MediaGenerationWorkspace() {
     const [usageState, setUsageState] = useState<GeminiUsageState | null>(null);
     const [loadingMoreHistory, setLoadingMoreHistory] = useState(false);
     const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+    const [isExpanded, setIsExpanded] = useState(false);
     const messageListRef = useRef<HTMLDivElement | null>(null);
     const galleryScrollRef = useRef<HTMLDivElement | null>(null);
     const composerPanelRef = useRef<HTMLDivElement | null>(null);
@@ -1378,6 +1380,8 @@ export function MediaGenerationWorkspace() {
             return;
         }
 
+        setIsExpanded(true);
+
         if (interactionMode === "chat") {
             await handleAskAssistant(prompt);
             return;
@@ -1435,949 +1439,718 @@ export function MediaGenerationWorkspace() {
         );
     }
 
+
     return (
-        <div className="media-studio-root relative flex h-[calc(100dvh-68px)] w-full flex-col overflow-hidden bg-[linear-gradient(180deg,#f5f9ff_0%,#ffffff_22%,#f8fafc_100%)]">
+        <div className="media-studio-root relative flex h-[calc(100dvh-68px)] w-full overflow-hidden">
             {publishConfig && <SocialPublishModal config={publishConfig} onClose={() => setPublishConfig(null)} />}
 
-            <PageShell width="editor" className="media-studio-page flex min-h-0 flex-1 flex-col py-3">
-                <section className="media-studio-hero workspace-strip-compact mb-3 rounded-[28px] border border-sky-100/80 px-4 shadow-[0_24px_60px_-44px_rgba(14,165,233,0.38)]">
-                    <div className="workspace-compact-bar">
-                        <div className="workspace-compact-primary">
-                            <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-[18px] border border-sky-100 bg-white shadow-sm">
-                                {mediaContext?.organizationLogoUrl ? (
-                                    <img
-                                        src={mediaContext.organizationLogoUrl}
-                                        alt={mediaContext.organizationName || "Institute logo"}
-                                        className="h-full w-full object-cover"
-                                    />
-                                ) : (
-                                    <Building2 className="h-5 w-5 text-sky-500" />
-                                )}
-                            </div>
+            {/* ─── MINIMIZED: centred composer ─── */}
+            <div className={`absolute inset-0 flex flex-col transition-all duration-500 ease-in-out ${isExpanded ? "pointer-events-none scale-[0.97] opacity-0" : "scale-100 opacity-100"}`}>
+                <div className="relative flex h-full flex-col items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_60%_0%,rgba(186,230,255,0.28)_0%,transparent_65%),radial-gradient(ellipse_at_20%_100%,rgba(196,181,253,0.18)_0%,transparent_60%),linear-gradient(180deg,#f8fbff,#ffffff)] px-4">
+                    {/* Ambient glow orbs */}
+                    <div className="pointer-events-none absolute left-[15%] top-[18%] h-80 w-80 rounded-full bg-sky-200/20 blur-3xl" />
+                    <div className="pointer-events-none absolute right-[12%] bottom-[20%] h-72 w-72 rounded-full bg-violet-200/15 blur-3xl" />
 
-                            <div className="min-w-0">
-                                <div className="workspace-compact-heading">
-                                    <div className="min-w-0">
-                                        <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-sky-700">
-                                            Institute Suite · Creative
-                                        </p>
-                                        <h1 className="workspace-compact-title mt-1">Media Studio</h1>
-                                    </div>
-                                    <div className="workspace-compact-statuses">
-                                        <Link
-                                            href="/content-studio"
-                                            className="workspace-review-mini-btn inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-sky-200 hover:text-sky-700"
-                                        >
-                                            Tool Hub
-                                        </Link>
-                                        <Link
-                                            href="/content-studio/media/scheduler"
-                                            className="workspace-review-mini-btn inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-sky-200 hover:text-sky-700"
-                                        >
-                                            Scheduler
-                                        </Link>
-                                        <Link
-                                            href="/content-studio/media/gallery"
-                                            className="workspace-review-mini-btn inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-sky-200 hover:text-sky-700"
-                                        >
-                                            Gallery
-                                            <ArrowUpRight className="h-3.5 w-3.5" />
-                                        </Link>
-                                    </div>
-                                </div>
-                                <p className="workspace-compact-subtitle max-w-4xl">
-                                    Generate images and videos from a single creative desk.
-                                </p>
-                            </div>
-                        </div>
-
-                        <div className="workspace-compact-metrics justify-start xl:justify-end">
-                            <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 shadow-sm">
-                                {workspaceStatusTitle}
-                            </span>
-                            <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-600 shadow-sm">
-                                {usageSummary}
-                            </span>
-                            <button
-                                type="button"
-                                onClick={() => setIsContextExpanded((current) => !current)}
-                                className="workspace-review-mini-btn rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:border-sky-200 hover:bg-sky-50 hover:text-sky-700"
-                            >
-                                {isContextExpanded ? "Hide context" : "Show context"}
-                            </button>
-                        </div>
-                    </div>
-
-                    <div className="mt-3 flex flex-wrap items-center gap-2">
-                        <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-semibold shadow-sm ${
-                            interactionMode === "auto" ? displayedModeMeta.toneClass : selectedMode.toneClass
-                        }`}>
-                            {interactionMode === "auto" ? (
-                                <DisplayedModeIcon className="h-3.5 w-3.5" />
+                    {/* Institute badge */}
+                    <div className="mb-10 flex flex-col items-center gap-4">
+                        <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-[22px] border border-sky-100 bg-white shadow-[0_8px_32px_-12px_rgba(14,165,233,0.3)]">
+                            {mediaContext?.organizationLogoUrl ? (
+                                <img src={mediaContext.organizationLogoUrl} alt="" className="h-full w-full object-cover" />
                             ) : (
-                                <SelectedModeIcon className="h-3.5 w-3.5" />
+                                <Sparkles className="h-7 w-7 text-sky-500" />
                             )}
-                            {interactionMode === "auto" ? displayedModeMeta.label : selectedMode.label}
-                        </span>
-                        <span className="max-w-[320px] truncate rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-600 shadow-sm">
-                            Lane: {activeLaneTitle}
-                        </span>
-                        <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-600 shadow-sm">
-                            {chatThreads.length} saved chats
-                        </span>
-                        <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-600 shadow-sm">
-                            {results.length} loaded outputs
-                        </span>
-                        <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-600 shadow-sm">
-                            {totalIndexedItems} indexed items
-                        </span>
-                        {mediaContext?.organizationContextApplied ? (
-                            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-medium text-emerald-700 shadow-sm">
-                                Institute context ready
-                            </span>
-                        ) : null}
+                        </div>
+                        <div className="text-center">
+                            <p className="text-[11px] font-bold uppercase tracking-[0.26em] text-sky-600">Institute Suite · Creative</p>
+                            <h1 className="mt-1 text-[28px] font-bold tracking-tight text-slate-900">
+                                {mediaContext?.organizationName ? `${mediaContext.organizationName} — Media Studio` : "Media Studio"}
+                            </h1>
+                            <p className="mt-1.5 text-sm text-slate-500">Generate images and videos from a single creative desk.</p>
+                        </div>
+                        <div className="flex flex-wrap justify-center gap-2">
+                            {mediaContext?.organizationContextApplied ? (
+                                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-emerald-700">
+                                    <CheckCircle2 className="h-3.5 w-3.5" /> Institute context ready
+                                </span>
+                            ) : null}
+                            {usageState ? (
+                                <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-500 shadow-sm">
+                                    Daily {usageState.usagePercent}% · Hour {usageState.hourlyPercent}%
+                                </span>
+                            ) : null}
+                            {mediaContext?.totalIndexedItems ? (
+                                <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-500 shadow-sm">
+                                    {mediaContext.totalIndexedItems} items indexed
+                                </span>
+                            ) : null}
+                        </div>
                     </div>
-                </section>
 
-                {isContextExpanded ? (
-                    <section className="mb-3 rounded-[24px] border border-slate-200/80 bg-white/92 p-3 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.24)]">
-                        <div className="grid gap-3 xl:grid-cols-[minmax(0,1.15fr)_0.85fr_auto]">
-                            <div className="rounded-[20px] border border-slate-200 bg-slate-50/80 p-3.5">
-                                <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500">
-                                    <BrainCircuit className="h-3.5 w-3.5 text-sky-500" />
-                                    Retrieval Snapshot
-                                </div>
-                                <p className="mt-2 text-sm font-semibold text-slate-900">
-                                    {summarizeKnowledgeRefs(visibleKnowledgeReferences)}
-                                </p>
-                                <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
-                                    Deeper knowledge pulled only when the prompt needs it.
-                                </p>
-                                {knowledgeSourceBreakdown.length ? (
-                                    <div className="mt-3 flex flex-wrap gap-2">
-                                        {knowledgeSourceBreakdown.map((item) => (
-                                            <span
-                                                key={item.label}
-                                                className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-600"
-                                            >
-                                                {item.label} · {item.value}
-                                            </span>
-                                        ))}
+                    {/* Composer card */}
+                    <div className="w-full max-w-2xl">
+                        <div className="overflow-hidden rounded-[28px] border border-slate-200/90 bg-white shadow-[0_24px_80px_-32px_rgba(15,23,42,0.18),0_0_0_1px_rgba(226,232,240,0.5)]">
+                            <textarea
+                                value={composer}
+                                onChange={(e) => setComposer(e.target.value)}
+                                onFocus={() => setIsContextExpanded(false)}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter" && !e.shiftKey) {
+                                        e.preventDefault();
+                                        if (composer.trim()) void handleSubmitComposer();
+                                    }
+                                }}
+                                className="min-h-[96px] w-full resize-none border-0 bg-transparent px-6 pt-6 pb-3 text-[15px] leading-relaxed text-slate-950 placeholder:text-slate-400 focus:outline-none focus:ring-0"
+                                placeholder={composerPlaceholder}
+                            />
+                            <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-3">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <div className="relative">
+                                        <select
+                                            value={interactionMode === "auto" ? displayedMode : mode}
+                                            onChange={(e) => {
+                                                setMode(e.target.value as MediaMode);
+                                                setInteractionMode("generate");
+                                            }}
+                                            className="h-9 appearance-none rounded-2xl border border-slate-200 bg-slate-50 pl-8 pr-7 text-[11px] font-semibold text-slate-700 outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-100 cursor-pointer"
+                                        >
+                                            {MODE_META.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+                                        </select>
+                                        <div className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500">
+                                            <Wand2 className="h-3.5 w-3.5" />
+                                        </div>
+                                        <div className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-slate-400">
+                                            <ChevronDown className="h-3 w-3" />
+                                        </div>
                                     </div>
-                                ) : null}
-                            </div>
-
-                            <div className="rounded-[20px] border border-slate-200 bg-slate-50/80 p-3.5">
-                                <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500">
-                                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-                                    Request Health
+                                    {[
+                                        { id: "auto", label: "Auto" },
+                                        { id: "generate", label: "Create" },
+                                        { id: "chat", label: "Ask AI" },
+                                    ].map((item) => (
+                                        <button
+                                            key={item.id}
+                                            type="button"
+                                            onClick={() => setInteractionMode(item.id as MediaInteractionMode)}
+                                            className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition border ${
+                                                interactionMode === item.id
+                                                    ? "border-sky-200 bg-sky-50 text-sky-700"
+                                                    : "border-transparent text-slate-500 hover:text-slate-700"
+                                            }`}
+                                        >
+                                            {item.label}
+                                        </button>
+                                    ))}
                                 </div>
-                                <p className="mt-2 text-sm font-semibold text-slate-900">
-                                    {usageState?.warnings?.[0] ||
-                                        (mediaContext?.indexSummary?.lastSyncedAt
-                                            ? `Last sync ${formatDateTime(mediaContext.indexSummary.lastSyncedAt)}`
-                                            : "No current warnings")}
-                                </p>
-                                <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
-                                    {usageState
-                                        ? `Reset ${formatDateTime(usageState.nextResetAt)} · ${usageState.remainingWeightedUsage} remaining`
-                                        : "Usage appears after the first response."}
-                                </p>
+                                <button
+                                    type="button"
+                                    onClick={() => void handleSubmitComposer()}
+                                    disabled={!composer.trim() || quotaBlocked}
+                                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-900 text-white shadow-lg transition hover:bg-slate-800 disabled:opacity-35"
+                                >
+                                    <ArrowUp className="h-4 w-4" />
+                                </button>
                             </div>
+                        </div>
 
-                            <div className="flex flex-wrap items-start gap-2 xl:flex-col xl:justify-between">
+                        {/* Quick suggestion chips */}
+                        <div className="mt-5 flex flex-wrap justify-center gap-2">
+                            {[
+                                "Create an admission poster",
+                                "Design a social media post",
+                                "Make a promotional banner",
+                                "Ask about institute data",
+                            ].map((s) => (
                                 <button
+                                    key={s}
                                     type="button"
-                                    onClick={handleCreateThread}
-                                    className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:border-sky-200 hover:text-sky-700"
+                                    onClick={() => setComposer(s)}
+                                    className="rounded-full border border-slate-200 bg-white/80 px-4 py-2 text-xs font-semibold text-slate-600 shadow-sm backdrop-blur-sm transition hover:border-sky-200 hover:bg-white hover:text-sky-700"
                                 >
-                                    <Plus className="h-3.5 w-3.5" />
-                                    New chat
+                                    {s}
                                 </button>
+                            ))}
+                        </div>
+
+                        {/* Nav links */}
+                        <div className="mt-6 flex justify-center gap-3">
+                            <Link href="/content-studio" className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600 shadow-sm transition hover:border-sky-200 hover:text-sky-700">
+                                Tool Hub
+                            </Link>
+                            <Link href="/content-studio/media/scheduler" className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600 shadow-sm transition hover:border-sky-200 hover:text-sky-700">
+                                Scheduler
+                            </Link>
+                            <Link href="/content-studio/media/gallery" className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600 shadow-sm transition hover:border-sky-200 hover:text-sky-700">
+                                Gallery <ArrowUpRight className="h-3 w-3" />
+                            </Link>
+                            {chatThreads.length > 0 && (
                                 <button
                                     type="button"
-                                    onClick={() => void loadMediaContext()}
-                                    disabled={mediaContextLoading}
-                                    className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:border-sky-200 hover:text-sky-700 disabled:cursor-not-allowed disabled:opacity-60"
+                                    onClick={() => setIsExpanded(true)}
+                                    className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 py-1.5 text-[11px] font-semibold text-sky-700 shadow-sm transition hover:bg-sky-100"
                                 >
-                                    <RefreshCcw className={`h-3.5 w-3.5 ${mediaContextLoading ? "animate-spin" : ""}`} />
-                                    Refresh overview
+                                    <History className="h-3 w-3" /> {chatThreads.length} saved chats
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {/* ─── EXPANDED: full 3-panel layout ─── */}
+            <div className={`absolute inset-0 flex flex-col transition-all duration-500 ease-in-out ${isExpanded ? "scale-100 opacity-100" : "pointer-events-none scale-[1.015] opacity-0"}`}>
+                <PageShell width="editor" className="media-studio-page flex min-h-0 flex-1 flex-col py-3">
+                    <section className="media-studio-hero workspace-strip-compact mb-3 rounded-[28px] border border-sky-100/80 px-4 shadow-[0_24px_60px_-44px_rgba(14,165,233,0.38)]">
+                        <div className="workspace-compact-bar">
+                            <div className="workspace-compact-primary">
+                                <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-[18px] border border-sky-100 bg-white shadow-sm">
+                                    {mediaContext?.organizationLogoUrl ? (
+                                        <img src={mediaContext.organizationLogoUrl} alt={mediaContext.organizationName || "Institute logo"} className="h-full w-full object-cover" />
+                                    ) : (
+                                        <Building2 className="h-5 w-5 text-sky-500" />
+                                    )}
+                                </div>
+                                <div className="min-w-0">
+                                    <div className="workspace-compact-heading">
+                                        <div className="min-w-0">
+                                            <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-sky-700">Institute Suite · Creative</p>
+                                            <h1 className="workspace-compact-title mt-1">Media Studio</h1>
+                                        </div>
+                                        <div className="workspace-compact-statuses">
+                                            <Link href="/content-studio" className="workspace-review-mini-btn inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-sky-200 hover:text-sky-700">Tool Hub</Link>
+                                            <Link href="/content-studio/media/scheduler" className="workspace-review-mini-btn inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-sky-200 hover:text-sky-700">Scheduler</Link>
+                                            <Link href="/content-studio/media/gallery" className="workspace-review-mini-btn inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-sky-200 hover:text-sky-700">Gallery <ArrowUpRight className="h-3.5 w-3.5" /></Link>
+                                        </div>
+                                    </div>
+                                    <p className="workspace-compact-subtitle max-w-4xl">Generate images and videos from a single creative desk.</p>
+                                </div>
+                            </div>
+                            <div className="workspace-compact-metrics justify-start xl:justify-end">
+                                <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 shadow-sm">{workspaceStatusTitle}</span>
+                                <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-600 shadow-sm">{usageSummary}</span>
+                                <button type="button" onClick={() => setIsContextExpanded((c) => !c)} className="workspace-review-mini-btn rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:border-sky-200 hover:bg-sky-50 hover:text-sky-700">
+                                    {isContextExpanded ? "Hide context" : "Show context"}
                                 </button>
                             </div>
+                        </div>
+                        <div className="mt-3 flex flex-wrap items-center gap-2">
+                            <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-semibold shadow-sm ${interactionMode === "auto" ? displayedModeMeta.toneClass : selectedMode.toneClass}`}>
+                                {interactionMode === "auto" ? <DisplayedModeIcon className="h-3.5 w-3.5" /> : <SelectedModeIcon className="h-3.5 w-3.5" />}
+                                {interactionMode === "auto" ? displayedModeMeta.label : selectedMode.label}
+                            </span>
+                            <span className="max-w-[320px] truncate rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-600 shadow-sm">Lane: {activeLaneTitle}</span>
+                            <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-600 shadow-sm">{chatThreads.length} saved chats</span>
+                            <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-600 shadow-sm">{results.length} loaded outputs</span>
+                            <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-600 shadow-sm">{totalIndexedItems} indexed items</span>
+                            {mediaContext?.organizationContextApplied ? (
+                                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-medium text-emerald-700 shadow-sm">Institute context ready</span>
+                            ) : null}
                         </div>
                     </section>
-                ) : null}
 
-                <div className={`media-studio-shell min-h-0 flex-1 overflow-hidden rounded-[34px] border border-sky-100/80 bg-white/90 shadow-[0_30px_80px_-52px_rgba(15,23,42,0.34)] xl:grid ${isSidebarCollapsed ? "xl:grid-cols-[76px_minmax(560px,1fr)_360px] 2xl:grid-cols-[82px_minmax(640px,1fr)_390px]" : "xl:grid-cols-[260px_minmax(560px,1fr)_360px] 2xl:grid-cols-[280px_minmax(640px,1fr)_390px]"}`}>
-                    <aside className="media-studio-sidebar hidden min-h-0 border-r border-slate-200/70 bg-[linear-gradient(180deg,#f8fbff,#ffffff)] xl:flex xl:flex-col">
-                        <div className={`border-b border-slate-200/70 ${isSidebarCollapsed ? "px-2.5 py-3" : "px-4 py-4"}`}>
-                            <div className={`flex items-center gap-2 ${isSidebarCollapsed ? "justify-center flex-col" : "justify-between"}`}>
-                                {isSidebarCollapsed ? null : (
-                                    <div>
-                                        <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">
-                                            Media Chats
-                                        </p>
-                                        <p className="mt-1 text-sm font-semibold text-slate-900">
-                                            {chatThreads.length} saved conversation{chatThreads.length === 1 ? "" : "s"}
-                                        </p>
+                    {isContextExpanded ? (
+                        <section className="mb-3 rounded-[24px] border border-slate-200/80 bg-white/92 p-3 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.24)]">
+                            <div className="grid gap-3 xl:grid-cols-[minmax(0,1.15fr)_0.85fr_auto]">
+                                <div className="rounded-[20px] border border-slate-200 bg-slate-50/80 p-3.5">
+                                    <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500">
+                                        <BrainCircuit className="h-3.5 w-3.5 text-sky-500" /> Retrieval Snapshot
                                     </div>
-                                )}
-                                <div className={`flex items-center gap-2 ${isSidebarCollapsed ? "flex-col" : ""}`}>
-                                    <button
-                                        type="button"
-                                        onClick={handleCreateThread}
-                                        title="New chat"
-                                        className={`inline-flex items-center justify-center rounded-2xl border border-sky-200 bg-sky-50 text-sky-700 transition hover:border-sky-300 hover:bg-sky-100 ${isSidebarCollapsed ? "h-10 w-10" : "gap-1 px-3 py-2 text-[11px] font-semibold"}`}
-                                    >
-                                        <Plus className="h-4 w-4" />
-                                        {isSidebarCollapsed ? null : "New chat"}
+                                    <p className="mt-2 text-sm font-semibold text-slate-900">{summarizeKnowledgeRefs(visibleKnowledgeReferences)}</p>
+                                    <p className="mt-1 text-[12px] leading-relaxed text-slate-500">Deeper knowledge pulled only when the prompt needs it.</p>
+                                    {knowledgeSourceBreakdown.length ? (
+                                        <div className="mt-3 flex flex-wrap gap-2">
+                                            {knowledgeSourceBreakdown.map((item) => (
+                                                <span key={item.label} className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-600">
+                                                    {item.label} · {item.value}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    ) : null}
+                                </div>
+                                <div className="rounded-[20px] border border-slate-200 bg-slate-50/80 p-3.5">
+                                    <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500">
+                                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> Request Health
+                                    </div>
+                                    <p className="mt-2 text-sm font-semibold text-slate-900">
+                                        {usageState?.warnings?.[0] || (mediaContext?.indexSummary?.lastSyncedAt ? `Last sync ${formatDateTime(mediaContext.indexSummary.lastSyncedAt)}` : "No current warnings")}
+                                    </p>
+                                    <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
+                                        {usageState ? `Reset ${formatDateTime(usageState.nextResetAt)} · ${usageState.remainingWeightedUsage} remaining` : "Usage appears after the first response."}
+                                    </p>
+                                </div>
+                                <div className="flex flex-wrap items-start gap-2 xl:flex-col xl:justify-between">
+                                    <button type="button" onClick={handleCreateThread} className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:border-sky-200 hover:text-sky-700">
+                                        <Plus className="h-3.5 w-3.5" /> New chat
                                     </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setIsSidebarCollapsed((current) => !current)}
-                                        title={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-                                        className={`inline-flex items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-500 transition hover:border-sky-200 hover:text-sky-700 ${isSidebarCollapsed ? "h-10 w-10" : "h-10 w-10"}`}
-                                    >
-                                        {isSidebarCollapsed ? (
-                                            <ChevronRight className="h-4 w-4" />
-                                        ) : (
-                                            <ChevronLeft className="h-4 w-4" />
-                                        )}
+                                    <button type="button" onClick={() => void loadMediaContext()} disabled={mediaContextLoading} className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:border-sky-200 hover:text-sky-700 disabled:cursor-not-allowed disabled:opacity-60">
+                                        <RefreshCcw className={`h-3.5 w-3.5 ${mediaContextLoading ? "animate-spin" : ""}`} /> Refresh overview
                                     </button>
                                 </div>
                             </div>
-                        </div>
-                        <div className="flex-1 overflow-y-auto px-2 py-3">
-                            <div className="space-y-1.5">
-                                {sidebarThreads.map((thread) => {
-                                    const latestMessage = [...thread.messages]
-                                        .reverse()
-                                        .find((message) => message.role === "assistant" || message.role === "user");
-                                    const isActive = thread.id === activeThreadId;
-                                    const threadInitial = thread.title.trim().charAt(0).toUpperCase() || "C";
+                        </section>
+                    ) : null}
 
-                                    return (
-                                        <button
-                                            key={thread.id}
-                                            type="button"
-                                            onClick={() => openThread(thread.id)}
-                                            title={thread.title}
-                                            className={isSidebarCollapsed
-                                                ? `mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border text-sm font-semibold transition ${
-                                                    isActive
-                                                        ? "border-sky-300 bg-[linear-gradient(180deg,#eff6ff,#f8fbff)] text-sky-700 shadow-[0_14px_32px_-24px_rgba(14,165,233,0.7)]"
-                                                        : "border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-50"
-                                                }`
-                                                : `w-full rounded-[22px] border px-3 py-2.5 text-left transition ${
-                                                    isActive
-                                                        ? "border-sky-300 bg-[linear-gradient(180deg,#eff6ff,#f8fbff)] shadow-[0_18px_40px_-28px_rgba(14,165,233,0.55)]"
-                                                        : "border-transparent bg-white/70 hover:border-slate-200 hover:bg-white"
-                                                }`}
-                                        >
-                                            {isSidebarCollapsed ? (
-                                                <span>{threadInitial}</span>
-                                            ) : (
-                                                <div className="flex items-start justify-between gap-3">
-                                                    <div className="min-w-0">
-                                                        <p className="truncate text-[13px] font-semibold text-slate-900">
-                                                            {thread.title}
-                                                        </p>
-                                                        <p className="mt-1 line-clamp-1 text-[11px] leading-relaxed text-slate-500">
-                                                            {latestMessage?.content || "New conversation"}
+                    <div className={`media-studio-shell min-h-0 flex-1 overflow-hidden rounded-[34px] border border-sky-100/80 bg-white/90 shadow-[0_30px_80px_-52px_rgba(15,23,42,0.34)] xl:grid ${isSidebarCollapsed ? "xl:grid-cols-[76px_minmax(560px,1fr)_360px] 2xl:grid-cols-[82px_minmax(640px,1fr)_390px]" : "xl:grid-cols-[260px_minmax(560px,1fr)_360px] 2xl:grid-cols-[280px_minmax(640px,1fr)_390px]"}`}>
+
+                        {/* ── Sidebar ── */}
+                        <aside className="media-studio-sidebar hidden min-h-0 border-r border-slate-100 bg-[linear-gradient(180deg,#f8fbff_0%,#ffffff_100%)] xl:flex xl:flex-col">
+                            <div className={`shrink-0 border-b border-slate-100 ${isSidebarCollapsed ? "px-2.5 py-3" : "px-4 py-4"}`}>
+                                <div className={`flex items-center gap-2 ${isSidebarCollapsed ? "flex-col justify-center" : "justify-between"}`}>
+                                    {!isSidebarCollapsed && (
+                                        <div>
+                                            <p className="text-[9px] font-bold uppercase tracking-[0.28em] text-slate-400">Creative Chats</p>
+                                            <p className="mt-1 text-sm font-bold text-slate-900">{chatThreads.length} conversation{chatThreads.length === 1 ? "" : "s"}</p>
+                                        </div>
+                                    )}
+                                    <div className={`flex items-center gap-1.5 ${isSidebarCollapsed ? "flex-col" : ""}`}>
+                                        <button type="button" onClick={handleCreateThread} title="New chat"
+                                            className={`inline-flex items-center justify-center rounded-xl border border-sky-200 bg-sky-50 text-sky-700 transition hover:bg-sky-100 ${isSidebarCollapsed ? "h-10 w-10" : "gap-1.5 px-3 py-2 text-[11px] font-semibold"}`}>
+                                            <Plus className="h-3.5 w-3.5" />
+                                            {!isSidebarCollapsed && "New chat"}
+                                        </button>
+                                        <button type="button" onClick={() => setIsSidebarCollapsed((c) => !c)} title={isSidebarCollapsed ? "Expand" : "Collapse"}
+                                            className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-400 transition hover:border-sky-200 hover:text-sky-600">
+                                            {isSidebarCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="flex-1 overflow-y-auto px-2.5 py-3">
+                                <div className="space-y-1">
+                                    {sidebarThreads.map((thread) => {
+                                        const latestMsg = [...thread.messages].reverse().find((m) => m.role === "user" || m.role === "assistant");
+                                        const isActive = thread.id === activeThreadId;
+                                        const initial = thread.title.trim().charAt(0).toUpperCase() || "C";
+                                        const avatarHue = thread.id.charCodeAt(0) % 6;
+                                        const avatarColors = [
+                                            "bg-sky-100 text-sky-700",
+                                            "bg-violet-100 text-violet-700",
+                                            "bg-emerald-100 text-emerald-700",
+                                            "bg-amber-100 text-amber-700",
+                                            "bg-rose-100 text-rose-700",
+                                            "bg-indigo-100 text-indigo-700",
+                                        ];
+                                        const avatarClass = avatarColors[avatarHue];
+
+                                        if (isSidebarCollapsed) {
+                                            return (
+                                                <button key={thread.id} type="button" onClick={() => openThread(thread.id)} title={thread.title}
+                                                    className={`mx-auto flex h-11 w-11 items-center justify-center rounded-2xl text-sm font-bold transition ${isActive ? "bg-sky-100 text-sky-700 shadow-[0_8px_20px_-12px_rgba(14,165,233,0.5)]" : `${avatarClass} opacity-70 hover:opacity-100`}`}>
+                                                    {initial}
+                                                </button>
+                                            );
+                                        }
+
+                                        return (
+                                            <button key={thread.id} type="button" onClick={() => openThread(thread.id)}
+                                                className={`group w-full rounded-[18px] px-3 py-2.5 text-left transition-all ${isActive ? "bg-[linear-gradient(135deg,#eff6ff,#f8fbff)] shadow-[0_4px_20px_-8px_rgba(14,165,233,0.3)] ring-1 ring-sky-200/70" : "hover:bg-slate-50"}`}>
+                                                <div className="flex items-center gap-3">
+                                                    <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[11px] font-bold transition ${isActive ? "bg-sky-600 text-white shadow-sm" : `${avatarClass}`}`}>
+                                                        {initial}
+                                                    </div>
+                                                    <div className="min-w-0 flex-1">
+                                                        <div className="flex items-center justify-between gap-2">
+                                                            <p className={`truncate text-[12.5px] font-semibold ${isActive ? "text-sky-900" : "text-slate-800"}`}>{thread.title}</p>
+                                                            <span className="shrink-0 text-[10px] font-medium text-slate-400">{formatDateTime(thread.updatedAt)}</span>
+                                                        </div>
+                                                        <p className="mt-0.5 line-clamp-1 text-[11px] leading-relaxed text-slate-400">
+                                                            {latestMsg?.content || "New conversation"}
                                                         </p>
                                                     </div>
-                                                    <span className="shrink-0 text-[10px] font-medium text-slate-400">
-                                                        {formatDateTime(thread.updatedAt)}
-                                                    </span>
                                                 </div>
-                                            )}
-                                        </button>
-                                    );
-                                })}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
                             </div>
-                        </div>
-                    </aside>
+                        </aside>
 
-                    <div className="media-studio-chat flex min-h-0 min-w-0 flex-col overflow-hidden border-b border-slate-200/70 xl:border-b-0">
-                        <div className="media-studio-chat-header border-b border-slate-200/70 bg-white/90 px-4 py-3 backdrop-blur md:px-6">
-                            <div className="flex flex-wrap items-start justify-between gap-3">
-                                <div className="min-w-0">
-                                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">
-                                        {activeThread?.title || "New chat"}
-                                    </p>
-                                    <div className="mt-2 flex flex-wrap items-center gap-2">
-                                        <div className="inline-flex rounded-full border border-slate-200 bg-slate-50/90 p-1 shadow-sm">
-                                            {[
-                                                { id: "auto", label: "Auto" },
-                                                { id: "generate", label: "Create" },
-                                                { id: "chat", label: "Ask AI" },
-                                            ].map((item) => (
-                                                <button
-                                                    key={item.id}
-                                                    type="button"
-                                                    onClick={() => setInteractionMode(item.id as MediaInteractionMode)}
-                                                    className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
-                                                        interactionMode === item.id
-                                                            ? "bg-white text-slate-900 shadow-[0_10px_22px_-18px_rgba(15,23,42,0.55)]"
-                                                            : "text-slate-500 hover:text-slate-700"
-                                                    }`}
-                                                >
+                        {/* ── Chat panel ── */}
+                        <div className="media-studio-chat flex min-h-0 min-w-0 flex-col overflow-hidden border-b border-slate-200/70 xl:border-b-0">
+                            <div className="media-studio-chat-header border-b border-slate-100 bg-white/95 px-4 py-2 backdrop-blur md:px-5">
+                                <div className="flex items-center justify-between gap-2">
+                                    {/* Mode switcher */}
+                                    <div className="flex min-w-0 items-center gap-1.5">
+                                        <div className="inline-flex rounded-full border border-slate-200 bg-slate-50 p-0.5">
+                                            {[{ id: "auto", label: "Auto" }, { id: "generate", label: "Create" }, { id: "chat", label: "Ask AI" }].map((item) => (
+                                                <button key={item.id} type="button" onClick={() => setInteractionMode(item.id as MediaInteractionMode)}
+                                                    className={`rounded-full px-2.5 py-1 text-[10px] font-bold tracking-wide transition ${interactionMode === item.id ? "bg-white text-slate-900 shadow-sm" : "text-slate-400 hover:text-slate-600"}`}>
                                                     {item.label}
                                                 </button>
                                             ))}
                                         </div>
-
-                                        <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-semibold shadow-sm ${displayedModeMeta.toneClass}`}>
-                                            <DisplayedModeIcon className="h-3.5 w-3.5" />
-                                            {displayedModeMeta.label}
+                                        <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[10px] font-semibold ${displayedModeMeta.toneClass}`}>
+                                            <DisplayedModeIcon className="h-3 w-3" /> {displayedModeMeta.label}
                                         </span>
-
-                                        <span className={`rounded-full border px-3 py-1.5 text-[11px] font-medium shadow-sm ${
-                                            effectiveAction === "generate"
-                                                ? "border-sky-200 bg-sky-50 text-sky-700"
-                                                : "border-slate-200 bg-white text-slate-600"
-                                        }`}>
-                                            {interactionMode === "auto"
-                                                ? routedPrompt.label
-                                                : interactionMode === "generate"
-                                                    ? "Manual generation lane"
-                                                    : "Manual text reply lane"}
+                                        <span className={`hidden rounded-full border px-2 py-1 text-[10px] font-medium sm:inline ${effectiveAction === "generate" ? "border-sky-200 bg-sky-50 text-sky-700" : "border-slate-200 bg-white text-slate-500"}`}>
+                                            {interactionMode === "auto" ? routedPrompt.label : interactionMode === "generate" ? "Generate" : "Chat"}
                                         </span>
-
                                         {(effectiveMode === "image_from_reference" || effectiveMode === "video_from_reference") ? (
-                                            <span className={`rounded-full border px-3 py-1.5 text-[11px] font-medium shadow-sm ${
-                                                referenceFile
-                                                    ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                                                    : "border-amber-200 bg-amber-50 text-amber-700"
-                                            }`}>
-                                                {referenceFile ? "Reference attached" : "Reference required"}
-                                            </span>
-                                        ) : null}
-
-                                        {hasVisualAttachments ? (
-                                            <span className="rounded-full border border-sky-200 bg-sky-50 px-3 py-1.5 text-[11px] font-medium text-sky-700 shadow-sm">
-                                                {attachmentFiles.length} visual attachment{attachmentFiles.length > 1 ? "s" : ""}
+                                            <span className={`rounded-full border px-2 py-1 text-[10px] font-medium ${referenceFile ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-amber-200 bg-amber-50 text-amber-700"}`}>
+                                                {referenceFile ? "Ref ✓" : "Ref needed"}
                                             </span>
                                         ) : null}
                                     </div>
+                                    {/* Right actions */}
+                                    <div className="flex shrink-0 items-center gap-1.5">
+                                        {usageState ? (
+                                            <span className="hidden rounded-full border border-slate-200 bg-white px-2 py-1 text-[10px] font-medium text-slate-500 md:inline">
+                                                {usageState.usagePercent}%·{usageState.hourlyPercent}%
+                                            </span>
+                                        ) : null}
+                                        <button type="button" onClick={handleCreateThread} className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-600 transition hover:border-sky-200 hover:text-sky-700">+ New</button>
+                                        <button type="button" onClick={() => setIsExpanded(false)} title="Minimize"
+                                            className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-400 transition hover:border-sky-200 hover:bg-sky-50 hover:text-sky-600">
+                                            <Minus className="h-3.5 w-3.5" />
+                                        </button>
+                                    </div>
                                 </div>
-
-                                <div className="flex items-center gap-2">
-                                    {usageState ? (
-                                        <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-600 shadow-sm">
-                                            Daily {usageState.usagePercent}% · Hour {usageState.hourlyPercent}%
-                                        </span>
-                                    ) : null}
-                                    <button
-                                        type="button"
-                                        onClick={handleCreateThread}
-                                        className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600 shadow-sm transition hover:border-sky-200 hover:text-sky-700"
-                                    >
-                                        New chat
-                                    </button>
-                                </div>
+                                {/* Lane label */}
+                                <p className="mt-0.5 truncate text-[10px] text-slate-400">
+                                    {activeThread?.title ? <span className="font-medium text-slate-500">{activeThread.title}</span> : null}
+                                    {activeThread?.title ? " · " : ""}
+                                    {interactionMode === "auto" ? routedPrompt.reason : interactionMode === "generate" ? "Generation lane" : "Chat lane"}
+                                </p>
                             </div>
-                            <p className="mt-2 text-[12px] leading-relaxed text-slate-500">
-                                {interactionMode === "auto"
-                                    ? routedPrompt.reason
-                                    : interactionMode === "generate"
-                                        ? "Prompt goes straight to generation."
-                                        : "Grounded text reply — no generation."}
-                            </p>
-                        </div>
 
-                        <div ref={messageListRef} className="media-studio-messages min-h-0 flex-1 space-y-6 overflow-y-auto px-4 py-6 md:px-6">
-                            {!conversationTurns.length ? (
-                                <div className="rounded-[30px] border border-dashed border-sky-200 bg-[linear-gradient(180deg,#f8fbff,#ffffff)] p-8 text-center shadow-[0_18px_60px_-40px_rgba(14,165,233,0.32)]">
-                                    <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-[22px] bg-sky-100 text-sky-700 shadow-inner">
-                                        <Bot className="h-7 w-7" />
-                                    </div>
-                                    <h3 className="mt-5 text-xl font-semibold tracking-tight text-slate-950">
-                                        Start creating
-                                    </h3>
-                                    <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-slate-500">
-                                        Generate visuals or ask about your workspace.
-                                    </p>
-                                </div>
-                            ) : null}
-                            {conversationTurns.map((turn, turnIndex) => {
-                                const isPendingTurn =
-                                    loading &&
-                                    activeStage &&
-                                    turn.user &&
-                                    turnIndex === conversationTurns.length - 1;
-
-                                return (
-                                    <div
-                                        key={turn.id}
-                                        className="media-studio-turn animate-in fade-in slide-in-from-bottom-2 space-y-4 duration-300"
-                                    >
-                                    {turn.user ? (
-                                        <div className="media-studio-message-bubble media-studio-message-user px-5 py-4">
-                                            <div className="flex items-center justify-between gap-3">
-                                                <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-sky-700">
-                                                    <Send className="h-3.5 w-3.5 text-sky-500" />
-                                                    {turn.user.kind === "generation" ? "Your Brief" : "You"}
-                                                </div>
-                                                <span className="text-[11px] font-medium text-slate-400">
-                                                    {formatSavedAt(turn.user.createdAt)}
-                                                </span>
-                                            </div>
-                                            <p className="mt-2.5 whitespace-pre-wrap text-[15px] leading-relaxed text-slate-900">
-                                                {turn.user.content}
-                                            </p>
+                            <div ref={messageListRef} className="media-studio-messages min-h-0 flex-1 space-y-6 overflow-y-auto px-4 py-6 md:px-6">
+                                {!conversationTurns.length ? (
+                                    <div className="rounded-[30px] border border-dashed border-sky-200 bg-[linear-gradient(180deg,#f8fbff,#ffffff)] p-8 text-center shadow-[0_18px_60px_-40px_rgba(14,165,233,0.32)]">
+                                        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-[22px] bg-sky-100 text-sky-700 shadow-inner">
+                                            <Bot className="h-7 w-7" />
                                         </div>
-                                    ) : null}
-
-                                    <div className="space-y-4">
-                                        {turn.responses.map((message) => {
-                                            const linkedResult = message.linkedResultId
-                                                ? results.find((item) => item.id === message.linkedResultId) || null
-                                                : null;
-                                            return (
-                                                <div key={message.id} className="media-studio-message-bubble media-studio-message-assistant px-5 py-4">
+                                        <h3 className="mt-5 text-xl font-semibold tracking-tight text-slate-950">Start creating</h3>
+                                        <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-slate-500">Generate visuals or ask about your workspace.</p>
+                                    </div>
+                                ) : null}
+                                {conversationTurns.map((turn, turnIndex) => {
+                                    const isPendingTurn = loading && activeStage && turn.user && turnIndex === conversationTurns.length - 1;
+                                    return (
+                                        <div key={turn.id} className="media-studio-turn animate-in fade-in slide-in-from-bottom-2 space-y-4 duration-300">
+                                            {turn.user ? (
+                                                <div className="media-studio-message-bubble media-studio-message-user px-5 py-4">
                                                     <div className="flex items-center justify-between gap-3">
-                                                        <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-500">
-                                                            <Bot className="h-3.5 w-3.5 text-indigo-400" />
-                                                            {message.kind === "generation" ? "Creative Output" : "AI Copilot"}
-                                                            {message.answerMode === "clarify" ? (
-                                                                <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[9px] tracking-[0.16em] text-amber-700">
-                                                                    Needs clarity
-                                                                </span>
+                                                        <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-sky-700">
+                                                            <Send className="h-3.5 w-3.5 text-sky-500" />
+                                                            {turn.user.kind === "generation" ? "Your Brief" : "You"}
+                                                        </div>
+                                                        <span className="text-[11px] font-medium text-slate-400">{formatSavedAt(turn.user.createdAt)}</span>
+                                                    </div>
+                                                    <p className="mt-2.5 whitespace-pre-wrap text-[15px] leading-relaxed text-slate-900">{turn.user.content}</p>
+                                                </div>
+                                            ) : null}
+                                            <div className="space-y-4">
+                                                {turn.responses.map((message) => {
+                                                    const linkedResult = message.linkedResultId ? results.find((item) => item.id === message.linkedResultId) || null : null;
+                                                    return (
+                                                        <div key={message.id} className="media-studio-message-bubble media-studio-message-assistant px-5 py-4">
+                                                            <div className="flex items-center justify-between gap-3">
+                                                                <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-500">
+                                                                    <Bot className="h-3.5 w-3.5 text-indigo-400" />
+                                                                    {message.kind === "generation" ? "Creative Output" : "AI Copilot"}
+                                                                    {message.answerMode === "clarify" ? (
+                                                                        <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[9px] tracking-[0.16em] text-amber-700">Needs clarity</span>
+                                                                    ) : null}
+                                                                </div>
+                                                                <span className="text-[11px] font-medium text-slate-400">{formatSavedAt(message.createdAt)}</span>
+                                                            </div>
+                                                            <div className="media-studio-response-text mt-3 rounded-[18px] border border-slate-100 bg-[linear-gradient(180deg,#ffffff,#f8fbff)] px-4 py-3 shadow-sm">
+                                                                <p className="whitespace-pre-wrap text-[14.5px] leading-relaxed text-slate-700">{message.content}</p>
+                                                            </div>
+                                                            {message.sections?.length ? (
+                                                                <div className="mt-4 grid gap-3 md:grid-cols-2">
+                                                                    {message.sections.map((section) => (
+                                                                        <div key={`${message.id}_${section.title}`} className={`rounded-[18px] border px-4 py-3 shadow-sm ${getAssistantSectionTone(section.tone)}`}>
+                                                                            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">{section.title}</p>
+                                                                            <p className="mt-2 whitespace-pre-wrap text-[13.5px] leading-relaxed text-slate-700">{section.body}</p>
+                                                                        </div>
+                                                                    ))}
+                                                                </div>
                                                             ) : null}
-                                                        </div>
-                                                        <span className="text-[11px] font-medium text-slate-400">
-                                                            {formatSavedAt(message.createdAt)}
-                                                        </span>
-                                                    </div>
-                                                    <div className="media-studio-response-text mt-3 rounded-[18px] border border-slate-100 bg-[linear-gradient(180deg,#ffffff,#f8fbff)] px-4 py-3 shadow-sm">
-                                                        <p className="whitespace-pre-wrap text-[14.5px] leading-relaxed text-slate-700">
-                                                            {message.content}
-                                                        </p>
-                                                    </div>
-
-                                                    {message.sections?.length ? (
-                                                        <div className="mt-4 grid gap-3 md:grid-cols-2">
-                                                            {message.sections.map((section) => (
-                                                                <div
-                                                                    key={`${message.id}_${section.title}`}
-                                                                    className={`rounded-[18px] border px-4 py-3 shadow-sm ${getAssistantSectionTone(section.tone)}`}
-                                                                >
-                                                                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">
-                                                                        {section.title}
-                                                                    </p>
-                                                                    <p className="mt-2 whitespace-pre-wrap text-[13.5px] leading-relaxed text-slate-700">
-                                                                        {section.body}
-                                                                    </p>
+                                                            {message.clarificationQuestions?.length ? (
+                                                                <div className="mt-4 rounded-[18px] border border-amber-100 bg-amber-50/75 p-3">
+                                                                    <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-amber-700">
+                                                                        <MessagesSquare className="h-3.5 w-3.5" /> Clarify this
+                                                                    </div>
+                                                                    <p className="mt-2 text-[12px] leading-relaxed text-amber-900">Pick a clarification:</p>
+                                                                    <div className="mt-3 flex flex-wrap gap-2">
+                                                                        {message.clarificationQuestions.map((question) => (
+                                                                            <button key={`${message.id}_${question}`} type="button" onClick={() => setComposer(question)}
+                                                                                className="rounded-full border border-amber-200 bg-white px-3 py-1.5 text-left text-[11px] font-semibold text-amber-800 transition hover:border-amber-300 hover:bg-amber-100">
+                                                                                {question}
+                                                                            </button>
+                                                                        ))}
+                                                                    </div>
                                                                 </div>
-                                                            ))}
-                                                        </div>
-                                                    ) : null}
-
-                                                    {message.clarificationQuestions?.length ? (
-                                                        <div className="mt-4 rounded-[18px] border border-amber-100 bg-amber-50/75 p-3">
-                                                            <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-amber-700">
-                                                                <MessagesSquare className="h-3.5 w-3.5" />
-                                                                Clarify this
-                                                            </div>
-                                                            <p className="mt-2 text-[12px] leading-relaxed text-amber-900">
-                                                                Pick a clarification:
-                                                            </p>
-                                                            <div className="mt-3 flex flex-wrap gap-2">
-                                                                {message.clarificationQuestions.map((question) => (
-                                                                    <button
-                                                                        key={`${message.id}_${question}`}
-                                                                        type="button"
-                                                                        onClick={() => setComposer(question)}
-                                                                        className="rounded-full border border-amber-200 bg-white px-3 py-1.5 text-left text-[11px] font-semibold text-amber-800 transition hover:border-amber-300 hover:bg-amber-100"
-                                                                    >
-                                                                        {question}
-                                                                    </button>
-                                                                ))}
-                                                            </div>
-                                                        </div>
-                                                    ) : null}
-
-                                                    {linkedResult ? (
-                                                        <div className="mt-4 overflow-hidden rounded-[22px] border border-slate-200 bg-slate-50/70 shadow-sm">
-                                                            <div className="flex items-center justify-between border-b border-slate-200/80 px-4 py-2.5">
-                                                                <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">
-                                                                    {linkedResult.type === "video" ? (
-                                                                        <Video className="h-3.5 w-3.5 text-violet-500" />
-                                                                    ) : (
-                                                                        <ImageIcon className="h-3.5 w-3.5 text-sky-500" />
-                                                                    )}
-                                                                    Media Preview
-                                                                </div>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => selectResult(linkedResult.id, { scrollToPreview: true })}
-                                                                    className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[10px] font-semibold text-slate-600 transition hover:border-sky-200 hover:text-sky-700"
-                                                                >
-                                                                    Open in gallery
-                                                                </button>
-                                                            </div>
-                                                            <div className="px-4 py-4">
-                                                                {linkedResult.type === "image" && linkedResult.assetUrl && !brokenAssetIdSet.has(linkedResult.id) ? (
-                                                                    <img
-                                                                        src={buildGalleryAssetUrl(linkedResult)}
-                                                                        alt={linkedResult.prompt}
-                                                                        loading="lazy"
-                                                                        decoding="async"
-                                                                        onLoad={() => clearBrokenAsset(linkedResult.id)}
-                                                                        onError={() => markAssetBroken(linkedResult.id)}
-                                                                        className="max-h-[360px] w-full rounded-[18px] border border-slate-200 bg-white object-contain"
-                                                                    />
-                                                                ) : null}
-                                                                {linkedResult.type === "video" && linkedResult.assetUrl ? (
-                                                                    <video
-                                                                        src={buildGalleryAssetUrl(linkedResult)}
-                                                                        controls
-                                                                        className="max-h-[360px] w-full rounded-[18px] border border-slate-200 bg-black"
-                                                                    />
-                                                                ) : null}
-                                                                {!linkedResult.assetUrl || (linkedResult.type === "image" && brokenAssetIdSet.has(linkedResult.id)) ? (
-                                                                    <div className="flex h-[180px] items-center justify-center rounded-[18px] border border-dashed border-slate-300 bg-white text-slate-400">
-                                                                        <div className="text-center">
-                                                                            <ImageIcon className="mx-auto mb-2 h-7 w-7 opacity-50" />
-                                                                            <p className="text-xs font-medium">Preview loading or unavailable</p>
+                                                            ) : null}
+                                                            {linkedResult ? (
+                                                                <div className="mt-4 overflow-hidden rounded-[22px] border border-slate-200 bg-slate-50/70 shadow-sm">
+                                                                    <div className="flex items-center justify-between border-b border-slate-200/80 px-4 py-2.5">
+                                                                        <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">
+                                                                            {linkedResult.type === "video" ? <Video className="h-3.5 w-3.5 text-violet-500" /> : <ImageIcon className="h-3.5 w-3.5 text-sky-500" />}
+                                                                            Media Preview
+                                                                        </div>
+                                                                        <button type="button" onClick={() => selectResult(linkedResult.id, { scrollToPreview: true })} className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[10px] font-semibold text-slate-600 transition hover:border-sky-200 hover:text-sky-700">Open in gallery</button>
+                                                                    </div>
+                                                                    <div className="px-4 py-4">
+                                                                        {linkedResult.type === "image" && linkedResult.assetUrl && !brokenAssetIdSet.has(linkedResult.id) ? (
+                                                                            <img src={buildGalleryAssetUrl(linkedResult)} alt={linkedResult.prompt} loading="lazy" decoding="async" onLoad={() => clearBrokenAsset(linkedResult.id)} onError={() => markAssetBroken(linkedResult.id)} className="max-h-[360px] w-full rounded-[18px] border border-slate-200 bg-white object-contain" />
+                                                                        ) : null}
+                                                                        {linkedResult.type === "video" && linkedResult.assetUrl ? (
+                                                                            <video src={buildGalleryAssetUrl(linkedResult)} controls className="max-h-[360px] w-full rounded-[18px] border border-slate-200 bg-black" />
+                                                                        ) : null}
+                                                                        {!linkedResult.assetUrl || (linkedResult.type === "image" && brokenAssetIdSet.has(linkedResult.id)) ? (
+                                                                            <div className="flex h-[180px] items-center justify-center rounded-[18px] border border-dashed border-slate-300 bg-white text-slate-400">
+                                                                                <div className="text-center"><ImageIcon className="mx-auto mb-2 h-7 w-7 opacity-50" /><p className="text-xs font-medium">Preview loading or unavailable</p></div>
+                                                                            </div>
+                                                                        ) : null}
+                                                                        <div className="mt-3 flex flex-wrap items-center gap-2">
+                                                                            <span className={`rounded-full border px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] ${resultStatusTone(linkedResult.status)}`}>
+                                                                                {linkedResult.type === "video_plan" ? "Plan" : linkedResult.type === "video" ? "Video" : "Image"}
+                                                                            </span>
+                                                                            <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[10px] font-semibold text-slate-500">{linkedResult.imageModelLabel || selectedMode.label}</span>
                                                                         </div>
                                                                     </div>
-                                                                ) : null}
-                                                                <div className="mt-3 flex flex-wrap items-center gap-2">
-                                                                    <span className={`rounded-full border px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] ${resultStatusTone(linkedResult.status)}`}>
-                                                                        {linkedResult.type === "video_plan"
-                                                                            ? "Plan"
-                                                                            : linkedResult.type === "video"
-                                                                                ? "Video"
-                                                                                : "Image"}
-                                                                    </span>
-                                                                    <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[10px] font-semibold text-slate-500">
-                                                                        {linkedResult.imageModelLabel || selectedMode.label}
-                                                                    </span>
+                                                                </div>
+                                                            ) : null}
+                                                            {message.knowledgeReferences?.length ? (
+                                                                <div className="mt-4 rounded-[18px] border border-slate-100 bg-slate-50/80 p-3">
+                                                                    <p className="mb-2 text-[9px] font-bold uppercase tracking-[0.24em] text-slate-400">Retrieved for this step</p>
+                                                                    <div className="space-y-1.5">
+                                                                        {message.knowledgeReferences.slice(0, 3).map((ref, i) => (
+                                                                            <div key={i} className="rounded-xl border border-white bg-white/70 px-3 py-2 text-[11px] text-slate-600 shadow-sm">
+                                                                                {formatKnowledgeType(ref.type)} · {ref.title}
+                                                                            </div>
+                                                                        ))}
+                                                                    </div>
+                                                                </div>
+                                                            ) : null}
+                                                            {message.suggestedPrompt ? (
+                                                                <button type="button" onClick={() => setComposer(message.suggestedPrompt || "")} className="mt-3 inline-flex items-center gap-2 rounded-xl bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100">
+                                                                    <Sparkles className="h-3.5 w-3.5" /> Use suggestion
+                                                                </button>
+                                                            ) : null}
+                                                        </div>
+                                                    );
+                                                })}
+                                                {isPendingTurn && activeStage ? (
+                                                    <div className="media-studio-message-bubble media-studio-message-assistant px-5 py-4">
+                                                        <div className="flex items-center gap-4">
+                                                            <div className="relative flex h-11 w-11 items-center justify-center rounded-full bg-slate-900 text-white shadow-inner">
+                                                                <span className="absolute inset-0 rounded-full border border-white/10" />
+                                                                <span className="absolute inset-1 rounded-full border border-sky-300/40 animate-ping" />
+                                                                <LoaderCircle className="relative h-4 w-4 animate-spin" />
+                                                            </div>
+                                                            <div className="flex-1">
+                                                                <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-500">
+                                                                    <Bot className="h-3.5 w-3.5 text-indigo-400" />
+                                                                    {activeAction === "generation" ? "Generating Reply" : "Thinking"}
+                                                                </div>
+                                                                <p className="mt-1 text-sm font-semibold text-slate-900">{activeStage.label}</p>
+                                                                <p className="text-xs text-slate-500">{activeStage.detail}</p>
+                                                                <div className="mt-3 grid grid-cols-4 gap-2">
+                                                                    {activeStages.map((stage, index) => (
+                                                                        <div key={stage.label} className={`h-1.5 rounded-full transition-all ${index <= stageIndex ? "bg-sky-500" : "bg-slate-200"}`} />
+                                                                    ))}
                                                                 </div>
                                                             </div>
                                                         </div>
-                                                    ) : null}
-
-                                                    {message.knowledgeReferences?.length ? (
-                                                        <div className="mt-4 rounded-[18px] border border-slate-100 bg-slate-50/80 p-3">
-                                                            <p className="mb-2 text-[9px] font-bold uppercase tracking-[0.24em] text-slate-400">
-                                                                Retrieved for this step
-                                                            </p>
-                                                            <div className="space-y-1.5">
-                                                                {message.knowledgeReferences.slice(0, 3).map((ref, i) => (
-                                                                    <div
-                                                                        key={i}
-                                                                        className="rounded-xl border border-white bg-white/70 px-3 py-2 text-[11px] text-slate-600 shadow-sm"
-                                                                    >
-                                                                        {formatKnowledgeType(ref.type)} · {ref.title}
-                                                                    </div>
-                                                                ))}
-                                                            </div>
-                                                        </div>
-                                                    ) : null}
-
-                                                    {message.suggestedPrompt ? (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setComposer(message.suggestedPrompt || "")}
-                                                            className="mt-3 inline-flex items-center gap-2 rounded-xl bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100"
-                                                        >
-                                                            <Sparkles className="h-3.5 w-3.5" />
-                                                            Use suggestion
-                                                        </button>
-                                                    ) : null}
-                                                </div>
-                                            );
-                                        })}
-
-                                        {isPendingTurn && activeStage ? (
-                                            <div className="media-studio-message-bubble media-studio-message-assistant px-5 py-4">
-                                                <div className="flex items-center gap-4">
-                                                    <div className="relative flex h-11 w-11 items-center justify-center rounded-full bg-slate-900 text-white shadow-inner">
-                                                        <span className="absolute inset-0 rounded-full border border-white/10" />
-                                                        <span className="absolute inset-1 rounded-full border border-sky-300/40 animate-ping" />
-                                                        <LoaderCircle className="relative h-4 w-4 animate-spin" />
                                                     </div>
-                                                    <div className="flex-1">
-                                                        <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-500">
-                                                            <Bot className="h-3.5 w-3.5 text-indigo-400" />
-                                                            {activeAction === "generation" ? "Generating Reply" : "Thinking"}
-                                                        </div>
-                                                        <p className="mt-1 text-sm font-semibold text-slate-900">{activeStage.label}</p>
-                                                        <p className="text-xs text-slate-500">{activeStage.detail}</p>
-                                                        <div className="mt-3 grid grid-cols-4 gap-2">
-                                                            {activeStages.map((stage, index) => (
-                                                                <div
-                                                                    key={stage.label}
-                                                                    className={`h-1.5 rounded-full transition-all ${
-                                                                        index <= stageIndex ? "bg-sky-500" : "bg-slate-200"
-                                                                    }`}
-                                                                />
-                                                            ))}
-                                                        </div>
-                                                    </div>
-                                                </div>
+                                                ) : null}
                                             </div>
-                                        ) : null}
-                                    </div>
-                                </div>
-                            );
-                        })}
-                            <div className="h-4" />
-                        </div>
-
-                        <div
-                            ref={composerPanelRef}
-                            className="media-studio-composer relative z-20 shrink-0 border-t border-slate-200/70 bg-white/94 px-4 py-4 shadow-[0_-16px_40px_-28px_rgba(15,23,42,0.22)] backdrop-blur-xl md:px-6"
-                        >
-                            <div className="space-y-3">
-                                {suggestedPrompt ? (
-                                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-[22px] border border-indigo-100 bg-[linear-gradient(135deg,#eef2ff,#ffffff)] px-4 py-3">
-                                        <div className="min-w-0">
-                                            <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-indigo-500">
-                                                <Sparkles className="h-3.5 w-3.5" />
-                                                Suggestion
-                                            </div>
-                                            <p className="mt-2 text-[12px] leading-relaxed text-slate-600">
-                                                {suggestedPrompt}
-                                            </p>
                                         </div>
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                setComposer(suggestedPrompt);
-                                                setInteractionMode("generate");
-                                            }}
-                                            className="rounded-full border border-indigo-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-indigo-700 shadow-sm transition hover:border-indigo-300 hover:bg-indigo-50"
-                                        >
-                                            Use as creative brief
-                                        </button>
-                                    </div>
-                                ) : null}
+                                    );
+                                })}
+                                <div className="h-4" />
+                            </div>
 
-                                <div className="flex flex-wrap items-center gap-2">
-                                    {(effectiveMode === "image_from_reference" || effectiveMode === "video_from_reference") ? (
-                                        <label className="flex cursor-pointer items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-emerald-700 shadow-sm transition hover:bg-emerald-100">
-                                            <Upload className="h-3.5 w-3.5" />
-                                            <span>{referenceFile ? referenceFile.name : "Attach Reference"}</span>
-                                            <input
-                                                type="file"
-                                                accept={effectiveMode === "image_from_reference" ? "image/*" : "image/*,video/*"}
-                                                onChange={(e) => setReferenceFile(e.target.files?.[0] || null)}
-                                                className="hidden"
-                                            />
-                                        </label>
+                            <div ref={composerPanelRef} className="media-studio-composer relative z-20 shrink-0 border-t border-slate-100 bg-white/96 px-3 py-2.5 shadow-[0_-12px_32px_-20px_rgba(15,23,42,0.14)] backdrop-blur-xl md:px-4">
+                                <div className="space-y-2">
+                                    {suggestedPrompt ? (
+                                        <div className="flex items-center justify-between gap-2 rounded-2xl border border-indigo-100 bg-indigo-50/60 px-3 py-2">
+                                            <p className="min-w-0 truncate text-[11px] text-slate-600"><span className="font-bold text-indigo-600">Suggestion: </span>{suggestedPrompt}</p>
+                                            <button type="button" onClick={() => { setComposer(suggestedPrompt); setInteractionMode("generate"); }} className="shrink-0 rounded-full border border-indigo-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-indigo-700 transition hover:bg-indigo-50">Use</button>
+                                        </div>
                                     ) : null}
 
-                                    <label className="flex cursor-pointer items-center gap-2 rounded-full border border-sky-200 bg-sky-50 px-3 py-1.5 text-[11px] font-semibold text-sky-700 shadow-sm transition hover:bg-sky-100">
-                                        <ImageIcon className="h-3.5 w-3.5" />
-                                        <span>Attach Photos for AI</span>
-                                        <input
-                                            type="file"
-                                            accept="image/*"
-                                            multiple
-                                            className="hidden"
-                                            onChange={(event) => {
-                                                handleAttachmentSelect(event.target.files);
-                                                event.currentTarget.value = "";
-                                            }}
-                                        />
-                                    </label>
+                                    {/* Attachments row — only when present */}
+                                    {(attachmentFiles.length > 0 || referenceFile || needsReference) && (
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                            {needsReference && (
+                                                <label className="flex cursor-pointer items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700 transition hover:bg-emerald-100">
+                                                    <Upload className="h-3 w-3" />
+                                                    <span>{referenceFile ? referenceFile.name.slice(0, 20) : "Attach Ref"}</span>
+                                                    <input type="file" accept={effectiveMode === "image_from_reference" ? "image/*" : "image/*,video/*"} onChange={(e) => setReferenceFile(e.target.files?.[0] || null)} className="hidden" />
+                                                </label>
+                                            )}
+                                            {attachmentFiles.map((file, index) => (
+                                                <span key={`${file.name}-${file.lastModified}-${index}`} className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-1 text-[10px] font-medium text-slate-600">
+                                                    <ImageIcon className="h-3 w-3 text-sky-600" />
+                                                    <span className="max-w-[140px] truncate">{file.name}</span>
+                                                    <button type="button" onClick={() => removeAttachment(index)} className="text-slate-400 hover:text-red-500"><X className="h-3 w-3" /></button>
+                                                </span>
+                                            ))}
+                                        </div>
+                                    )}
 
-                                    <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-500 shadow-sm">
-                                        {interactionMode === "auto" ? routedPrompt.label : activeLaneDetail}
-                                    </span>
-
-                                    {referenceFile ? (
-                                        <button
-                                            type="button"
-                                            onClick={() => setReferenceFile(null)}
-                                            className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-500 transition hover:border-red-200 hover:text-red-500"
-                                        >
-                                            <X className="h-3.5 w-3.5" />
-                                            Remove reference
-                                        </button>
-                                    ) : null}
-                                </div>
-
-                                {attachmentFiles.length ? (
-                                    <div className="flex flex-wrap gap-2">
-                                        {attachmentFiles.map((file, index) => (
-                                            <span
-                                                key={`${file.name}-${file.lastModified}-${index}`}
-                                                className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-600 shadow-sm"
-                                            >
-                                                <ImageIcon className="h-3.5 w-3.5 text-sky-600" />
-                                                <span className="max-w-[220px] truncate">{file.name}</span>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => removeAttachment(index)}
-                                                    className="text-slate-400 transition hover:text-red-500"
-                                                    aria-label={`Remove ${file.name}`}
-                                                >
-                                                    <X className="h-3.5 w-3.5" />
-                                                </button>
-                                            </span>
-                                        ))}
-                                    </div>
-                                ) : null}
-
-                                <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
-                                    <div className="media-studio-prompt-box relative flex-1 rounded-[24px] border border-slate-200/80 bg-white shadow-[0_4px_20px_-10px_rgba(15,23,42,0.08)] transition-all focus-within:border-sky-300 focus-within:ring-4 focus-within:ring-sky-100/50">
-                                        <textarea
-                                            value={composer}
-                                            onFocus={() => setIsContextExpanded(false)}
-                                            onChange={(e) => setComposer(e.target.value)}
-                                            onKeyDown={(e) => {
-                                                if (e.key === "Enter" && !e.shiftKey) {
-                                                    e.preventDefault();
-                                                    if (composer.trim()) {
-                                                        void handleSubmitComposer();
+                                    {/* Textarea + controls row */}
+                                    <div className="flex items-end gap-2">
+                                        <div className="relative flex-1 overflow-hidden rounded-[20px] border border-slate-200/90 bg-white shadow-[0_2px_12px_-6px_rgba(15,23,42,0.1)] transition-all focus-within:border-sky-300 focus-within:ring-2 focus-within:ring-sky-100">
+                                            <textarea
+                                                value={composer}
+                                                onFocus={() => setIsContextExpanded(false)}
+                                                onChange={(e) => setComposer(e.target.value)}
+                                                onKeyDown={(e) => {
+                                                    if (e.key === "Enter" && !e.shiftKey) {
+                                                        e.preventDefault();
+                                                        if (composer.trim()) void handleSubmitComposer();
                                                     }
-                                                }
-                                            }}
-                                            className="min-h-[76px] max-h-[220px] w-full resize-none border-0 bg-transparent px-5 py-4 text-sm leading-relaxed text-slate-950 placeholder:text-slate-400 focus:ring-0"
-                                            placeholder={composerPlaceholder}
-                                        />
-                                        <div className="absolute right-2 bottom-2">
+                                                }}
+                                                className="min-h-[52px] max-h-[160px] w-full resize-none border-0 bg-transparent px-4 py-3 text-[13px] leading-relaxed text-slate-950 placeholder:text-slate-400 focus:ring-0"
+                                                placeholder={composerPlaceholder}
+                                            />
+                                        </div>
+                                        {/* Right side controls */}
+                                        <div className="flex shrink-0 flex-col items-end gap-1.5 pb-0.5">
                                             {loading ? (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        if (abortControllerRef.current) {
-                                                            abortControllerRef.current.abort();
-                                                            abortControllerRef.current = null;
-                                                        }
-                                                        setLoading(false);
-                                                        setActiveAction(null);
-                                                    }}
-                                                    className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-slate-900 bg-slate-900 shadow-md transition hover:bg-slate-800"
-                                                >
-                                                    <Square className="h-3.5 w-3.5 fill-white text-white" />
+                                                <button type="button" onClick={() => { if (abortControllerRef.current) { abortControllerRef.current.abort(); abortControllerRef.current = null; } setLoading(false); setActiveAction(null); }} className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-slate-900 bg-slate-900 shadow transition hover:bg-slate-800">
+                                                    <Square className="h-3 w-3 fill-white text-white" />
                                                 </button>
                                             ) : (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => void handleSubmitComposer()}
-                                                    disabled={!composer.trim() || quotaBlocked}
-                                                    className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-900 text-white shadow-md transition hover:bg-slate-800 disabled:opacity-40"
-                                                >
+                                                <button type="button" onClick={() => void handleSubmitComposer()} disabled={!composer.trim() || quotaBlocked} className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-900 text-white shadow transition hover:bg-slate-800 disabled:opacity-40">
                                                     <ArrowUp className="h-4 w-4" />
                                                 </button>
                                             )}
                                         </div>
                                     </div>
 
-                                    <div className="flex shrink-0 flex-wrap items-center gap-2 lg:w-[360px] lg:justify-end">
-                                        {effectiveAction === "generate" && (effectiveMode === "text_to_image" || effectiveMode === "image_from_reference") ? (
+                                    {/* Bottom bar: selectors + attach + hint */}
+                                    <div className="flex items-center justify-between gap-2">
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                            <label className="flex cursor-pointer items-center gap-1 rounded-full border border-sky-100 bg-sky-50 px-2.5 py-1 text-[10px] font-semibold text-sky-600 transition hover:bg-sky-100">
+                                                <ImageIcon className="h-3 w-3" /> Photos
+                                                <input type="file" accept="image/*" multiple className="hidden" onChange={(event) => { handleAttachmentSelect(event.target.files); event.currentTarget.value = ""; }} />
+                                            </label>
+                                            {effectiveAction === "generate" && (effectiveMode === "text_to_image" || effectiveMode === "image_from_reference") ? (
+                                                <div className="relative">
+                                                    <select value={imageModel} onChange={(e) => setImageModel(e.target.value as ImageModelSelection)} className="h-7 appearance-none rounded-full border border-slate-200 bg-white pl-2 pr-6 text-[10px] font-semibold text-slate-600 outline-none focus:border-sky-300 cursor-pointer">
+                                                        <option value="nexen_2">Nexen 2</option>
+                                                        <option value="nexen">Nexen</option>
+                                                        <option value="auto">Auto</option>
+                                                    </select>
+                                                    <div className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400"><ChevronDown className="h-3 w-3" /></div>
+                                                </div>
+                                            ) : null}
                                             <div className="relative">
-                                                <select
-                                                    value={imageModel}
-                                                    onChange={(e) => setImageModel(e.target.value as ImageModelSelection)}
-                                                    className="h-[56px] appearance-none rounded-[20px] border border-slate-200 bg-white pl-10 pr-10 text-xs font-semibold text-slate-700 shadow-sm outline-none focus:border-sky-300 focus:ring-4 focus:ring-sky-100 cursor-pointer"
-                                                >
-                                                    <option value="nexen_2">Nexen 2 (Gemini Flash Image)</option>
-                                                    <option value="nexen">Nexen</option>
-                                                    <option value="auto">Auto</option>
+                                                <select value={interactionMode === "auto" ? displayedMode : mode} onChange={(e) => { setMode(e.target.value as MediaMode); setInteractionMode("generate"); }} className="h-7 appearance-none rounded-full border border-slate-200 bg-white pl-2 pr-6 text-[10px] font-semibold text-slate-600 outline-none focus:border-sky-300 cursor-pointer">
+                                                    {MODE_META.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
                                                 </select>
-                                                <div className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500">
-                                                    <ImageIcon className="h-4 w-4" />
-                                                </div>
-                                                <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
-                                                    <ChevronDown className="h-4 w-4" />
-                                                </div>
-                                            </div>
-                                        ) : null}
-
-                                        <div className="relative min-w-[180px]">
-                                            <select
-                                                value={interactionMode === "auto" ? displayedMode : mode}
-                                                onChange={(e) => {
-                                                    setMode(e.target.value as MediaMode);
-                                                    setInteractionMode("generate");
-                                                }}
-                                                className="h-[56px] w-full appearance-none rounded-[20px] border border-slate-200 bg-white pl-10 pr-10 text-xs font-semibold text-slate-700 shadow-sm outline-none focus:border-sky-300 focus:ring-4 focus:ring-sky-100 cursor-pointer"
-                                            >
-                                                {MODE_META.map((m) => (
-                                                    <option key={m.id} value={m.id}>{m.label}</option>
-                                                ))}
-                                            </select>
-                                            <div className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500">
-                                                <Wand2 className="h-4 w-4" />
-                                            </div>
-                                            <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
-                                                <ChevronDown className="h-4 w-4" />
+                                                <div className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400"><ChevronDown className="h-3 w-3" /></div>
                                             </div>
                                         </div>
-                                    </div>
-                                </div>
-
-                                <div className="flex items-center justify-between px-1 text-[11px] text-slate-400">
-                                    <div>
-                                        {quotaBlocked
-                                            ? `Gemini cooldown active till ${formatDateTime(usageState?.blockedUntil)}`
-                                            : <>Press <kbd className="rounded border border-slate-200 bg-slate-50 px-1 font-mono">Enter ↵</kbd> to {effectiveAction === "generate" ? "generate" : "send"}</>}
-                                    </div>
-                                    <div className="text-right">
-                                        <span className="font-medium text-slate-500">
-                                            {loading
-                                                ? activeStage?.detail || "Working..."
-                                                : interactionMode === "auto"
-                                                    ? routedPrompt.reason
-                                                    : effectiveAction === "generate"
-                                                        ? "Generation-first lane"
-                                                        : "Answer-first lane"}
+                                        <span className="shrink-0 text-[10px] text-slate-400">
+                                            {quotaBlocked ? "Cooldown active" : loading ? (activeStage?.detail || "Working…") : <>↵ to {effectiveAction === "generate" ? "generate" : "send"}</>}
                                         </span>
                                     </div>
                                 </div>
                             </div>
                         </div>
-                    </div>
 
-                    <div className="media-studio-gallery flex min-h-0 flex-col bg-[linear-gradient(180deg,#f8fbff,#ffffff)] xl:border-l xl:border-slate-200/70">
-                        <div className="flex h-16 items-center justify-between border-b border-slate-200/70 bg-white/72 px-5 backdrop-blur-md">
-                            <div>
-                                <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-slate-500">Output Gallery</span>
-                                <p className="mt-1 text-[11px] text-slate-400">Preview · History</p>
+                        {/* ── Output Gallery ── */}
+                        <div className="media-studio-gallery flex min-h-0 flex-col bg-[linear-gradient(180deg,#f8fbff,#ffffff)] xl:border-l xl:border-slate-100">
+                            <div className="flex h-16 items-center justify-between border-b border-slate-100 bg-white/72 px-5 backdrop-blur-md">
+                                <div>
+                                    <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-slate-500">Output Gallery</span>
+                                    <p className="mt-1 text-[11px] text-slate-400">Preview · History</p>
+                                </div>
+                                <div className="flex gap-2">
+                                    <span className="tool-chip bg-white shadow-sm"><History className="mr-1 h-3.5 w-3.5" /> {results.length}</span>
+                                    <button type="button" onClick={() => void loadMediaContext()} disabled={mediaContextLoading} className="tool-chip cursor-pointer bg-white shadow-sm transition hover:bg-sky-50 disabled:cursor-not-allowed disabled:opacity-60">
+                                        <RefreshCcw className={`h-3.5 w-3.5 ${mediaContextLoading ? "animate-spin" : ""}`} />
+                                    </button>
+                                </div>
                             </div>
-                            <div className="flex gap-2">
-                                <span className="tool-chip bg-white shadow-sm"><History className="mr-1 h-3.5 w-3.5" /> {results.length}</span>
-                                <button
-                                    type="button"
-                                    onClick={() => void loadMediaContext()}
-                                    disabled={mediaContextLoading}
-                                    className="tool-chip cursor-pointer bg-white shadow-sm transition hover:bg-sky-50 disabled:cursor-not-allowed disabled:opacity-60"
-                                >
-                                    <RefreshCcw className={`h-3.5 w-3.5 ${mediaContextLoading ? "animate-spin" : ""}`} />
-                                </button>
-                            </div>
-                        </div>
-
-                        <div ref={galleryScrollRef} className="media-studio-gallery-scroll flex-1 overflow-y-auto">
-                            <div className="border-b border-slate-200/50 bg-[linear-gradient(180deg,#f8fbff,#ffffff)] p-5 pb-5 shadow-sm">
-                                <div className="mb-3 flex items-center justify-between gap-3">
-                                    <h3 className="text-[10px] font-bold uppercase tracking-[0.24em] text-indigo-400">Active Preview</h3>
-                                    {primaryResult ? (
-                                        <span className={`rounded-full border px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] ${resultStatusTone(primaryResult.status)}`}>
-                                            {primaryResult.type === "video_plan"
-                                                ? "Plan"
-                                                : primaryResult.type === "video"
-                                                    ? "Video"
-                                                    : "Image"}
-                                        </span>
+                            <div ref={galleryScrollRef} className="media-studio-gallery-scroll flex-1 overflow-y-auto">
+                                <div className="border-b border-slate-100 bg-[linear-gradient(180deg,#f8fbff,#ffffff)] p-5 pb-5 shadow-sm">
+                                    <div className="mb-3 flex items-center justify-between gap-3">
+                                        <h3 className="text-[10px] font-bold uppercase tracking-[0.24em] text-indigo-400">Active Preview</h3>
+                                        {primaryResult ? (
+                                            <span className={`rounded-full border px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] ${resultStatusTone(primaryResult.status)}`}>
+                                                {primaryResult.type === "video_plan" ? "Plan" : primaryResult.type === "video" ? "Video" : "Image"}
+                                            </span>
+                                        ) : null}
+                                    </div>
+                                    {!primaryResult ? (
+                                        <div className="flex h-[240px] items-center justify-center rounded-[24px] border border-dashed border-slate-300 bg-white/50 text-slate-400 shadow-sm">
+                                            <div className="text-center"><ImageIcon className="mx-auto mb-2 h-8 w-8 opacity-50" /><p className="text-xs">Outputs appear here</p></div>
+                                        </div>
+                                    ) : (
+                                        <div className="rounded-[24px] border border-slate-200/80 bg-white p-2 shadow-sm">
+                                            {primaryResult.type === "image" && primaryResult.assetUrl && !brokenAssetIdSet.has(primaryResult.id) ? (
+                                                <img src={buildGalleryAssetUrl(primaryResult)} alt="Output" loading="eager" decoding="async" onLoad={() => clearBrokenAsset(primaryResult.id)} onError={() => markAssetBroken(primaryResult.id)} className="w-full rounded-[18px] bg-slate-100 object-cover" />
+                                            ) : null}
+                                            {primaryResult.type === "video" && primaryResult.assetUrl ? (
+                                                <video src={buildGalleryAssetUrl(primaryResult)} controls className="w-full rounded-[18px] bg-black" />
+                                            ) : null}
+                                            {((primaryResult.type === "image" && (!primaryResult.assetUrl || brokenAssetIdSet.has(primaryResult.id))) || (primaryResult.type !== "image" && !primaryResult.assetUrl)) && (
+                                                <div className="flex h-[240px] items-center justify-center rounded-[18px] border border-dashed border-slate-300 bg-slate-50 text-slate-400">
+                                                    <div className="text-center"><ImageIcon className="mx-auto mb-2 h-8 w-8 opacity-50" /><p className="text-xs font-medium">Asset preview unavailable</p><p className="mt-1 text-[11px] text-slate-400">Refresh history to reload this output.</p></div>
+                                                </div>
+                                            )}
+                                            <div className="mt-3 px-2 pb-1">
+                                                <p className="line-clamp-2 text-[13px] font-medium text-slate-800">{primaryResult.prompt}</p>
+                                                <div className="mt-2 flex flex-wrap gap-2">
+                                                    <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-500">{primaryResult.imageModelLabel || effectiveModeMeta.label}</span>
+                                                    <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-500">{formatSavedAt(primaryResult.createdAt)}</span>
+                                                </div>
+                                                <AssetActionsBar asset={primaryResult} onPublish={setPublishConfig} />
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                                <div className="p-5 pb-10">
+                                    {results.length > 0 ? (
+                                        <div>
+                                            <h3 className="mb-3 text-[10px] font-bold uppercase tracking-[0.24em] text-slate-400">Shared History</h3>
+                                            <div className="grid grid-cols-2 gap-3">
+                                                {results.map((r) => (
+                                                    <button key={r.id} type="button" onClick={() => selectResult(r.id, { scrollToPreview: true })}
+                                                        className={`group relative aspect-square w-full overflow-hidden rounded-[20px] border transition ${primaryResult?.id === r.id ? "border-sky-400 ring-2 ring-sky-100" : "border-slate-200 hover:border-slate-300"}`}>
+                                                        {r.type === "image" && r.assetUrl && !brokenAssetIdSet.has(r.id) ? (
+                                                            <>
+                                                                {!loadedAssetIdSet.has(r.id) ? <div className="skeleton absolute inset-0" /> : null}
+                                                                <img src={buildGalleryAssetUrl(r)} className={`h-full w-full object-cover transition duration-500 ${loadedAssetIdSet.has(r.id) ? "scale-100 opacity-100" : "scale-[1.02] opacity-0"}`} alt="" loading="lazy" decoding="async" onLoad={() => { clearBrokenAsset(r.id); markAssetLoaded(r.id); }} onError={() => markAssetBroken(r.id)} />
+                                                            </>
+                                                        ) : (
+                                                            <div className="flex h-full w-full items-center justify-center bg-slate-100 text-slate-400">
+                                                                {r.type === "video" ? <Video className="h-6 w-6" /> : <ImageIcon className="h-6 w-6" />}
+                                                            </div>
+                                                        )}
+                                                        <div className="absolute left-2 top-2 rounded-full bg-black/55 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.18em] text-white">
+                                                            {r.type === "video_plan" ? "Plan" : r.type === "video" ? "Video" : "Image"}
+                                                        </div>
+                                                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 p-2 opacity-0 transition-opacity group-hover:opacity-100">
+                                                            <p className="truncate text-[10px] font-medium text-white">{r.prompt}</p>
+                                                        </div>
+                                                    </button>
+                                                ))}
+                                            </div>
+                                            {loadingMoreHistory ? (
+                                                <div className="mt-4 grid grid-cols-2 gap-3">
+                                                    {Array.from({ length: 4 }).map((_, index) => (
+                                                        <div key={index} className="aspect-square overflow-hidden rounded-[20px] border border-slate-200 bg-white p-2"><div className="skeleton h-full w-full rounded-[16px]" /></div>
+                                                    ))}
+                                                </div>
+                                            ) : null}
+                                        </div>
                                     ) : null}
                                 </div>
-                                {!primaryResult ? (
-                                    <div className="flex h-[240px] items-center justify-center rounded-[24px] border border-dashed border-slate-300 bg-white/50 text-slate-400 shadow-sm">
-                                        <div className="text-center">
-                                            <ImageIcon className="mx-auto mb-2 h-8 w-8 opacity-50" />
-                                            <p className="text-xs">Outputs appear here</p>
-                                        </div>
-                                    </div>
-                                ) : (
-                                    <div className="rounded-[24px] border border-slate-200/80 bg-white p-2 shadow-sm">
-                                        {primaryResult.type === "image" && primaryResult.assetUrl && !brokenAssetIdSet.has(primaryResult.id) ? (
-                                            <img
-                                                src={buildGalleryAssetUrl(primaryResult)}
-                                                alt="Output"
-                                                loading="eager"
-                                                decoding="async"
-                                                onLoad={() => clearBrokenAsset(primaryResult.id)}
-                                                onError={() => markAssetBroken(primaryResult.id)}
-                                                className="w-full rounded-[18px] bg-slate-100 object-cover"
-                                            />
-                                        ) : null}
-                                        {primaryResult.type === "video" && primaryResult.assetUrl ? (
-                                            <video src={buildGalleryAssetUrl(primaryResult)} controls className="w-full rounded-[18px] bg-black" />
-                                        ) : null}
-                                        {((primaryResult.type === "image" && (!primaryResult.assetUrl || brokenAssetIdSet.has(primaryResult.id))) ||
-                                            (primaryResult.type !== "image" && !primaryResult.assetUrl)) && (
-                                            <div className="flex h-[240px] items-center justify-center rounded-[18px] border border-dashed border-slate-300 bg-slate-50 text-slate-400">
-                                                <div className="text-center">
-                                                    <ImageIcon className="mx-auto mb-2 h-8 w-8 opacity-50" />
-                                                    <p className="text-xs font-medium">Asset preview unavailable</p>
-                                                    <p className="mt-1 text-[11px] text-slate-400">Refresh history to reload this output.</p>
-                                                </div>
-                                            </div>
-                                        )}
-                                        <div className="mt-3 px-2 pb-1">
-                                            <p className="line-clamp-2 text-[13px] font-medium text-slate-800">{primaryResult.prompt}</p>
-                                            <div className="mt-2 flex flex-wrap gap-2">
-                                                <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-500">
-                                                    {primaryResult.imageModelLabel || effectiveModeMeta.label}
-                                                </span>
-                                                <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-500">
-                                                    {formatSavedAt(primaryResult.createdAt)}
-                                                </span>
-                                            </div>
-                                            <AssetActionsBar asset={primaryResult} onPublish={setPublishConfig} />
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-
-                            <div className="p-5 pb-10">
-                                {results.length > 0 ? (
-                                    <div>
-                                        <h3 className="mb-3 text-[10px] font-bold uppercase tracking-[0.24em] text-slate-400">Shared History</h3>
-                                        <div className="grid grid-cols-2 gap-3">
-                                            {results.map((r) => (
-                                                <button
-                                                    key={r.id}
-                                                    type="button"
-                                                    onClick={() => selectResult(r.id, { scrollToPreview: true })}
-                                                    className={`group relative aspect-square w-full overflow-hidden rounded-[20px] border transition ${
-                                                        primaryResult?.id === r.id ? "border-sky-400 ring-2 ring-sky-100" : "border-slate-200 hover:border-slate-300"
-                                                    }`}
-                                                >
-                                                    {r.type === "image" && r.assetUrl && !brokenAssetIdSet.has(r.id) ? (
-                                                        <>
-                                                            {!loadedAssetIdSet.has(r.id) ? <div className="skeleton absolute inset-0" /> : null}
-                                                            <img
-                                                                src={buildGalleryAssetUrl(r)}
-                                                                className={`h-full w-full object-cover transition duration-500 ${loadedAssetIdSet.has(r.id) ? "scale-100 opacity-100" : "scale-[1.02] opacity-0"}`}
-                                                                alt=""
-                                                                loading="lazy"
-                                                                decoding="async"
-                                                                onLoad={() => {
-                                                                    clearBrokenAsset(r.id);
-                                                                    markAssetLoaded(r.id);
-                                                                }}
-                                                                onError={() => markAssetBroken(r.id)}
-                                                            />
-                                                        </>
-                                                    ) : (
-                                                        <div className="flex h-full w-full items-center justify-center bg-slate-100 text-slate-400">
-                                                            {r.type === "video" ? <Video className="h-6 w-6" /> : <ImageIcon className="h-6 w-6" />}
-                                                        </div>
-                                                    )}
-                                                    <div className="absolute left-2 top-2 rounded-full bg-black/55 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.18em] text-white">
-                                                        {r.type === "video_plan" ? "Plan" : r.type === "video" ? "Video" : "Image"}
-                                                    </div>
-                                                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 p-2 opacity-0 transition-opacity group-hover:opacity-100">
-                                                        <p className="truncate text-[10px] font-medium text-white">{r.prompt}</p>
-                                                    </div>
-                                                </button>
-                                            ))}
-                                        </div>
-                                        {loadingMoreHistory ? (
-                                            <div className="mt-4 grid grid-cols-2 gap-3">
-                                                {Array.from({ length: 4 }).map((_, index) => (
-                                                    <div key={index} className="aspect-square overflow-hidden rounded-[20px] border border-slate-200 bg-white p-2">
-                                                        <div className="skeleton h-full w-full rounded-[16px]" />
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        ) : null}
-                                    </div>
-                                ) : null}
                             </div>
                         </div>
+
                     </div>
-                </div>
-            </PageShell>
+                </PageShell>
+            </div>
         </div>
     );
 }

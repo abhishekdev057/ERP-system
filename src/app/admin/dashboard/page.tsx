@@ -436,10 +436,10 @@ export default function AdminDashboardPage() {
                 </div>
                 <div className="text-right text-xs text-slate-500 space-y-0.5">
                   <p className={`font-semibold ${memoryPressureHigh ? "text-rose-600" : "text-emerald-600"}`}>
-                    {systemStatus?.resources.memory.usedPercent || 0}% in use
+                    {systemStatus?.resources.memory.usedPercent || 0}% apps
                   </p>
                   <p className="text-[10px] text-slate-400">
-                    tuned for {systemStatus?.platform.runtimeProfile.totalMemoryGb || 0} GB
+                    {formatBytes(systemStatus?.resources.memory.freeBytes || 0)} available
                   </p>
                 </div>
               </div>

@@ -39,6 +39,7 @@ export type CustomPdfTemplateConfig = {
     baseTemplateId: PdfTemplateId;
     palette: PdfTemplatePalette;
     watermarkOpacity: number;
+    backgroundImageUri?: string;
 };
 
 export const PDF_TEMPLATES: Record<PdfTemplateId, PdfTemplateConfig> = {

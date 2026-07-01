@@ -601,6 +601,7 @@ export default function OrganizationProfileClient({ organization }: Props) {
                         title="Next actions"
                         direction="vertical"
                         links={[
+                            { label: "AI Knowledge Base", href: "/org/knowledge", icon: Sparkles, description: "Manage what's indexed and retrain the AI" },
                             { label: "Question Extractor", href: "/content-studio/extractor", icon: FileText, description: "Extract questions and generate slides" },
                             { label: "Media Studio", href: "/content-studio/media", icon: Sparkles, description: "Generate AI visuals with institute context" },
                             { label: "Tool Hub", href: "/content-studio", icon: BookOpen, description: "All studio workspaces in one place" },

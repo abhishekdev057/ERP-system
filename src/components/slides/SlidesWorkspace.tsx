@@ -1,26 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowUpRight,
   BookImage,
   BookOpen,
-  Brush,
   ChevronLeft,
   ChevronRight,
   Download,
-  FileImage,
   FileStack,
+  ImagePlus,
   LoaderCircle,
   Palette,
-  Plus,
   RefreshCcw,
   Search,
   Sparkles,
   SwatchBook,
   Upload,
   Wand2,
+  X,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { StudioWorkspaceHero } from "@/components/content-studio/StudioWorkspaceHero";
@@ -218,22 +217,6 @@ function hasRenderableSlidesQuestion(
   );
 }
 
-function templateTone(templateId: PdfTemplateId) {
-  switch (templateId) {
-    case "board":
-      return "from-emerald-100 via-emerald-50 to-lime-50";
-    case "simple":
-      return "from-slate-200 via-slate-50 to-white";
-    case "sleek":
-      return "from-sky-100 via-white to-indigo-50";
-    case "academic":
-      return "from-amber-50 via-white to-orange-50";
-    case "agriculture":
-      return "from-lime-50 via-white to-emerald-50";
-    default:
-      return "from-slate-100 via-white to-blue-50";
-  }
-}
 
 function getLayoutFamilyLabel(templateId: PdfTemplateId) {
   return PDF_TEMPLATES[templateId]?.name || templateId;
@@ -1336,147 +1319,173 @@ export function SlidesWorkspace() {
               <div className="flex flex-1 flex-col overflow-hidden">
                 <div className="shrink-0 flex items-center justify-between px-4 py-3">
                   <div>
-                    <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Template Lab</p>
+                    <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Template Studio</p>
                     <p className="mt-0.5 line-clamp-1 text-sm font-bold text-slate-900">{templateDraft.name}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => {
-                      setSelectedTemplateId("builtin:board");
-                      setTemplateDraft(buildCustomTemplate("board", "New Slide Template"));
+                      setSelectedTemplateId("builtin:professional");
+                      setTemplateDraft(buildCustomTemplate("professional", "My Template"));
                       setTemplateNote("");
                     }}
-                    className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:bg-slate-50"
+                    className="flex items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-700 hover:bg-sky-100"
                   >
-                    <Plus className="h-4 w-4" />
+                    <ImagePlus className="h-3.5 w-3.5" />
+                    New
                   </button>
                 </div>
 
                 <div className="flex-1 space-y-3 overflow-y-auto px-4 pb-4">
-                  {/* Current theme swatch */}
-                  <div
-                    className={`rounded-2xl border border-white/70 bg-gradient-to-br ${templateTone(templateDraft.baseTemplateId)} p-4`}
-                  >
-                    <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-600/80">Current theme</p>
-                    <p className="mt-1 text-sm font-bold text-slate-950">{templateDraft.name}</p>
-                    <p className="text-xs text-slate-600">{getLayoutFamilyLabel(templateDraft.baseTemplateId)}</p>
-                    <div className="mt-3 grid grid-cols-4 gap-1.5">
-                      {[
-                        templateDraft.palette.pageBg,
-                        templateDraft.palette.accent,
-                        templateDraft.palette.hindi,
-                        templateDraft.palette.optionLabel,
-                      ].map((color, index) => (
-                        <span
-                          key={`snap-${index}-${color}`}
-                          className="h-7 rounded-2xl border border-white/70"
-                          style={{ background: color }}
-                        />
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Name + layout selectors */}
+                  {/* Name + base style */}
                   <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3">
                     <label className="block space-y-1.5 text-xs">
                       <span className="font-semibold text-slate-600">Template name</span>
                       <input
                         value={templateDraft.name}
                         onChange={(event) =>
-                          setTemplateDraft((previous) => ({
-                            ...previous,
-                            name: event.target.value,
-                          }))
+                          setTemplateDraft((previous) => ({ ...previous, name: event.target.value }))
                         }
                         className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-700 outline-none transition focus:border-sky-300 focus:ring-2 focus:ring-sky-100"
                       />
                     </label>
                     <label className="block space-y-1.5 text-xs">
-                      <span className="font-semibold text-slate-600">Layout family</span>
+                      <span className="font-semibold text-slate-600">Base style</span>
                       <select
                         value={templateDraft.baseTemplateId}
                         onChange={(event) => {
-                          if (isPdfTemplateIdValue(event.target.value)) {
-                            applyTemplateBase(event.target.value);
-                          }
+                          if (isPdfTemplateIdValue(event.target.value)) applyTemplateBase(event.target.value);
                         }}
                         className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-700 outline-none transition focus:border-sky-300 focus:ring-2 focus:ring-sky-100"
                       >
-                        {getPdfTemplateEntries().map((template) => (
-                          <option key={template.id} value={template.id}>
-                            {template.name}
-                          </option>
+                        {getPdfTemplateEntries().map((t) => (
+                          <option key={t.id} value={t.id}>{t.name}</option>
                         ))}
                       </select>
                     </label>
                   </div>
 
-                  {/* Template list */}
-                  {templateChoices.map((template) => (
-                    <button
-                      key={template.id}
-                      type="button"
-                      onClick={() => setSelectedTemplateId(template.id)}
-                      className={`w-full rounded-xl border p-3 text-left transition ${
-                        template.id === selectedTemplateId
-                          ? "border-sky-300 bg-white shadow-[0_8px_24px_-12px_rgba(59,130,246,0.3)]"
-                          : "border-slate-200 bg-white/60 hover:border-sky-200 hover:bg-white"
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="line-clamp-1 text-xs font-semibold text-slate-900">{template.title}</p>
-                          <p className="mt-0.5 line-clamp-1 text-[10px] text-slate-500">{template.subtitle}</p>
-                        </div>
-                        <span className="shrink-0 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.16em] text-slate-500">
-                          {template.badge}
-                        </span>
+                  {/* Background image picker */}
+                  <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3">
+                    <p className="text-xs font-semibold text-slate-600">Background Image</p>
+                    <p className="text-[10px] leading-relaxed text-slate-400">
+                      Left: institute name · Right: logo · Center: watermark
+                    </p>
+                    {templateDraft.backgroundImageUri ? (
+                      <div className="relative overflow-hidden rounded-xl border border-slate-200">
+                        <img
+                          src={templateDraft.backgroundImageUri}
+                          alt="Slide background"
+                          className="h-24 w-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setTemplateDraft((prev) => ({ ...prev, backgroundImageUri: undefined }))}
+                          className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-slate-900/60 text-white transition hover:bg-slate-900/80"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
                       </div>
-                      <div className="mt-2.5 grid grid-cols-4 gap-1.5">
-                        {[
-                          template.config.palette.pageBg,
-                          template.config.palette.accent,
-                          template.config.palette.hindi,
-                          template.config.palette.optionLabel,
-                        ].map((color, index) => (
-                          <span
-                            key={`${template.id}-${index}-${color}`}
-                            className="h-6 rounded-2xl border border-white/80"
-                            style={{ background: color }}
-                          />
-                        ))}
-                      </div>
-                    </button>
-                  ))}
+                    ) : (
+                      <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 py-5 text-xs text-slate-500 transition hover:border-sky-300 hover:text-sky-600">
+                        <ImagePlus className="h-5 w-5" />
+                        Choose background image
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            const reader = new FileReader();
+                            reader.onload = (evt) => {
+                              const uri = evt.target?.result as string;
+                              setTemplateDraft((prev) => ({ ...prev, backgroundImageUri: uri }));
+                            };
+                            reader.readAsDataURL(file);
+                          }}
+                        />
+                      </label>
+                    )}
+                  </div>
 
-                  {/* Note + actions */}
-                  <label className="block space-y-1.5 text-xs">
-                    <span className="font-semibold text-slate-600">Theme note</span>
-                    <textarea
-                      value={templateNote}
-                      onChange={(event) => setTemplateNote(event.target.value)}
-                      rows={2}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 outline-none transition focus:border-sky-300 focus:ring-2 focus:ring-sky-100"
-                      placeholder="Describe theme usage..."
-                    />
-                  </label>
+                  {/* Saved custom templates */}
+                  {customTemplates.length > 0 && (
+                    <div className="space-y-2">
+                      <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Saved</p>
+                      {customTemplates.map((t) => {
+                        const choiceId = `custom:${t.id}`;
+                        return (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => setSelectedTemplateId(choiceId)}
+                            className={`w-full rounded-xl border p-3 text-left transition ${
+                              choiceId === selectedTemplateId
+                                ? "border-sky-300 bg-white shadow-[0_8px_24px_-12px_rgba(59,130,246,0.3)]"
+                                : "border-slate-200 bg-white/60 hover:border-sky-200 hover:bg-white"
+                            }`}
+                          >
+                            <div className="flex items-center gap-2">
+                              {t.backgroundImageUri ? (
+                                <img src={t.backgroundImageUri} alt="" className="h-8 w-12 shrink-0 rounded-lg object-cover" />
+                              ) : (
+                                <span className="h-8 w-12 shrink-0 rounded-lg border border-slate-200" style={{ background: t.palette.pageBg }} />
+                              )}
+                              <div className="min-w-0">
+                                <p className="line-clamp-1 text-xs font-semibold text-slate-900">{t.name}</p>
+                                <p className="text-[10px] text-slate-400">{getLayoutFamilyLabel(t.baseTemplateId)}</p>
+                              </div>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* 3 built-in presets */}
+                  <div className="space-y-2">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Presets</p>
+                    {(["professional", "simple", "board"] as const).map((pid) => {
+                      const choiceId = `builtin:${pid}`;
+                      const t = PDF_TEMPLATES[pid];
+                      return (
+                        <button
+                          key={pid}
+                          type="button"
+                          onClick={() => setSelectedTemplateId(choiceId)}
+                          className={`w-full rounded-xl border p-3 text-left transition ${
+                            choiceId === selectedTemplateId
+                              ? "border-sky-300 bg-white shadow-[0_8px_24px_-12px_rgba(59,130,246,0.3)]"
+                              : "border-slate-200 bg-white/60 hover:border-sky-200 hover:bg-white"
+                          }`}
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className="h-8 w-12 shrink-0 rounded-lg border border-slate-200" style={{ background: t.palette.pageBg }} />
+                            <div className="min-w-0">
+                              <p className="line-clamp-1 text-xs font-semibold text-slate-900">{t.name}</p>
+                              <div className="mt-1 flex gap-1">
+                                {[t.palette.pageBg, t.palette.accent, t.palette.hindi].map((c, i) => (
+                                  <span key={i} className="h-3 w-6 rounded-full border border-white/60" style={{ background: c }} />
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Actions */}
                   <div className="flex flex-wrap gap-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={saveCurrentTemplate}
-                      className="btn btn-primary flex-1 text-xs"
-                    >
+                    <button type="button" onClick={saveCurrentTemplate} className="btn btn-primary flex-1 text-xs">
                       <Palette className="mr-1.5 h-3.5 w-3.5" />
-                      Save Theme
+                      Save Template
                     </button>
                     <button
                       type="button"
                       onClick={() => {
-                        const base = buildCustomTemplate(
-                          templateDraft.baseTemplateId,
-                          `${PDF_TEMPLATES[templateDraft.baseTemplateId].name} Studio`,
-                        );
-                        setTemplateDraft(base);
+                        setTemplateDraft(buildCustomTemplate(templateDraft.baseTemplateId, templateDraft.name));
                         setTemplateNote("");
                       }}
                       className="btn btn-ghost text-xs"
@@ -1485,11 +1494,7 @@ export function SlidesWorkspace() {
                       Reset
                     </button>
                     {selectedTemplateId.startsWith("custom:") && (
-                      <button
-                        type="button"
-                        onClick={deleteCurrentTemplate}
-                        className="btn btn-ghost text-xs text-red-600 hover:text-red-700"
-                      >
+                      <button type="button" onClick={deleteCurrentTemplate} className="btn btn-ghost text-xs text-red-600 hover:text-red-700">
                         Delete
                       </button>
                     )}
@@ -1677,62 +1682,4 @@ export function SlidesWorkspace() {
       />
     </div>
   );
-}
-
-
-function MetricChip({
-  label,
-  value,
-  detail,
-  icon,
-}: {
-  label: string;
-  value: string;
-  detail?: string;
-  icon?: ReactNode;
-}) {
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-[0_18px_50px_-42px_rgba(15,23,42,0.22)]">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">
-            {label}
-          </p>
-          <p className="mt-2 text-lg font-bold text-slate-950">{value}</p>
-        </div>
-        {icon ? (
-          <span className="mt-0.5 flex h-9 w-9 items-center justify-center rounded-3xl border border-sky-100 bg-sky-50">
-            {icon}
-          </span>
-        ) : null}
-      </div>
-      {detail ? (
-        <p className="mt-2 text-xs leading-5 text-slate-500">{detail}</p>
-      ) : null}
-    </div>
-  );
-}
-
-function SignalTile({
-  label,
-  value,
-  hint,
-}: {
-  label: string;
-  value: string;
-  hint: string;
-}) {
-  return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-slate-500">
-        {label}
-      </p>
-      <p className="mt-2 text-lg font-bold text-slate-950">{value}</p>
-      <p className="mt-1 text-xs leading-5 text-slate-500">{hint}</p>
-    </div>
-  );
-}
-
-function MonitorPreviewIcon() {
-  return <Brush className="mr-2 h-4 w-4" />;
 }

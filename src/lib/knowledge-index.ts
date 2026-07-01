@@ -135,57 +135,44 @@ const EMBEDDING_VERSION = 3;
 const INDEX_SYNC_TTL_MS = 10 * 60 * 1000;
 const INDEX_SOURCE_CHECK_INTERVAL_MS = 3 * 60 * 1000;
 const LATEST_SOURCE_UPDATE_CACHE_TTL_MS = 2 * 60 * 1000;
-const QUERY_CANDIDATE_LIMIT = 96;
-const QUERY_REFERENCE_LIMIT = 6;
-const SEMANTIC_SHORTLIST_LIMIT = 36;
-const MAX_QUERY_KEYWORDS = 18;
-const MAX_KEYWORDS_PER_CHUNK = 28;
+const QUERY_CANDIDATE_LIMIT = 120;
+const QUERY_REFERENCE_LIMIT = 8;
+const SEMANTIC_SHORTLIST_LIMIT = 56;
+const MAX_QUERY_KEYWORDS = 20;
+const MAX_KEYWORDS_PER_CHUNK = 32;
 const MAX_EMBED_BATCH_SIZE = 100;
 const EMBEDDING_DISABLE_MS = 30 * 60 * 1000;
-const BOOK_CHUNK_MAX = 1200;
-const DOC_CHUNK_MAX = 1300;
-const PROMPT_CONTEXT_LIMIT = 3_200;
+const BOOK_CHUNK_MAX = 1400;
+const DOC_CHUNK_MAX = 1500;
+const PROMPT_CONTEXT_LIMIT = 7_000;
 const INDEX_SUMMARY_CACHE_TTL_MS = 60 * 1000;
-const RETRIEVAL_CACHE_TTL_MS = 90 * 1000;
+const RETRIEVAL_CACHE_TTL_MS = 75 * 1000;
 const QUERY_EMBED_CACHE_TTL_MS = 10 * 60 * 1000;
 const KNOWLEDGE_INDEX_REFRESH_DEBOUNCE_MS = 20 * 1000;
 const GENERIC_RETRIEVAL_TERMS = new Set([
-    "the",
-    "and",
-    "for",
-    "with",
-    "from",
-    "this",
-    "that",
-    "show",
-    "tell",
-    "about",
-    "what",
-    "which",
-    "where",
-    "when",
-    "why",
-    "how",
-    "find",
-    "list",
-    "give",
-    "need",
-    "please",
-    "student",
-    "students",
-    "member",
-    "members",
-    "document",
-    "documents",
-    "book",
-    "books",
-    "pdf",
-    "inside",
-    "details",
-    "banao",
-    "make",
-    "create",
-    "generate",
+    // English stopwords
+    "the", "and", "for", "with", "from", "this", "that", "show", "tell",
+    "about", "what", "which", "where", "when", "why", "how", "find", "list",
+    "give", "need", "please", "make", "create", "generate", "use", "get",
+    "all", "our", "its", "are", "was", "has", "have", "had", "not", "can",
+    "will", "just", "into", "than", "like", "also", "some", "each", "more",
+    "any", "only", "new", "very", "good", "best", "top", "now", "here",
+    "there", "they", "them", "then", "been", "both", "such", "over", "after",
+    "back", "other", "time", "year", "day", "way", "look",
+    // Generic entity words that aren't salient for retrieval
+    "student", "students", "member", "members", "document", "documents",
+    "book", "books", "pdf", "inside", "details", "image", "images",
+    // Hinglish / Hindi stopwords & filler words
+    "banao", "banaye", "banaiye", "banao", "kr", "karo", "dijiye", "de",
+    "lo", "le", "chahiye", "wala", "waali", "wale", "aur", "mein", "mai",
+    "hai", "hain", "tha", "thi", "the", "se", "ko", "ka", "ki", "ke",
+    "jo", "toh", "yeh", "ye", "vo", "voh", "woh", "iska", "uska", "inke",
+    "unke", "sab", "kuch", "bahut", "accha", "thoda", "upar", "neeche",
+    "sath", "saath", "mil", "ya", "par", "pr", "bhi", "bas", "ab", "ek",
+    "do", "hoga", "hogi", "kya", "kyun", "kyunki", "agar", "lekin", "phir",
+    "aur", "matlab", "samajh", "dekh", "dekho", "jaise", "waisa", "itna",
+    "jitna", "bohot", "bilkul", "zaroor", "jarur", "please", "kindly",
+    "bata", "batao", "nikalo", "dena", "lena", "raho", "rahega",
 ]);
 
 const prismaAny = prisma as any;
@@ -454,24 +441,17 @@ function cosineSimilarity(left: number[], right: number[]) {
 function isPromotionalCreativePrompt(prompt: string): boolean {
     const normalized = String(prompt || "").toLowerCase();
     return [
-        "admission",
-        "addmission",
-        "poster",
-        "campaign",
-        "promo",
-        "promotion",
-        "marketing",
-        "instagram",
-        "social media",
-        "banner",
-        "flyer",
-        "brochure",
-        "thumbnail",
-        "advert",
-        "branding",
-        "reel",
-        "folder cover",
-        "folder image",
+        "admission", "addmission", "poster", "posters", "campaign",
+        "promo", "promotion", "promotions", "marketing", "instagram",
+        "social media", "facebook", "whatsapp post", "banner", "banners",
+        "flyer", "flyers", "brochure", "thumbnail", "thumbnails",
+        "advert", "advertisement", "branding", "reel", "reels",
+        "folder cover", "folder image", "cover image", "cover photo",
+        "profile picture", "profile photo", "post banao", "post banana",
+        "post design", "creative banao", "design banao", "image banao",
+        "image generate", "generate image", "generate poster",
+        "prachar", "abhiyan", "vishyapan", "announcement", "announce",
+        "invite", "invitation", "event poster", "event banner",
     ].some((term) => normalized.includes(term));
 }
 
@@ -480,16 +460,16 @@ function classifyIntent(prompt: string) {
     return {
         promotional: isPromotionalCreativePrompt(prompt),
         academic:
-            /\b(class|chapter|biology|physics|chemistry|math|agriculture|question|syllabus|notes|exam|folder|subject|document|pdf|book|library|content|inside)\b/.test(
+            /\b(class|chapter|biology|physics|chemistry|math|mathematics|ganit|algebra|geometry|agriculture|question|syllabus|notes|note|exam|folder|subject|document|pdf|book|library|content|inside|lesson|topic|topics|concept|revision|padhna|paath|vigyaan|vigyan|learn|learning|study|studies|ncert|cbse|icse|jee|neet|board|curriculum|course|lecture|video lecture|formula|theorem|definition)\b/.test(
                 normalized
             ),
         people:
-            /\b(student|students|lead|parent|guardian|father|mother|teacher|member|staff|team|audience|batch|course|enquiry|enrollment|admission|conversation|timeline|remark|followup|follow-up|faculty|counsellor|counselor|phone|mobile|email|aadhaar|id proof|fees|pending fees|photo|photos|image|portrait|profile)\b/.test(
+            /\b(student|students|vidyarthi|chhatra|lead|parent|guardian|father|mother|teacher|shikshak|member|staff|team|audience|batch|batches|course|enquiry|inquiry|enrollment|enroll|admission|conversation|timeline|remark|followup|follow-up|faculty|counsellor|counselor|phone|mobile|email|aadhaar|id proof|fees|fee|pending|pending fees|photo|photos|portrait|profile|naam|name|roll|roster|list of|kitne|kaun)\b/.test(
                 normalized
             ),
-        planning: /\b(schedule|calendar|planner|timeline|campaign plan|content plan|posting)\b/.test(normalized),
+        planning: /\b(schedule|calendar|planner|timeline|campaign plan|content plan|posting|aagami|upcoming|yojana|plan|planning|week|month|post kab|kab post|when to post)\b/.test(normalized),
         whiteboard:
-            /\b(board|whiteboard|annotat|diagram|session board|slide board|canvas)\b/.test(normalized),
+            /\b(board|whiteboard|annotat|diagram|session board|slide board|canvas|drawing|sketch)\b/.test(normalized),
     };
 }
 
@@ -516,22 +496,24 @@ function sourceTypeToReferenceType(sourceType: KnowledgeSourceType): MediaKnowle
 
 function buildPromptContext(references: MediaKnowledgeReference[], prompt: string) {
     const promotional = isPromotionalCreativePrompt(prompt);
-    const selected = references.slice(0, promotional ? 4 : 5);
+    // More references and longer summaries → richer context for the model
+    const selected = references.slice(0, promotional ? 6 : 8);
+    const labelMap: Record<MediaKnowledgeReferenceType, string> = {
+        organization: "Institute",
+        member: "Staff member",
+        student: "Student",
+        book: "Library book",
+        document: "Document",
+        media: "Prior creative",
+        schedule: "Content schedule",
+        whiteboard: "Whiteboard",
+    };
     return sanitizeLongText(
         selected
             .map((reference, index) => {
-                const labelMap: Record<MediaKnowledgeReferenceType, string> = {
-                    organization: "Institute",
-                    member: "Member",
-                    student: "Student",
-                    book: "Library",
-                    document: "Document",
-                    media: "Media history",
-                    schedule: "Scheduler",
-                    whiteboard: "Whiteboard",
-                };
                 const citationId = reference.citationId || buildSourceId(index);
-                return `[${citationId}] ${labelMap[reference.type]} · ${reference.title}: ${sanitizeRagText(reference.summary, promotional ? 180 : 260)}`;
+                const summaryLimit = promotional ? 320 : 480;
+                return `[${citationId}] ${labelMap[reference.type]} · ${reference.title}: ${sanitizeRagText(reference.summary, summaryLimit)}`;
             })
             .join("\n"),
         PROMPT_CONTEXT_LIMIT
@@ -561,16 +543,18 @@ function buildStudentReferenceSummary(
             typeof metadata.courseEnrolled === "string" && metadata.courseEnrolled ? `Course ${metadata.courseEnrolled}` : "",
             typeof metadata.batchId === "string" && metadata.batchId ? `Batch ${metadata.batchId}` : "",
             typeof metadata.totalFees === "number" ? `Fees INR ${metadata.totalFees}` : "",
-            typeof metadata.pendingFees === "number" ? `Pending INR ${metadata.pendingFees}` : "",
+            typeof metadata.pendingFees === "number" && metadata.pendingFees > 0 ? `Pending INR ${metadata.pendingFees}` : "",
             typeof metadata.status === "string" && metadata.status ? `Status ${metadata.status}` : "",
             typeof metadata.location === "string" && metadata.location ? metadata.location : "",
+            typeof metadata.gender === "string" && metadata.gender ? metadata.gender : "",
+            typeof metadata.admissionDate === "string" && metadata.admissionDate ? `Admitted ${metadata.admissionDate.slice(0, 10)}` : "",
             typeof metadata.photoUrl === "string" && metadata.photoUrl ? "Photo available" : "",
-            galleryImageCount ? `${galleryImageCount} reference image(s)` : "",
+            galleryImageCount ? `${galleryImageCount} gallery image(s)` : "",
             fallbackSummary,
         ]
             .filter(Boolean)
             .join(" · "),
-        260
+        400
     );
 }
 
@@ -583,9 +567,9 @@ function buildReferenceSummary(row: IndexRow, prompt: string) {
         return buildStudentReferenceSummary(metadata, row.summary || row.content);
     }
 
-    const maxLength = isPromotionalCreativePrompt(prompt) ? 220 : 520;
-    const content = sanitizeLongText(row.content, 4_000);
-    const summary = sanitizeRagText(row.summary, 180);
+    const maxLength = isPromotionalCreativePrompt(prompt) ? 360 : 700;
+    const content = sanitizeLongText(row.content, 6_000);
+    const summary = sanitizeRagText(row.summary, 240);
     if (!content) return summary;
 
     const terms = extractPromptKeywords(prompt)
@@ -597,7 +581,7 @@ function buildReferenceSummary(row: IndexRow, prompt: string) {
         if (index < 0) return best;
         return best < 0 ? index : Math.min(best, index);
     }, -1);
-    const excerptStart = matchAt >= 0 ? Math.max(0, matchAt - 140) : 0;
+    const excerptStart = matchAt >= 0 ? Math.max(0, matchAt - 180) : 0;
     const passage = sanitizeRagText(content.slice(excerptStart, excerptStart + maxLength), maxLength);
     if (!summary || passage.toLowerCase().startsWith(summary.toLowerCase())) return passage;
     return sanitizeRagText(`${summary} — ${passage}`, maxLength);
@@ -1013,10 +997,14 @@ function buildOrganizationChunk(organization: {
                 organization.orgType || "",
                 organization.location || "",
                 organization.audienceSummary || "",
+                organization.tagline || "",
+                organization.brandTone ? `Tone: ${organization.brandTone}` : "",
+                organization.classLevels.length ? `Classes: ${organization.classLevels.join(", ")}` : "",
+                organization.subjects.length ? `Subjects: ${organization.subjects.slice(0, 6).join(", ")}` : "",
             ]
                 .filter(Boolean)
                 .join(" · "),
-            260
+            480
         ),
         content,
         keywords: buildKeywordSet(
@@ -1037,7 +1025,8 @@ function buildOrganizationChunk(organization: {
     };
 }
 
-async function loadSourceChunksForOrganization(organizationId: string): Promise<SourceChunk[]> {
+async function loadSourceChunksForOrganization(organizationId: string, excludedSources?: string[]): Promise<SourceChunk[]> {
+    const excluded = new Set<string>(excludedSources || []);
     const [organization, members, students, books, documents, generatedMedia, scheduleItems, whiteboardSnapshots] =
         await runKnowledgeDbReads([
             () => prisma.organization.findUnique({
@@ -1233,9 +1222,10 @@ async function loadSourceChunksForOrganization(organizationId: string): Promise<
 
     if (!organization) return [];
 
-    const chunks: SourceChunk[] = [buildOrganizationChunk(organization)];
+    const chunks: SourceChunk[] = excluded.has("ORGANIZATION") ? [] : [buildOrganizationChunk(organization)];
 
     for (const member of members) {
+        if (excluded.has("MEMBER")) break;
         const memberConversationSummary = buildTimelineSummary(member.studentConversations, "member");
         const memberKeywords = buildKeywordSet(
             member.name,
@@ -1307,7 +1297,7 @@ async function loadSourceChunksForOrganization(organizationId: string): Promise<
         }
     }
 
-    for (const student of students) {
+    for (const student of excluded.has("STUDENT") ? [] : students) {
         const conversationSummary = buildTimelineSummary(student.conversations, "student");
         const feeSummary = computeStudentFeeSummary(student.totalFees, student.feeAudits);
         const feeAuditSummary = student.feeAudits
@@ -1436,15 +1426,15 @@ async function loadSourceChunksForOrganization(organizationId: string): Promise<
         }
     }
 
-    for (const book of books) {
+    for (const book of excluded.has("BOOK") ? [] : books) {
         chunks.push(...buildBookChunks(book, organizationId));
     }
 
-    for (const document of documents) {
+    for (const document of excluded.has("DOCUMENT") ? [] : documents) {
         chunks.push(...buildDocumentChunks(document, organizationId));
     }
 
-    for (const asset of generatedMedia) {
+    for (const asset of excluded.has("GENERATED_MEDIA") ? [] : generatedMedia) {
         chunks.push({
             organizationId,
             userId: asset.userId,
@@ -1491,7 +1481,7 @@ async function loadSourceChunksForOrganization(organizationId: string): Promise<
         });
     }
 
-    for (const item of scheduleItems) {
+    for (const item of excluded.has("MEDIA_SCHEDULE") ? [] : scheduleItems) {
         chunks.push({
             organizationId,
             userId: item.userId,
@@ -1538,7 +1528,7 @@ async function loadSourceChunksForOrganization(organizationId: string): Promise<
         });
     }
 
-    for (const snapshot of whiteboardSnapshots as Array<Record<string, unknown>>) {
+    for (const snapshot of (excluded.has("WHITEBOARD") ? [] : whiteboardSnapshots) as Array<Record<string, unknown>>) {
         chunks.push({
             organizationId,
             userId: String(snapshot.userId || "").trim() || null,
@@ -1764,7 +1754,11 @@ function buildStateSummary(state: Record<string, unknown> | null | undefined): K
 }
 
 export async function syncKnowledgeIndexForOrganization(organizationId: string): Promise<KnowledgeIndexSummary> {
-    const allChunks = await loadSourceChunksForOrganization(organizationId);
+    const orgSettings = await prisma.organization.findUnique({
+        where: { id: organizationId },
+        select: { ragSourceExclusions: true },
+    });
+    const allChunks = await loadSourceChunksForOrganization(organizationId, orgSettings?.ragSourceExclusions || []);
     const existingRows = prismaAny.knowledgeIndexItem?.findMany
         ? await prismaAny.knowledgeIndexItem.findMany({
               where: { organizationId },
@@ -2257,63 +2251,77 @@ function computeLexicalScore(row: IndexRow, prompt: string, keywords: string[]) 
     const summaryText = String(row.summary || "").toLowerCase();
     const metadataText = buildMetadataSearchText(row.metadata);
     const keywordText = Array.isArray(row.keywords) ? row.keywords.join(" ").toLowerCase() : "";
-    const haystack = `${row.title} ${row.summary || ""} ${keywordText} ${metadataText}`.toLowerCase();
+    // Include a generous content snippet in the haystack — previously content was never searched lexically
+    const contentSnippet = row.content.toLowerCase().slice(0, 1_200);
+    const haystack = `${titleText} ${summaryText} ${keywordText} ${metadataText} ${contentSnippet}`;
     const promptPhrases = extractPromptPhrases(prompt);
     const salientTerms = extractSalientPromptTerms(prompt, keywords);
+
     const baseScore = keywords.reduce((score, keyword) => {
         if (!keyword) return score;
-        if (haystack.includes(keyword)) return score + (row.title.toLowerCase().includes(keyword) ? 5 : 2.5);
+        if (titleText.includes(keyword)) return score + 5;
+        if (summaryText.includes(keyword) || keywordText.includes(keyword)) return score + 2.5;
+        if (contentSnippet.includes(keyword)) return score + 1.5;
         return score;
     }, 0);
+
     const phraseBoost = promptPhrases.reduce((score, phrase) => {
         if (!phrase) return score;
-        if (titleText.includes(phrase)) return score + 10;
-        if (summaryText.includes(phrase)) return score + 6;
-        if (haystack.includes(phrase)) return score + 4;
+        if (titleText.includes(phrase)) return score + 12;
+        if (summaryText.includes(phrase)) return score + 7;
+        if (contentSnippet.includes(phrase)) return score + 5;
+        if (haystack.includes(phrase)) return score + 3;
         return score;
     }, 0);
+
     const exactPromptBoost =
         normalizedPrompt.length >= 6 && (titleText.includes(normalizedPrompt) || summaryText.includes(normalizedPrompt))
             ? 12
             : normalizedPrompt.length >= 6 && haystack.includes(normalizedPrompt)
                 ? 6
                 : 0;
+
     const metadataBoost = salientTerms.reduce((score, term) => {
         if (!term) return score;
-        return metadataText.includes(term) ? score + 1.75 : score;
+        return metadataText.includes(term) ? score + 2 : score;
     }, 0);
+
+    const contentBodyBoost = salientTerms.reduce((score, term) => {
+        if (!term || term.length < 3) return score;
+        return contentSnippet.includes(term) ? score + 2 : score;
+    }, 0);
+
     const exactEntityBoost =
         salientTerms.length >= 2 &&
         (salientTerms.every((term) => titleText.includes(term)) ||
-            salientTerms.every((term) => metadataText.includes(term)))
-            ? 14
+            salientTerms.every((term) => metadataText.includes(term)) ||
+            salientTerms.every((term) => contentSnippet.includes(term)))
+            ? 16
             : 0;
+
     let boostedScore =
         baseScore +
         phraseBoost +
         exactPromptBoost +
         metadataBoost +
+        contentBodyBoost +
         exactEntityBoost;
 
     if (intent.academic) {
-        if (row.sourceType === "BOOK" || row.sourceType === "DOCUMENT") {
-            boostedScore *= 1.24;
-        }
-        if (row.sourceType === "WHITEBOARD") {
-            boostedScore *= 1.12;
-        }
-        if (row.sourceType === "GENERATED_MEDIA") {
-            boostedScore *= 0.25;
-        }
+        if (row.sourceType === "BOOK" || row.sourceType === "DOCUMENT") boostedScore *= 1.28;
+        if (row.sourceType === "WHITEBOARD") boostedScore *= 1.14;
+        if (row.sourceType === "GENERATED_MEDIA") boostedScore *= 0.2;
+        if (row.sourceType === "MEDIA_SCHEDULE") boostedScore *= 0.3;
     }
 
     if (intent.promotional) {
-        if (row.sourceType === "GENERATED_MEDIA") {
-            boostedScore *= 1.15;
-        }
-        if (row.sourceType === "BOOK" || row.sourceType === "DOCUMENT") {
-            boostedScore *= 0.65;
-        }
+        if (row.sourceType === "ORGANIZATION") boostedScore *= 1.3;
+        if (row.sourceType === "GENERATED_MEDIA") boostedScore *= 1.2;
+        if (row.sourceType === "BOOK" || row.sourceType === "DOCUMENT") boostedScore *= 0.6;
+    }
+
+    if (intent.people) {
+        if (row.sourceType === "STUDENT" || row.sourceType === "MEMBER") boostedScore *= 1.35;
     }
 
     return boostedScore;
@@ -2352,9 +2360,9 @@ async function fetchCandidateRows(organizationId: string, prompt: string, keywor
             ...extractSalientPromptTerms(prompt, keywords).filter((term) => term.length >= 4),
         ])
     ).slice(0, 8);
-    const keywordTake = Math.max(18, Math.min(QUERY_CANDIDATE_LIMIT, keywordSlice.length * 8 || 24));
-    const titleTake = Math.max(16, Math.min(72, titleSearchTerms.length * 8 || 24));
-    const recentTake = prompt ? 36 : 18;
+    const keywordTake = Math.max(28, Math.min(QUERY_CANDIDATE_LIMIT, keywordSlice.length * 10 || 32));
+    const titleTake = Math.max(20, Math.min(88, titleSearchTerms.length * 10 || 28));
+    const recentTake = prompt ? 48 : 24;
     const rowSelect = {
         id: true,
         organizationId: true,
@@ -2521,9 +2529,11 @@ export async function retrieveKnowledgeForPrompt(options: {
     const shouldUseSemantic =
         Boolean(prompt) &&
         embeddingsConfiguredAndAvailable() &&
-        !intent.people &&
-        (keywords.length >= 2 || prompt.length >= 24) &&
-        (usefulLexicalHits < Math.min(4, limit) || strongestLexicalHit < 8);
+        (keywords.length >= 2 || prompt.length >= 18) &&
+        // For people queries with strong lexical signal, skip semantic to save latency;
+        // otherwise always try — semantic catches concept matches keywords miss
+        (!intent.people || usefulLexicalHits < Math.min(4, limit) || strongestLexicalHit < 10) &&
+        (usefulLexicalHits < Math.min(5, limit) || strongestLexicalHit < 10);
     const queryEmbedding = shouldUseSemantic ? await embedQuery(prompt) : null;
     const semanticEmbeddings =
         queryEmbedding && shouldUseSemantic
@@ -2544,9 +2554,11 @@ export async function retrieveKnowledgeForPrompt(options: {
             const freshnessBoost = row.updatedAt
                 ? Math.max(0, 2 - (Date.now() - row.updatedAt.getTime()) / (1000 * 60 * 60 * 24 * 7))
                 : 0;
+            // Semantic weight raised: cosine similarity on Gemini embeddings is highly reliable
+            // for concept-level matching; lexical alone misses paraphrased or Hindi prompts
             const score =
                 lexicalScore +
-                semanticScore * 22 +
+                semanticScore * 30 +
                 getSourceBoost(row.sourceType, prompt) +
                 freshnessBoost;
 

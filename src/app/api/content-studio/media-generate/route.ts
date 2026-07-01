@@ -189,7 +189,7 @@ const mediaOrganizationSelect = {
 const GEMINI_API_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
 const GEMINI_IMAGE_MODEL_NANO_BANANA = GEMINI_IMAGE_FALLBACK_MODEL;
 const GEMINI_IMAGE_MODEL_NANO_BANANA_2 = GEMINI_IMAGE_MODEL;
-const DEFAULT_IMAGE_MODEL_SELECTION: ImageModelSelection = "auto";
+const DEFAULT_IMAGE_MODEL_SELECTION: ImageModelSelection = "nexen_2";
 const MAX_INLINE_REFERENCE_BYTES = 20 * 1024 * 1024;
 const IMAGE_GENERATION_TIMEOUT_MS = 35 * 1000;
 const VIDEO_POLL_INTERVAL_MS = 10000;
@@ -818,11 +818,15 @@ function buildImagePromptCandidates(input: {
         input.referenceName
     );
     const fidelityInstruction = buildPromptFidelityInstruction(input.mode, input.prompt);
+    const instituteLock = input.organizationName
+        ? `STRICT INSTITUTE LOCK: Output must represent only "${input.organizationName}". Never use any other institute name or brand. Any visible institution name must say exactly "${input.organizationName}".`
+        : "";
 
     const candidates = [
         input.effectivePrompt,
         sanitizePromptFragment(
             [
+                instituteLock,
                 fidelityInstruction,
                 `Requested output: ${input.prompt}.`,
                 `Deliverable: ${modeInstruction}`,
@@ -2161,6 +2165,7 @@ function buildMediaPromptPack(input: {
     durationSec: number;
     referenceName?: string;
     organizationLogoUrl?: string | null;
+    organizationName?: string | null;
     organizationContext: string;
     organizationSummary: string;
     knowledgeContext: string;
@@ -2177,7 +2182,14 @@ function buildMediaPromptPack(input: {
         input.referenceName
     );
     const fidelityInstruction = buildPromptFidelityInstruction(input.mode, input.prompt);
+
+    // Hard institute lock — must appear first so the model cannot ignore it
+    const instituteLock = input.organizationName
+        ? `STRICT INSTITUTE LOCK: This creative belongs exclusively to "${input.organizationName}". Never invent, substitute, or display any other institution name, brand, location, or identity. If any institution name appears as visible text it must say exactly "${input.organizationName}" — no other value is acceptable. Do not generate content for fictional or unrelated institutes.`
+        : "";
+
     const promptSegments = [
+        instituteLock,
         fidelityInstruction,
         `User brief: ${input.prompt}`,
         `Generation mode: ${modeInstruction}`,
@@ -2196,7 +2208,7 @@ function buildMediaPromptPack(input: {
         input.style ? `Preferred style signal from prompt: ${sanitizePromptFragment(input.style, 60)}` : "",
     ].filter(Boolean);
 
-    const effectivePrompt = sanitizePromptFragment(promptSegments.join(" "), 1100);
+    const effectivePrompt = sanitizePromptFragment(promptSegments.join(" "), 1200);
     const storyboardSeed = sanitizePromptFragment(
         [
             `User brief: ${input.prompt}`,
@@ -2406,21 +2418,28 @@ export async function POST(request: NextRequest) {
         const minimalCopyInstruction = buildMinimalCopyInstruction(prompt);
         const logoInstruction = buildLogoInstruction({
             hasLogo: Boolean(organizationContext.organizationLogoUrl),
-            brandContextAllowed,
+            brandContextAllowed: true,
             logoRequired,
             logoDisabled,
         });
         const brandIntegrityInstruction = buildBrandIntegrityInstruction({
             prompt,
             organizationName: organizationContext.organizationName,
-            brandContextAllowed,
+            brandContextAllowed: true,
             logoRequired,
         });
+        // Always apply institute brand context for all generation requests —
+        // this tool is exclusively for the institute's own creatives.
+        const effectiveBrandContextAllowed = true;
+
+        // Always attach the logo as an inline image part when available so the
+        // model can reference brand colours, mark shape, and typography even
+        // when the prompt doesn't explicitly mention "logo".
         const organizationLogoPart =
-            organizationContext.organizationLogoUrl && !logoDisabled && logoRequired
+            organizationContext.organizationLogoUrl && !logoDisabled
                 ? await buildLogoInlineDataPart(organizationContext.organizationLogoUrl)
                 : null;
-        const scopedOrganizationContext = brandContextAllowed
+        const scopedOrganizationContext = effectiveBrandContextAllowed
             ? organizationContext
             : buildEmptyMediaOrganizationContext();
         const structuredFacts = buildStructuredKnowledgeFacts(
@@ -2435,6 +2454,7 @@ export async function POST(request: NextRequest) {
             aspectRatio,
             durationSec,
             referenceName: referenceName || undefined,
+            organizationName: scopedOrganizationContext.organizationName,
             organizationLogoUrl: scopedOrganizationContext.organizationLogoUrl,
             organizationContext: scopedOrganizationContext.organizationContext,
             organizationSummary: scopedOrganizationContext.organizationSummary,
