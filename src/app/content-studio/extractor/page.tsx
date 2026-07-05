@@ -5751,7 +5751,7 @@ function PdfToPdfContent() {
         <div className="workspace-compact-bar">
           <div className="workspace-compact-primary">
             <div className="workspace-compact-heading">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-600 text-[10px] font-bold tracking-widest uppercase border border-indigo-100">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-marigold-50 text-marigold-600 text-[10px] font-bold tracking-widest uppercase border border-marigold-100">
                 <svg
                   width="12"
                   height="12"
@@ -6645,7 +6645,7 @@ function PdfToPdfContent() {
                       key={message.id}
                       className={`rounded-2xl border px-4 py-3 shadow-sm ${
                         message.role === "user"
-                          ? "border-blue-200 bg-blue-50 ml-8"
+                          ? "border-marigold-200 bg-marigold-50 ml-8"
                           : "border-slate-200 bg-white mr-8"
                       }`}
                     >
@@ -6784,7 +6784,7 @@ function PdfToPdfContent() {
                               setPageSubjectDraft(event.target.value)
                             }
                             placeholder="Chemistry"
-                            className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold normal-case tracking-normal text-slate-900 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+                            className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold normal-case tracking-normal text-slate-900 outline-none transition focus:border-marigold-400 focus:ring-2 focus:ring-marigold-100"
                           />
                           <datalist id="extractor-subject-options">
                             {EXTRACTION_SUBJECT_OPTIONS.map((subject) => (
@@ -6821,10 +6821,10 @@ function PdfToPdfContent() {
                         </button>
                       </div>
                       {deckMergeBasketPageCount > 0 && (
-                        <div className="mt-3 rounded-2xl border border-indigo-100 bg-indigo-50/70 px-4 py-3">
+                        <div className="mt-3 rounded-2xl border border-marigold-100 bg-marigold-50/70 px-4 py-3">
                           <div className="flex flex-wrap items-center justify-between gap-3">
                             <div className="space-y-1">
-                              <p className="text-xs font-bold uppercase tracking-[0.24em] text-indigo-700">
+                              <p className="text-xs font-bold uppercase tracking-[0.24em] text-marigold-700">
                                 Deck Basket Active
                               </p>
                               <p className="text-sm font-semibold text-slate-900">
@@ -6897,7 +6897,7 @@ function PdfToPdfContent() {
                               event.stopPropagation();
                               handlePageDrop(idx);
                             }}
-                            className={`border rounded-xl p-3 cursor-pointer relative group flex flex-col items-center transition-all shadow-sm ${isSelected ? "border-blue-500 bg-blue-50 ring-2 ring-blue-500/20" : "border-slate-200 hover:border-blue-400 bg-slate-50"} ${isDragged ? "opacity-70 scale-[0.985]" : ""} ${isDropTarget ? "ring-2 ring-indigo-400 border-indigo-500 bg-indigo-50/70" : ""}`}
+                            className={`border rounded-xl p-3 cursor-pointer relative group flex flex-col items-center transition-all shadow-sm ${isSelected ? "border-marigold-500 bg-marigold-50 ring-2 ring-marigold-500/20" : "border-slate-200 hover:border-marigold-400 bg-slate-50"} ${isDragged ? "opacity-70 scale-[0.985]" : ""} ${isDropTarget ? "ring-2 ring-marigold-400 border-marigold-500 bg-marigold-50/70" : ""}`}
                             onClick={() => {
                               setSelectedPageImageIndex(idx);
                               setEditorMode("detail");
@@ -6915,7 +6915,7 @@ function PdfToPdfContent() {
                               onClick={(e) => toggleImageSelection(idx, e)}
                             >
                               <div
-                                className={`w-5 h-5 rounded flex items-center justify-center border transition-colors ${isSelected ? "bg-blue-600 border-blue-600" : "bg-white/90 border-slate-300 backdrop-blur-sm hover:border-blue-400"}`}
+                                className={`w-5 h-5 rounded flex items-center justify-center border transition-colors ${isSelected ? "bg-marigold-600 border-marigold-600" : "bg-white/90 border-slate-300 backdrop-blur-sm hover:border-marigold-400"}`}
                               >
                                 {isSelected && (
                                   <svg
@@ -7011,7 +7011,7 @@ function PdfToPdfContent() {
                                   {questionCount} Questions
                                 </p>
                                 {img.subject && (
-                                  <p className="mx-auto max-w-full truncate rounded-full border border-blue-100 bg-blue-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-blue-700">
+                                  <p className="mx-auto max-w-full truncate rounded-full border border-marigold-100 bg-marigold-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-marigold-700">
                                     {img.subject}
                                   </p>
                                 )}
@@ -7110,7 +7110,7 @@ function PdfToPdfContent() {
                       })}
                       {sourceImages.length > 0 && (
                         <div
-                          className={`col-span-full rounded-2xl border-2 border-dashed px-4 py-4 text-center transition-all ${isPageDropAtEnd && draggedPageIndices.length > 0 ? "border-indigo-500 bg-indigo-50 text-indigo-700" : "border-slate-200 bg-white/70 text-slate-500"}`}
+                          className={`col-span-full rounded-2xl border-2 border-dashed px-4 py-4 text-center transition-all ${isPageDropAtEnd && draggedPageIndices.length > 0 ? "border-marigold-500 bg-marigold-50 text-marigold-700" : "border-slate-200 bg-white/70 text-slate-500"}`}
                           onDragOver={(event) => {
                             event.preventDefault();
                             if (!isPageDropAtEnd) {
@@ -7150,7 +7150,7 @@ function PdfToPdfContent() {
                               strokeWidth="1.5"
                               strokeLinecap="round"
                               strokeLinejoin="round"
-                              className="text-indigo-400"
+                              className="text-marigold-400"
                             >
                               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                               <polyline points="14 2 14 8 20 8"></polyline>
@@ -7408,7 +7408,7 @@ function PdfToPdfContent() {
                                             top: `${normalizedDraft.y * 100}%`,
                                             width: `${normalizedDraft.width * 100}%`,
                                             height: `${normalizedDraft.height * 100}%`,
-                                            border: "2px dashed #2563eb",
+                                            border: "2px dashed #a66f16",
                                             borderRadius:
                                               normalizedDraft.shape === "circle"
                                                 ? "999px"
@@ -7508,7 +7508,7 @@ function PdfToPdfContent() {
                                       type="button"
                                       className={`w-full text-left p-2 rounded-lg border ${
                                         selectedMarkId === mark.id
-                                          ? "border-indigo-300 bg-indigo-50"
+                                          ? "border-marigold-300 bg-marigold-50"
                                           : "border-slate-200 bg-white"
                                       }`}
                                       onClick={() => setSelectedMarkId(mark.id)}
@@ -7532,7 +7532,7 @@ function PdfToPdfContent() {
                                         </p>
                                       )}
                                       {mark.selectedText && (
-                                        <p className="text-[11px] text-indigo-700 mt-1 line-clamp-2">
+                                        <p className="text-[11px] text-marigold-700 mt-1 line-clamp-2">
                                           Replace: {mark.selectedText}
                                           {mark.replacementText
                                             ? ` → ${mark.replacementText}`
@@ -7638,7 +7638,7 @@ function PdfToPdfContent() {
                               extractSingleImage(selectedPageImageIndex)
                             }
                             disabled={isExtracting}
-                            className="btn btn-primary w-full shadow-md bg-indigo-600 hover:bg-indigo-700 border-transparent py-2.5 transition-transform hover:-translate-y-0.5"
+                            className="btn btn-primary w-full shadow-md bg-marigold-600 hover:bg-marigold-700 border-transparent py-2.5 transition-transform hover:-translate-y-0.5"
                           >
                             {isExtracting ? (
                               <span className="flex items-center justify-center gap-2">
@@ -7710,7 +7710,7 @@ function PdfToPdfContent() {
                               disabled={
                                 isExtracting || selectedPageImageIndex === null
                               }
-                              className="btn btn-primary mt-5 bg-indigo-600 hover:bg-indigo-700 border-transparent"
+                              className="btn btn-primary mt-5 bg-marigold-600 hover:bg-marigold-700 border-transparent"
                             >
                               {isExtracting
                                 ? "Extracting..."
@@ -7803,7 +7803,7 @@ function PdfToPdfContent() {
                                     }
                                     className={`rounded-2xl border bg-white p-4 shadow-sm transition-all ${
                                       isActiveQuestion
-                                        ? "border-indigo-300 shadow-[0_16px_36px_-28px_rgba(79,70,229,0.55)]"
+                                        ? "border-marigold-300 shadow-[0_16px_36px_-28px_rgba(79,70,229,0.55)]"
                                         : "border-slate-200"
                                     }`}
                                   >
@@ -7813,7 +7813,7 @@ function PdfToPdfContent() {
                                           <span className="text-sm font-extrabold text-slate-900">
                                             Q{question.number || index + 1}
                                           </span>
-                                          <span className="rounded-full border border-indigo-100 bg-indigo-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-indigo-700">
+                                          <span className="rounded-full border border-marigold-100 bg-marigold-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-marigold-700">
                                             {getQuestionTypeLabel(
                                               question.questionType,
                                             )}
@@ -8040,7 +8040,7 @@ function PdfToPdfContent() {
                                   e.target.value,
                                 )
                               }
-                              className="input bg-slate-50 shadow-inner border-slate-200 focus:bg-white focus:ring-indigo-500 focus:border-indigo-500 px-4 py-2.5 rounded-xl transition-all"
+                              className="input bg-slate-50 shadow-inner border-slate-200 focus:bg-white focus:ring-marigold-500 focus:border-marigold-500 px-4 py-2.5 rounded-xl transition-all"
                             />
                           </div>
                           <div>
@@ -8056,7 +8056,7 @@ function PdfToPdfContent() {
                                   e.target.value,
                                 )
                               }
-                              className="input bg-white shadow-sm border-slate-200 focus:ring-blue-500"
+                              className="input bg-white shadow-sm border-slate-200 focus:ring-marigold-500"
                               placeholder={
                                 organizationName || "Enter institute name"
                               }
@@ -8075,7 +8075,7 @@ function PdfToPdfContent() {
                                   e.target.value,
                                 )
                               }
-                              className="input bg-white shadow-sm border-slate-200 focus:ring-blue-500"
+                              className="input bg-white shadow-sm border-slate-200 focus:ring-marigold-500"
                             />
                           </div>
                         </div>
@@ -8116,7 +8116,7 @@ function PdfToPdfContent() {
                               disabled={
                                 isExtracting || selectedPageImageIndex === null
                               }
-                              className="btn btn-primary mt-5 bg-indigo-600 hover:bg-indigo-700 border-transparent"
+                              className="btn btn-primary mt-5 bg-marigold-600 hover:bg-marigold-700 border-transparent"
                             >
                               {isExtracting
                                 ? "Extracting..."
@@ -8128,7 +8128,7 @@ function PdfToPdfContent() {
                         ) : selectedQuestion ? (
                           <>
                             <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm mb-5 flex flex-wrap items-center gap-4 justify-between relative overflow-hidden">
-                              <div className="absolute left-0 top-0 bottom-0 w-1 bg-indigo-500"></div>
+                              <div className="absolute left-0 top-0 bottom-0 w-1 bg-marigold-500"></div>
                               <div className="pl-2">
                                 <div className="flex items-center gap-2 mb-1">
                                   <p className="text-lg font-extrabold text-slate-900 tracking-tight">
@@ -8136,7 +8136,7 @@ function PdfToPdfContent() {
                                     {selectedQuestion.number ||
                                       selectedQuestionIndex + 1}
                                   </p>
-                                  <span className="px-2 py-0.5 bg-indigo-50 text-indigo-700 text-[10px] font-bold uppercase tracking-wider rounded border border-indigo-100">
+                                  <span className="px-2 py-0.5 bg-marigold-50 text-marigold-700 text-[10px] font-bold uppercase tracking-wider rounded border border-marigold-100">
                                     {getQuestionTypeLabel(
                                       selectedQuestion.questionType,
                                     )}
@@ -8235,7 +8235,7 @@ function PdfToPdfContent() {
                                     type="text"
                                     value={selectedQuestion.number || ""}
                                     readOnly
-                                    className="input bg-slate-50 shadow-inner border-slate-200 focus:bg-white focus:ring-indigo-500 focus:border-indigo-500 border-2 border-transparent transition-all"
+                                    className="input bg-slate-50 shadow-inner border-slate-200 focus:bg-white focus:ring-marigold-500 focus:border-marigold-500 border-2 border-transparent transition-all"
                                     placeholder="Auto-managed"
                                   />
                                   <p className="text-[11px] text-slate-500 mt-2">
@@ -8258,7 +8258,7 @@ function PdfToPdfContent() {
                                         e.target.value as QuestionType,
                                       )
                                     }
-                                    className="select bg-slate-50 shadow-inner border-slate-200 focus:bg-white focus:ring-indigo-500 focus:border-indigo-500 border-2 border-transparent transition-all"
+                                    className="select bg-slate-50 shadow-inner border-slate-200 focus:bg-white focus:ring-marigold-500 focus:border-marigold-500 border-2 border-transparent transition-all"
                                   >
                                     {QUESTION_TYPE_OPTIONS.map((option) => (
                                       <option
@@ -8283,7 +8283,7 @@ function PdfToPdfContent() {
                                         e.target.value,
                                       )
                                     }
-                                    className="input bg-slate-50 shadow-inner border-slate-200 focus:bg-white focus:ring-indigo-500 focus:border-indigo-500 border-2 border-transparent transition-all"
+                                    className="input bg-slate-50 shadow-inner border-slate-200 focus:bg-white focus:ring-marigold-500 focus:border-marigold-500 border-2 border-transparent transition-all"
                                     placeholder="e.g. A / B / 2 / True"
                                   />
                                 </div>
@@ -8301,7 +8301,7 @@ function PdfToPdfContent() {
                                       e.target.value,
                                     )
                                   }
-                                  className="textarea min-h-[92px] bg-slate-50 font-mono leading-7 shadow-inner border-slate-200 focus:bg-white focus:ring-indigo-500 focus:border-indigo-500 border-2 border-transparent transition-all resize-y"
+                                  className="textarea min-h-[92px] bg-slate-50 font-mono leading-7 shadow-inner border-slate-200 focus:bg-white focus:ring-marigold-500 focus:border-marigold-500 border-2 border-transparent transition-all resize-y"
                                   placeholder="हिंदी प्रश्न"
                                 />
                               </div>
@@ -8318,7 +8318,7 @@ function PdfToPdfContent() {
                                       e.target.value,
                                     )
                                   }
-                                  className="textarea min-h-[92px] bg-slate-50 font-mono leading-7 shadow-inner border-slate-200 focus:bg-white focus:ring-indigo-500 focus:border-indigo-500 border-2 border-transparent transition-all resize-y"
+                                  className="textarea min-h-[92px] bg-slate-50 font-mono leading-7 shadow-inner border-slate-200 focus:bg-white focus:ring-marigold-500 focus:border-marigold-500 border-2 border-transparent transition-all resize-y"
                                   placeholder="English question"
                                 />
                               </div>
@@ -8368,7 +8368,7 @@ function PdfToPdfContent() {
                                             e.target.value,
                                           )
                                         }
-                                        className="textarea min-h-[120px] bg-slate-50 shadow-inner border-slate-200 focus:bg-white focus:ring-indigo-500 focus:border-indigo-500 border-2 border-transparent transition-all resize-y"
+                                        className="textarea min-h-[120px] bg-slate-50 shadow-inner border-slate-200 focus:bg-white focus:ring-marigold-500 focus:border-marigold-500 border-2 border-transparent transition-all resize-y"
                                         placeholder={"a) Term A || टर्म A"}
                                       />
                                     </div>
@@ -8386,7 +8386,7 @@ function PdfToPdfContent() {
                                             e.target.value,
                                           )
                                         }
-                                        className="textarea min-h-[120px] bg-slate-50 shadow-inner border-slate-200 focus:bg-white focus:ring-indigo-500 focus:border-indigo-500 border-2 border-transparent transition-all resize-y"
+                                        className="textarea min-h-[120px] bg-slate-50 shadow-inner border-slate-200 focus:bg-white focus:ring-marigold-500 focus:border-marigold-500 border-2 border-transparent transition-all resize-y"
                                         placeholder={"1) Match A || मिलान A"}
                                       />
                                     </div>
@@ -8410,7 +8410,7 @@ function PdfToPdfContent() {
                                         e.target.value,
                                       )
                                     }
-                                    className="input bg-slate-50 shadow-inner border-slate-200 focus:bg-white focus:ring-indigo-500 focus:border-indigo-500 border-2 border-transparent transition-all"
+                                    className="input bg-slate-50 shadow-inner border-slate-200 focus:bg-white focus:ring-marigold-500 focus:border-marigold-500 border-2 border-transparent transition-all"
                                     placeholder="Optional"
                                   />
                                 </div>
@@ -8428,7 +8428,7 @@ function PdfToPdfContent() {
                                         e.target.value,
                                       )
                                     }
-                                    className="input bg-slate-50 shadow-inner border-slate-200 focus:bg-white focus:ring-indigo-500 focus:border-indigo-500 border-2 border-transparent transition-all"
+                                    className="input bg-slate-50 shadow-inner border-slate-200 focus:bg-white focus:ring-marigold-500 focus:border-marigold-500 border-2 border-transparent transition-all"
                                     placeholder="Optional"
                                   />
                                 </div>
@@ -8460,7 +8460,7 @@ function PdfToPdfContent() {
                                         key={optionIndex}
                                         className="bg-slate-50/50 rounded-xl p-4 border border-slate-100 shadow-sm relative overflow-hidden group"
                                       >
-                                        <div className="absolute left-0 top-0 bottom-0 w-1 bg-slate-200 group-hover:bg-blue-400 transition-colors"></div>
+                                        <div className="absolute left-0 top-0 bottom-0 w-1 bg-slate-200 group-hover:bg-marigold-400 transition-colors"></div>
                                         <div className="flex items-center justify-between mb-3 pl-2">
                                           <p className="text-xs font-bold text-slate-700 uppercase tracking-wide">
                                             Option {optionIndex + 1}
@@ -8485,7 +8485,7 @@ function PdfToPdfContent() {
                                                 e.target.value,
                                               )
                                             }
-                                            className="input bg-white shadow-sm border-slate-200 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
+                                            className="input bg-white shadow-sm border-slate-200 focus:ring-marigold-500 focus:border-marigold-500 transition-all"
                                             placeholder={`विकल्प ${optionIndex + 1} (Hindi)`}
                                           />
                                           <input
@@ -8498,7 +8498,7 @@ function PdfToPdfContent() {
                                                 e.target.value,
                                               )
                                             }
-                                            className="input bg-white shadow-sm border-slate-200 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
+                                            className="input bg-white shadow-sm border-slate-200 focus:ring-marigold-500 focus:border-marigold-500 transition-all"
                                             placeholder={`Option ${optionIndex + 1} (English)`}
                                           />
                                         </div>
@@ -8640,7 +8640,7 @@ function PdfToPdfContent() {
                               contentEditable
                               suppressContentEditableWarning
                               onInput={handleRichEditorInput}
-                              className="min-h-[460px] rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-800 whitespace-pre-wrap focus:outline-none focus:ring-2 focus:ring-indigo-200"
+                              className="min-h-[460px] rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-800 whitespace-pre-wrap focus:outline-none focus:ring-2 focus:ring-marigold-200"
                             >
                               {richTemplateText ||
                                 buildRichTemplateFromQuestion(selectedQuestion)}
@@ -8677,7 +8677,7 @@ function PdfToPdfContent() {
             <div className="px-6 py-5 border-b border-slate-200/50 bg-slate-50/50 flex items-center justify-between gap-3 shrink-0">
               <div>
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-full bg-marigold-100 text-marigold-600 flex items-center justify-center">
                     <svg
                       width="16"
                       height="16"
@@ -8759,18 +8759,18 @@ function PdfToPdfContent() {
                           {message.role === "user" ? "You" : "AI Assistant"}
                         </span>
                         {message.role === "assistant" && (
-                          <span className="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+                          <span className="w-1.5 h-1.5 rounded-full bg-marigold-500"></span>
                         )}
                       </div>
                       <div
                         className={`rounded-2xl px-4 py-3 shadow-sm ${
                           message.role === "user"
-                            ? "bg-indigo-600 text-white rounded-tr-sm border border-transparent"
+                            ? "bg-marigold-600 text-white rounded-tr-sm border border-transparent"
                             : "bg-white text-slate-800 rounded-tl-sm border border-slate-200/80 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.05)]"
                         }`}
                       >
                         <p
-                          className={`text-[13px] leading-relaxed ${message.role === "user" ? "text-indigo-50" : "text-slate-700"}`}
+                          className={`text-[13px] leading-relaxed ${message.role === "user" ? "text-marigold-50" : "text-slate-700"}`}
                         >
                           {message.text}
                         </p>
@@ -8781,7 +8781,7 @@ function PdfToPdfContent() {
                               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 ${
                                 message.applied
                                   ? "bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default"
-                                  : "bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200"
+                                  : "bg-marigold-50 text-marigold-700 hover:bg-marigold-100 border border-marigold-200"
                               }`}
                               onClick={() =>
                                 applyAssistantSuggestion(message.id)
@@ -8821,7 +8821,7 @@ function PdfToPdfContent() {
                 )}
               </div>
 
-              <div className="shrink-0 bg-white rounded-2xl border border-slate-200 shadow-[0_-4px_20px_-10px_rgba(0,0,0,0.05)] overflow-hidden focus-within:ring-2 focus-within:ring-indigo-500/20 focus-within:border-indigo-300 transition-all">
+              <div className="shrink-0 bg-white rounded-2xl border border-slate-200 shadow-[0_-4px_20px_-10px_rgba(0,0,0,0.05)] overflow-hidden focus-within:ring-2 focus-within:ring-marigold-500/20 focus-within:border-marigold-300 transition-all">
                 <div className="flex flex-wrap gap-1.5 p-2 bg-slate-50/80 border-b border-slate-100">
                   <button
                     type="button"
@@ -8874,7 +8874,7 @@ function PdfToPdfContent() {
                       !assistantPrompt.trim() ||
                       !selectedQuestion
                         ? "bg-slate-100 text-slate-400 cursor-not-allowed"
-                        : "bg-indigo-600 text-white shadow-[0_4px_12px_-4px_rgba(79,70,229,0.5)] hover:bg-indigo-700 hover:-translate-y-0.5"
+                        : "bg-marigold-600 text-white shadow-[0_4px_12px_-4px_rgba(79,70,229,0.5)] hover:bg-marigold-700 hover:-translate-y-0.5"
                     }`}
                     onClick={sendAssistantPrompt}
                     disabled={
@@ -8946,7 +8946,7 @@ function PdfToPdfContent() {
                   onClick={() => setBottomNavigatorScope("pages")}
                   className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-wide transition-all ${
                     bottomNavigatorScope === "pages"
-                      ? "bg-white text-indigo-700 shadow-sm border border-slate-200/60"
+                      ? "bg-white text-marigold-700 shadow-sm border border-slate-200/60"
                       : "text-slate-500 hover:text-slate-800"
                   }`}
                 >
@@ -8958,7 +8958,7 @@ function PdfToPdfContent() {
                   disabled={selectedPageQuestionEntries.length === 0}
                   className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-wide transition-all ${
                     bottomNavigatorScope === "questions"
-                      ? "bg-white text-indigo-700 shadow-sm border border-slate-200/60"
+                      ? "bg-white text-marigold-700 shadow-sm border border-slate-200/60"
                       : "text-slate-500 hover:text-slate-800"
                   } disabled:opacity-40 disabled:cursor-not-allowed`}
                 >
@@ -8969,7 +8969,7 @@ function PdfToPdfContent() {
                   onClick={() => setBottomNavigatorScope("workspace")}
                   className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-wide transition-all ${
                     bottomNavigatorScope === "workspace"
-                      ? "bg-white text-indigo-700 shadow-sm border border-slate-200/60"
+                      ? "bg-white text-marigold-700 shadow-sm border border-slate-200/60"
                       : "text-slate-500 hover:text-slate-800"
                   }`}
                 >
@@ -9008,7 +9008,7 @@ function PdfToPdfContent() {
                             : "min-w-[5.6rem] h-14 rounded-[1.15rem] px-2.5"
                       } ${
                         item.index === activeBottomNavigatorIndex
-                          ? "bg-indigo-600 text-white shadow-md transform scale-105"
+                          ? "bg-marigold-600 text-white shadow-md transform scale-105"
                           : item.status === "failed"
                             ? "bg-red-50 text-red-700 hover:bg-red-100"
                             : item.status === "pending"
@@ -9098,7 +9098,7 @@ function PdfToPdfContent() {
             className={`workspace-bottom-nav-side-btn btn shrink-0 flex items-center px-3 py-1.5 md:py-2 rounded-xl font-bold text-sm transition-all ${
               activeBottomNavigatorIndex >= bottomNavigatorItems.length - 1
                 ? "bg-slate-50 text-slate-400 cursor-not-allowed border-transparent"
-                : "bg-indigo-50 border-indigo-100 text-indigo-700 hover:bg-indigo-100 shadow-sm"
+                : "bg-marigold-50 border-marigold-100 text-marigold-700 hover:bg-marigold-100 shadow-sm"
             }`}
           >
             <span className="hidden md:inline">Next</span>
@@ -9230,7 +9230,7 @@ function PdfToPdfContent() {
           <div className="relative z-[111] w-full max-w-6xl rounded-[28px] border border-slate-200 bg-white shadow-2xl overflow-hidden">
             <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-5 bg-slate-50/70">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.28em] text-indigo-600">
+                <p className="text-xs font-bold uppercase tracking-[0.28em] text-marigold-600">
                   Merge Into Deck
                 </p>
                 <h2 className="mt-1 text-2xl font-bold text-slate-950">
@@ -9254,7 +9254,7 @@ function PdfToPdfContent() {
 
             <div className="grid grid-cols-1 xl:grid-cols-[1.15fr_1fr] gap-0 max-h-[78vh]">
               <div className="border-r border-slate-100 overflow-y-auto p-6 space-y-4">
-                <div className="rounded-2xl border border-indigo-100 bg-indigo-50/70 p-4">
+                <div className="rounded-2xl border border-marigold-100 bg-marigold-50/70 p-4">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="tool-chip">
                       Pages: {deckMergeBasketPageCount}
@@ -9369,7 +9369,7 @@ function PdfToPdfContent() {
                             <button
                               key={deck.id}
                               type="button"
-                              className={`w-full rounded-2xl border px-4 py-4 text-left transition-all ${isSelected ? "border-indigo-400 bg-indigo-50 ring-2 ring-indigo-200" : "border-slate-200 bg-white hover:border-slate-300"}`}
+                              className={`w-full rounded-2xl border px-4 py-4 text-left transition-all ${isSelected ? "border-marigold-400 bg-marigold-50 ring-2 ring-marigold-200" : "border-slate-200 bg-white hover:border-slate-300"}`}
                               onClick={() => setSelectedDeckTargetId(deck.id)}
                             >
                               <div className="flex items-start justify-between gap-3">
@@ -9536,7 +9536,7 @@ function PdfToPdfContent() {
                     value={exportTitle}
                     onChange={(e) => setExportTitle(e.target.value)}
                     placeholder="Enter export title"
-                    className="w-full input bg-white shadow-sm border-slate-200 focus:bg-white focus:ring-blue-500 focus:border-blue-500 px-3 py-2.5 rounded-xl text-sm"
+                    className="w-full input bg-white shadow-sm border-slate-200 focus:bg-white focus:ring-marigold-500 focus:border-marigold-500 px-3 py-2.5 rounded-xl text-sm"
                   />
                   <label className="flex items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-4 py-3">
                     <div>
@@ -9553,7 +9553,7 @@ function PdfToPdfContent() {
                       onChange={(e) =>
                         setExportShuffleQuestions(e.target.checked)
                       }
-                      className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                      className="h-4 w-4 rounded border-slate-300 text-marigold-600 focus:ring-marigold-500"
                     />
                   </label>
                 </div>
@@ -9612,7 +9612,7 @@ function PdfToPdfContent() {
 
                 <div className="grid gap-3 md:grid-cols-2">
                   <label
-                    className={`flex min-h-[144px] items-start gap-4 p-5 rounded-2xl border-2 cursor-pointer transition-all ${selectedDocxFormat === "1" ? "border-blue-500 bg-blue-50/60 shadow-sm" : "border-slate-200 hover:border-slate-300 bg-white"}`}
+                    className={`flex min-h-[144px] items-start gap-4 p-5 rounded-2xl border-2 cursor-pointer transition-all ${selectedDocxFormat === "1" ? "border-marigold-500 bg-marigold-50/60 shadow-sm" : "border-slate-200 hover:border-slate-300 bg-white"}`}
                   >
                     <input
                       type="radio"
@@ -9624,7 +9624,7 @@ function PdfToPdfContent() {
                     />
                     <div className="pt-1 flex-shrink-0">
                       <div
-                        className={`w-5 h-5 rounded-full border flex items-center justify-center ${selectedDocxFormat === "1" ? "border-blue-600 border-[6px]" : "border-slate-300"}`}
+                        className={`w-5 h-5 rounded-full border flex items-center justify-center ${selectedDocxFormat === "1" ? "border-marigold-600 border-[6px]" : "border-slate-300"}`}
                       ></div>
                     </div>
                     <div className="space-y-2">
@@ -9643,7 +9643,7 @@ function PdfToPdfContent() {
                   </label>
 
                   <label
-                    className={`flex min-h-[144px] items-start gap-4 p-5 rounded-2xl border-2 cursor-pointer transition-all ${selectedDocxFormat === "2" ? "border-blue-500 bg-blue-50/60 shadow-sm" : "border-slate-200 hover:border-slate-300 bg-white"}`}
+                    className={`flex min-h-[144px] items-start gap-4 p-5 rounded-2xl border-2 cursor-pointer transition-all ${selectedDocxFormat === "2" ? "border-marigold-500 bg-marigold-50/60 shadow-sm" : "border-slate-200 hover:border-slate-300 bg-white"}`}
                   >
                     <input
                       type="radio"
@@ -9655,7 +9655,7 @@ function PdfToPdfContent() {
                     />
                     <div className="pt-1 flex-shrink-0">
                       <div
-                        className={`w-5 h-5 rounded-full border flex items-center justify-center ${selectedDocxFormat === "2" ? "border-blue-600 border-[6px]" : "border-slate-300"}`}
+                        className={`w-5 h-5 rounded-full border flex items-center justify-center ${selectedDocxFormat === "2" ? "border-marigold-600 border-[6px]" : "border-slate-300"}`}
                       ></div>
                     </div>
                     <div className="space-y-2">
@@ -9674,7 +9674,7 @@ function PdfToPdfContent() {
                   </label>
 
                   <label
-                    className={`flex min-h-[144px] items-start gap-4 p-5 rounded-2xl border-2 cursor-pointer transition-all ${selectedDocxFormat === "3" ? "border-blue-500 bg-blue-50/60 shadow-sm" : "border-slate-200 hover:border-slate-300 bg-white"}`}
+                    className={`flex min-h-[144px] items-start gap-4 p-5 rounded-2xl border-2 cursor-pointer transition-all ${selectedDocxFormat === "3" ? "border-marigold-500 bg-marigold-50/60 shadow-sm" : "border-slate-200 hover:border-slate-300 bg-white"}`}
                   >
                     <input
                       type="radio"
@@ -9686,7 +9686,7 @@ function PdfToPdfContent() {
                     />
                     <div className="pt-1 flex-shrink-0">
                       <div
-                        className={`w-5 h-5 rounded-full border flex items-center justify-center ${selectedDocxFormat === "3" ? "border-blue-600 border-[6px]" : "border-slate-300"}`}
+                        className={`w-5 h-5 rounded-full border flex items-center justify-center ${selectedDocxFormat === "3" ? "border-marigold-600 border-[6px]" : "border-slate-300"}`}
                       ></div>
                     </div>
                     <div className="space-y-2">
@@ -9705,7 +9705,7 @@ function PdfToPdfContent() {
                   </label>
 
                   <label
-                    className={`flex min-h-[160px] items-start gap-4 p-5 rounded-2xl border-2 cursor-pointer transition-all md:col-span-2 ${selectedDocxFormat === "4" ? "border-blue-500 bg-blue-50/60 shadow-sm" : "border-slate-200 hover:border-slate-300 bg-white"}`}
+                    className={`flex min-h-[160px] items-start gap-4 p-5 rounded-2xl border-2 cursor-pointer transition-all md:col-span-2 ${selectedDocxFormat === "4" ? "border-marigold-500 bg-marigold-50/60 shadow-sm" : "border-slate-200 hover:border-slate-300 bg-white"}`}
                   >
                     <input
                       type="radio"
@@ -9717,7 +9717,7 @@ function PdfToPdfContent() {
                     />
                     <div className="pt-1 flex-shrink-0">
                       <div
-                        className={`w-5 h-5 rounded-full border flex items-center justify-center ${selectedDocxFormat === "4" ? "border-blue-600 border-[6px]" : "border-slate-300"}`}
+                        className={`w-5 h-5 rounded-full border flex items-center justify-center ${selectedDocxFormat === "4" ? "border-marigold-600 border-[6px]" : "border-slate-300"}`}
                       ></div>
                     </div>
                     <div className="space-y-2">
@@ -9745,7 +9745,7 @@ function PdfToPdfContent() {
                             }}
                             className={`rounded-xl border px-3 py-3 text-left transition ${
                               examPaperAnswerMode === "without-answers"
-                                ? "border-blue-500 bg-white shadow-sm"
+                                ? "border-marigold-500 bg-white shadow-sm"
                                 : "border-slate-200 bg-slate-50 hover:border-slate-300"
                             }`}
                           >
@@ -9917,7 +9917,7 @@ function PdfToPdfContent() {
                 className={`px-5 py-2.5 text-sm font-semibold text-white rounded-lg shadow-md hover:shadow-lg transition-all ${
                   selectedDocxFormat === "4"
                     ? "bg-purple-600 hover:bg-purple-700"
-                    : "bg-blue-600 hover:bg-blue-700"
+                    : "bg-marigold-600 hover:bg-marigold-700"
                 }`}
               >
                 {selectedDocxFormat === "4"

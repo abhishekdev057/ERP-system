@@ -163,14 +163,14 @@ export function WatermarkWorkspace() {
     return (
         <div className="mb-6 flex h-[88vh] min-h-[680px] flex-col overflow-hidden rounded-[32px] border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
             <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-slate-100 px-5 py-3">
-                <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-blue-50 to-indigo-50 text-blue-600">
+                <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-marigold-50 to-marigold-50 text-marigold-600">
                     <Stamp className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div>
                     <h1 className="text-sm font-extrabold tracking-tight text-slate-950">Watermark Studio</h1>
                     <p className="text-xs text-slate-500">Stamp your organization logo, or any image, onto PDFs and images.</p>
                 </div>
-                <span className="ml-auto rounded-full border border-blue-100 bg-blue-50 px-3 py-1 text-[11px] font-semibold text-blue-700">
+                <span className="ml-auto rounded-full border border-marigold-100 bg-marigold-50 px-3 py-1 text-[11px] font-semibold text-marigold-700">
                     PDF &amp; image support
                 </span>
             </div>
@@ -182,7 +182,7 @@ export function WatermarkWorkspace() {
                     <button
                         type="button"
                         onClick={() => targetInputRef.current?.click()}
-                        className="mt-2 flex w-full flex-col items-center gap-2 rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-6 text-center transition hover:border-blue-300 hover:bg-blue-50/40"
+                        className="mt-2 flex w-full flex-col items-center gap-2 rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-6 text-center transition hover:border-marigold-300 hover:bg-marigold-50/40"
                     >
                         <UploadCloud className="h-5 w-5 text-slate-400" aria-hidden="true" />
                         <span className="text-xs font-semibold text-slate-600">
@@ -208,7 +208,7 @@ export function WatermarkWorkspace() {
                             {isPdf ? (
                                 <FileText className="h-4 w-4 shrink-0 text-rose-500" aria-hidden="true" />
                             ) : (
-                                <ImageIcon className="h-4 w-4 shrink-0 text-blue-500" aria-hidden="true" />
+                                <ImageIcon className="h-4 w-4 shrink-0 text-marigold-500" aria-hidden="true" />
                             )}
                             <div className="min-w-0 flex-1">
                                 <p className="truncate text-xs font-bold text-slate-800">{targetFile.name}</p>
@@ -231,8 +231,8 @@ export function WatermarkWorkspace() {
                             onClick={() => setWatermarkMode("logo")}
                             className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${
                                 watermarkMode === "logo"
-                                    ? "border-blue-600 bg-blue-600 text-white"
-                                    : "border-slate-200 bg-white text-slate-600 hover:border-blue-200"
+                                    ? "border-marigold-600 bg-marigold-600 text-white"
+                                    : "border-slate-200 bg-white text-slate-600 hover:border-marigold-200"
                             }`}
                         >
                             Org logo
@@ -242,8 +242,8 @@ export function WatermarkWorkspace() {
                             onClick={() => setWatermarkMode("custom")}
                             className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${
                                 watermarkMode === "custom"
-                                    ? "border-blue-600 bg-blue-600 text-white"
-                                    : "border-slate-200 bg-white text-slate-600 hover:border-blue-200"
+                                    ? "border-marigold-600 bg-marigold-600 text-white"
+                                    : "border-slate-200 bg-white text-slate-600 hover:border-marigold-200"
                             }`}
                         >
                             Custom image
@@ -254,7 +254,7 @@ export function WatermarkWorkspace() {
                         <button
                             type="button"
                             onClick={() => watermarkInputRef.current?.click()}
-                            className="mt-3 flex w-full items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-slate-600 transition hover:border-blue-300"
+                            className="mt-3 flex w-full items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-slate-600 transition hover:border-marigold-300"
                         >
                             <UploadCloud className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
                             {customWatermarkFile ? customWatermarkFile.name : "Choose watermark image"}
@@ -327,8 +327,8 @@ export function WatermarkWorkspace() {
                                 onClick={() => setPosition(option.value)}
                                 className={`rounded-lg border px-2.5 py-2 text-[11px] font-bold transition ${
                                     position === option.value
-                                        ? "border-blue-600 bg-blue-600 text-white"
-                                        : "border-slate-200 bg-white text-slate-600 hover:border-blue-200"
+                                        ? "border-marigold-600 bg-marigold-600 text-white"
+                                        : "border-slate-200 bg-white text-slate-600 hover:border-marigold-200"
                                 } ${option.value === "center" ? "col-span-2" : ""}`}
                             >
                                 {option.label}
@@ -347,7 +347,7 @@ export function WatermarkWorkspace() {
                             max={100}
                             value={opacity}
                             onChange={(event) => setOpacity(Number(event.target.value))}
-                            className="mt-2 w-full accent-blue-600"
+                            className="mt-2 w-full accent-marigold-600"
                         />
                     </div>
 
@@ -362,7 +362,7 @@ export function WatermarkWorkspace() {
                             max={60}
                             value={scale}
                             onChange={(event) => setScale(Number(event.target.value))}
-                            className="mt-2 w-full accent-blue-600"
+                            className="mt-2 w-full accent-marigold-600"
                         />
                     </div>
 
@@ -370,7 +370,7 @@ export function WatermarkWorkspace() {
                         type="button"
                         disabled={!canSubmit}
                         onClick={handleApply}
-                        className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-extrabold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+                        className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-marigold-600 px-4 py-3 text-sm font-extrabold text-white transition hover:bg-marigold-700 disabled:cursor-not-allowed disabled:bg-slate-300"
                     >
                         {isSubmitting ? (
                             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

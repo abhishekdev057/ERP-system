@@ -1023,7 +1023,7 @@ export function SlidesWorkspace() {
 
         {/* Header bar */}
         <div className="flex shrink-0 items-center gap-3 border-b border-slate-100 bg-white px-5 py-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-sky-500 text-white">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-marigold-500 text-white">
             <BookImage className="h-4 w-4" />
           </div>
           <div className="min-w-0">
@@ -1135,7 +1135,7 @@ export function SlidesWorkspace() {
                     }
                   }}
                   placeholder="Search decks..."
-                  className="h-9 w-full rounded-2xl border border-slate-200 bg-white pl-9 pr-3 text-xs text-slate-700 outline-none transition focus:border-sky-300 focus:ring-2 focus:ring-sky-100"
+                  className="h-9 w-full rounded-2xl border border-slate-200 bg-white pl-9 pr-3 text-xs text-slate-700 outline-none transition focus:border-marigold-300 focus:ring-2 focus:ring-marigold-100"
                 />
               </div>
             </div>
@@ -1158,8 +1158,8 @@ export function SlidesWorkspace() {
                     onClick={() => setSelectedDocumentId(document.id)}
                     className={`w-full rounded-xl border p-3 text-left transition ${
                       document.id === selectedDocumentId
-                        ? "border-sky-300 bg-white shadow-[0_8px_24px_-12px_rgba(59,130,246,0.3)]"
-                        : "border-slate-200/60 bg-white/50 hover:border-sky-200 hover:bg-white"
+                        ? "border-marigold-300 bg-white shadow-[0_8px_24px_-12px_rgba(59,130,246,0.3)]"
+                        : "border-slate-200/60 bg-white/50 hover:border-marigold-200 hover:bg-white"
                     }`}
                   >
                     <p className="line-clamp-1 text-xs font-semibold text-slate-900">
@@ -1248,7 +1248,7 @@ export function SlidesWorkspace() {
                 </div>
               ) : previewLoading ? (
                 <div className="flex h-full flex-col items-center justify-center gap-4">
-                  <LoaderCircle className="h-10 w-10 animate-spin text-sky-400" />
+                  <LoaderCircle className="h-10 w-10 animate-spin text-marigold-400" />
                   <p className="text-sm text-slate-300">Rendering slides…</p>
                 </div>
               ) : previewUrl ? (
@@ -1260,7 +1260,7 @@ export function SlidesWorkspace() {
               ) : (
                 <div className="flex h-full flex-col items-center justify-center gap-5 p-8 text-center">
                   <div className="flex h-20 w-20 items-center justify-center rounded-2xl border border-white/10 bg-white/5">
-                    <BookImage className="h-10 w-10 text-sky-400" />
+                    <BookImage className="h-10 w-10 text-marigold-400" />
                   </div>
                   <div>
                     <h4 className="text-xl font-bold text-white">
@@ -1277,7 +1277,7 @@ export function SlidesWorkspace() {
                       type="button"
                       onClick={() => void runPreviewRequest("preview")}
                       disabled={!canPreview || previewLoading}
-                      className="rounded-2xl bg-sky-500 px-6 py-2.5 text-sm font-semibold text-white hover:bg-sky-400 disabled:opacity-50"
+                      className="rounded-2xl bg-marigold-500 px-6 py-2.5 text-sm font-semibold text-white hover:bg-marigold-400 disabled:opacity-50"
                     >
                       Generate Preview
                     </button>
@@ -1304,7 +1304,7 @@ export function SlidesWorkspace() {
                     onClick={() => setRightPanel(tab)}
                     className={`flex-1 py-3 text-[11px] font-semibold uppercase tracking-[0.18em] transition ${
                       rightPanel === tab
-                        ? "border-b-2 border-sky-500 text-sky-600"
+                        ? "border-b-2 border-marigold-500 text-marigold-600"
                         : "text-slate-400 hover:text-slate-600"
                     }`}
                   >
@@ -1329,7 +1329,7 @@ export function SlidesWorkspace() {
                       setTemplateDraft(buildCustomTemplate("professional", "My Template"));
                       setTemplateNote("");
                     }}
-                    className="flex items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-700 hover:bg-sky-100"
+                    className="flex items-center gap-1.5 rounded-xl border border-marigold-200 bg-marigold-50 px-3 py-1.5 text-xs font-semibold text-marigold-700 hover:bg-marigold-100"
                   >
                     <ImagePlus className="h-3.5 w-3.5" />
                     New
@@ -1346,7 +1346,7 @@ export function SlidesWorkspace() {
                         onChange={(event) =>
                           setTemplateDraft((previous) => ({ ...previous, name: event.target.value }))
                         }
-                        className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-700 outline-none transition focus:border-sky-300 focus:ring-2 focus:ring-sky-100"
+                        className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-700 outline-none transition focus:border-marigold-300 focus:ring-2 focus:ring-marigold-100"
                       />
                     </label>
                     <label className="block space-y-1.5 text-xs">
@@ -1356,7 +1356,7 @@ export function SlidesWorkspace() {
                         onChange={(event) => {
                           if (isPdfTemplateIdValue(event.target.value)) applyTemplateBase(event.target.value);
                         }}
-                        className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-700 outline-none transition focus:border-sky-300 focus:ring-2 focus:ring-sky-100"
+                        className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs text-slate-700 outline-none transition focus:border-marigold-300 focus:ring-2 focus:ring-marigold-100"
                       >
                         {getPdfTemplateEntries().map((t) => (
                           <option key={t.id} value={t.id}>{t.name}</option>
@@ -1387,7 +1387,7 @@ export function SlidesWorkspace() {
                         </button>
                       </div>
                     ) : (
-                      <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 py-5 text-xs text-slate-500 transition hover:border-sky-300 hover:text-sky-600">
+                      <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 py-5 text-xs text-slate-500 transition hover:border-marigold-300 hover:text-marigold-600">
                         <ImagePlus className="h-5 w-5" />
                         Choose background image
                         <input
@@ -1422,8 +1422,8 @@ export function SlidesWorkspace() {
                             onClick={() => setSelectedTemplateId(choiceId)}
                             className={`w-full rounded-xl border p-3 text-left transition ${
                               choiceId === selectedTemplateId
-                                ? "border-sky-300 bg-white shadow-[0_8px_24px_-12px_rgba(59,130,246,0.3)]"
-                                : "border-slate-200 bg-white/60 hover:border-sky-200 hover:bg-white"
+                                ? "border-marigold-300 bg-white shadow-[0_8px_24px_-12px_rgba(59,130,246,0.3)]"
+                                : "border-slate-200 bg-white/60 hover:border-marigold-200 hover:bg-white"
                             }`}
                           >
                             <div className="flex items-center gap-2">
@@ -1456,8 +1456,8 @@ export function SlidesWorkspace() {
                           onClick={() => setSelectedTemplateId(choiceId)}
                           className={`w-full rounded-xl border p-3 text-left transition ${
                             choiceId === selectedTemplateId
-                              ? "border-sky-300 bg-white shadow-[0_8px_24px_-12px_rgba(59,130,246,0.3)]"
-                              : "border-slate-200 bg-white/60 hover:border-sky-200 hover:bg-white"
+                              ? "border-marigold-300 bg-white shadow-[0_8px_24px_-12px_rgba(59,130,246,0.3)]"
+                              : "border-slate-200 bg-white/60 hover:border-marigold-200 hover:bg-white"
                           }`}
                         >
                           <div className="flex items-center gap-2">
@@ -1527,7 +1527,7 @@ export function SlidesWorkspace() {
                         value={
                           templateDraft.palette[key].startsWith("#")
                             ? templateDraft.palette[key]
-                            : "#2563eb"
+                            : "#a66f16"
                         }
                         onChange={(event) => updatePaletteValue(key, event.target.value)}
                         className="h-7 w-8 shrink-0 cursor-pointer rounded-lg border-0 bg-transparent"
@@ -1566,7 +1566,7 @@ export function SlidesWorkspace() {
                     value={visualPrompt}
                     onChange={(event) => setVisualPrompt(event.target.value)}
                     rows={4}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-xs text-slate-700 outline-none transition focus:border-sky-300 focus:ring-2 focus:ring-sky-100"
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-xs text-slate-700 outline-none transition focus:border-marigold-300 focus:ring-2 focus:ring-marigold-100"
                     placeholder="Describe the slide visual you want..."
                   />
                   <div className="flex items-center gap-2">
@@ -1629,7 +1629,7 @@ export function SlidesWorkspace() {
                               href={idea.assetUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-sky-600"
+                              className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-marigold-600"
                             >
                               Open <ArrowUpRight className="h-3 w-3" />
                             </a>

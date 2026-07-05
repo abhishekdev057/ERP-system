@@ -1453,10 +1453,10 @@ export default function BookReaderWorkspace({ book, onWorkspaceChange }: BookRea
 
                     {wholeBookProgress ? (
                         <div className="px-4 pt-4">
-                            <section className="rounded-[24px] border border-blue-200 bg-blue-50/75 p-4 shadow-[0_18px_40px_rgba(37,99,235,0.12)]">
+                            <section className="rounded-[24px] border border-marigold-200 bg-marigold-50/75 p-4 shadow-[0_18px_40px_rgba(37,99,235,0.12)]">
                                 <div className="flex flex-wrap items-center justify-between gap-3">
                                     <div>
-                                        <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-blue-500">
+                                        <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-marigold-500">
                                             Whole Book Extraction
                                         </p>
                                         <p className="mt-1 text-base font-semibold text-slate-900">
@@ -1473,9 +1473,9 @@ export default function BookReaderWorkspace({ book, onWorkspaceChange }: BookRea
                                         ) : null}
                                     </div>
                                 </div>
-                                <div className="mt-3 h-2 overflow-hidden rounded-full bg-blue-100">
+                                <div className="mt-3 h-2 overflow-hidden rounded-full bg-marigold-100">
                                     <div
-                                        className="h-full rounded-full bg-[linear-gradient(90deg,#2563eb,#60a5fa)] transition-all"
+                                        className="h-full rounded-full bg-[linear-gradient(90deg,#a66f16,#d3a94a)] transition-all"
                                         style={{
                                             width: `${Math.max(
                                                 4,
@@ -1510,7 +1510,7 @@ export default function BookReaderWorkspace({ book, onWorkspaceChange }: BookRea
 
                                 <div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-200">
                                     <div
-                                        className="h-full rounded-full bg-[linear-gradient(90deg,#2563eb,#60a5fa)]"
+                                        className="h-full rounded-full bg-[linear-gradient(90deg,#a66f16,#d3a94a)]"
                                         style={{ width: `${extractionCoverage}%` }}
                                     />
                                 </div>
@@ -1588,7 +1588,7 @@ export default function BookReaderWorkspace({ book, onWorkspaceChange }: BookRea
                                                 onClick={() => setCurrentPage(pageNumber)}
                                                 className={`w-full rounded-[24px] border px-3 py-3 text-left transition ${
                                                     pageNumber === currentPage
-                                                        ? "border-blue-300 bg-blue-50 shadow-[0_20px_55px_rgba(59,130,246,0.14)]"
+                                                        ? "border-marigold-300 bg-marigold-50 shadow-[0_20px_55px_rgba(59,130,246,0.14)]"
                                                         : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
                                                 }`}
                                             >
@@ -1763,7 +1763,7 @@ export default function BookReaderWorkspace({ book, onWorkspaceChange }: BookRea
 
                                             {(selectionDraft || selectionBounds) && (
                                                 <div
-                                                    className="pointer-events-none absolute border-2 border-blue-500 bg-blue-500/10 shadow-[0_0_0_9999px_rgba(15,23,42,0.06)]"
+                                                    className="pointer-events-none absolute border-2 border-marigold-500 bg-marigold-500/10 shadow-[0_0_0_9999px_rgba(15,23,42,0.06)]"
                                                     style={{
                                                         left: `${(selectionDraft
                                                             ? clampRect(
@@ -1905,7 +1905,7 @@ export default function BookReaderWorkspace({ book, onWorkspaceChange }: BookRea
                                         <Link
                                             key={`${setItem.extractorDocumentId}_${index}`}
                                             href={`/content-studio/extractor?load=${encodeURIComponent(setItem.extractorDocumentId)}`}
-                                            className="block rounded-[22px] border border-slate-200 bg-slate-50/80 p-4 transition hover:border-blue-200 hover:bg-blue-50/50"
+                                            className="block rounded-[22px] border border-slate-200 bg-slate-50/80 p-4 transition hover:border-marigold-200 hover:bg-marigold-50/50"
                                         >
                                             <div className="flex items-center justify-between gap-3">
                                                 <div>
@@ -1940,11 +1940,11 @@ export default function BookReaderWorkspace({ book, onWorkspaceChange }: BookRea
                             </div>
 
                             {preparedSetName ? (
-                                <div className="mt-3 rounded-[22px] border border-blue-200 bg-blue-50/80 p-4">
-                                    <p className="text-sm font-semibold text-blue-900">
+                                <div className="mt-3 rounded-[22px] border border-marigold-200 bg-marigold-50/80 p-4">
+                                    <p className="text-sm font-semibold text-marigold-900">
                                         Prepared set ready: {preparedSetName}
                                     </p>
-                                    <p className="mt-1 text-xs text-blue-700">
+                                    <p className="mt-1 text-xs text-marigold-700">
                                         This set has been saved as an extractor workspace and can be reopened anytime.
                                     </p>
                                 </div>
@@ -2062,7 +2062,7 @@ export default function BookReaderWorkspace({ book, onWorkspaceChange }: BookRea
                                 autoFocus
                                 value={setNameDraft}
                                 onChange={(event) => setSetNameDraft(event.target.value)}
-                                className="mt-2 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-blue-300 focus:bg-white"
+                                className="mt-2 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-marigold-300 focus:bg-white"
                                 placeholder="Biology Chapter 11 Prepared Set"
                             />
                         </label>

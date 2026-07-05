@@ -160,7 +160,7 @@ export function AddressLookupInput({
                                     onChange(suggestion.label);
                                     onSelectSuggestion?.(suggestion);
                                 }}
-                                className="w-full rounded-2xl border border-transparent bg-white/90 px-3 py-3 text-left transition hover:border-sky-200 hover:bg-sky-50"
+                                className="w-full rounded-2xl border border-transparent bg-white/90 px-3 py-3 text-left transition hover:border-marigold-200 hover:bg-marigold-50"
                             >
                                 <p className="text-sm font-semibold text-slate-900">{suggestion.label}</p>
                                 {parts.length ? (

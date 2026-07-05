@@ -86,10 +86,10 @@ const PLATFORM_META: Record<
     }
 > = {
     instagram: { label: "Instagram", icon: Instagram, tone: "border-pink-200 bg-pink-50 text-pink-700" },
-    facebook: { label: "Facebook", icon: Facebook, tone: "border-blue-200 bg-blue-50 text-blue-700" },
+    facebook: { label: "Facebook", icon: Facebook, tone: "border-marigold-200 bg-marigold-50 text-marigold-700" },
     youtube: { label: "YouTube", icon: Youtube, tone: "border-rose-200 bg-rose-50 text-rose-700" },
     whatsapp: { label: "WhatsApp", icon: MessageCircle, tone: "border-emerald-200 bg-emerald-50 text-emerald-700" },
-    telegram: { label: "Telegram", icon: Send, tone: "border-sky-200 bg-sky-50 text-sky-700" },
+    telegram: { label: "Telegram", icon: Send, tone: "border-marigold-200 bg-marigold-50 text-marigold-700" },
     generic: { label: "General", icon: Sparkles, tone: "border-slate-200 bg-slate-50 text-slate-700" },
 };
 
@@ -102,7 +102,7 @@ const STATUS_META: Record<
     }
 > = {
     DRAFT: { label: "Draft", tone: "border-slate-200 bg-slate-50 text-slate-700", icon: LayoutGrid },
-    SCHEDULED: { label: "Scheduled", tone: "border-sky-200 bg-sky-50 text-sky-700", icon: Clock3 },
+    SCHEDULED: { label: "Scheduled", tone: "border-marigold-200 bg-marigold-50 text-marigold-700", icon: Clock3 },
     PUBLISHED: { label: "Published", tone: "border-emerald-200 bg-emerald-50 text-emerald-700", icon: CheckCircle2 },
     PAUSED: { label: "Paused", tone: "border-amber-200 bg-amber-50 text-amber-700", icon: PauseCircle },
 };
@@ -196,13 +196,13 @@ function itemSort(a: MediaScheduleItem, b: MediaScheduleItem) {
 
 function LoadingSurface() {
     return (
-        <div className="rounded-[34px] border border-sky-100 bg-[linear-gradient(160deg,#ffffff,#f8fbff)] p-10 shadow-[0_28px_80px_-40px_rgba(15,23,42,0.34)]">
+        <div className="rounded-[34px] border border-marigold-100 bg-[linear-gradient(160deg,#ffffff,#f8fbff)] p-10 shadow-[0_28px_80px_-40px_rgba(15,23,42,0.34)]">
             <div className="flex flex-col items-center justify-center gap-4 py-20 text-center">
-                <div className="flex h-20 w-20 items-center justify-center rounded-[28px] border border-sky-100 bg-white shadow-[0_20px_50px_-26px_rgba(59,130,246,0.32)]">
-                    <LoaderCircle className="h-8 w-8 animate-spin text-sky-500" />
+                <div className="flex h-20 w-20 items-center justify-center rounded-[28px] border border-marigold-100 bg-white shadow-[0_20px_50px_-26px_rgba(59,130,246,0.32)]">
+                    <LoaderCircle className="h-8 w-8 animate-spin text-marigold-500" />
                 </div>
                 <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-sky-600">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-marigold-600">
                         Scheduler Booting
                     </p>
                     <p className="mt-2 text-sm text-slate-500">
@@ -480,7 +480,7 @@ export function MediaSchedulerWorkspace() {
             <div className="mb-6 flex h-[85vh] min-h-[640px] flex-col overflow-hidden rounded-[32px] border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
                 {/* Header bar */}
                 <div className="flex shrink-0 items-center gap-3 border-b border-slate-100 px-5 py-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-sky-500 text-white">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-marigold-500 text-white">
                         <CalendarDays className="h-4 w-4" />
                     </div>
                     <div className="min-w-0">
@@ -488,7 +488,7 @@ export function MediaSchedulerWorkspace() {
                         <p className="text-sm font-bold text-slate-900">Media Scheduler</p>
                     </div>
                     <div className="hidden shrink-0 items-center gap-2 xl:flex">
-                        <span className="rounded-full border border-sky-100 bg-sky-50 px-3 py-1 text-[11px] font-semibold text-sky-700">
+                        <span className="rounded-full border border-marigold-100 bg-marigold-50 px-3 py-1 text-[11px] font-semibold text-marigold-700">
                             {stats.scheduledCount} scheduled
                         </span>
                         <span className="rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700">
@@ -576,20 +576,20 @@ export function MediaSchedulerWorkspace() {
                                             }}
                                             className={`relative flex flex-col items-center rounded-xl px-0.5 py-1.5 transition ${
                                                 isSelected
-                                                    ? "bg-sky-500 text-white shadow-sm"
+                                                    ? "bg-marigold-500 text-white shadow-sm"
                                                     : isToday
-                                                        ? "bg-sky-50 text-sky-700"
+                                                        ? "bg-marigold-50 text-marigold-700"
                                                         : "text-slate-700 hover:bg-slate-200/60"
                                             } ${!inActiveMonth ? "opacity-35" : ""}`}
                                         >
                                             <span className="text-[12px] font-semibold leading-none">{day.getDate()}</span>
                                             {itemsForDay.length > 0 ? (
-                                                <span className={`mt-1 h-1.5 w-1.5 rounded-full ${isSelected ? "bg-white/80" : "bg-sky-400"}`} />
+                                                <span className={`mt-1 h-1.5 w-1.5 rounded-full ${isSelected ? "bg-white/80" : "bg-marigold-400"}`} />
                                             ) : (
                                                 <span className="mt-1 h-1.5 w-1.5" />
                                             )}
                                             {itemsForDay.length > 1 ? (
-                                                <span className={`text-[9px] font-bold leading-none ${isSelected ? "text-white/80" : "text-sky-500"}`}>
+                                                <span className={`text-[9px] font-bold leading-none ${isSelected ? "text-white/80" : "text-marigold-500"}`}>
                                                     {itemsForDay.length}
                                                 </span>
                                             ) : null}
@@ -625,7 +625,7 @@ export function MediaSchedulerWorkspace() {
                             <button
                                 type="button"
                                 onClick={() => startCreate(selectedDateKey)}
-                                className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-700 transition hover:bg-sky-100"
+                                className="inline-flex items-center gap-1.5 rounded-full border border-marigold-200 bg-marigold-50 px-3 py-1.5 text-xs font-semibold text-marigold-700 transition hover:bg-marigold-100"
                             >
                                 <Plus className="h-3.5 w-3.5" />
                                 Add Slot
@@ -646,7 +646,7 @@ export function MediaSchedulerWorkspace() {
                                                 key={item.id}
                                                 className={`rounded-[24px] border p-4 transition ${
                                                     selectedItemId === item.id
-                                                        ? "border-sky-300 bg-sky-50/60"
+                                                        ? "border-marigold-300 bg-marigold-50/60"
                                                         : "border-slate-200 bg-[linear-gradient(180deg,#fff,#f8fafc)]"
                                                 }`}
                                             >
@@ -668,7 +668,7 @@ export function MediaSchedulerWorkspace() {
                                                             <p className="mt-2 text-sm leading-relaxed text-slate-600">{item.description}</p>
                                                         ) : null}
                                                         {item.generatedMedia ? (
-                                                            <p className="mt-2 text-xs font-medium text-sky-700">
+                                                            <p className="mt-2 text-xs font-medium text-marigold-700">
                                                                 Linked: {item.generatedMedia.prompt.slice(0, 72)}
                                                             </p>
                                                         ) : null}
@@ -693,7 +693,7 @@ export function MediaSchedulerWorkspace() {
                                                         </button>
                                                     ) : null}
                                                     {item.status !== "SCHEDULED" ? (
-                                                        <button type="button" onClick={() => quickStatusUpdate(item, "SCHEDULED")} className="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-[11px] font-semibold text-sky-700 transition hover:bg-sky-100">
+                                                        <button type="button" onClick={() => quickStatusUpdate(item, "SCHEDULED")} className="rounded-full border border-marigold-200 bg-marigold-50 px-3 py-1 text-[11px] font-semibold text-marigold-700 transition hover:bg-marigold-100">
                                                             Resume
                                                         </button>
                                                     ) : null}
@@ -736,7 +736,7 @@ export function MediaSchedulerWorkspace() {
                                     <input
                                         value={plannerDraft.title}
                                         onChange={(event) => setPlannerDraft((current) => ({ ...current, title: event.target.value }))}
-                                        className="w-full rounded-[16px] border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-sky-300 focus:ring-3 focus:ring-sky-100"
+                                        className="w-full rounded-[16px] border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-marigold-300 focus:ring-3 focus:ring-marigold-100"
                                         placeholder="Slot title..."
                                     />
                                 </div>
@@ -747,7 +747,7 @@ export function MediaSchedulerWorkspace() {
                                         <select
                                             value={plannerDraft.platform}
                                             onChange={(event) => setPlannerDraft((current) => ({ ...current, platform: event.target.value as SchedulePlatform }))}
-                                            className="w-full rounded-[16px] border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-sky-300 focus:ring-3 focus:ring-sky-100"
+                                            className="w-full rounded-[16px] border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-marigold-300 focus:ring-3 focus:ring-marigold-100"
                                         >
                                             {Object.entries(PLATFORM_META).map(([key, value]) => (
                                                 <option key={key} value={key}>{value.label}</option>
@@ -759,7 +759,7 @@ export function MediaSchedulerWorkspace() {
                                         <select
                                             value={plannerDraft.status}
                                             onChange={(event) => setPlannerDraft((current) => ({ ...current, status: event.target.value as ScheduleStatus }))}
-                                            className="w-full rounded-[16px] border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-sky-300 focus:ring-3 focus:ring-sky-100"
+                                            className="w-full rounded-[16px] border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-marigold-300 focus:ring-3 focus:ring-marigold-100"
                                         >
                                             {Object.entries(STATUS_META).map(([key, value]) => (
                                                 <option key={key} value={key}>{value.label}</option>
@@ -774,7 +774,7 @@ export function MediaSchedulerWorkspace() {
                                         type="datetime-local"
                                         value={plannerDraft.scheduledFor}
                                         onChange={(event) => setPlannerDraft((current) => ({ ...current, scheduledFor: event.target.value }))}
-                                        className="w-full rounded-[16px] border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-sky-300 focus:ring-3 focus:ring-sky-100"
+                                        className="w-full rounded-[16px] border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-marigold-300 focus:ring-3 focus:ring-marigold-100"
                                     />
                                 </div>
 
@@ -783,7 +783,7 @@ export function MediaSchedulerWorkspace() {
                                     <input
                                         value={plannerDraft.timezone}
                                         onChange={(event) => setPlannerDraft((current) => ({ ...current, timezone: event.target.value }))}
-                                        className="w-full rounded-[16px] border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-sky-300 focus:ring-3 focus:ring-sky-100"
+                                        className="w-full rounded-[16px] border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-marigold-300 focus:ring-3 focus:ring-marigold-100"
                                         placeholder="Asia/Kolkata"
                                     />
                                 </div>
@@ -794,7 +794,7 @@ export function MediaSchedulerWorkspace() {
                                         <input
                                             value={plannerDraft.campaign}
                                             onChange={(event) => setPlannerDraft((current) => ({ ...current, campaign: event.target.value }))}
-                                            className="w-full rounded-[16px] border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-sky-300 focus:ring-3 focus:ring-sky-100"
+                                            className="w-full rounded-[16px] border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-marigold-300 focus:ring-3 focus:ring-marigold-100"
                                             placeholder="Campaign name"
                                         />
                                     </div>
@@ -803,7 +803,7 @@ export function MediaSchedulerWorkspace() {
                                         <input
                                             value={plannerDraft.slotLabel}
                                             onChange={(event) => setPlannerDraft((current) => ({ ...current, slotLabel: event.target.value }))}
-                                            className="w-full rounded-[16px] border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-sky-300 focus:ring-3 focus:ring-sky-100"
+                                            className="w-full rounded-[16px] border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-marigold-300 focus:ring-3 focus:ring-marigold-100"
                                             placeholder="Evening drop"
                                         />
                                     </div>
@@ -814,7 +814,7 @@ export function MediaSchedulerWorkspace() {
                                     <textarea
                                         value={plannerDraft.description}
                                         onChange={(event) => setPlannerDraft((current) => ({ ...current, description: event.target.value }))}
-                                        className="min-h-[72px] w-full rounded-[16px] border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-sky-300 focus:ring-3 focus:ring-sky-100"
+                                        className="min-h-[72px] w-full rounded-[16px] border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-marigold-300 focus:ring-3 focus:ring-marigold-100"
                                         placeholder="Notes for this slot..."
                                     />
                                 </div>
@@ -867,7 +867,7 @@ export function MediaSchedulerWorkspace() {
                                                     }))}
                                                     className={`flex w-full items-start gap-2.5 rounded-[18px] border p-2.5 text-left transition ${
                                                         plannerDraft.generatedMediaId === asset.id
-                                                            ? "border-sky-300 bg-sky-50"
+                                                            ? "border-marigold-300 bg-marigold-50"
                                                             : "border-slate-200 bg-white hover:border-slate-300"
                                                     }`}
                                                 >

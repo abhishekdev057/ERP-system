@@ -46,7 +46,7 @@ function WorkspaceArt({
       return (
         <div className="relative h-full min-h-[180px]">
           <div
-            className={`absolute left-6 top-6 -rotate-[6deg] rounded-[28px] border border-white/80 bg-gradient-to-br from-cyan-500 to-blue-500 p-4 text-white shadow-[0_30px_70px_-36px_rgba(14,165,233,0.52)] ${baseCard}`}
+            className={`absolute left-6 top-6 -rotate-[6deg] rounded-[28px] border border-white/80 bg-gradient-to-br from-cyan-500 to-marigold-500 p-4 text-white shadow-[0_30px_70px_-36px_rgba(14,165,233,0.52)] ${baseCard}`}
           >
             <div className="text-[10px] font-bold uppercase tracking-[0.24em]">
               Slides
@@ -64,7 +64,7 @@ function WorkspaceArt({
             </div>
             <div className="mt-4 grid grid-cols-4 gap-2">
               <div className="h-8 rounded-2xl bg-cyan-500/20" />
-              <div className="h-8 rounded-2xl bg-blue-500/20" />
+              <div className="h-8 rounded-2xl bg-marigold-500/20" />
               <div className="h-8 rounded-2xl bg-slate-500/20" />
               <div className="h-8 rounded-2xl bg-amber-500/20" />
             </div>
@@ -109,7 +109,7 @@ function WorkspaceArt({
       return (
         <div className="relative h-full min-h-[180px]">
           <div
-            className={`absolute left-6 top-6 -rotate-[6deg] rounded-[28px] border border-white/80 bg-gradient-to-br from-sky-500 to-indigo-500 p-4 text-white shadow-[0_30px_70px_-36px_rgba(59,130,246,0.52)] ${baseCard}`}
+            className={`absolute left-6 top-6 -rotate-[6deg] rounded-[28px] border border-white/80 bg-gradient-to-br from-marigold-400 to-marigold-600 p-4 text-white shadow-[0_30px_70px_-36px_rgba(193,134,31,0.52)] ${baseCard}`}
           >
             <div className="text-[10px] font-bold uppercase tracking-[0.24em]">
               Creative
@@ -124,9 +124,9 @@ function WorkspaceArt({
               <div className="h-8 flex-1 rounded-2xl bg-white/16" />
             </div>
           </div>
-          <div className="absolute right-3 top-4 h-28 w-36 rotate-[9deg] rounded-[26px] border border-white/10 bg-[rgba(8,16,34,0.88)] p-4 shadow-[0_25px_60px_-36px_rgba(79,70,229,0.38)]">
-            <div className="h-full rounded-[20px] bg-gradient-to-br from-sky-500/20 to-indigo-500/20 p-3">
-              <div className="h-10 rounded-2xl bg-gradient-to-r from-fuchsia-500/40 to-sky-500/40" />
+          <div className="absolute right-3 top-4 h-28 w-36 rotate-[9deg] rounded-[26px] border border-white/10 bg-[rgba(8,16,34,0.88)] p-4 shadow-[0_25px_60px_-36px_rgba(193,134,31,0.32)]">
+            <div className="h-full rounded-[20px] bg-gradient-to-br from-marigold-400/20 to-marigold-600/20 p-3">
+              <div className="h-10 rounded-2xl bg-gradient-to-r from-fuchsia-500/40 to-marigold-500/40" />
               <div className="mt-3 flex gap-2">
                 <div className="h-5 flex-1 rounded-xl bg-white" />
                 <div className="h-5 flex-1 rounded-xl bg-white/80" />
@@ -203,7 +203,7 @@ function WorkspaceArt({
       return (
         <div className="relative h-full min-h-[180px]">
           <div
-            className={`absolute left-6 top-6 -rotate-[7deg] rounded-[28px] border border-white/80 bg-gradient-to-br from-cyan-400 to-sky-500 p-4 text-white shadow-[0_30px_70px_-36px_rgba(14,165,233,0.52)] ${baseCard}`}
+            className={`absolute left-6 top-6 -rotate-[7deg] rounded-[28px] border border-white/80 bg-gradient-to-br from-cyan-400 to-blue-500 p-4 text-white shadow-[0_30px_70px_-36px_rgba(14,165,233,0.52)] ${baseCard}`}
           >
             <div className="text-[10px] font-bold uppercase tracking-[0.24em]">
               Telegram
@@ -220,7 +220,7 @@ function WorkspaceArt({
             </div>
             <div className="mt-4 space-y-2">
               <div className="h-7 rounded-2xl bg-cyan-500/20" />
-              <div className="h-7 rounded-2xl bg-sky-500/20" />
+              <div className="h-7 rounded-2xl bg-blue-500/20" />
               <div className="h-7 rounded-2xl bg-slate-500/20" />
             </div>
           </div>
@@ -258,7 +258,7 @@ function WorkspaceArt({
       return (
         <div className="relative h-full min-h-[180px]">
           <div
-            className={`absolute left-6 top-6 -rotate-[7deg] rounded-[28px] border border-white/80 bg-gradient-to-br from-blue-600 to-indigo-500 p-4 text-white shadow-[0_30px_70px_-36px_rgba(59,130,246,0.52)] ${baseCard}`}
+            className={`absolute left-6 top-6 -rotate-[7deg] rounded-[28px] border border-white/80 bg-gradient-to-br from-blue-600 to-blue-500 p-4 text-white shadow-[0_30px_70px_-36px_rgba(59,130,246,0.52)] ${baseCard}`}
           >
             <div className="text-[10px] font-bold uppercase tracking-[0.24em]">
               Facebook
@@ -275,7 +275,7 @@ function WorkspaceArt({
             </div>
             <div className="mt-4 grid grid-cols-2 gap-2">
               <div className="h-10 rounded-2xl bg-blue-500/20" />
-              <div className="h-10 rounded-2xl bg-indigo-500/20" />
+              <div className="h-10 rounded-2xl bg-blue-500/20" />
               <div className="col-span-2 h-8 rounded-2xl bg-slate-500/20" />
             </div>
           </div>
@@ -314,7 +314,7 @@ function WorkspaceArt({
       return (
         <div className="relative h-full min-h-[180px]">
           <div
-            className={`absolute left-6 top-6 -rotate-[6deg] rounded-[28px] border border-white/80 bg-gradient-to-br from-violet-500 to-purple-600 p-4 text-white shadow-[0_30px_70px_-36px_rgba(139,92,246,0.52)] ${baseCard}`}
+            className={`absolute left-6 top-6 -rotate-[6deg] rounded-[28px] border border-white/80 bg-gradient-to-br from-[#3d6b4a] to-[#1a2e1f] p-4 text-white shadow-[0_30px_70px_-36px_rgba(38,67,47,0.52)] ${baseCard}`}
           >
             <div className="text-[10px] font-bold uppercase tracking-[0.24em]">
               Students
@@ -341,13 +341,13 @@ function WorkspaceArt({
               <div className="h-6 rounded-xl bg-white/14 text-center text-[8px] leading-6 font-bold">ALUMNI</div>
             </div>
           </div>
-          <div className="absolute right-3 top-5 h-28 w-36 rotate-[8deg] rounded-[26px] border border-white/10 bg-[rgba(8,16,34,0.88)] p-4 shadow-[0_25px_60px_-36px_rgba(124,58,237,0.34)]">
+          <div className="absolute right-3 top-5 h-28 w-36 rotate-[8deg] rounded-[26px] border border-white/10 bg-[rgba(8,16,34,0.88)] p-4 shadow-[0_25px_60px_-36px_rgba(38,67,47,0.34)]">
             <div className="text-[10px] font-bold uppercase tracking-[0.24em] text-slate-300">
               Pipeline
             </div>
             <div className="mt-4 space-y-2">
-              <div className="h-7 rounded-2xl bg-violet-500/20" />
-              <div className="h-7 rounded-2xl bg-purple-500/20" />
+              <div className="h-7 rounded-2xl bg-[#3d6b4a]/20" />
+              <div className="h-7 rounded-2xl bg-[#1a2e1f]/20" />
               <div className="h-7 rounded-2xl bg-slate-500/20" />
             </div>
           </div>

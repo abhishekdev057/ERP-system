@@ -126,7 +126,7 @@ function getWorkspaceStatus(workspace: ExtractorWorkspaceRecord) {
     if (stats.pendingPageCount > 0) {
         return {
             label: "Partially extracted",
-            tone: "border-sky-200 bg-sky-50 text-sky-700",
+            tone: "border-marigold-200 bg-marigold-50 text-marigold-700",
             helper: `${stats.questionCount} question(s) ready, ${stats.pendingPageCount} page(s) still pending.`,
         };
     }
@@ -426,7 +426,7 @@ export function ExtractorWorkspaceHistory({
                                   onClick={() => setSelectedMonthKey(monthKey)}
                                   className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
                                       selectedMonthKey === monthKey
-                                          ? "border-indigo-200 bg-indigo-50 text-indigo-700"
+                                          ? "border-marigold-200 bg-marigold-50 text-marigold-700"
                                           : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
                                   }`}
                               >
@@ -449,7 +449,7 @@ export function ExtractorWorkspaceHistory({
                                 onClick={() => setCurrentPage(item)}
                                 className={`min-w-[38px] rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                                     item === currentPage
-                                        ? "border-indigo-200 bg-indigo-50 text-indigo-700"
+                                        ? "border-marigold-200 bg-marigold-50 text-marigold-700"
                                         : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
                                 }`}
                             >
@@ -514,7 +514,7 @@ export function ExtractorWorkspaceHistory({
                                 key={workspace.id}
                                 className={`rounded-[24px] border px-4 py-4 transition ${
                                     isCurrent
-                                        ? "border-indigo-200 bg-indigo-50/65 shadow-[0_12px_30px_-24px_rgba(79,70,229,0.55)]"
+                                        ? "border-marigold-200 bg-marigold-50/65 shadow-[0_12px_30px_-24px_rgba(79,70,229,0.55)]"
                                         : "border-slate-200 bg-slate-50/85 hover:border-slate-300"
                                 }`}
                             >
@@ -526,7 +526,7 @@ export function ExtractorWorkspaceHistory({
                                                 <span className="tool-chip">Marks: {workspace.correctionMarkCount}</span>
                                             ) : null}
                                             {isCurrent ? (
-                                                <span className="status-badge bg-indigo-100 text-indigo-700">
+                                                <span className="status-badge bg-marigold-100 text-marigold-700">
                                                     {isLoadingCurrentDocument ? "Loading current" : "Loaded now"}
                                                 </span>
                                             ) : null}
@@ -574,7 +574,7 @@ export function ExtractorWorkspaceHistory({
 
                                 <div className="mt-4 flex flex-wrap gap-2">
                                     {tinyMetric("Pages", stats?.pageCount || 0)}
-                                    {tinyMetric("Questions", stats?.questionCount || 0, "bg-indigo-100 text-indigo-700")}
+                                    {tinyMetric("Questions", stats?.questionCount || 0, "bg-marigold-100 text-marigold-700")}
                                     {tinyMetric("Ready pages", stats?.extractedPageCount || 0, "bg-emerald-100 text-emerald-700")}
                                     {tinyMetric("Pending", stats?.pendingPageCount || 0, "bg-amber-100 text-amber-700")}
                                 </div>
@@ -609,7 +609,7 @@ export function ExtractorWorkspaceHistory({
                                         <div className="flex items-center justify-between">
                                             <span className="text-xs font-bold">{cellDate.getDate()}</span>
                                             {items.length ? (
-                                                <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-700">
+                                                <span className="rounded-full bg-marigold-100 px-2 py-0.5 text-[10px] font-bold text-marigold-700">
                                                     {items.length}
                                                 </span>
                                             ) : null}
@@ -620,7 +620,7 @@ export function ExtractorWorkspaceHistory({
                                                     key={workspace.id}
                                                     type="button"
                                                     onClick={() => openWorkspace(workspace.id)}
-                                                    className="block w-full rounded-xl border border-slate-200 bg-slate-50 px-2 py-1.5 text-left text-[11px] font-semibold text-slate-700 hover:border-indigo-200 hover:bg-indigo-50"
+                                                    className="block w-full rounded-xl border border-slate-200 bg-slate-50 px-2 py-1.5 text-left text-[11px] font-semibold text-slate-700 hover:border-marigold-200 hover:bg-marigold-50"
                                                 >
                                                     <span className="line-clamp-2">{workspace.title || "Untitled Workspace"}</span>
                                                 </button>
@@ -680,7 +680,7 @@ export function ExtractorWorkspaceHistory({
                                             </div>
                                             <div className="mt-3 flex flex-wrap gap-2">
                                                 {tinyMetric("Pages", workspace.workspaceStats?.pageCount || 0)}
-                                                {tinyMetric("Questions", workspace.workspaceStats?.questionCount || 0, "bg-indigo-100 text-indigo-700")}
+                                                {tinyMetric("Questions", workspace.workspaceStats?.questionCount || 0, "bg-marigold-100 text-marigold-700")}
                                             </div>
                                         </div>
                                     );

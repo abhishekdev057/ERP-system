@@ -319,8 +319,8 @@ export default function MemberOnboardingWizard() {
           {step === 2 && (
             <div className="p-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
               <div className="flex items-center gap-3 mb-6">
-                <div className="w-10 h-10 rounded-2xl bg-blue-50 flex items-center justify-center">
-                  <BookOpen className="w-5 h-5 text-blue-600" />
+                <div className="w-10 h-10 rounded-2xl bg-marigold-50 flex items-center justify-center">
+                  <BookOpen className="w-5 h-5 text-marigold-600" />
                 </div>
                 <div>
                   <p className="text-xs text-slate-400 font-semibold uppercase tracking-widest">

@@ -145,7 +145,7 @@ export default async function ProfilePage() {
                   className="rounded-2xl border border-slate-200 bg-white object-cover"
                 />
               ) : (
-                <div className="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-2xl bg-blue-50/60 text-2xl font-extrabold text-blue-600">
+                <div className="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-2xl bg-marigold-50/60 text-2xl font-extrabold text-marigold-600">
                   {initials || "N"}
                 </div>
               )}
@@ -153,7 +153,7 @@ export default async function ProfilePage() {
                 <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">
                   {user.name || "Profile Details"}
                 </h1>
-                <p className="text-sm font-semibold text-blue-600 mt-1">
+                <p className="text-sm font-semibold text-marigold-600 mt-1">
                   {formatRole(user.role)}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -212,7 +212,7 @@ export default async function ProfilePage() {
       <section className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <article className="surface surface-premium p-5">
           <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-marigold-50 text-marigold-600">
               <User2 className="h-6 w-6" />
             </div>
             <div>
@@ -274,7 +274,7 @@ export default async function ProfilePage() {
           </div>
           <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-5 text-slate-800">
             <div className="flex items-center gap-2 text-sm font-semibold">
-              <BadgeCheck className="h-4 w-4 text-blue-600" />
+              <BadgeCheck className="h-4 w-4 text-marigold-600" />
               {user.organization?.name || "No organization linked"}
             </div>
             <p className="text-xs text-slate-400 mt-2">
@@ -284,7 +284,7 @@ export default async function ProfilePage() {
               {orgAllowedTools.map((toolId) => (
                 <span
                   key={toolId}
-                  className="status-badge border-blue-100 bg-blue-50 text-blue-700"
+                  className="status-badge border-marigold-100 bg-marigold-50 text-marigold-700"
                 >
                   {getToolLabel(toolId)}
                 </span>

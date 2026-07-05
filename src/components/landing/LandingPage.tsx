@@ -18,6 +18,7 @@ import {
     MessageCircle,
     Presentation,
     Send,
+    Stamp,
     Users,
     Youtube,
 } from "lucide-react";
@@ -56,7 +57,7 @@ const TOOLS = [
     { icon: Instagram, label: "Social Publishing", desc: "One brief, published to every channel." },
     { icon: FileText, label: "Documents", desc: "Every upload and export, filed and findable." },
     { icon: ClipboardList, label: "Whiteboard", desc: "Live teaching boards, saved automatically." },
-    { icon: Send, label: "Telegram", desc: "Channel broadcasts and document delivery." },
+    { icon: Stamp, label: "Watermark Studio", desc: "Stamp your logo onto every PDF and image." },
 ];
 
 const STATS = [

@@ -200,9 +200,9 @@ export default function OrgOnboardingWizard() {
   return (
     <div className="nx-onboarding-page">
       <div className="nx-onboarding-decoration fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-40 -right-40 w-96 h-96 bg-blue-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse" />
+        <div className="absolute -top-40 -right-40 w-96 h-96 bg-marigold-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse" />
         <div
-          className="absolute -bottom-40 -left-40 w-96 h-96 bg-indigo-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse"
+          className="absolute -bottom-40 -left-40 w-96 h-96 bg-marigold-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse"
           style={{ animationDelay: "1.5s" }}
         />
       </div>
@@ -210,7 +210,7 @@ export default function OrgOnboardingWizard() {
       <div className="relative w-full max-w-xl">
         <div className="text-center mb-8">
           <div className="inline-flex items-center gap-2 mb-2">
-            <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center">
+            <div className="w-10 h-10 bg-marigold-600 rounded-xl flex items-center justify-center">
               <span className="text-white font-extrabold text-lg">N</span>
             </div>
             <span className="font-extrabold text-slate-900 text-xl">
@@ -224,7 +224,7 @@ export default function OrgOnboardingWizard() {
           {[1, 2, 3].map((s) => (
             <div key={s} className="flex-1">
               <div
-                className={`h-1.5 rounded-full transition-all duration-500 ${s <= step ? "bg-blue-600" : "bg-slate-200"}`}
+                className={`h-1.5 rounded-full transition-all duration-500 ${s <= step ? "bg-marigold-600" : "bg-slate-200"}`}
               />
             </div>
           ))}
@@ -235,8 +235,8 @@ export default function OrgOnboardingWizard() {
           {step === 1 && (
             <div className="p-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
               <div className="flex items-center gap-3 mb-6">
-                <div className="w-10 h-10 rounded-2xl bg-blue-50 flex items-center justify-center">
-                  <Building2 className="w-5 h-5 text-blue-600" />
+                <div className="w-10 h-10 rounded-2xl bg-marigold-50 flex items-center justify-center">
+                  <Building2 className="w-5 h-5 text-marigold-600" />
                 </div>
                 <div>
                   <p className="text-xs text-slate-400 font-semibold uppercase tracking-widest">
@@ -261,21 +261,21 @@ export default function OrgOnboardingWizard() {
                   e.dataTransfer.files[0] &&
                     selectFile(e.dataTransfer.files[0]);
                 }}
-                className="relative border-2 border-dashed border-slate-200 rounded-2xl p-10 text-center cursor-pointer hover:border-blue-400 hover:bg-blue-50/40 transition-all duration-300 group"
+                className="relative border-2 border-dashed border-slate-200 rounded-2xl p-10 text-center cursor-pointer hover:border-marigold-400 hover:bg-marigold-50/40 transition-all duration-300 group"
               >
                 {logoPreview ? (
                   <div className="flex flex-col items-center gap-4">
                     <img
                       src={logoPreview}
                       alt="Logo preview"
-                      className="w-24 h-24 object-contain rounded-xl ring-4 ring-blue-100"
+                      className="w-24 h-24 object-contain rounded-xl ring-4 ring-marigold-100"
                     />
                     <p className="text-sm text-slate-500">Click to change</p>
                   </div>
                 ) : (
                   <div className="flex flex-col items-center gap-3">
-                    <div className="w-16 h-16 rounded-2xl bg-slate-100 group-hover:bg-blue-100 flex items-center justify-center transition-colors">
-                      <Upload className="w-7 h-7 text-slate-400 group-hover:text-blue-500 transition-colors" />
+                    <div className="w-16 h-16 rounded-2xl bg-slate-100 group-hover:bg-marigold-100 flex items-center justify-center transition-colors">
+                      <Upload className="w-7 h-7 text-slate-400 group-hover:text-marigold-500 transition-colors" />
                     </div>
                     <div>
                       <p className="font-semibold text-slate-700">
@@ -307,7 +307,7 @@ export default function OrgOnboardingWizard() {
                 </button>
                 <button
                   onClick={() => setStep(2)}
-                  className="flex-1 bg-blue-600 text-white rounded-xl py-3 text-sm font-semibold hover:bg-blue-700 transition flex items-center justify-center gap-2"
+                  className="flex-1 bg-marigold-600 text-white rounded-xl py-3 text-sm font-semibold hover:bg-marigold-700 transition flex items-center justify-center gap-2"
                 >
                   Continue <ArrowRight className="w-4 h-4" />
                 </button>
@@ -345,7 +345,7 @@ export default function OrgOnboardingWizard() {
                         onClick={() => setOrgType(t.value)}
                         className={`flex items-center gap-2 p-3 rounded-xl border-2 text-sm font-medium transition-all ${
                           orgType === t.value
-                            ? "border-blue-500 bg-blue-50 text-blue-700"
+                            ? "border-marigold-500 bg-marigold-50 text-marigold-700"
                             : "border-slate-200 hover:border-slate-300 text-slate-600"
                         }`}
                       >
@@ -378,11 +378,11 @@ export default function OrgOnboardingWizard() {
                           )
                         }
                         placeholder="Enter 6-digit Pincode"
-                        className="w-full py-3 px-4 pr-12 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-mono tracking-widest"
+                        className="w-full py-3 px-4 pr-12 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-marigold-500 text-sm font-mono tracking-widest"
                       />
                       <div className="absolute right-3 top-1/2 -translate-y-1/2">
                         {isFetchingPincode ? (
-                          <Loader className="w-5 h-5 text-blue-500 animate-spin" />
+                          <Loader className="w-5 h-5 text-marigold-500 animate-spin" />
                         ) : (
                           <Search className="w-5 h-5 text-slate-300" />
                         )}
@@ -404,7 +404,7 @@ export default function OrgOnboardingWizard() {
                         <select
                           value={selectedLocation}
                           onChange={(e) => setSelectedLocation(e.target.value)}
-                          className="w-full py-3 px-4 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                          className="w-full py-3 px-4 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-marigold-500 text-sm"
                         >
                           {locations.map((loc, idx) => (
                             <option key={idx} value={loc.Name}>
@@ -434,7 +434,7 @@ export default function OrgOnboardingWizard() {
                     onChange={(e) => setDescription(e.target.value)}
                     rows={3}
                     placeholder="Specialization, focus area, etc..."
-                    className="w-full py-3 px-4 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm resize-none"
+                    className="w-full py-3 px-4 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-marigold-500 text-sm resize-none"
                   />
                 </div>
               </div>
@@ -449,7 +449,7 @@ export default function OrgOnboardingWizard() {
                 <button
                   onClick={handleComplete}
                   disabled={saving || isFetchingPincode}
-                  className="flex-1 bg-blue-600 text-white rounded-xl py-3 text-sm font-semibold hover:bg-blue-700 transition flex items-center justify-center gap-2 disabled:opacity-60 shadow-lg shadow-blue-500/20"
+                  className="flex-1 bg-marigold-600 text-white rounded-xl py-3 text-sm font-semibold hover:bg-marigold-700 transition flex items-center justify-center gap-2 disabled:opacity-60 shadow-lg shadow-marigold-500/20"
                 >
                   {saving ? (
                     <>
@@ -488,7 +488,7 @@ export default function OrgOnboardingWizard() {
 
               <button
                 onClick={handleGoToDashboard}
-                className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl py-4 text-sm font-bold hover:opacity-90 transition flex items-center justify-center gap-2 shadow-lg shadow-blue-500/30"
+                className="w-full bg-gradient-to-r from-marigold-600 to-marigold-600 text-white rounded-xl py-4 text-sm font-bold hover:opacity-90 transition flex items-center justify-center gap-2 shadow-lg shadow-marigold-500/30"
               >
                 Go to Dashboard <ArrowRight className="w-4 h-4" />
               </button>

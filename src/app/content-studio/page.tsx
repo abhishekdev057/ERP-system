@@ -32,7 +32,7 @@ function AppCard({ app }: { app: NexoraApp }) {
     const footer = app.route ? (
         <Link
             href={app.route}
-            className="mt-auto flex items-center justify-between border-t border-slate-100 pt-4 text-sm font-extrabold text-slate-900 transition group-hover:text-blue-600"
+            className="mt-auto flex items-center justify-between border-t border-slate-100 pt-4 text-sm font-extrabold text-slate-900 transition group-hover:text-marigold-600"
         >
             <span>Open app</span>
             <ArrowUpRight className="h-4 w-4 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
@@ -46,13 +46,13 @@ function AppCard({ app }: { app: NexoraApp }) {
 
     return (
         <article className={`group flex min-h-[300px] flex-col rounded-[26px] border border-slate-200/80 bg-white p-5 shadow-[0_18px_55px_-38px_rgba(15,23,42,0.5)] transition duration-300 ${
-            isPlanned ? "" : "hover:-translate-y-1 hover:border-blue-200 hover:shadow-[0_26px_70px_-38px_rgba(37,99,235,0.38)]"
+            isPlanned ? "" : "hover:-translate-y-1 hover:border-marigold-200 hover:shadow-[0_26px_70px_-38px_rgba(37,99,235,0.38)]"
         }`}>
             <div className="flex items-start justify-between gap-4">
-                <span className={`grid h-12 w-12 place-items-center rounded-2xl border text-blue-600 ${
+                <span className={`grid h-12 w-12 place-items-center rounded-2xl border text-marigold-600 ${
                     isPlanned
                         ? "border-slate-200 bg-slate-50 text-slate-400"
-                        : "border-blue-100 bg-gradient-to-br from-blue-50 to-indigo-50"
+                        : "border-marigold-100 bg-gradient-to-br from-marigold-50 to-marigold-50"
                 }`}>
                     <AppIcon appId={app.id} className="h-5 w-5" />
                 </span>
@@ -68,7 +68,7 @@ function AppCard({ app }: { app: NexoraApp }) {
             </div>
 
             <div className="mt-5">
-                <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-blue-600">
+                <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-marigold-600">
                     {app.tool.kind === "hardware" || app.tool.kind === "ai-physical" ? "Device" : "Dedicated app"}
                 </p>
                 <h3 className="mt-1 text-lg font-extrabold tracking-[-0.025em] text-slate-950">
@@ -82,7 +82,7 @@ function AppCard({ app }: { app: NexoraApp }) {
             <div className="mt-5 space-y-2">
                 {app.capabilities.slice(0, 3).map((capability) => (
                     <div key={capability} className="flex items-center gap-2 text-xs font-semibold text-slate-600">
-                        <span className="grid h-5 w-5 place-items-center rounded-full bg-slate-100 text-blue-600">
+                        <span className="grid h-5 w-5 place-items-center rounded-full bg-slate-100 text-marigold-600">
                             <Check className="h-3 w-3" aria-hidden="true" />
                         </span>
                         <span>{capability}</span>
@@ -105,7 +105,7 @@ export default function CommandCenterPage() {
     const accessibleApps = useMemo(
         () => getAccessibleApps(session?.user?.allowedTools, {
             systemAdmin: role === "SYSTEM_ADMIN",
-        }),
+        }).filter((app) => app.tool.kind === "software"),
         [role, session?.user?.allowedTools]
     );
 
@@ -145,12 +145,12 @@ export default function CommandCenterPage() {
     return (
         <PageShell width="wide" className="space-y-5">
             <section className="relative overflow-hidden rounded-[30px] border border-slate-200/80 bg-slate-950 px-6 py-7 text-white shadow-[0_30px_90px_-50px_rgba(15,23,42,0.9)] md:px-8 md:py-9">
-                <div className="pointer-events-none absolute -right-24 -top-32 h-80 w-80 rounded-full bg-blue-500/25 blur-3xl" />
+                <div className="pointer-events-none absolute -right-24 -top-32 h-80 w-80 rounded-full bg-marigold-500/25 blur-3xl" />
                 <div className="pointer-events-none absolute -bottom-28 left-1/3 h-72 w-72 rounded-full bg-violet-500/15 blur-3xl" />
 
                 <div className="relative grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-end">
                     <div>
-                        <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.2em] text-blue-100">
+                        <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.2em] text-marigold-100">
                             <Command className="h-3.5 w-3.5" aria-hidden="true" />
                             Orchestration layer
                         </span>
@@ -187,7 +187,7 @@ export default function CommandCenterPage() {
 
             <section className="rounded-[24px] border border-slate-200/80 bg-white p-4 shadow-[0_18px_55px_-40px_rgba(15,23,42,0.45)]">
                 <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
-                    <label className="flex min-h-12 flex-1 items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 transition focus-within:border-blue-300 focus-within:bg-white focus-within:ring-4 focus-within:ring-blue-50">
+                    <label className="flex min-h-12 flex-1 items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 transition focus-within:border-marigold-300 focus-within:bg-white focus-within:ring-4 focus-within:ring-marigold-50">
                         <Search className="h-4 w-4 text-slate-400" aria-hidden="true" />
                         <span className="sr-only">Search apps</span>
                         <input
@@ -205,7 +205,7 @@ export default function CommandCenterPage() {
                             className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-4 text-xs font-extrabold transition ${
                                 laneFilter === "all"
                                     ? "border-slate-900 bg-slate-900 text-white"
-                                    : "border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:text-blue-600"
+                                    : "border-slate-200 bg-white text-slate-600 hover:border-marigold-200 hover:text-marigold-600"
                             }`}
                         >
                             <LayoutGrid className="h-4 w-4" aria-hidden="true" />
@@ -218,8 +218,8 @@ export default function CommandCenterPage() {
                                 onClick={() => setLaneFilter(lane.id)}
                                 className={`min-h-11 shrink-0 rounded-xl border px-4 text-xs font-extrabold transition ${
                                     laneFilter === lane.id
-                                        ? "border-blue-600 bg-blue-600 text-white"
-                                        : "border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:text-blue-600"
+                                        ? "border-marigold-600 bg-marigold-600 text-white"
+                                        : "border-slate-200 bg-white text-slate-600 hover:border-marigold-200 hover:text-marigold-600"
                                 }`}
                             >
                                 {lane.shortLabel}
@@ -235,7 +235,7 @@ export default function CommandCenterPage() {
                         <section key={lane.id} aria-labelledby={`lane-${lane.id}`}>
                             <div className="mb-4 flex items-end justify-between gap-4">
                                 <div>
-                                    <p className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.2em] text-blue-600">
+                                    <p className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.2em] text-marigold-600">
                                         <Waypoints className="h-4 w-4" aria-hidden="true" />
                                         App lane
                                     </p>
@@ -257,7 +257,7 @@ export default function CommandCenterPage() {
             ) : (
                 <section className="grid min-h-72 place-items-center rounded-[26px] border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
                     <div className="max-w-md">
-                        <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-blue-50 text-blue-600">
+                        <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-marigold-50 text-marigold-600">
                             <Sparkles className="h-6 w-6" aria-hidden="true" />
                         </span>
                         <h2 className="mt-4 text-xl font-black text-slate-950">

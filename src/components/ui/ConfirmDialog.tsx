@@ -66,7 +66,7 @@ export function ConfirmDialog({
                     "flex items-center gap-3 px-5 py-4",
                     variant === "danger" && "bg-gradient-to-r from-red-500 to-rose-400",
                     variant === "warning" && "bg-gradient-to-r from-amber-500 to-orange-400",
-                    variant === "default" && "bg-gradient-to-r from-blue-600 to-blue-500",
+                    variant === "default" && "bg-gradient-to-r from-[#a66f16] to-[#c1861f]",
                 )}>
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-white/20">
                         <AlertTriangle className="h-5 w-5 text-white" />

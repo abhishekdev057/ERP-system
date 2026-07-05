@@ -9,36 +9,36 @@ datasource db {
 }
 
 model Organization {
-  id                 String   @id
-  name               String
-  allowedTools       String[] @default([])
+  id                  String   @id
+  name                String
+  allowedTools        String[] @default([])
   // Phase 8: Org Profile
-  logo               String? // Stored path to uploaded logo image
-  orgType            String?
-  tagline            String?
-  description        String?
-  city               String? // Legacy city field
-  location           String? // Hierarchical location: Village, District, State
-  website            String?
-  contactEmail       String?
-  contactPhone       String?
-  primaryContactName String?
-  audienceSummary    String?  @db.Text
-  boards             String[] @default([])
-  classLevels        String[] @default([])
-  subjects           String[] @default([])
-  languages          String[] @default([])
-  documentTypes      String[] @default([])
-  workflowNeeds      String?  @db.Text
-  creativeNeeds      String?  @db.Text
-  aiGoals            String?  @db.Text
-  brandTone          String?
-  notesForAI         String?  @db.Text
+  logo                String? // Stored path to uploaded logo image
+  orgType             String?
+  tagline             String?
+  description         String?
+  city                String? // Legacy city field
+  location            String? // Hierarchical location: Village, District, State
+  website             String?
+  contactEmail        String?
+  contactPhone        String?
+  primaryContactName  String?
+  audienceSummary     String?  @db.Text
+  boards              String[] @default([])
+  classLevels         String[] @default([])
+  subjects            String[] @default([])
+  languages           String[] @default([])
+  documentTypes       String[] @default([])
+  workflowNeeds       String?  @db.Text
+  creativeNeeds       String?  @db.Text
+  aiGoals             String?  @db.Text
+  brandTone           String?
+  notesForAI          String?  @db.Text
   ragSourceExclusions String[] @default([])
-  onboardingDone     Boolean  @default(false)
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
-  users              User[]
+  onboardingDone      Boolean  @default(false)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  users               User[]
 
   // Relationships to tenant data
   pdfDocuments        PdfDocument[]
@@ -57,6 +57,7 @@ model Organization {
   knowledgeIndexState KnowledgeIndexState?
   whiteboardSnapshots WhiteboardSnapshot[]
   operationsRecords   OperationsRecord[]
+  appRequests         AppRequest[]
 
   @@map("organizations")
 }
@@ -119,6 +120,7 @@ model User {
   studentFeeAudits     StudentFeeAudit[]
   knowledgeIndexItems  KnowledgeIndexItem[]
   whiteboardSnapshots  WhiteboardSnapshot[]
+  appRequests          AppRequest[]
   createdAt            DateTime              @default(now())
   updatedAt            DateTime              @updatedAt
 
@@ -249,22 +251,22 @@ model GeneratedMedia {
 }
 
 model SlideVisualization {
-  id              String   @id @default(cuid())
-  organizationId  String?
-  userId          String
-  documentId      String
-  questionKey     String
-  questionIndex   Int
-  questionNumber  String
-  questionPreview String
+  id               String   @id @default(cuid())
+  organizationId   String?
+  userId           String
+  documentId       String
+  questionKey      String
+  questionIndex    Int
+  questionNumber   String
+  questionPreview  String
   questionSnapshot Json
-  prompt          String   @db.Text
+  prompt           String   @db.Text
   generatedMediaId String?
-  assetUrl        String?
-  status          String   @default("generated")
-  imageModel      String?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  assetUrl         String?
+  status           String   @default("generated")
+  imageModel       String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
   organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -276,16 +278,16 @@ model SlideVisualization {
 }
 
 model MediaScheduleItem {
-  id            String   @id @default(cuid())
-  title         String
-  description   String?  @db.Text
-  platform      String
-  status        String   @default("SCHEDULED")
-  scheduledFor  DateTime
-  timezone      String   @default("Asia/Kolkata")
-  metadata      Json?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id           String   @id @default(cuid())
+  title        String
+  description  String?  @db.Text
+  platform     String
+  status       String   @default("SCHEDULED")
+  scheduledFor DateTime
+  timezone     String   @default("Asia/Kolkata")
+  metadata     Json?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   organizationId String?
   organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -418,25 +420,25 @@ model WhatsAppMessage {
 }
 
 model TelegramConnection {
-  id                      String   @id @default(cuid())
-  userId                  String   @unique
+  id                      String    @id @default(cuid())
+  userId                  String    @unique
   organizationId          String?
-  botToken                String   @db.Text
+  botToken                String    @db.Text
   botId                   String?
   botUsername             String?
   botFirstName            String?
-  canJoinGroups           Boolean  @default(true)
-  canReadAllGroupMessages Boolean  @default(false)
-  supportsInlineQueries   Boolean  @default(false)
+  canJoinGroups           Boolean   @default(true)
+  canReadAllGroupMessages Boolean   @default(false)
+  supportsInlineQueries   Boolean   @default(false)
   webhookUrl              String?
-  webhookPendingCount     Int      @default(0)
+  webhookPendingCount     Int       @default(0)
   lastSyncAt              DateTime?
   lastUpdateId            Int?
-  createdAt               DateTime @default(now())
-  updatedAt               DateTime @updatedAt
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
 
-  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  organization Organization?  @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization?     @relation(fields: [organizationId], references: [id], onDelete: SetNull)
   targets      TelegramTarget[]
   messages     TelegramMessage[]
 
@@ -446,7 +448,7 @@ model TelegramConnection {
 }
 
 model TelegramTarget {
-  id             String   @id @default(cuid())
+  id             String    @id @default(cuid())
   connectionId   String
   userId         String
   organizationId String?
@@ -454,12 +456,12 @@ model TelegramTarget {
   title          String
   username       String?
   type           String
-  source         String   @default("manual")
-  isPinned       Boolean  @default(false)
+  source         String    @default("manual")
+  isPinned       Boolean   @default(false)
   lastSeenAt     DateTime?
   metadata       Json?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   connection   TelegramConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
   user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -473,26 +475,26 @@ model TelegramTarget {
 }
 
 model TelegramMessage {
-  id               String   @id @default(cuid())
-  connectionId     String
-  userId           String
-  organizationId   String?
-  targetId         String?
-  direction        String
-  method           String
-  updateType       String?
-  telegramUpdateId Int?     @unique
+  id                String   @id @default(cuid())
+  connectionId      String
+  userId            String
+  organizationId    String?
+  targetId          String?
+  direction         String
+  method            String
+  updateType        String?
+  telegramUpdateId  Int?     @unique
   telegramMessageId Int?
-  targetChatId     String
-  targetLabel      String?
-  authorName       String?
-  authorUsername   String?
-  textBody         String?  @db.Text
-  mediaUrl         String?
-  status           String   @default("sent")
-  payload          Json?
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  targetChatId      String
+  targetLabel       String?
+  authorName        String?
+  authorUsername    String?
+  textBody          String?  @db.Text
+  mediaUrl          String?
+  status            String   @default("sent")
+  payload           Json?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
   connection   TelegramConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
   user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -520,40 +522,40 @@ enum LeadConfidence {
 }
 
 model Student {
-  id             String          @id @default(cuid())
-  studentCode    String?
-  name           String
-  guardianName   String?
-  dateOfBirth    DateTime?
-  gender         String?
-  phone          String?
-  parentPhone    String?
-  email          String?
-  addressLine    String?         @db.Text
-  pinCode        String?
+  id                String          @id @default(cuid())
+  studentCode       String?
+  name              String
+  guardianName      String?
+  dateOfBirth       DateTime?
+  gender            String?
+  phone             String?
+  parentPhone       String?
+  email             String?
+  addressLine       String?         @db.Text
+  pinCode           String?
   aadhaarOrIdNumber String?
-  idProofUrl     String?
-  photoUrl       String?
-  galleryImageUrls String[]      @default([])
-  admissionDate  DateTime?
-  courseEnrolled String?
-  batchId        String?
-  totalFees      Int?
-  status         StudentStatus   @default(LEAD)
-  leadConfidence LeadConfidence?
-  tags           String[]        @default([])
-  location       String?
-  classLevel     String?
-  assignedToId   String?
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
+  idProofUrl        String?
+  photoUrl          String?
+  galleryImageUrls  String[]        @default([])
+  admissionDate     DateTime?
+  courseEnrolled    String?
+  batchId           String?
+  totalFees         Int?
+  status            StudentStatus   @default(LEAD)
+  leadConfidence    LeadConfidence?
+  tags              String[]        @default([])
+  location          String?
+  classLevel        String?
+  assignedToId      String?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
 
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   assignedUser   User?        @relation(fields: [assignedToId], references: [id], onDelete: SetNull)
 
   conversations StudentConversation[]
-  feeAudits      StudentFeeAudit[]
+  feeAudits     StudentFeeAudit[]
 
   @@index([organizationId])
   @@index([organizationId, status])
@@ -605,9 +607,9 @@ model StudentFeeAudit {
   createdAt      DateTime            @default(now())
   updatedAt      DateTime            @updatedAt
 
-  student       Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  organization  Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  member        User?        @relation(fields: [memberId], references: [id], onDelete: SetNull)
+  student      Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  member       User?        @relation(fields: [memberId], references: [id], onDelete: SetNull)
 
   @@index([studentId, effectiveDate(sort: Desc)])
   @@index([organizationId, effectiveDate(sort: Desc)])
@@ -626,25 +628,25 @@ enum KnowledgeSourceType {
 }
 
 model KnowledgeIndexItem {
-  id            String              @id @default(cuid())
-  organizationId String
-  userId        String?
-  sourceType    KnowledgeSourceType
-  sourceId      String
-  chunkKey      String
-  title         String
-  summary       String?             @db.Text
-  content       String              @db.Text
-  keywords      String[]            @default([])
-  metadata      Json?
-  contentHash   String
-  embedding     Json?
-  embeddingModel String?
-  embeddingVersion Int             @default(1)
-  sourceUpdatedAt DateTime?
-  indexedAt     DateTime            @default(now())
-  createdAt     DateTime            @default(now())
-  updatedAt     DateTime            @updatedAt
+  id               String              @id @default(cuid())
+  organizationId   String
+  userId           String?
+  sourceType       KnowledgeSourceType
+  sourceId         String
+  chunkKey         String
+  title            String
+  summary          String?             @db.Text
+  content          String              @db.Text
+  keywords         String[]            @default([])
+  metadata         Json?
+  contentHash      String
+  embedding        Json?
+  embeddingModel   String?
+  embeddingVersion Int                 @default(1)
+  sourceUpdatedAt  DateTime?
+  indexedAt        DateTime            @default(now())
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   user         User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
@@ -657,18 +659,18 @@ model KnowledgeIndexItem {
 }
 
 model KnowledgeIndexState {
-  id                  String   @id @default(cuid())
-  organizationId      String   @unique
-  status              String   @default("idle")
-  itemCount           Int      @default(0)
-  sourceCounts        Json?
-  embeddingsEnabled   Boolean  @default(false)
-  lastFullSyncAt      DateTime?
+  id                   String    @id @default(cuid())
+  organizationId       String    @unique
+  status               String    @default("idle")
+  itemCount            Int       @default(0)
+  sourceCounts         Json?
+  embeddingsEnabled    Boolean   @default(false)
+  lastFullSyncAt       DateTime?
   lastSuccessfulSyncAt DateTime?
-  lastSourceUpdateAt  DateTime?
-  lastError           String?  @db.Text
-  createdAt           DateTime @default(now())
-  updatedAt           DateTime @updatedAt
+  lastSourceUpdateAt   DateTime?
+  lastError            String?   @db.Text
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
@@ -695,20 +697,20 @@ model OperationsRecord {
 }
 
 model WhiteboardSnapshot {
-  id            String   @id @default(cuid())
+  id             String   @id @default(cuid())
   organizationId String?
-  userId        String
-  documentId    String?
-  storageKey    String
-  title         String?
-  documentTitle String?
-  pageNumber    Int      @default(1)
-  numPages      Int?
-  summary       String?  @db.Text
-  contentText   String?  @db.Text
-  snapshotMeta  Json?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  userId         String
+  documentId     String?
+  storageKey     String
+  title          String?
+  documentTitle  String?
+  pageNumber     Int      @default(1)
+  numPages       Int?
+  summary        String?  @db.Text
+  contentText    String?  @db.Text
+  snapshotMeta   Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
   organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -717,4 +719,37 @@ model WhiteboardSnapshot {
   @@index([organizationId, updatedAt(sort: Desc)])
   @@index([documentId])
   @@map("whiteboard_snapshots")
+}
+
+enum AppRequestStatus {
+  REQUESTED
+  IN_PROGRESS
+  DELIVERED
+  REJECTED
+}
+
+// Tracks an organization's request for a custom-built app or website (the
+// "kind !== software" tools in tool-registry.ts: teacher-app, school-app,
+// institute-website, etc.) through to delivery, separate from the
+// self-serve multi-tenant tools granted via Organization.allowedTools.
+model AppRequest {
+  id              String           @id @default(cuid())
+  organizationId  String
+  toolId          String
+  status          AppRequestStatus @default(REQUESTED)
+  note            String?          @db.Text
+  adminNote       String?          @db.Text
+  liveUrl         String?
+  credentialsNote String?          @db.Text
+  requestedById   String?
+  requestedAt     DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  deliveredAt     DateTime?
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  requestedBy  User?        @relation(fields: [requestedById], references: [id], onDelete: SetNull)
+
+  @@unique([organizationId, toolId])
+  @@index([status])
+  @@map("app_requests")
 }

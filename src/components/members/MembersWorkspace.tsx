@@ -326,17 +326,17 @@ export function MembersWorkspace() {
             <div className="mb-6 flex h-[88vh] min-h-[680px] flex-col overflow-hidden rounded-[32px] border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
                 {/* Header bar */}
                 <div className="flex shrink-0 items-center gap-3 border-b border-slate-100 px-5 py-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-blue-500 text-white">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-marigold-500 text-white">
                         <Users className="h-4 w-4" />
                     </div>
                     <div className="hidden shrink-0 items-center gap-2 xl:flex">
-                        <span className="rounded-full border border-blue-100 bg-blue-50 px-3 py-1 text-[11px] font-semibold text-blue-700">
+                        <span className="rounded-full border border-marigold-100 bg-marigold-50 px-3 py-1 text-[11px] font-semibold text-marigold-700">
                             {members.length} total
                         </span>
                         <span className="rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700">
                             {metrics.onboarded} onboarded
                         </span>
-                        <span className="rounded-full border border-sky-100 bg-sky-50 px-3 py-1 text-[11px] font-semibold text-sky-700">
+                        <span className="rounded-full border border-marigold-100 bg-marigold-50 px-3 py-1 text-[11px] font-semibold text-marigold-700">
                             {metrics.teachers} teachers
                         </span>
                         <span className="rounded-full border border-violet-100 bg-violet-50 px-3 py-1 text-[11px] font-semibold text-violet-700">
@@ -372,7 +372,7 @@ export function MembersWorkspace() {
                                     value={searchQuery}
                                     onChange={(event) => setSearchQuery(event.target.value)}
                                     placeholder="Search name, email..."
-                                    className="w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm outline-none transition focus:border-blue-300 focus:ring-2 focus:ring-blue-100"
+                                    className="w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm outline-none transition focus:border-marigold-300 focus:ring-2 focus:ring-marigold-100"
                                 />
                             </div>
                         </div>
@@ -388,8 +388,8 @@ export function MembersWorkspace() {
                                     onClick={() => setOnboardingFilter(item.id as typeof onboardingFilter)}
                                     className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em] transition ${
                                         onboardingFilter === item.id
-                                            ? "border-blue-500 bg-blue-500 text-white"
-                                            : "border-slate-200 bg-white text-slate-500 hover:border-blue-200"
+                                            ? "border-marigold-500 bg-marigold-500 text-white"
+                                            : "border-slate-200 bg-white text-slate-500 hover:border-marigold-200"
                                     }`}
                                 >
                                     {item.label}
@@ -415,19 +415,19 @@ export function MembersWorkspace() {
                                             onClick={() => fetchMemberDetails(member.id)}
                                             className={`w-full rounded-2xl border p-3 text-left transition ${
                                                 selectedMember?.id === member.id
-                                                    ? "border-blue-200 bg-blue-50/80 shadow-sm"
-                                                    : "border-slate-200 bg-white hover:border-blue-200 hover:bg-blue-50/30"
+                                                    ? "border-marigold-200 bg-marigold-50/80 shadow-sm"
+                                                    : "border-slate-200 bg-white hover:border-marigold-200 hover:bg-marigold-50/30"
                                             }`}
                                         >
                                             <div className="flex items-start gap-2.5">
-                                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[linear-gradient(135deg,#60a5fa,#3b82f6)] text-sm font-semibold text-white">
+                                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[linear-gradient(135deg,#d3a94a,#a66f16)] text-sm font-semibold text-white">
                                                     {(member.name || "U").charAt(0)}
                                                 </div>
                                                 <div className="min-w-0 flex-1">
                                                     <p className="truncate text-sm font-semibold text-slate-900">{member.name || "Unnamed"}</p>
                                                     <p className="truncate text-[10px] text-slate-500">{member.email || "No email"}</p>
                                                     {member.staffRole ? (
-                                                        <p className="mt-1 text-[10px] font-semibold text-blue-600">{member.staffRole.replace(/_/g, " ")}</p>
+                                                        <p className="mt-1 text-[10px] font-semibold text-marigold-600">{member.staffRole.replace(/_/g, " ")}</p>
                                                     ) : null}
                                                 </div>
                                                 <span className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[9px] font-bold uppercase ${
@@ -445,7 +445,7 @@ export function MembersWorkspace() {
                                 <div className="flex h-full flex-col items-center justify-center text-center">
                                     <Users className="h-8 w-8 text-slate-300" />
                                     <p className="mt-3 text-xs font-semibold text-slate-500">No staff match</p>
-                                    <button type="button" onClick={() => { setSearchQuery(""); setOnboardingFilter("ALL"); }} className="mt-2 text-xs text-blue-600 underline">
+                                    <button type="button" onClick={() => { setSearchQuery(""); setOnboardingFilter("ALL"); }} className="mt-2 text-xs text-marigold-600 underline">
                                         Clear filter
                                     </button>
                                 </div>
@@ -472,8 +472,8 @@ export function MembersWorkspace() {
                             </div>
                         ) : detailsLoading ? (
                             <div className="flex flex-1 items-center justify-center">
-                                <div className="flex items-center gap-3 rounded-2xl border border-blue-100 bg-white px-5 py-4 shadow-sm">
-                                    <LoaderCircle className="h-5 w-5 animate-spin text-blue-500" />
+                                <div className="flex items-center gap-3 rounded-2xl border border-marigold-100 bg-white px-5 py-4 shadow-sm">
+                                    <LoaderCircle className="h-5 w-5 animate-spin text-marigold-500" />
                                     <p className="text-sm font-semibold text-slate-900">Loading staff profile</p>
                                 </div>
                             </div>
@@ -481,7 +481,7 @@ export function MembersWorkspace() {
                             <>
                                 {/* Profile hero */}
                                 <div className="flex shrink-0 items-center gap-4 border-b border-slate-100 px-5 py-3">
-                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[linear-gradient(135deg,#3b82f6,#2563eb)] text-base font-semibold text-white shadow">
+                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[linear-gradient(135deg,#c1861f,#8a5a11)] text-base font-semibold text-white shadow">
                                         {(selectedMember.name || "U").charAt(0)}
                                     </div>
                                     <div className="min-w-0 flex-1">
@@ -489,7 +489,7 @@ export function MembersWorkspace() {
                                         <div className="flex flex-wrap items-center gap-2 mt-0.5">
                                             <span className="text-[11px] text-slate-500">{selectedMember.email}</span>
                                             {selectedMember.staffRole ? (
-                                                <span className="rounded-full border border-blue-100 bg-blue-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.18em] text-blue-700">
+                                                <span className="rounded-full border border-marigold-100 bg-marigold-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.18em] text-marigold-700">
                                                     {selectedMember.staffRole.replace(/_/g, " ")}
                                                 </span>
                                             ) : null}
@@ -532,7 +532,7 @@ export function MembersWorkspace() {
                                             onClick={() => setMemberTab(tab)}
                                             className={`rounded-t-xl border border-b-0 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] transition ${
                                                 memberTab === tab
-                                                    ? "border-slate-200 bg-white text-blue-700"
+                                                    ? "border-slate-200 bg-white text-marigold-700"
                                                     : "border-transparent text-slate-500 hover:text-slate-700"
                                             }`}
                                         >
@@ -567,7 +567,7 @@ export function MembersWorkspace() {
                                                         <input
                                                             value={memberDraft.name}
                                                             onChange={(event) => setMemberDraft((current) => ({ ...current, name: event.target.value }))}
-                                                            className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100/70"
+                                                            className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100/70"
                                                         />
                                                     </label>
                                                     <label className="space-y-1.5">
@@ -575,7 +575,7 @@ export function MembersWorkspace() {
                                                         <input
                                                             value={memberDraft.designation}
                                                             onChange={(event) => setMemberDraft((current) => ({ ...current, designation: event.target.value }))}
-                                                            className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100/70"
+                                                            className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100/70"
                                                         />
                                                     </label>
                                                     <label className="space-y-1.5">
@@ -584,7 +584,7 @@ export function MembersWorkspace() {
                                                             <select
                                                                 value={memberDraft.staffRole}
                                                                 onChange={(event) => setMemberDraft((current) => ({ ...current, staffRole: event.target.value }))}
-                                                                className="w-full appearance-none rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100/70"
+                                                                className="w-full appearance-none rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100/70"
                                                             >
                                                                 <option value="">Unassigned</option>
                                                                 {STAFF_ROLES.map((role) => (
@@ -600,7 +600,7 @@ export function MembersWorkspace() {
                                                             value={memberDraft.salaryMonthly}
                                                             onChange={(event) => setMemberDraft((current) => ({ ...current, salaryMonthly: event.target.value }))}
                                                             placeholder="Optional"
-                                                            className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100/70"
+                                                            className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100/70"
                                                         />
                                                     </label>
                                                     <label className="space-y-1.5">
@@ -611,7 +611,7 @@ export function MembersWorkspace() {
                                                                 type="date"
                                                                 value={memberDraft.dateOfJoining}
                                                                 onChange={(event) => setMemberDraft((current) => ({ ...current, dateOfJoining: event.target.value }))}
-                                                                className="w-full rounded-2xl border border-slate-200 bg-slate-50 pl-10 pr-4 py-3 text-sm outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100/70"
+                                                                className="w-full rounded-2xl border border-slate-200 bg-slate-50 pl-10 pr-4 py-3 text-sm outline-none transition focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100/70"
                                                             />
                                                         </div>
                                                     </label>
@@ -622,7 +622,7 @@ export function MembersWorkspace() {
                                                             onChange={(value) => setMemberDraft((current) => ({ ...current, location: value }))}
                                                             onSelectSuggestion={setLocationSuggestion}
                                                             placeholder="Search village, city, district, state..."
-                                                            inputClassName="w-full rounded-2xl border border-slate-200 bg-slate-50 pl-10 pr-4 py-3 text-sm outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100/70"
+                                                            inputClassName="w-full rounded-2xl border border-slate-200 bg-slate-50 pl-10 pr-4 py-3 text-sm outline-none transition focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100/70"
                                                             panelClassName="relative z-20 mt-3 space-y-2 rounded-[24px] border border-slate-200 bg-white p-3 shadow-[0_24px_50px_-24px_rgba(15,23,42,0.3)]"
                                                             helperText="Search for village, district, city, and state context."
                                                         />
@@ -633,7 +633,7 @@ export function MembersWorkspace() {
                                                             value={memberDraft.bio}
                                                             onChange={(event) => setMemberDraft((current) => ({ ...current, bio: event.target.value }))}
                                                             rows={4}
-                                                            className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100/70"
+                                                            className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100/70"
                                                         />
                                                     </label>
                                                 </div>
@@ -661,7 +661,7 @@ export function MembersWorkspace() {
                                                         <div className="mt-2 flex flex-wrap gap-2">
                                                             {(selectedMember.allowedTools || []).length ? (
                                                                 selectedMember.allowedTools!.map((tool) => (
-                                                                    <span key={tool} className="rounded-full border border-blue-100 bg-blue-50 px-2.5 py-1 text-[10px] font-semibold text-blue-700">
+                                                                    <span key={tool} className="rounded-full border border-marigold-100 bg-marigold-50 px-2.5 py-1 text-[10px] font-semibold text-marigold-700">
                                                                         {getToolLabel(tool)}
                                                                     </span>
                                                                 ))
@@ -669,7 +669,7 @@ export function MembersWorkspace() {
                                                                 <span className="text-xs text-slate-500">No tools explicitly set — using org defaults.</span>
                                                             )}
                                                         </div>
-                                                        <a href="/org/tools" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-800">
+                                                        <a href="/org/tools" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-marigold-600 hover:text-marigold-800">
                                                             <Settings className="h-3 w-3" /> Manage tool access →
                                                         </a>
                                                     </div>
@@ -725,13 +725,13 @@ export function MembersWorkspace() {
                                     <div className="rounded-[20px] border border-slate-200 bg-white p-4 shadow-sm">
                                         <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Quick Links</p>
                                         <div className="mt-3 space-y-2">
-                                            <a href="/org/tools" className="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-blue-200 hover:text-blue-700">
+                                            <a href="/org/tools" className="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-marigold-200 hover:text-marigold-700">
                                                 <Settings className="h-3.5 w-3.5" /> Manage Tool Access
                                             </a>
-                                            <a href="/content-studio/students" className="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-blue-200 hover:text-blue-700">
+                                            <a href="/content-studio/students" className="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-marigold-200 hover:text-marigold-700">
                                                 <GraduationCap className="h-3.5 w-3.5" /> Students Hub
                                             </a>
-                                            <a href="/org/profile" className="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-blue-200 hover:text-blue-700">
+                                            <a href="/org/profile" className="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-marigold-200 hover:text-marigold-700">
                                                 <Users className="h-3.5 w-3.5" /> Organization Profile
                                             </a>
                                         </div>
@@ -773,7 +773,7 @@ export function MembersWorkspace() {
                                 type="button"
                                 onClick={() => setAddForm((current) => ({ ...current, mode: "email" }))}
                                 className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
-                                    addForm.mode === "email" ? "border-blue-600 bg-blue-600 text-white" : "border-slate-200 bg-white text-slate-600"
+                                    addForm.mode === "email" ? "border-marigold-600 bg-marigold-600 text-white" : "border-slate-200 bg-white text-slate-600"
                                 }`}
                             >
                                 <Mail className="h-3.5 w-3.5" /> Invite by email
@@ -782,7 +782,7 @@ export function MembersWorkspace() {
                                 type="button"
                                 onClick={() => setAddForm((current) => ({ ...current, mode: "credentials" }))}
                                 className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
-                                    addForm.mode === "credentials" ? "border-blue-600 bg-blue-600 text-white" : "border-slate-200 bg-white text-slate-600"
+                                    addForm.mode === "credentials" ? "border-marigold-600 bg-marigold-600 text-white" : "border-slate-200 bg-white text-slate-600"
                                 }`}
                             >
                                 <KeyRound className="h-3.5 w-3.5" /> Username &amp; password
@@ -795,7 +795,7 @@ export function MembersWorkspace() {
                                 <input
                                     value={addForm.name}
                                     onChange={(event) => setAddForm((current) => ({ ...current, name: event.target.value }))}
-                                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-100/70"
+                                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100/70"
                                 />
                             </label>
 
@@ -806,7 +806,7 @@ export function MembersWorkspace() {
                                         type="email"
                                         value={addForm.email}
                                         onChange={(event) => setAddForm((current) => ({ ...current, email: event.target.value }))}
-                                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-100/70"
+                                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100/70"
                                     />
                                 </label>
                             ) : (
@@ -816,7 +816,7 @@ export function MembersWorkspace() {
                                         <input
                                             value={addForm.username}
                                             onChange={(event) => setAddForm((current) => ({ ...current, username: event.target.value }))}
-                                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-100/70"
+                                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100/70"
                                         />
                                     </label>
                                     <label className="block space-y-1">
@@ -825,7 +825,7 @@ export function MembersWorkspace() {
                                             type="text"
                                             value={addForm.password}
                                             onChange={(event) => setAddForm((current) => ({ ...current, password: event.target.value }))}
-                                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-100/70"
+                                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100/70"
                                         />
                                     </label>
                                 </div>
@@ -838,7 +838,7 @@ export function MembersWorkspace() {
                                         value={addForm.designation}
                                         onChange={(event) => setAddForm((current) => ({ ...current, designation: event.target.value }))}
                                         placeholder="Optional"
-                                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-100/70"
+                                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100/70"
                                     />
                                 </label>
                                 <label className="block space-y-1">
@@ -847,7 +847,7 @@ export function MembersWorkspace() {
                                         value={addForm.salaryMonthly}
                                         onChange={(event) => setAddForm((current) => ({ ...current, salaryMonthly: event.target.value }))}
                                         placeholder="Optional"
-                                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-100/70"
+                                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100/70"
                                     />
                                 </label>
                             </div>
@@ -858,7 +858,7 @@ export function MembersWorkspace() {
                                     type="date"
                                     value={addForm.dateOfJoining}
                                     onChange={(event) => setAddForm((current) => ({ ...current, dateOfJoining: event.target.value }))}
-                                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-100/70"
+                                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100/70"
                                 />
                             </label>
 

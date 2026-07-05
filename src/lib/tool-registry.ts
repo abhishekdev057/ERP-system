@@ -333,6 +333,15 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
         kind: "ai-physical",
         status: "planned",
     },
+    {
+        id: "institute-website",
+        label: "Institute Website",
+        shortLabel: "Website",
+        description: "A public website for online presence — admissions, programs, contact, and updates, built from your institute profile.",
+        category: "operations",
+        kind: "virtual-app",
+        status: "planned",
+    },
 ];
 
 export const TOOL_IDS = TOOL_REGISTRY.map((tool) => tool.id);

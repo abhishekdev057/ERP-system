@@ -10,7 +10,7 @@ export function RoleSelect({ role, isSelf }: { role: string; isSelf: boolean }) 
             defaultValue={role}
             onChange={(e) => e.target.form?.requestSubmit()}
             disabled={isSelf && role === "SYSTEM_ADMIN"}
-            className="block w-full rounded-md border-0 py-1.5 pl-3 pr-8 text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm sm:leading-6"
+            className="block w-full rounded-md border-0 py-1.5 pl-3 pr-8 text-slate-900 ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-inset focus:ring-marigold-600 sm:text-sm sm:leading-6"
         >
             <option value="MEMBER">Member</option>
             <option value="ORG_ADMIN">Org Admin</option>
@@ -89,7 +89,7 @@ export function UserCreationForm({ organizations, action }: { organizations: { i
                     {/* Organization Assignment */}
                     <div>
                         <label className="block text-sm font-medium text-slate-700">Assign to Institute</label>
-                        <select name="orgId" required={mode === "credentials"} className="mt-1 w-full rounded-lg border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm py-2 px-3 border bg-white">
+                        <select name="orgId" required={mode === "credentials"} className="mt-1 w-full rounded-lg border-slate-300 shadow-sm focus:border-marigold-500 focus:ring-marigold-500 sm:text-sm py-2 px-3 border bg-white">
                             <option value="">{mode === "credentials" ? "Select Organization Required..." : "Optional: Select Organization..."}</option>
                             {organizations.map(org => (
                                 <option key={org.id} value={org.id}>{org.name} (ID: {org.id})</option>
@@ -100,7 +100,7 @@ export function UserCreationForm({ organizations, action }: { organizations: { i
                     {/* Role Assignment */}
                     <div>
                         <label className="block text-sm font-medium text-slate-700">Role</label>
-                        <select name="role" required className="mt-1 w-full rounded-lg border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm py-2 px-3 border bg-white">
+                        <select name="role" required className="mt-1 w-full rounded-lg border-slate-300 shadow-sm focus:border-marigold-500 focus:ring-marigold-500 sm:text-sm py-2 px-3 border bg-white">
                             <option value="MEMBER">Member</option>
                             <option value="ORG_ADMIN">Org Admin</option>
                             <option value="SYSTEM_ADMIN">System Admin</option>
@@ -111,12 +111,12 @@ export function UserCreationForm({ organizations, action }: { organizations: { i
                     {/* Basic Details */}
                     <div>
                         <label className="block text-sm font-medium text-slate-700">Full Name</label>
-                        <input type="text" name="name" className="mt-1 w-full rounded-lg border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm py-2 px-3 border" placeholder="John Doe" />
+                        <input type="text" name="name" className="mt-1 w-full rounded-lg border-slate-300 shadow-sm focus:border-marigold-500 focus:ring-marigold-500 sm:text-sm py-2 px-3 border" placeholder="John Doe" />
                     </div>
 
                     <div>
                         <label className="block text-sm font-medium text-slate-700">Member Type</label>
-                        <select name="designation" className="mt-1 w-full rounded-lg border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm py-2 px-3 border bg-white">
+                        <select name="designation" className="mt-1 w-full rounded-lg border-slate-300 shadow-sm focus:border-marigold-500 focus:ring-marigold-500 sm:text-sm py-2 px-3 border bg-white">
                             <option value="">Not set</option>
                             <option value="STUDENT">Student</option>
                             <option value="PARENT">Parent</option>
@@ -133,23 +133,23 @@ export function UserCreationForm({ organizations, action }: { organizations: { i
                     {mode === "email" ? (
                         <div>
                             <label className="block text-sm font-medium text-slate-700">Email Address</label>
-                            <input type="email" name="email" required className="mt-1 w-full rounded-lg border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm py-2 px-3 border" placeholder="john@example.com" />
+                            <input type="email" name="email" required className="mt-1 w-full rounded-lg border-slate-300 shadow-sm focus:border-marigold-500 focus:ring-marigold-500 sm:text-sm py-2 px-3 border" placeholder="john@example.com" />
                             <p className="mt-1 text-xs text-slate-500">The user will sign in with this Google account.</p>
                         </div>
                     ) : (
                         <div className="col-span-1 md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4 border-t border-slate-100 pt-4 mt-2">
                             <div className="md:col-span-2 flex justify-end">
-                                <button type="button" onClick={generateCredentials} className="flex items-center gap-2 px-3 py-1.5 bg-blue-50 text-blue-700 rounded-md text-sm font-medium hover:bg-blue-100 transition-colors">
+                                <button type="button" onClick={generateCredentials} className="flex items-center gap-2 px-3 py-1.5 bg-marigold-50 text-marigold-700 rounded-md text-sm font-medium hover:bg-marigold-100 transition-colors">
                                     <RefreshCw className="w-4 h-4" /> Auto-Generate
                                 </button>
                             </div>
                             <div>
                                 <label className="block text-sm font-medium text-slate-700">Username</label>
-                                <input type="text" name="username" value={generatedUsername} onChange={(e) => setGeneratedUsername(e.target.value)} required className="mt-1 w-full rounded-lg border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm py-2 px-3 border bg-slate-50 font-mono" placeholder="user_1234" />
+                                <input type="text" name="username" value={generatedUsername} onChange={(e) => setGeneratedUsername(e.target.value)} required className="mt-1 w-full rounded-lg border-slate-300 shadow-sm focus:border-marigold-500 focus:ring-marigold-500 sm:text-sm py-2 px-3 border bg-slate-50 font-mono" placeholder="user_1234" />
                             </div>
                             <div>
                                 <label className="block text-sm font-medium text-slate-700">Password</label>
-                                <input type="text" name="password" value={generatedPassword} onChange={(e) => setGeneratedPassword(e.target.value)} required className="mt-1 w-full rounded-lg border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm py-2 px-3 border bg-slate-50 font-mono" placeholder="Generated Password" />
+                                <input type="text" name="password" value={generatedPassword} onChange={(e) => setGeneratedPassword(e.target.value)} required className="mt-1 w-full rounded-lg border-slate-300 shadow-sm focus:border-marigold-500 focus:ring-marigold-500 sm:text-sm py-2 px-3 border bg-slate-50 font-mono" placeholder="Generated Password" />
                                 <p className="mt-1 text-xs text-slate-500">Visible only to System Admins in the table below.</p>
                             </div>
                         </div>

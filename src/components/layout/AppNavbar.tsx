@@ -11,6 +11,7 @@ import {
     ClipboardCheck,
     FolderKanban,
     GraduationCap,
+    Hammer,
     LayoutDashboard,
     LockKeyhole,
     LogOut,
@@ -54,6 +55,7 @@ const systemGroups: NavGroup[] = [
         children: [
             { id: "platform-health", href: "/admin/dashboard", label: "Platform health", icon: LayoutDashboard },
             { id: "institutes", href: "/admin/workspaces", label: "Institutes", icon: Building2 },
+            { id: "app-requests", href: "/admin/app-requests", label: "App requests", icon: Hammer },
             { id: "access-directory", href: "/admin/users", label: "Access directory", icon: Users },
         ],
     },
@@ -83,7 +85,7 @@ const organizationGroups: NavGroup[] = [
         icon: LayoutDashboard,
         children: [
             { id: "organization-profile", href: "/org/profile", label: "Organization profile", icon: Building2 },
-            { id: "app-directory", href: "/org/workspaces", label: "App directory", icon: FolderKanban },
+            { id: "app-directory", href: "/org/workspaces", label: "Apps & Website", icon: FolderKanban },
             { id: "command-center", href: "/content-studio", label: "Command Center", icon: Sparkles },
         ],
     },

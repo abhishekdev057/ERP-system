@@ -355,7 +355,7 @@ export function YouTubeWorkspace() {
                                     type="button"
                                     onClick={() => handleConnectYouTube("poll")}
                                     disabled={action !== null}
-                                    className="rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100"
+                                    className="rounded-full border border-marigold-200 bg-marigold-50 px-3 py-1.5 text-xs font-semibold text-marigold-700 transition hover:bg-marigold-100"
                                 >
                                     Enable Polls
                                 </button>
@@ -625,15 +625,15 @@ export function YouTubeWorkspace() {
                                 </Link>
 
                                 <Link href="/content-studio/youtube/comments"
-                                    className="group flex items-center gap-4 rounded-2xl border border-sky-100 bg-[linear-gradient(145deg,#eff6ff,#fff)] p-4 transition hover:-translate-y-0.5 hover:shadow-md">
-                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-100">
-                                        <MessagesSquare className="h-5 w-5 text-sky-600" />
+                                    className="group flex items-center gap-4 rounded-2xl border border-marigold-100 bg-[linear-gradient(145deg,#fbf3e3,#fff)] p-4 transition hover:-translate-y-0.5 hover:shadow-md">
+                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-marigold-100">
+                                        <MessagesSquare className="h-5 w-5 text-marigold-600" />
                                     </div>
                                     <div className="min-w-0 flex-1">
                                         <p className="text-sm font-semibold text-slate-900">Comment Desk</p>
                                         <p className="text-xs text-slate-500">AI-powered replies with institute context</p>
                                     </div>
-                                    <ArrowUpRight className="h-4 w-4 shrink-0 text-sky-400 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                                    <ArrowUpRight className="h-4 w-4 shrink-0 text-marigold-400 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                                 </Link>
                             </div>
                         </div>
@@ -644,7 +644,7 @@ export function YouTubeWorkspace() {
                             <div className="grid grid-cols-2 gap-2">
                                 {[
                                     { label: "Live viewers", value: formatNumberCompact(analytics.liveViewersNow), icon: RadioTower, color: "text-red-600 bg-red-50" },
-                                    { label: "Upload views", value: formatNumberCompact(analytics.recentUploadViews), icon: TrendingUp, color: "text-blue-600 bg-blue-50" },
+                                    { label: "Upload views", value: formatNumberCompact(analytics.recentUploadViews), icon: TrendingUp, color: "text-marigold-600 bg-marigold-50" },
                                     { label: "Upload likes", value: formatNumberCompact(analytics.recentUploadLikes), icon: Sparkles, color: "text-violet-600 bg-violet-50" },
                                     { label: "Comment load", value: formatNumberCompact(analytics.recentUploadComments), icon: MessagesSquare, color: "text-emerald-600 bg-emerald-50" },
                                 ].map((item) => (

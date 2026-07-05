@@ -66,7 +66,7 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
         return (
             <div className="page-container page-container-wide">
                 <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-3">
-                    <UserCog className="w-8 h-8 text-blue-600" /> User Management
+                    <UserCog className="w-8 h-8 text-marigold-600" /> User Management
                 </h1>
                 <div className="mt-8 flex flex-col items-start gap-4 surface surface-premium rounded-[28px] p-8 max-w-md">
                     <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100">
@@ -210,7 +210,7 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
         <div className="page-container page-container-wide">
             <header className="page-header mb-8 items-start">
                 <div className="max-w-4xl">
-                    <span className="eyebrow flex items-center gap-2 text-blue-600">
+                    <span className="eyebrow flex items-center gap-2 text-marigold-600">
                         <UserCog className="h-4 w-4" /> System Administration
                     </span>
                     <h1 className="heading-xl mt-3">User Management</h1>
@@ -220,7 +220,7 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
                     <div className="mt-4 flex flex-wrap gap-2">
                         <span className="tool-chip">{users.length} total users</span>
                         <span className="tool-chip">{organizations.length} institutes</span>
-                        <span className="rounded-full border border-blue-100 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">Google + Auto-creds</span>
+                        <span className="rounded-full border border-marigold-100 bg-marigold-50 px-3 py-1 text-xs font-semibold text-marigold-700">Google + Auto-creds</span>
                     </div>
                 </div>
             </header>
@@ -237,7 +237,7 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
             <div className="mt-10 overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_28px_80px_-50px_rgba(15,23,42,0.18)]">
                 <div className="flex items-center justify-between gap-4 border-b border-slate-200 bg-slate-50/80 px-6 py-4">
                     <div className="flex items-center gap-3">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-600 text-white">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-marigold-600 text-white">
                             <UserCog className="h-4 w-4" />
                         </div>
                         <h3 className="text-base font-semibold text-slate-900">All Users</h3>
@@ -274,7 +274,7 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
                                                 <div className="ml-4">
                                                     <div className="text-sm font-bold text-slate-900 flex items-center gap-2">
                                                         {user.name || "No Name"}
-                                                        {isSelf && <span className="px-2 pl-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold uppercase tracking-wider">You</span>}
+                                                        {isSelf && <span className="px-2 pl-1.5 py-0.5 rounded-full bg-marigold-100 text-marigold-700 text-[10px] font-bold uppercase tracking-wider">You</span>}
                                                     </div>
                                                     <div className="text-sm text-slate-500">{user.email || user.username}</div>
                                                     {user.designation ? (
@@ -306,7 +306,7 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
                                                     <span className="text-xs font-mono bg-slate-100 text-slate-700 px-2 py-1 rounded inline-block w-fit">
                                                         User: {user.username}
                                                     </span>
-                                                    <span className="text-xs font-mono bg-blue-50 text-blue-700 px-2 py-1 rounded flex items-center gap-1 w-fit">
+                                                    <span className="text-xs font-mono bg-marigold-50 text-marigold-700 px-2 py-1 rounded flex items-center gap-1 w-fit">
                                                         <Key className="w-3 h-3" /> {user.visiblePassword}
                                                     </span>
                                                 </div>

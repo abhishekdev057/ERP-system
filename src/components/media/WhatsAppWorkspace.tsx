@@ -244,7 +244,7 @@ function campaignTone(status: string) {
     if (status === "completed") return "bg-emerald-100 text-emerald-700";
     if (status === "partial") return "bg-amber-100 text-amber-700";
     if (status === "failed") return "bg-rose-100 text-rose-700";
-    if (status === "running") return "bg-indigo-100 text-indigo-700";
+    if (status === "running") return "bg-marigold-100 text-marigold-700";
     return "bg-slate-100 text-slate-700";
 }
 
@@ -715,7 +715,7 @@ export function WhatsAppWorkspace() {
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                 {statCard("Active Chats", String(dashboard?.conversations.length || 0), "Total threads actively synced.", "border-emerald-100 bg-[linear-gradient(160deg,#ecfdf5,#ffffff)]")}
                 {statCard("Unread Messages", String(dashboard?.conversations.reduce((acc, c) => acc + c.unreadCount, 0) || 0), "Awaiting your reply right now.", "border-amber-100 bg-[linear-gradient(160deg,#fffbeb,#ffffff)]")}
-                {statCard("Templates Approved", String(dashboard?.templates.filter((t) => t.status.toLowerCase() === "approved").length || 0), "Ready for broadcast campaigns.", "border-blue-100 bg-[linear-gradient(160deg,#eff6ff,#ffffff)]")}
+                {statCard("Templates Approved", String(dashboard?.templates.filter((t) => t.status.toLowerCase() === "approved").length || 0), "Ready for broadcast campaigns.", "border-marigold-100 bg-[linear-gradient(160deg,#fbf3e3,#ffffff)]")}
                 {statCard("Campaigns Sent", String(dashboard?.campaigns.length || 0), "Total templates distributed.", "border-violet-100 bg-[linear-gradient(160deg,#f5f3ff,#ffffff)]")}
             </div>
 

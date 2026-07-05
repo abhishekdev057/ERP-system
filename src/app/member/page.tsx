@@ -46,7 +46,7 @@ export default async function MemberHomePage() {
       <section className="surface p-6 sm:p-8">
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-center">
           <div>
-            <div className="mb-4 inline-flex items-center gap-2 text-xs font-bold text-blue-600">
+            <div className="mb-4 inline-flex items-center gap-2 text-xs font-bold text-marigold-600">
               <Sparkles className="h-4 w-4" />
               {personaLabel} workspace
             </div>
@@ -98,7 +98,7 @@ export default async function MemberHomePage() {
                   </div>
                   <h3 className="mt-4 text-base font-extrabold text-slate-900">{tool.shortLabel}</h3>
                   <p className="mt-2 min-h-10 text-sm leading-5 text-slate-500">{tool.description}</p>
-                  <span className="mt-4 inline-flex items-center gap-2 text-xs font-bold text-blue-600">
+                  <span className="mt-4 inline-flex items-center gap-2 text-xs font-bold text-marigold-600">
                     {tool.route ? "Open application" : "Assigned — coming soon"}
                     {tool.route ? <ArrowRight className="h-4 w-4" /> : <Clock3 className="h-4 w-4" />}
                   </span>
@@ -106,7 +106,7 @@ export default async function MemberHomePage() {
               );
 
               return tool.route ? (
-                <Link key={tool.id} href={tool.route} className="surface block p-5 transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md">
+                <Link key={tool.id} href={tool.route} className="surface block p-5 transition hover:-translate-y-0.5 hover:border-marigold-200 hover:shadow-md">
                   {content}
                 </Link>
               ) : (

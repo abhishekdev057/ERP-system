@@ -578,8 +578,8 @@ export function YouTubeCommentsWorkspace() {
         <div className="overflow-hidden rounded-[32px] border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
             {/* Premium header bar */}
             <div className="flex shrink-0 items-center gap-4 border-b border-slate-100 bg-white px-5 py-3.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-sky-100">
-                    <MessagesSquare className="h-4 w-4 text-sky-600" />
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-marigold-100">
+                    <MessagesSquare className="h-4 w-4 text-marigold-600" />
                 </div>
                 <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-slate-900">Comment Desk</p>
@@ -603,8 +603,8 @@ export function YouTubeCommentsWorkspace() {
             </div>
         <section className="grid grid-cols-1 gap-5 xl:grid-cols-[360px,minmax(0,1fr)] p-5">
             <article className="space-y-5">
-                <div className="overflow-hidden rounded-[30px] border border-sky-100 bg-[linear-gradient(180deg,#eff6ff,#fff)] p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
-                    <div className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.24em] text-sky-700">
+                <div className="overflow-hidden rounded-[30px] border border-marigold-100 bg-[linear-gradient(180deg,#fbf3e3,#fff)] p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
+                    <div className="inline-flex items-center gap-2 rounded-full border border-marigold-200 bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.24em] text-marigold-700">
                         <MessagesSquare className="h-4 w-4" />
                         Comment Desk
                     </div>
@@ -724,7 +724,7 @@ export function YouTubeCommentsWorkspace() {
                                     onClick={() => setSelectedBroadcastId(broadcast.id)}
                                     className={`w-full rounded-[24px] border p-4 text-left transition ${
                                         selectedBroadcastId === broadcast.id
-                                            ? "border-sky-200 bg-sky-50 shadow-[0_18px_40px_rgba(59,130,246,0.12)]"
+                                            ? "border-marigold-200 bg-marigold-50 shadow-[0_18px_40px_rgba(59,130,246,0.12)]"
                                             : "border-slate-200 bg-[linear-gradient(180deg,#fff,#f8fafc)] hover:border-slate-300"
                                     }`}
                                 >
@@ -833,7 +833,7 @@ export function YouTubeCommentsWorkspace() {
                                 <h3 className="mt-2 text-xl font-semibold text-slate-950">Fast but quota-aware</h3>
                             </div>
                             {commentsLoading ? (
-                                <span className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-[11px] font-semibold text-sky-700">
+                                <span className="inline-flex items-center gap-2 rounded-full border border-marigold-200 bg-marigold-50 px-3 py-1 text-[11px] font-semibold text-marigold-700">
                                     <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
                                     Syncing
                                 </span>
@@ -1041,7 +1041,7 @@ function LiveChatCard(props: {
                     <div className="flex flex-wrap items-center gap-2">
                         <p className="text-sm font-semibold text-slate-950">{props.message.authorName}</p>
                         {props.message.isOwner && <span className="tool-chip bg-red-100 text-red-700 border-red-200">Owner</span>}
-                        {props.message.isModerator && <span className="tool-chip bg-indigo-100 text-indigo-700 border-indigo-200">Moderator</span>}
+                        {props.message.isModerator && <span className="tool-chip bg-marigold-100 text-marigold-700 border-marigold-200">Moderator</span>}
                         {props.message.isVerified && <span className="tool-chip bg-emerald-100 text-emerald-700 border-emerald-200">Verified</span>}
                     </div>
                     <p className="mt-1 text-xs text-slate-500">{formatDateTime(props.message.publishedAt)}</p>
@@ -1055,12 +1055,12 @@ function LiveChatCard(props: {
                             value={props.draft}
                             onChange={(event) => props.onDraftChange(event.target.value)}
                             rows={3}
-                            className="w-full rounded-2xl border border-slate-200 bg-white px-3 py-3 text-sm text-slate-700 outline-none transition focus:border-sky-300"
+                            className="w-full rounded-2xl border border-slate-200 bg-white px-3 py-3 text-sm text-slate-700 outline-none transition focus:border-marigold-300"
                             placeholder={`Reply to @${normalizeMentionName(props.message.authorName)}...`}
                         />
                         {props.loadingAi && (
-                            <div className="flex items-center gap-2 rounded-2xl border border-sky-100 bg-sky-50 px-3 py-2 text-[11px] font-medium text-sky-700">
-                                <span className="h-2 w-2 animate-pulse rounded-full bg-sky-500" />
+                            <div className="flex items-center gap-2 rounded-2xl border border-marigold-100 bg-marigold-50 px-3 py-2 text-[11px] font-medium text-marigold-700">
+                                <span className="h-2 w-2 animate-pulse rounded-full bg-marigold-500" />
                                 Gemini is preparing a reply for this comment card only.
                             </div>
                         )}
@@ -1099,7 +1099,7 @@ function NewCommentThreadCard(props: {
     return (
         <div className="rounded-[24px] border border-slate-200 bg-[linear-gradient(180deg,#fff,#f8fafc)] p-4">
             <div className="flex items-start gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-sky-50 text-sky-600">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-marigold-50 text-marigold-600">
                     <PenSquare className="h-5 w-5" />
                 </div>
                 <div className="min-w-0 flex-1">
@@ -1115,7 +1115,7 @@ function NewCommentThreadCard(props: {
                             value={props.draft}
                             onChange={(event) => props.onDraftChange(event.target.value)}
                             rows={3}
-                            className="w-full rounded-2xl border border-slate-200 bg-white px-3 py-3 text-sm text-slate-700 outline-none transition focus:border-sky-300"
+                            className="w-full rounded-2xl border border-slate-200 bg-white px-3 py-3 text-sm text-slate-700 outline-none transition focus:border-marigold-300"
                             placeholder="Write a fresh public comment..."
                         />
                         <div className="flex flex-wrap gap-2">
@@ -1167,7 +1167,7 @@ function VideoCommentCard(props: {
                     </div>
                     <p className="mt-1 text-xs text-slate-500">{formatDateTime(props.comment.publishedAt)}</p>
                     <p className="mt-3 text-sm leading-6 text-slate-700">{props.comment.text}</p>
-                    <p className="mt-2 text-[11px] font-medium text-sky-700">
+                    <p className="mt-2 text-[11px] font-medium text-marigold-700">
                         Sending here goes as a reply under {props.comment.authorName}&apos;s existing YouTube comment.
                     </p>
 
@@ -1187,12 +1187,12 @@ function VideoCommentCard(props: {
                             value={props.draft}
                             onChange={(event) => props.onDraftChange(event.target.value)}
                             rows={3}
-                            className="w-full rounded-2xl border border-slate-200 bg-white px-3 py-3 text-sm text-slate-700 outline-none transition focus:border-sky-300"
+                            className="w-full rounded-2xl border border-slate-200 bg-white px-3 py-3 text-sm text-slate-700 outline-none transition focus:border-marigold-300"
                             placeholder={`Reply to @${normalizeMentionName(props.comment.authorName)}...`}
                         />
                         {props.loadingAi && (
-                            <div className="flex items-center gap-2 rounded-2xl border border-sky-100 bg-sky-50 px-3 py-2 text-[11px] font-medium text-sky-700">
-                                <span className="h-2 w-2 animate-pulse rounded-full bg-sky-500" />
+                            <div className="flex items-center gap-2 rounded-2xl border border-marigold-100 bg-marigold-50 px-3 py-2 text-[11px] font-medium text-marigold-700">
+                                <span className="h-2 w-2 animate-pulse rounded-full bg-marigold-500" />
                                 Gemini is drafting a reply here without interrupting the rest of the desk.
                             </div>
                         )}

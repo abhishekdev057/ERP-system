@@ -41,7 +41,7 @@ export default function UserAvatar({
     if (!showImage) {
         return (
             <div
-                className={`${sizeClass} rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold ${textClassName} ${className}`.trim()}
+                className={`${sizeClass} rounded-full bg-marigold-100 text-marigold-700 flex items-center justify-center font-bold ${textClassName} ${className}`.trim()}
                 aria-label={alt || "User avatar"}
             >
                 {initial}

@@ -157,7 +157,7 @@ export function OrganizationAssetPicker({
                                     onClick={() => onSelect(selected ? null : asset)}
                                     className={`flex w-full items-center gap-3 rounded-2xl border px-3 py-2.5 text-left transition ${
                                         selected
-                                            ? "border-blue-300 bg-blue-50/70 shadow-[0_12px_30px_-24px_rgba(37,99,235,0.8)]"
+                                            ? "border-marigold-300 bg-marigold-50/70 shadow-[0_12px_30px_-24px_rgba(37,99,235,0.8)]"
                                             : "border-transparent hover:border-slate-200 hover:bg-slate-50"
                                     }`}
                                 >
@@ -169,7 +169,7 @@ export function OrganizationAssetPicker({
                                             <AssetIcon asset={asset} />
                                         )}
                                         {selected ? (
-                                            <span className="absolute inset-0 flex items-center justify-center bg-blue-600/85 text-white">
+                                            <span className="absolute inset-0 flex items-center justify-center bg-marigold-600/85 text-white">
                                                 <Check className="h-4 w-4" />
                                             </span>
                                         ) : null}

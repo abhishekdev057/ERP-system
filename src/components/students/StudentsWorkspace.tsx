@@ -195,7 +195,7 @@ function createEmptyFeeAuditDraft(): FeeAuditDraft {
 
 function statusTone(status: Student["status"], confidence: Student["leadConfidence"]) {
     if (status === "ACTIVE") return "bg-emerald-100 text-emerald-700 border-emerald-200";
-    if (status === "ALUMNI") return "bg-blue-100 text-blue-700 border-blue-200";
+    if (status === "ALUMNI") return "bg-marigold-100 text-marigold-700 border-marigold-200";
     if (status === "DROPOUT") return "bg-rose-100 text-rose-700 border-rose-200";
     if (confidence === "HOT") return "bg-rose-100 text-rose-700 border-rose-200";
     if (confidence === "WARM") return "bg-amber-100 text-amber-700 border-amber-200";
@@ -663,7 +663,7 @@ export function StudentsWorkspace() {
                                             }`}
                                         >
                                             <div className="flex items-start gap-2.5">
-                                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[linear-gradient(135deg,#8b5cf6,#6366f1)] text-sm font-semibold text-white">
+                                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[linear-gradient(135deg,#3d6b4a,#26432f)] text-sm font-semibold text-white">
                                                     {student.name.charAt(0)}
                                                 </div>
                                                 <div className="min-w-0 flex-1">
@@ -726,7 +726,7 @@ export function StudentsWorkspace() {
                                         alt={selectedStudent.name}
                                         className="h-10 w-10 shrink-0 rounded-xl object-cover shadow"
                                         fallback={
-                                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[linear-gradient(135deg,#8b5cf6,#6366f1)] text-base font-semibold text-white shadow">
+                                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[linear-gradient(135deg,#3d6b4a,#26432f)] text-base font-semibold text-white shadow">
                                                 {selectedStudent.name.charAt(0)}
                                             </div>
                                         }

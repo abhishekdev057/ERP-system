@@ -895,7 +895,7 @@ export function SlidesVisualizationWorkspace() {
                 }
               }}
               placeholder="Search title or subject..."
-              className="h-11 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-100"
+              className="h-11 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-marigold-100"
             />
             <button
               type="button"
@@ -925,8 +925,8 @@ export function SlidesVisualizationWorkspace() {
                   onClick={() => handleSelectDocument(document.id)}
                   className={`w-full rounded-xl border p-4 text-left transition ${
                     document.id === selectedDocumentId
-                      ? "border-sky-300 bg-[linear-gradient(180deg,#eff6ff,#fff)] shadow-[0_24px_60px_-42px_rgba(59,130,246,0.35)]"
-                      : "border-slate-200 bg-white hover:border-sky-200 hover:bg-slate-50"
+                      ? "border-marigold-300 bg-[linear-gradient(180deg,#fbf3e3,#fff)] shadow-[0_24px_60px_-42px_rgba(193,134,31,0.35)]"
+                      : "border-slate-200 bg-white hover:border-marigold-200 hover:bg-slate-50"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -1146,10 +1146,10 @@ export function SlidesVisualizationWorkspace() {
           </div>
 
           {batchState && (
-            <div className="mt-4 rounded-xl border border-sky-200 bg-[linear-gradient(180deg,#eff6ff,#fff)] p-4">
+            <div className="mt-4 rounded-xl border border-marigold-200 bg-[linear-gradient(180deg,#fbf3e3,#fff)] p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-sky-600">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-marigold-600">
                     Batch Generation Live
                   </p>
                   <p className="mt-1 text-sm font-medium text-slate-900">
@@ -1158,13 +1158,13 @@ export function SlidesVisualizationWorkspace() {
                       : "Finalizing queue"}
                   </p>
                 </div>
-                <span className="rounded-full border border-sky-200 bg-white px-3 py-1 text-xs font-semibold text-sky-700">
+                <span className="rounded-full border border-marigold-200 bg-white px-3 py-1 text-xs font-semibold text-marigold-700">
                   {batchState.completed}/{batchState.total} complete
                 </span>
               </div>
-              <div className="mt-3 h-2 overflow-hidden rounded-full bg-sky-100">
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-marigold-100">
                 <div
-                  className="h-full rounded-full bg-sky-500 transition-all"
+                  className="h-full rounded-full bg-marigold-500 transition-all"
                   style={{
                     width: `${batchState.total ? ((batchState.completed + batchState.failed) / batchState.total) * 100 : 0}%`,
                   }}
@@ -1222,8 +1222,8 @@ export function SlidesVisualizationWorkspace() {
                         onClick={() => setActiveQuestionKey(entry.key)}
                         className={`w-[260px] shrink-0 rounded-xl border p-3 text-left transition ${
                           active
-                            ? "border-sky-300 bg-white shadow-[0_16px_40px_-30px_rgba(59,130,246,0.28)]"
-                            : "border-slate-200 bg-white hover:border-sky-200"
+                            ? "border-marigold-300 bg-white shadow-[0_16px_40px_-30px_rgba(193,134,31,0.28)]"
+                            : "border-slate-200 bg-white hover:border-marigold-200"
                         }`}
                       >
                         <div className="flex items-start justify-between gap-3">
@@ -1249,7 +1249,7 @@ export function SlidesVisualizationWorkspace() {
                           </div>
                           <div className="shrink-0">
                             {isGenerating ? (
-                              <LoaderCircle className="h-4 w-4 animate-spin text-sky-500" />
+                              <LoaderCircle className="h-4 w-4 animate-spin text-marigold-500" />
                             ) : generated ? (
                               <CheckCircle2 className="h-4 w-4 text-emerald-500" />
                             ) : (
@@ -1308,8 +1308,8 @@ export function SlidesVisualizationWorkspace() {
                     <div className="rounded-xl border border-slate-200 bg-[linear-gradient(180deg,#fff,#f8fafc)] p-5">
                       {activeDirection ? (
                         <div className="mb-4 grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,0.92fr)]">
-                          <div className="rounded-xl border border-sky-100 bg-sky-50 px-4 py-4">
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-sky-700">
+                          <div className="rounded-xl border border-marigold-100 bg-marigold-50 px-4 py-4">
+                            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-marigold-700">
                               Visual Direction
                             </p>
                             <p className="mt-2 text-base font-bold text-slate-950">
@@ -1330,7 +1330,7 @@ export function SlidesVisualizationWorkspace() {
                           </div>
                         </div>
                       ) : null}
-                      <div className="rounded-lg border border-sky-100 bg-sky-50 px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-sky-700">
+                      <div className="rounded-lg border border-marigold-100 bg-marigold-50 px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-marigold-700">
                         Exact exported text
                       </div>
                       <div className="mt-4 space-y-5">
@@ -1466,7 +1466,7 @@ export function SlidesVisualizationWorkspace() {
                     ) : (
                       <div className="flex aspect-video flex-col items-center justify-center gap-3 bg-[radial-gradient(circle_at_top,_rgba(56,189,248,0.12),_transparent_42%),linear-gradient(180deg,#0f172a,#020617)] p-6 text-center">
                         <div className="flex h-16 w-16 items-center justify-center rounded-xl border border-white/10 bg-white/5">
-                          <ImageIcon className="h-8 w-8 text-sky-300" />
+                          <ImageIcon className="h-8 w-8 text-marigold-300" />
                         </div>
                         <div>
                           <p className="text-sm font-semibold text-white">
@@ -1556,7 +1556,7 @@ function MetricCard({
         <span className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">
           {label}
         </span>
-        <Icon className="h-4 w-4 text-sky-500" />
+        <Icon className="h-4 w-4 text-marigold-500" />
       </div>
       <p className="mt-3 text-[1.75rem] font-bold tracking-tight text-slate-950">
         {value}

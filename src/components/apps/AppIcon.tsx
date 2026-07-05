@@ -10,6 +10,7 @@ import {
     Facebook,
     FileSearch,
     FileStack,
+    Globe,
     GraduationCap,
     Headphones,
     Images,
@@ -61,6 +62,7 @@ const APP_ICONS: Record<string, LucideIcon> = {
     "call-analysis": Headphones,
     "blackbox-omr-scanner": ScanLine,
     "physical-ai-robotics": Cpu,
+    "institute-website": Globe,
 };
 
 export function getAppIcon(appId: string): LucideIcon {

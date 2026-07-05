@@ -279,7 +279,7 @@ export default function AdminDashboardPage() {
   if (status === "loading" || isLoading) {
     return (
       <div className="page-container flex min-h-[60vh] flex-col items-center justify-center gap-4">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-slate-200 border-t-blue-600" />
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-slate-200 border-t-marigold-600" />
         <p className="animate-pulse text-sm font-medium text-slate-500">
           Loading system analytics...
         </p>
@@ -295,7 +295,7 @@ export default function AdminDashboardPage() {
     <div className="page-container">
       <header className="page-header mb-8">
         <div className="space-y-3">
-          <span className="eyebrow flex items-center gap-2 text-blue-600">
+          <span className="eyebrow flex items-center gap-2 text-marigold-600">
             <Server className="h-4 w-4" /> System Administration
           </span>
           <h1 className="heading-xl">Platform Ops Console</h1>
@@ -343,7 +343,7 @@ export default function AdminDashboardPage() {
             label: "Total Institutes",
             value: stats?.totalOrgs || 0,
             icon: Building2,
-            tone: "bg-blue-50 text-blue-600",
+            tone: "bg-marigold-50 text-marigold-600",
           },
           {
             label: "Active Users",

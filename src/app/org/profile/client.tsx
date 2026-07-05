@@ -248,7 +248,7 @@ export default function OrganizationProfileClient({ organization }: Props) {
         <div className="space-y-8">
             <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                 <div>
-                    <span className="text-xs font-bold uppercase tracking-[0.28em] text-sky-600">
+                    <span className="text-xs font-bold uppercase tracking-[0.28em] text-marigold-600">
                         Institution Profile
                     </span>
                     <h1 className="mt-3 text-3xl font-black tracking-tight text-slate-950">
@@ -260,8 +260,8 @@ export default function OrganizationProfileClient({ organization }: Props) {
                     </p>
                 </div>
                 <div className="flex items-center gap-3">
-                    <div className="rounded-2xl border border-sky-100 bg-sky-50 px-4 py-3">
-                        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-sky-700">
+                    <div className="rounded-2xl border border-marigold-100 bg-marigold-50 px-4 py-3">
+                        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-marigold-700">
                             Profile Completion
                         </p>
                         <p className="mt-1 text-2xl font-black text-slate-950">{completion.percent}%</p>
@@ -377,7 +377,7 @@ export default function OrganizationProfileClient({ organization }: Props) {
                                 <input
                                     value={form.name}
                                     onChange={(event) => updateField("name", event.target.value)}
-                                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-sky-400 focus:ring-4 focus:ring-sky-100"
+                                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100"
                                     placeholder="NACC Agriculture Institute"
                                 />
                             </div>
@@ -387,7 +387,7 @@ export default function OrganizationProfileClient({ organization }: Props) {
                                     list="org-type-options"
                                     value={form.orgType}
                                     onChange={(event) => updateField("orgType", event.target.value)}
-                                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-sky-400 focus:ring-4 focus:ring-sky-100"
+                                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100"
                                     placeholder="Coaching Institute"
                                 />
                                 <datalist id="org-type-options">
@@ -401,7 +401,7 @@ export default function OrganizationProfileClient({ organization }: Props) {
                                 <input
                                     value={form.tagline}
                                     onChange={(event) => updateField("tagline", event.target.value)}
-                                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-sky-400 focus:ring-4 focus:ring-sky-100"
+                                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100"
                                     placeholder="Competitive exam preparation with bilingual learning support"
                                 />
                             </div>
@@ -411,7 +411,7 @@ export default function OrganizationProfileClient({ organization }: Props) {
                                     value={form.description}
                                     onChange={(event) => updateField("description", event.target.value)}
                                     rows={5}
-                                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm leading-6 text-slate-900 outline-none transition focus:border-sky-400 focus:ring-4 focus:ring-sky-100"
+                                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm leading-6 text-slate-900 outline-none transition focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100"
                                     placeholder="Describe the institute in a way that helps AI understand the academic and business context."
                                 />
                             </div>
@@ -422,7 +422,7 @@ export default function OrganizationProfileClient({ organization }: Props) {
                                     <input
                                         value={form.location}
                                         onChange={(event) => updateField("location", event.target.value)}
-                                        className="w-full rounded-2xl border border-slate-200 py-3 pl-11 pr-4 text-sm text-slate-900 outline-none transition focus:border-sky-400 focus:ring-4 focus:ring-sky-100"
+                                        className="w-full rounded-2xl border border-slate-200 py-3 pl-11 pr-4 text-sm text-slate-900 outline-none transition focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100"
                                         placeholder="Jaipur, Rajasthan"
                                     />
                                 </div>
@@ -434,7 +434,7 @@ export default function OrganizationProfileClient({ organization }: Props) {
                                     <input
                                         value={form.website}
                                         onChange={(event) => updateField("website", event.target.value)}
-                                        className="w-full rounded-2xl border border-slate-200 py-3 pl-11 pr-4 text-sm text-slate-900 outline-none transition focus:border-sky-400 focus:ring-4 focus:ring-sky-100"
+                                        className="w-full rounded-2xl border border-slate-200 py-3 pl-11 pr-4 text-sm text-slate-900 outline-none transition focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100"
                                         placeholder="www.example.com"
                                     />
                                 </div>
@@ -444,7 +444,7 @@ export default function OrganizationProfileClient({ organization }: Props) {
                                 <input
                                     value={form.primaryContactName}
                                     onChange={(event) => updateField("primaryContactName", event.target.value)}
-                                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-sky-400 focus:ring-4 focus:ring-sky-100"
+                                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100"
                                     placeholder="Abhishek Mahala"
                                 />
                             </div>
@@ -455,7 +455,7 @@ export default function OrganizationProfileClient({ organization }: Props) {
                                     <input
                                         value={form.contactPhone}
                                         onChange={(event) => updateField("contactPhone", event.target.value)}
-                                        className="w-full rounded-2xl border border-slate-200 py-3 pl-11 pr-4 text-sm text-slate-900 outline-none transition focus:border-sky-400 focus:ring-4 focus:ring-sky-100"
+                                        className="w-full rounded-2xl border border-slate-200 py-3 pl-11 pr-4 text-sm text-slate-900 outline-none transition focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100"
                                         placeholder="+91 98765 43210"
                                     />
                                 </div>
@@ -467,7 +467,7 @@ export default function OrganizationProfileClient({ organization }: Props) {
                                     <input
                                         value={form.contactEmail}
                                         onChange={(event) => updateField("contactEmail", event.target.value)}
-                                        className="w-full rounded-2xl border border-slate-200 py-3 pl-11 pr-4 text-sm text-slate-900 outline-none transition focus:border-sky-400 focus:ring-4 focus:ring-sky-100"
+                                        className="w-full rounded-2xl border border-slate-200 py-3 pl-11 pr-4 text-sm text-slate-900 outline-none transition focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100"
                                         placeholder="info@institute.com"
                                     />
                                 </div>
@@ -488,7 +488,7 @@ export default function OrganizationProfileClient({ organization }: Props) {
                                     value={form.audienceSummary}
                                     onChange={(event) => updateField("audienceSummary", event.target.value)}
                                     rows={4}
-                                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm leading-6 text-slate-900 outline-none transition focus:border-sky-400 focus:ring-4 focus:ring-sky-100"
+                                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm leading-6 text-slate-900 outline-none transition focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100"
                                     placeholder="Competitive exam aspirants, rural Hindi-medium learners, UG agriculture students, etc."
                                 />
                             </div>
@@ -498,7 +498,7 @@ export default function OrganizationProfileClient({ organization }: Props) {
                                     value={form.boards}
                                     onChange={(event) => updateField("boards", event.target.value)}
                                     rows={5}
-                                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm leading-6 text-slate-900 outline-none transition focus:border-sky-400 focus:ring-4 focus:ring-sky-100"
+                                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm leading-6 text-slate-900 outline-none transition focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100"
                                     placeholder={"REET\nCUET\nAgriculture Supervisor"}
                                 />
                             </div>
@@ -508,7 +508,7 @@ export default function OrganizationProfileClient({ organization }: Props) {
                                     value={form.classLevels}
                                     onChange={(event) => updateField("classLevels", event.target.value)}
                                     rows={5}
-                                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm leading-6 text-slate-900 outline-none transition focus:border-sky-400 focus:ring-4 focus:ring-sky-100"
+                                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm leading-6 text-slate-900 outline-none transition focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100"
                                     placeholder={"Class 9-10\nClass 11-12\nUG Agriculture"}
                                 />
                             </div>
@@ -518,7 +518,7 @@ export default function OrganizationProfileClient({ organization }: Props) {
                                     value={form.subjects}
                                     onChange={(event) => updateField("subjects", event.target.value)}
                                     rows={5}
-                                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm leading-6 text-slate-900 outline-none transition focus:border-sky-400 focus:ring-4 focus:ring-sky-100"
+                                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm leading-6 text-slate-900 outline-none transition focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100"
                                     placeholder={"Biology\nAgriculture\nReasoning"}
                                 />
                             </div>
@@ -530,7 +530,7 @@ export default function OrganizationProfileClient({ organization }: Props) {
                                         value={form.languages}
                                         onChange={(event) => updateField("languages", event.target.value)}
                                         rows={5}
-                                        className="w-full rounded-2xl border border-slate-200 py-3 pl-11 pr-4 text-sm leading-6 text-slate-900 outline-none transition focus:border-sky-400 focus:ring-4 focus:ring-sky-100"
+                                        className="w-full rounded-2xl border border-slate-200 py-3 pl-11 pr-4 text-sm leading-6 text-slate-900 outline-none transition focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100"
                                         placeholder={"Hindi\nEnglish\nBilingual"}
                                     />
                                 </div>
@@ -551,7 +551,7 @@ export default function OrganizationProfileClient({ organization }: Props) {
                                     value={form.documentTypes}
                                     onChange={(event) => updateField("documentTypes", event.target.value)}
                                     rows={4}
-                                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm leading-6 text-slate-900 outline-none transition focus:border-sky-400 focus:ring-4 focus:ring-sky-100"
+                                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm leading-6 text-slate-900 outline-none transition focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100"
                                     placeholder={DOCUMENT_TYPE_SUGGESTIONS.join("\n")}
                                 />
                             </div>
@@ -562,7 +562,7 @@ export default function OrganizationProfileClient({ organization }: Props) {
                                         value={form.workflowNeeds}
                                         onChange={(event) => updateField("workflowNeeds", event.target.value)}
                                         rows={6}
-                                        className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm leading-6 text-slate-900 outline-none transition focus:border-sky-400 focus:ring-4 focus:ring-sky-100"
+                                        className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm leading-6 text-slate-900 outline-none transition focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100"
                                         placeholder="Convert PDFs to slides, extract questions with diagrams, prepare exam sets, translate Hinglish, organize books, etc."
                                     />
                                 </div>
@@ -572,7 +572,7 @@ export default function OrganizationProfileClient({ organization }: Props) {
                                         value={form.aiGoals}
                                         onChange={(event) => updateField("aiGoals", event.target.value)}
                                         rows={6}
-                                        className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm leading-6 text-slate-900 outline-none transition focus:border-sky-400 focus:ring-4 focus:ring-sky-100"
+                                        className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm leading-6 text-slate-900 outline-none transition focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100"
                                         placeholder="Higher content throughput, faster question paper prep, admissions creatives, reusable bilingual assets, staff productivity, etc."
                                     />
                                 </div>
@@ -584,7 +584,7 @@ export default function OrganizationProfileClient({ organization }: Props) {
                                         value={form.creativeNeeds}
                                         onChange={(event) => updateField("creativeNeeds", event.target.value)}
                                         rows={6}
-                                        className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm leading-6 text-slate-900 outline-none transition focus:border-sky-400 focus:ring-4 focus:ring-sky-100"
+                                        className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm leading-6 text-slate-900 outline-none transition focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100"
                                         placeholder="Instagram posts, admission campaigns, results creatives, faculty spotlights, topper posts, brochure visuals, etc."
                                     />
                                 </div>
@@ -594,7 +594,7 @@ export default function OrganizationProfileClient({ organization }: Props) {
                                         value={form.notesForAI}
                                         onChange={(event) => updateField("notesForAI", event.target.value)}
                                         rows={6}
-                                        className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm leading-6 text-slate-900 outline-none transition focus:border-sky-400 focus:ring-4 focus:ring-sky-100"
+                                        className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm leading-6 text-slate-900 outline-none transition focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100"
                                         placeholder="Prefer bilingual outputs, keep exam language formal, highlight agriculture expertise, avoid exaggerated claims, etc."
                                     />
                                 </div>
@@ -605,7 +605,7 @@ export default function OrganizationProfileClient({ organization }: Props) {
                                     list="brand-tone-options"
                                     value={form.brandTone}
                                     onChange={(event) => updateField("brandTone", event.target.value)}
-                                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-sky-400 focus:ring-4 focus:ring-sky-100"
+                                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100"
                                     placeholder="Professional"
                                 />
                                 <datalist id="brand-tone-options">
@@ -621,11 +621,11 @@ export default function OrganizationProfileClient({ organization }: Props) {
                 <aside className="space-y-6">
                     <section className="rounded-2xl border border-slate-200 bg-slate-50 p-6 text-slate-900 shadow-sm">
                         <div className="flex items-center gap-3">
-                            <div className="rounded-xl border border-blue-100 bg-blue-50 p-3">
-                                <Sparkles className="h-5 w-5 text-blue-600" />
+                            <div className="rounded-xl border border-marigold-100 bg-marigold-50 p-3">
+                                <Sparkles className="h-5 w-5 text-marigold-600" />
                             </div>
                             <div>
-                                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-600">AI Context Preview</p>
+                                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-marigold-600">AI Context Preview</p>
                                 <h2 className="text-lg font-bold">What the product can understand</h2>
                             </div>
                         </div>

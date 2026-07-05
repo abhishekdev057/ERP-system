@@ -224,7 +224,7 @@ export function SocialPublishModal({ config, onClose }: SocialPublishModalProps)
             <div className="relative grid max-h-[94vh] w-full max-w-6xl overflow-hidden rounded-[30px] border border-white/80 bg-white shadow-[0_40px_120px_-35px_rgba(15,23,42,0.65)] lg:grid-cols-[0.85fr_1.15fr]">
                 <div className="flex min-h-0 flex-col border-b border-slate-200 bg-slate-50 lg:border-b-0 lg:border-r">
                     <div className="border-b border-slate-200 bg-white px-5 py-4">
-                        <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-blue-600">Documents &amp; media</p>
+                        <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-marigold-600">Documents &amp; media</p>
                         <h2 className="mt-1 text-lg font-semibold text-slate-950">Share saved asset</h2>
                     </div>
                     <div className="min-h-0 flex-1 overflow-y-auto p-4">
@@ -273,10 +273,10 @@ export function SocialPublishModal({ config, onClose }: SocialPublishModalProps)
                                         key={item.id}
                                         type="button"
                                         onClick={() => setDestination(item.id)}
-                                        className={`rounded-2xl border p-3 text-left transition ${selected ? "border-blue-300 bg-blue-50" : "border-slate-200 hover:border-slate-300"}`}
+                                        className={`rounded-2xl border p-3 text-left transition ${selected ? "border-marigold-300 bg-marigold-50" : "border-slate-200 hover:border-slate-300"}`}
                                     >
                                         <div className="flex items-center gap-2">
-                                            <Icon className={`h-4 w-4 ${selected ? "text-blue-600" : "text-slate-500"}`} />
+                                            <Icon className={`h-4 w-4 ${selected ? "text-marigold-600" : "text-slate-500"}`} />
                                             <span className="text-xs font-semibold text-slate-900">{item.label}</span>
                                         </div>
                                         <p className="mt-1 text-[10px] text-slate-500">{item.detail}</p>
@@ -303,7 +303,7 @@ export function SocialPublishModal({ config, onClose }: SocialPublishModalProps)
                                     value={target}
                                     onChange={(event) => setTarget(event.target.value)}
                                     placeholder={destination === "telegram" ? "@channel or -100… chat ID" : "Phone number with country code"}
-                                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-blue-300 focus:ring-4 focus:ring-blue-100"
+                                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-marigold-300 focus:ring-4 focus:ring-marigold-100"
                                 />
                                 <p className="mt-1.5 text-[10px] text-slate-500">
                                     {destination === "telegram"
@@ -319,7 +319,7 @@ export function SocialPublishModal({ config, onClose }: SocialPublishModalProps)
                                 <select
                                     value={instagramAction}
                                     onChange={(event) => setInstagramAction(event.target.value as typeof instagramAction)}
-                                    className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-blue-300"
+                                    className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-marigold-300"
                                 >
                                     {!isVideo ? <option value="feed">Feed post</option> : null}
                                     {isVideo ? <option value="reel">Reel</option> : null}
@@ -381,7 +381,7 @@ export function SocialPublishModal({ config, onClose }: SocialPublishModalProps)
                                         type="button"
                                         onClick={handleGenerateCopy}
                                         disabled={generating}
-                                        className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1.5 text-[11px] font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-50"
+                                        className="inline-flex items-center gap-1.5 rounded-full bg-marigold-50 px-3 py-1.5 text-[11px] font-semibold text-marigold-700 hover:bg-marigold-100 disabled:opacity-50"
                                     >
                                         {generating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
                                         Grounded AI copy
@@ -392,7 +392,7 @@ export function SocialPublishModal({ config, onClose }: SocialPublishModalProps)
                                         value={title}
                                         onChange={(event) => setTitle(event.target.value)}
                                         placeholder="Optional hook"
-                                        className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-blue-300 focus:ring-4 focus:ring-blue-100"
+                                        className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-marigold-300 focus:ring-4 focus:ring-marigold-100"
                                     />
                                 ) : null}
                                 <textarea
@@ -400,7 +400,7 @@ export function SocialPublishModal({ config, onClose }: SocialPublishModalProps)
                                     onChange={(event) => setDescription(event.target.value)}
                                     rows={6}
                                     placeholder="Write a message or generate grounded copy…"
-                                    className="w-full resize-none rounded-[22px] border border-slate-200 px-4 py-3 text-sm leading-relaxed outline-none focus:border-blue-300 focus:ring-4 focus:ring-blue-100"
+                                    className="w-full resize-none rounded-[22px] border border-slate-200 px-4 py-3 text-sm leading-relaxed outline-none focus:border-marigold-300 focus:ring-4 focus:ring-marigold-100"
                                 />
                                 {groundedSourceCount > 0 ? (
                                     <p className="inline-flex items-center gap-1.5 text-[10px] font-medium text-emerald-700">
@@ -419,7 +419,7 @@ export function SocialPublishModal({ config, onClose }: SocialPublishModalProps)
                             type="button"
                             onClick={handlePublish}
                             disabled={!canSubmit || publishing}
-                            className="inline-flex shrink-0 items-center gap-2 rounded-2xl bg-blue-600 px-5 py-3 text-xs font-semibold text-white shadow-[0_14px_30px_-14px_rgba(37,99,235,0.8)] hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-45"
+                            className="inline-flex shrink-0 items-center gap-2 rounded-2xl bg-marigold-600 px-5 py-3 text-xs font-semibold text-white shadow-[0_14px_30px_-14px_rgba(37,99,235,0.8)] hover:bg-marigold-700 disabled:cursor-not-allowed disabled:opacity-45"
                         >
                             {publishing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                             {destination === "youtube" ? "Upload to YouTube" : `Send to ${destinationMeta.label}`}

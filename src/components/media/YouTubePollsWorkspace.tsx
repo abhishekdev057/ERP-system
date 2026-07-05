@@ -963,7 +963,7 @@ export function YouTubePollsWorkspace() {
                                                 isLiveCandidate
                                                     ? "border-emerald-300 bg-emerald-50/70"
                                                     : isCompletedCandidate
-                                                        ? "border-indigo-200 bg-indigo-50/50"
+                                                        ? "border-marigold-200 bg-marigold-50/50"
                                                         : "border-slate-200 bg-[linear-gradient(180deg,#fff,#f8fafc)]"
                                             }`}
                                         >
@@ -974,7 +974,7 @@ export function YouTubePollsWorkspace() {
                                                         <span className="tool-chip">Q{candidate.questionNumber}</span>
                                                         <span className="tool-chip">{candidate.promptLanguage}</span>
                                                         {candidate.wasAiShortened && (
-                                                            <span className="tool-chip bg-indigo-50 text-indigo-700 border-indigo-200">AI Shortened</span>
+                                                            <span className="tool-chip bg-marigold-50 text-marigold-700 border-marigold-200">AI Shortened</span>
                                                         )}
                                                         {isLiveCandidate && (
                                                             <span className="tool-chip bg-emerald-100 text-emerald-700 border-emerald-200">Live Now</span>
@@ -994,7 +994,7 @@ export function YouTubePollsWorkspace() {
                                                     {candidate.shorteningNotes?.length ? (
                                                         <div className="mt-3 space-y-1">
                                                             {candidate.shorteningNotes.map((note, index) => (
-                                                                <p key={`${candidate.id}-note-${index}`} className="text-[11px] text-indigo-700">
+                                                                <p key={`${candidate.id}-note-${index}`} className="text-[11px] text-marigold-700">
                                                                     {note}
                                                                 </p>
                                                             ))}

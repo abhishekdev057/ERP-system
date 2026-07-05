@@ -82,7 +82,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 
 const TOOL_TONES: Record<string, string> = {
     live: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    beta: "bg-blue-50 text-blue-700 border-blue-200",
+    beta: "bg-marigold-50 text-marigold-700 border-marigold-200",
     planned: "bg-slate-100 text-slate-600 border-slate-200",
 };
 
@@ -161,7 +161,7 @@ export default async function AdminWorkspacesPage() {
             <div className="page-container page-container-wide">
                 <header className="page-header mb-8 items-start">
                     <div>
-                        <span className="eyebrow flex items-center gap-2 text-blue-600">
+                        <span className="eyebrow flex items-center gap-2 text-marigold-600">
                             <Building2 className="h-4 w-4" /> System Admin
                         </span>
                         <h1 className="heading-xl mt-3">Institute Command Center</h1>
@@ -304,7 +304,7 @@ export default async function AdminWorkspacesPage() {
         <div className="page-container page-container-wide">
             <header className="page-header mb-8 items-start">
                 <div className="max-w-4xl">
-                    <span className="eyebrow flex items-center gap-2 text-blue-600">
+                    <span className="eyebrow flex items-center gap-2 text-marigold-600">
                         <Building2 className="h-4 w-4" /> System Admin
                     </span>
                     <h1 className="heading-xl mt-3">Institute Command Center</h1>
@@ -329,7 +329,7 @@ export default async function AdminWorkspacesPage() {
                                 The institute gets a 6-digit login ID. Add a first workspace admin now, or create users later.
                             </p>
                         </div>
-                        <span className="rounded-full border border-blue-100 bg-blue-50 px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] text-blue-700">
+                        <span className="rounded-full border border-marigold-100 bg-marigold-50 px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] text-marigold-700">
                             Invite-ready
                         </span>
                     </div>
@@ -370,7 +370,7 @@ export default async function AdminWorkspacesPage() {
 
                         <div className="rounded-[24px] border border-slate-200 bg-slate-50/80 p-4">
                             <div className="flex items-center gap-2">
-                                <UserPlus className="h-4 w-4 text-blue-600" />
+                                <UserPlus className="h-4 w-4 text-marigold-600" />
                                 <h3 className="text-sm font-bold text-slate-950">Optional first workspace admin</h3>
                             </div>
                             <p className="mt-1 text-xs leading-5 text-slate-500">
@@ -402,13 +402,13 @@ export default async function AdminWorkspacesPage() {
                                                 const Icon = tool.icon;
                                                 const defaultChecked = CORE_ORG_DEFAULT_TOOL_IDS.includes(tool.id);
                                                 return (
-                                                    <label key={tool.id} className="flex cursor-pointer items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 transition hover:border-blue-200 hover:bg-blue-50/40">
+                                                    <label key={tool.id} className="flex cursor-pointer items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 transition hover:border-marigold-200 hover:bg-marigold-50/40">
                                                         <input
                                                             type="checkbox"
                                                             name="tools"
                                                             value={tool.id}
                                                             defaultChecked={defaultChecked}
-                                                            className="mt-1 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                                                            className="mt-1 h-4 w-4 rounded border-slate-300 text-marigold-600 focus:ring-marigold-500"
                                                         />
                                                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-white text-slate-700 ring-1 ring-slate-200">
                                                             <Icon className="h-4 w-4" />
@@ -519,7 +519,7 @@ export default async function AdminWorkspacesPage() {
                                                             <p className="truncate text-sm font-bold text-slate-800">{user.name || user.username || user.email || "Unnamed"}</p>
                                                             <p className="truncate text-xs text-slate-500">{user.email || user.username || "No login ID"}</p>
                                                         </div>
-                                                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.16em] ${user.role === "ORG_ADMIN" ? "bg-blue-100 text-blue-700" : "bg-slate-100 text-slate-600"}`}>
+                                                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.16em] ${user.role === "ORG_ADMIN" ? "bg-marigold-100 text-marigold-700" : "bg-slate-100 text-slate-600"}`}>
                                                             {user.role === "ORG_ADMIN" ? "Admin" : "Member"}
                                                         </span>
                                                     </div>

@@ -121,7 +121,7 @@ const PLATFORM_META: Record<SocialPlatform, PlatformMeta> = {
     facebook: {
         label: "Facebook",
         eyebrow: "Meta Page publishing",
-        accent: "border-blue-200 bg-[linear-gradient(180deg,#eff6ff,#fff)]",
+        accent: "border-blue-200 bg-[linear-gradient(180deg,#fbf3e3,#fff)]",
         description: "Push posts, photos, and videos to your Facebook page.",
         publishLabel: "Message",
         primaryActionLabel: "Publish to Facebook",
@@ -189,7 +189,7 @@ function platformIcon(platform: SocialPlatform) {
 function statusPill(label: string, tone: "sky" | "emerald" | "amber" | "slate" = "slate") {
     const toneClass =
         tone === "sky"
-            ? "border-sky-200 bg-sky-50 text-sky-700"
+            ? "border-marigold-200 bg-marigold-50 text-marigold-700"
             : tone === "emerald"
                 ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                 : tone === "amber"
@@ -414,7 +414,7 @@ export function SocialWorkspace({ platform }: SocialWorkspaceProps) {
                                             setFormValues((c) => ({ ...c, [field.key]: e.target.value }))
                                         }
                                         placeholder={field.placeholder}
-                                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-100"
+                                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-marigold-100"
                                     />
                                     {field.helper ? (
                                         <p className="mt-1 text-xs text-slate-500">{field.helper}</p>
@@ -532,7 +532,7 @@ export function SocialWorkspace({ platform }: SocialWorkspaceProps) {
                                         value={formValues[field.key] || ""}
                                         onChange={(event) => setFormValues((current) => ({ ...current, [field.key]: event.target.value }))}
                                         placeholder={field.placeholder}
-                                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 outline-none transition focus:border-sky-300 focus:ring-2 focus:ring-sky-100"
+                                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 outline-none transition focus:border-marigold-300 focus:ring-2 focus:ring-marigold-100"
                                     />
                                     {field.helper ? <p className="mt-0.5 text-[10px] text-slate-400">{field.helper}</p> : null}
                                 </label>
@@ -545,7 +545,7 @@ export function SocialWorkspace({ platform }: SocialWorkspaceProps) {
                                 type="button"
                                 onClick={handleSaveConnection}
                                 disabled={saving}
-                                className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-sky-600 disabled:opacity-60"
+                                className="inline-flex items-center gap-1.5 rounded-xl bg-marigold-500 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-marigold-600 disabled:opacity-60"
                             >
                                 {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <KeyRound className="h-3.5 w-3.5" />}
                                 {meta.secondaryActionLabel}
@@ -590,7 +590,7 @@ export function SocialWorkspace({ platform }: SocialWorkspaceProps) {
                                             <p className="mt-1 text-[10px] text-slate-400">{formatDateTime(item.createdAt)}</p>
                                             {item.textBody ? <p className="mt-1 text-xs text-slate-600 line-clamp-2">{item.textBody}</p> : null}
                                             {item.externalUrl ? (
-                                                <a href={item.externalUrl} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-sky-700">
+                                                <a href={item.externalUrl} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-marigold-700">
                                                     View post <ExternalLink className="h-3 w-3" />
                                                 </a>
                                             ) : null}
@@ -628,7 +628,7 @@ export function SocialWorkspace({ platform }: SocialWorkspaceProps) {
                                     value={title}
                                     onChange={(event) => setTitle(event.target.value)}
                                     placeholder="Optional title or hook..."
-                                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-100"
+                                    className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-marigold-100"
                                 />
                             </label>
                         ) : null}
@@ -640,7 +640,7 @@ export function SocialWorkspace({ platform }: SocialWorkspaceProps) {
                                 onChange={(event) => setMessage(event.target.value)}
                                 rows={6}
                                 placeholder={`Write the ${meta.publishLabel.toLowerCase()}...`}
-                                className="w-full rounded-[24px] border border-slate-200 px-4 py-4 text-sm outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-100"
+                                className="w-full rounded-[24px] border border-slate-200 px-4 py-4 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-marigold-100"
                             />
                         </label>
 
@@ -650,7 +650,7 @@ export function SocialWorkspace({ platform }: SocialWorkspaceProps) {
                                 value={externalAssetUrl}
                                 onChange={(event) => setExternalAssetUrl(event.target.value)}
                                 placeholder="Public URL to override selected asset (optional)"
-                                className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-100"
+                                className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-marigold-100"
                             />
                             <p className="mt-1 text-xs text-slate-400">Empty = use the selected asset below.</p>
                         </label>
@@ -745,7 +745,7 @@ export function SocialWorkspace({ platform }: SocialWorkspaceProps) {
                                                     <p className="text-xs font-semibold text-slate-900 line-clamp-2">{item.title}</p>
                                                     <p className="mt-0.5 text-[10px] text-slate-400">{item.subtitle || "Published"} · {formatDateTime(item.createdAt)}</p>
                                                     {item.permalink ? (
-                                                        <a href={item.permalink} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-sky-700">
+                                                        <a href={item.permalink} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-marigold-700">
                                                             Open <ExternalLink className="h-3 w-3" />
                                                         </a>
                                                     ) : null}

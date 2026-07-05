@@ -77,10 +77,10 @@ const SOURCE_META: Record<SourceType, {
         label: "Institute Profile",
         desc: "Name, type, tagline, subjects, boards, brand tone, AI notes",
         icon: Layers,
-        color: "from-sky-500 to-blue-600",
-        bg: "bg-sky-50",
-        ring: "ring-sky-200",
-        textColor: "text-sky-700",
+        color: "from-marigold-500 to-marigold-600",
+        bg: "bg-marigold-50",
+        ring: "ring-marigold-200",
+        textColor: "text-marigold-700",
         why: "Core identity — always include for accurate brand context",
     },
     MEMBER: {
@@ -137,10 +137,10 @@ const SOURCE_META: Record<SourceType, {
         label: "Content Schedule",
         desc: "Scheduled posts, platform, dates, linked creatives",
         icon: Calendar,
-        color: "from-indigo-500 to-blue-600",
-        bg: "bg-indigo-50",
-        ring: "ring-indigo-200",
-        textColor: "text-indigo-700",
+        color: "from-marigold-500 to-marigold-600",
+        bg: "bg-marigold-50",
+        ring: "ring-marigold-200",
+        textColor: "text-marigold-700",
         why: "Lets AI know your upcoming content calendar and avoid repetition",
     },
     WHITEBOARD: {
@@ -377,7 +377,7 @@ export function KnowledgeManagerClient({
                 <div className="mb-8 flex items-start justify-between gap-4">
                     <div>
                         <div className="mb-2 flex items-center gap-2">
-                            <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-600 shadow-sm">
+                            <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 to-marigold-600 shadow-sm">
                                 <Brain className="h-5 w-5 text-white" />
                             </div>
                             <div>
@@ -431,7 +431,7 @@ export function KnowledgeManagerClient({
                             {formatRelativeTime(state?.lastSuccessfulSyncAt ?? null)}
                         </p>
                         <p className="text-[10px] text-slate-400">
-                            {state?.lastFullSyncAt ? new Date(state.lastFullSyncAt).toLocaleDateString() : "Never synced"}
+                            {state?.lastFullSyncAt ? new Date(state.lastFullSyncAt).toLocaleDateString("en-GB") : "Never synced"}
                         </p>
                     </div>
                 </div>
@@ -447,7 +447,7 @@ export function KnowledgeManagerClient({
                     </div>
                     <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
                         <div
-                            className="h-full rounded-full bg-gradient-to-r from-violet-500 to-indigo-600 transition-all duration-700"
+                            className="h-full rounded-full bg-gradient-to-r from-violet-500 to-marigold-600 transition-all duration-700"
                             style={{ width: `${overallCoverage}%` }}
                         />
                     </div>

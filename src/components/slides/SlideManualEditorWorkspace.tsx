@@ -197,11 +197,11 @@ export function SlideManualEditorWorkspace() {
             <div className="mb-6 flex h-[85vh] min-h-[640px] flex-col overflow-hidden rounded-[32px] border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
                 {/* Header bar */}
                 <div className="flex shrink-0 items-center gap-3 border-b border-slate-100 bg-white px-5 py-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-blue-500 text-white">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-marigold-500 text-white">
                         <SlidersHorizontal className="h-4 w-4" />
                     </div>
                     <div className="min-w-0">
-                        <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-blue-500">Manual PDF Studio</p>
+                        <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-marigold-500">Manual PDF Studio</p>
                         <p className="line-clamp-1 text-sm font-bold text-slate-900">{deckStatus}</p>
                     </div>
                     {loadedAt && (
@@ -239,8 +239,8 @@ export function SlideManualEditorWorkspace() {
                                     onClick={() => setSelectedIndex(index)}
                                     className={`w-full rounded-xl border p-3 text-left transition ${
                                         index === selectedIndex
-                                            ? "border-blue-300 bg-white shadow-[0_8px_24px_-12px_rgba(59,130,246,0.3)]"
-                                            : "border-slate-200/60 bg-white/50 hover:border-blue-200 hover:bg-white"
+                                            ? "border-marigold-300 bg-white shadow-[0_8px_24px_-12px_rgba(59,130,246,0.3)]"
+                                            : "border-slate-200/60 bg-white/50 hover:border-marigold-200 hover:bg-white"
                                     }`}
                                 >
                                     <p className="text-xs font-bold text-slate-900">Q{question.number || index + 1}</p>
@@ -256,7 +256,7 @@ export function SlideManualEditorWorkspace() {
                     <div className="flex flex-1 flex-col overflow-hidden">
                         <div className="shrink-0 flex items-center justify-between border-b border-slate-100 px-5 py-3">
                             <div>
-                                <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-blue-500">Slide {selectedIndex + 1}</p>
+                                <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-marigold-500">Slide {selectedIndex + 1}</p>
                                 <p className="text-sm font-bold text-slate-900">Q{selectedQuestion.number}</p>
                             </div>
                             <div className="flex items-center gap-2">
@@ -275,7 +275,7 @@ export function SlideManualEditorWorkspace() {
                                 <textarea
                                     value={selectedQuestion.questionHindi || ""}
                                     onChange={(event) => updateQuestionField("questionHindi", event.target.value)}
-                                    className="min-h-[120px] w-full rounded-2xl border border-slate-200 bg-slate-50 p-4 font-mono text-sm leading-7 text-slate-800 outline-none transition focus:border-blue-300 focus:bg-white focus:ring-4 focus:ring-blue-100"
+                                    className="min-h-[120px] w-full rounded-2xl border border-slate-200 bg-slate-50 p-4 font-mono text-sm leading-7 text-slate-800 outline-none transition focus:border-marigold-300 focus:bg-white focus:ring-4 focus:ring-marigold-100"
                                 />
                             </label>
                             <label className="block space-y-2">
@@ -283,12 +283,12 @@ export function SlideManualEditorWorkspace() {
                                 <textarea
                                     value={selectedQuestion.questionEnglish || ""}
                                     onChange={(event) => updateQuestionField("questionEnglish", event.target.value)}
-                                    className="min-h-[120px] w-full rounded-2xl border border-slate-200 bg-slate-50 p-4 font-mono text-sm leading-7 text-slate-800 outline-none transition focus:border-blue-300 focus:bg-white focus:ring-4 focus:ring-blue-100"
+                                    className="min-h-[120px] w-full rounded-2xl border border-slate-200 bg-slate-50 p-4 font-mono text-sm leading-7 text-slate-800 outline-none transition focus:border-marigold-300 focus:bg-white focus:ring-4 focus:ring-marigold-100"
                                 />
                             </label>
                             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                                 <div className="mb-3 flex items-center gap-2">
-                                    <SlidersHorizontal className="h-4 w-4 text-blue-500" />
+                                    <SlidersHorizontal className="h-4 w-4 text-marigold-500" />
                                     <h3 className="text-sm font-bold text-slate-900">Per-slide font controls</h3>
                                 </div>
                                 {[
@@ -303,7 +303,7 @@ export function SlideManualEditorWorkspace() {
                                         </div>
                                         <input type="range" min="0.7" max="1.35" step="0.05" value={Number(value)}
                                             onChange={(event) => updateScale(field as "questionScale" | "optionScale" | "structureScale", Number(event.target.value))}
-                                            className="w-full accent-blue-600"
+                                            className="w-full accent-marigold-600"
                                         />
                                     </label>
                                 ))}
@@ -314,7 +314,7 @@ export function SlideManualEditorWorkspace() {
                                     </div>
                                     <input type="range" min="0.55" max="1.8" step="0.05" value={Number(diagramScale)}
                                         onChange={(event) => updateScale("diagramScale", Number(event.target.value))}
-                                        className="w-full accent-blue-600"
+                                        className="w-full accent-marigold-600"
                                     />
                                 </label>
                                 <div className="grid gap-2 pt-1 text-sm font-semibold text-slate-700">
@@ -322,13 +322,13 @@ export function SlideManualEditorWorkspace() {
                                         <span>Transparent diagram bg</span>
                                         <input type="checkbox" checked={Boolean(diagramTransparentBg)}
                                             onChange={(event) => updateDiagramToggle("diagramTransparentBg", event.target.checked)}
-                                            className="h-4 w-4 accent-blue-600" />
+                                            className="h-4 w-4 accent-marigold-600" />
                                     </label>
                                     <label className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2">
                                         <span>Tint to font color</span>
                                         <input type="checkbox" checked={Boolean(diagramTintToText)}
                                             onChange={(event) => updateDiagramToggle("diagramTintToText", event.target.checked)}
-                                            className="h-4 w-4 accent-blue-600" />
+                                            className="h-4 w-4 accent-marigold-600" />
                                     </label>
                                 </div>
                             </div>
@@ -338,10 +338,10 @@ export function SlideManualEditorWorkspace() {
                                     {(selectedQuestion.options || []).map((option, optionIndex) => (
                                         <div key={optionIndex} className="grid gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-3">
                                             <input value={option.hindi || ""} onChange={(event) => updateOption(optionIndex, "hindi", event.target.value)}
-                                                className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-blue-300 focus:ring-4 focus:ring-blue-100"
+                                                className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-marigold-300 focus:ring-4 focus:ring-marigold-100"
                                                 placeholder={`Option ${optionIndex + 1} Hindi`} />
                                             <input value={option.english || ""} onChange={(event) => updateOption(optionIndex, "english", event.target.value)}
-                                                className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-blue-300 focus:ring-4 focus:ring-blue-100"
+                                                className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-marigold-300 focus:ring-4 focus:ring-marigold-100"
                                                 placeholder={`Option ${optionIndex + 1} English`} />
                                         </div>
                                     ))}
@@ -368,7 +368,7 @@ export function SlideManualEditorWorkspace() {
                                 <div className="flex h-full items-center justify-center p-8 text-center">
                                     {rendering ? (
                                         <div className="flex flex-col items-center gap-3">
-                                            <LoaderCircle className="h-8 w-8 animate-spin text-blue-400" />
+                                            <LoaderCircle className="h-8 w-8 animate-spin text-marigold-400" />
                                             <p className="text-sm text-slate-300">Rendering slides…</p>
                                         </div>
                                     ) : (

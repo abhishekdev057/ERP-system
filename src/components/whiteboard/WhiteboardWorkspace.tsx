@@ -4277,7 +4277,7 @@ export default function WhiteboardWorkspace() {
                         <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
                                 <p className="text-sm font-semibold truncate text-slate-900">{pdfTitle}</p>
-                                <span className="rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-blue-700">
+                                <span className="rounded-full border border-marigold-200 bg-marigold-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-marigold-700">
                                     {documentId ? "Saved Doc" : "Ad-Hoc"}
                                 </span>
                             </div>
@@ -4425,7 +4425,7 @@ export default function WhiteboardWorkspace() {
                                             }
                                         }
                                     }}
-                                    className="absolute z-50 bg-transparent border-2 border-blue-500/50 border-dashed outline-none resize-none m-0 p-1 font-sans shadow-2xl pointer-events-auto"
+                                    className="absolute z-50 bg-transparent border-2 border-marigold-500/50 border-dashed outline-none resize-none m-0 p-1 font-sans shadow-2xl pointer-events-auto"
                                     style={{
                                         left: `${textComposer.x * 100}%`,
                                         top: `${textComposer.y * 100}%`,
@@ -4440,7 +4440,7 @@ export default function WhiteboardWorkspace() {
                             )}
 
                             {isRenderingPage && (
-                                <div className="absolute top-3 right-3 rounded-xl border border-blue-500/50 bg-blue-900/40 backdrop-blur text-blue-300 px-2 py-1 text-[11px] font-semibold">
+                                <div className="absolute top-3 right-3 rounded-xl border border-marigold-500/50 bg-marigold-900/40 backdrop-blur text-marigold-300 px-2 py-1 text-[11px] font-semibold">
                                     Rendering page...
                                 </div>
                             )}
@@ -4470,7 +4470,7 @@ export default function WhiteboardWorkspace() {
                                 return (
                                     <div
                                         key={`page-nav-${pNum}`}
-                                        className={`group flex flex-col p-2 rounded-xl border transition-all ${pageNumber === pNum ? 'bg-blue-600/10 border-blue-500/50' : 'bg-slate-800/50 border-transparent hover:border-slate-600'} ${isHidden ? 'opacity-50' : 'opacity-100'}`}
+                                        className={`group flex flex-col p-2 rounded-xl border transition-all ${pageNumber === pNum ? 'bg-marigold-600/10 border-marigold-500/50' : 'bg-slate-800/50 border-transparent hover:border-slate-600'} ${isHidden ? 'opacity-50' : 'opacity-100'}`}
                                     >
                                         <div
                                             className={`relative w-full aspect-video bg-slate-950 rounded-lg mb-2 overflow-hidden flex items-center justify-center ${isHidden ? 'cursor-not-allowed' : 'cursor-pointer'}`}
@@ -4484,7 +4484,7 @@ export default function WhiteboardWorkspace() {
                                         </div>
                                         <div className="flex items-center justify-between px-1">
                                             <span
-                                                className={`text-xs cursor-pointer ${pageNumber === pNum ? 'text-blue-400 font-semibold' : 'text-slate-300 hover:text-white'}`}
+                                                className={`text-xs cursor-pointer ${pageNumber === pNum ? 'text-marigold-400 font-semibold' : 'text-slate-300 hover:text-white'}`}
                                                 onClick={() => changePage(pNum)}
                                             >
                                                 Slide {pNum}
@@ -4564,7 +4564,7 @@ export default function WhiteboardWorkspace() {
                                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Board Files</p>
                                 <button
                                     onClick={() => { setImportMode("replace"); importInputRef.current?.click(); setShowMenuPanel(false); }}
-                                    className="btn p-2.5 rounded-xl bg-blue-600/15 hover:bg-blue-600/25 text-blue-300 border border-blue-500/25 flex items-center justify-center gap-2 transition-colors"
+                                    className="btn p-2.5 rounded-xl bg-marigold-600/15 hover:bg-marigold-600/25 text-marigold-300 border border-marigold-500/25 flex items-center justify-center gap-2 transition-colors"
                                 >
                                     <FileText className="h-4 w-4" />
                                     Load Board (.json)
@@ -4599,7 +4599,7 @@ export default function WhiteboardWorkspace() {
                                         <button
                                             key={t}
                                             onClick={() => setCanvasTheme(t)}
-                                            className={`px-2 py-2 flex items-center justify-center rounded border text-[10px] uppercase font-semibold tracking-wide transition-colors ${canvasTheme === t ? "border-blue-500 bg-blue-600/20 text-blue-400" : "border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-300"}`}
+                                            className={`px-2 py-2 flex items-center justify-center rounded border text-[10px] uppercase font-semibold tracking-wide transition-colors ${canvasTheme === t ? "border-marigold-500 bg-marigold-600/20 text-marigold-400" : "border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-300"}`}
                                         >
                                             {t}
                                         </button>
@@ -4615,7 +4615,7 @@ export default function WhiteboardWorkspace() {
                                             key={`menu-bg-${color}`}
                                             type="button"
                                             onClick={() => setCustomBgColor(color)}
-                                            className={`h-7 w-7 rounded border ${customBgColor === color ? "border-white ring-2 ring-blue-500" : "border-slate-600 shadow-inner"}`}
+                                            className={`h-7 w-7 rounded border ${customBgColor === color ? "border-white ring-2 ring-marigold-500" : "border-slate-600 shadow-inner"}`}
                                             style={{ backgroundColor: color }}
                                             title={color}
                                         />
@@ -4650,9 +4650,9 @@ export default function WhiteboardWorkspace() {
                                                     setShowMenuPanel(false);
                                                     persistAndNavigate(`/whiteboard?documentId=${doc.id}&title=${encodeURIComponent(doc.title)}`);
                                                 }}
-                                                className={`flex flex-col p-3 rounded-xl border transition-all text-left ${doc.id === documentId ? 'bg-blue-600/10 border-blue-500/30' : 'bg-slate-800/40 hover:bg-slate-800 border-transparent hover:border-slate-700'}`}
+                                                className={`flex flex-col p-3 rounded-xl border transition-all text-left ${doc.id === documentId ? 'bg-marigold-600/10 border-marigold-500/30' : 'bg-slate-800/40 hover:bg-slate-800 border-transparent hover:border-slate-700'}`}
                                             >
-                                                <span className={`text-xs font-semibold truncate ${doc.id === documentId ? 'text-blue-400' : 'text-slate-200'}`}>
+                                                <span className={`text-xs font-semibold truncate ${doc.id === documentId ? 'text-marigold-400' : 'text-slate-200'}`}>
                                                     {doc.title}
                                                 </span>
                                                 <span className="text-[10px] text-slate-500 truncate flex justify-between gap-2">
@@ -4692,7 +4692,7 @@ export default function WhiteboardWorkspace() {
                                                             <button
                                                                 key={size}
                                                                 onClick={() => setStrokeSize(size)}
-                                                                className={`w-10 h-10 flex justify-center items-center rounded-lg border transition-all ${strokeSize === size ? "border-blue-500 bg-slate-700 shadow-inner" : "border-slate-600 bg-slate-800 hover:bg-slate-700"}`}
+                                                                className={`w-10 h-10 flex justify-center items-center rounded-lg border transition-all ${strokeSize === size ? "border-marigold-500 bg-slate-700 shadow-inner" : "border-slate-600 bg-slate-800 hover:bg-slate-700"}`}
                                                                 title={`Size ${size}`}
                                                             >
                                                                 <div className="bg-white rounded-full" style={{ width: Math.min(24, size * 1.5), height: Math.min(24, size * 1.5) }} />
@@ -4709,7 +4709,7 @@ export default function WhiteboardWorkspace() {
                                                                 key={color}
                                                                 type="button"
                                                                 onClick={() => { setInkColor(color); setActivePopup(null); }}
-                                                                className={`h-10 w-10 rounded-lg border transition-all ${inkColor === color ? "border-white ring-2 ring-blue-500 shadow-md scale-110" : "border-slate-600 hover:scale-105"}`}
+                                                                className={`h-10 w-10 rounded-lg border transition-all ${inkColor === color ? "border-white ring-2 ring-marigold-500 shadow-md scale-110" : "border-slate-600 hover:scale-105"}`}
                                                                 style={{ backgroundColor: color }}
                                                                 title={color}
                                                             />
@@ -4729,7 +4729,7 @@ export default function WhiteboardWorkspace() {
                                                             <button
                                                                 key={`hl-${size}`}
                                                                 onClick={() => setStrokeSize(size)}
-                                                                className={`w-10 h-10 flex justify-center items-center rounded-lg border transition-all ${strokeSize === size ? "border-blue-500 bg-slate-700 shadow-inner" : "border-slate-600 bg-slate-800 hover:bg-slate-700"}`}
+                                                                className={`w-10 h-10 flex justify-center items-center rounded-lg border transition-all ${strokeSize === size ? "border-marigold-500 bg-slate-700 shadow-inner" : "border-slate-600 bg-slate-800 hover:bg-slate-700"}`}
                                                             >
                                                                 <div className="bg-white rounded-full" style={{ width: Math.min(24, size * 1.5), height: Math.min(24, size * 1.5) }} />
                                                             </button>
@@ -4745,7 +4745,7 @@ export default function WhiteboardWorkspace() {
                                                                 key={`hlc-${color}`}
                                                                 type="button"
                                                                 onClick={() => { setInkColor(color); setActivePopup(null); }}
-                                                                className={`h-10 w-10 rounded-lg border transition-all ${inkColor === color ? "border-white ring-2 ring-blue-500 shadow-md scale-110" : "border-slate-600 hover:scale-105"}`}
+                                                                className={`h-10 w-10 rounded-lg border transition-all ${inkColor === color ? "border-white ring-2 ring-marigold-500 shadow-md scale-110" : "border-slate-600 hover:scale-105"}`}
                                                                 style={{ backgroundColor: color }}
                                                             />
                                                         ))}
@@ -4764,7 +4764,7 @@ export default function WhiteboardWorkspace() {
                                                             <button
                                                                 key={`er-${size}`}
                                                                 onClick={() => setEraserSize(size)}
-                                                                className={`w-12 h-12 flex justify-center items-center rounded-lg border transition-all ${eraserSize === size ? "border-blue-500 bg-slate-700 shadow-inner" : "border-slate-600 bg-slate-800 hover:bg-slate-700"}`}
+                                                                className={`w-12 h-12 flex justify-center items-center rounded-lg border transition-all ${eraserSize === size ? "border-marigold-500 bg-slate-700 shadow-inner" : "border-slate-600 bg-slate-800 hover:bg-slate-700"}`}
                                                             >
                                                                 <div className="bg-white rounded-full" style={{ width: Math.min(32, size / 2.5), height: Math.min(32, size / 2.5) }} />
                                                             </button>
@@ -4782,7 +4782,7 @@ export default function WhiteboardWorkspace() {
                                                     <select
                                                         value={fontFamily}
                                                         onChange={(e) => setFontFamily(e.target.value)}
-                                                        className="bg-slate-700 text-white text-sm p-2 rounded-lg border border-slate-600 outline-none focus:border-blue-500 flex-1 min-w-[140px]"
+                                                        className="bg-slate-700 text-white text-sm p-2 rounded-lg border border-slate-600 outline-none focus:border-marigold-500 flex-1 min-w-[140px]"
                                                     >
                                                         {FONT_CHOICES.map((font) => (
                                                             <option key={font.label} value={font.value}>{font.label}</option>
@@ -4797,7 +4797,7 @@ export default function WhiteboardWorkspace() {
                                                             <button
                                                                 key={`tx-sz-${size}`}
                                                                 onClick={() => setFontSize(size)}
-                                                                className={`w-10 h-10 flex justify-center items-center rounded-lg border text-sm font-bold transition-all ${fontSize === size ? "border-blue-500 bg-slate-700 text-white shadow-inner" : "border-slate-600 bg-slate-800 hover:bg-slate-700 text-slate-300"}`}
+                                                                className={`w-10 h-10 flex justify-center items-center rounded-lg border text-sm font-bold transition-all ${fontSize === size ? "border-marigold-500 bg-slate-700 text-white shadow-inner" : "border-slate-600 bg-slate-800 hover:bg-slate-700 text-slate-300"}`}
                                                                 title={`Size ${size}`}
                                                             >
                                                                 {size}
@@ -4814,7 +4814,7 @@ export default function WhiteboardWorkspace() {
                                                                 key={`txc-${color}`}
                                                                 type="button"
                                                                 onClick={() => { setInkColor(color); setActivePopup(null); }}
-                                                                className={`h-10 w-10 rounded-lg border transition-all ${inkColor === color ? "border-white ring-2 ring-blue-500 shadow-md scale-110" : "border-slate-600 hover:scale-105"}`}
+                                                                className={`h-10 w-10 rounded-lg border transition-all ${inkColor === color ? "border-white ring-2 ring-marigold-500 shadow-md scale-110" : "border-slate-600 hover:scale-105"}`}
                                                                 style={{ backgroundColor: color }}
                                                                 title={color}
                                                             />
@@ -4834,7 +4834,7 @@ export default function WhiteboardWorkspace() {
                                                             <button
                                                                 key={item.id}
                                                                 onClick={() => setTool(item.id)}
-                                                                className={`btn p-2 min-w-[48px] min-h-[48px] text-sm rounded-lg border transition-all ${tool === item.id ? "border-blue-500 bg-slate-700 shadow-inner text-blue-400" : "border-transparent bg-transparent hover:bg-slate-700 text-slate-300"}`}
+                                                                className={`btn p-2 min-w-[48px] min-h-[48px] text-sm rounded-lg border transition-all ${tool === item.id ? "border-marigold-500 bg-slate-700 shadow-inner text-marigold-400" : "border-transparent bg-transparent hover:bg-slate-700 text-slate-300"}`}
                                                                 title={item.label}
                                                             >
                                                                 {item.icon}
@@ -4850,7 +4850,7 @@ export default function WhiteboardWorkspace() {
                                                             <button
                                                                 key={`shp-sz-${size}`}
                                                                 onClick={() => setStrokeSize(size)}
-                                                                className={`w-10 h-10 flex justify-center items-center rounded-lg border transition-all ${strokeSize === size ? "border-blue-500 bg-slate-700 shadow-inner" : "border-slate-600 bg-slate-800 hover:bg-slate-700"}`}
+                                                                className={`w-10 h-10 flex justify-center items-center rounded-lg border transition-all ${strokeSize === size ? "border-marigold-500 bg-slate-700 shadow-inner" : "border-slate-600 bg-slate-800 hover:bg-slate-700"}`}
                                                             >
                                                                 <div className="bg-white rounded-full" style={{ width: Math.min(24, size * 1.5), height: Math.min(24, size * 1.5) }} />
                                                             </button>
@@ -4866,7 +4866,7 @@ export default function WhiteboardWorkspace() {
                                                                 key={`shc-${color}`}
                                                                 type="button"
                                                                 onClick={() => { setInkColor(color); setActivePopup(null); }}
-                                                                className={`h-10 w-10 rounded-lg border transition-all ${inkColor === color ? "border-white ring-2 ring-blue-500 shadow-md scale-110" : "border-slate-600 hover:scale-105"}`}
+                                                                className={`h-10 w-10 rounded-lg border transition-all ${inkColor === color ? "border-white ring-2 ring-marigold-500 shadow-md scale-110" : "border-slate-600 hover:scale-105"}`}
                                                                 style={{ backgroundColor: color }}
                                                             />
                                                         ))}
@@ -4925,7 +4925,7 @@ export default function WhiteboardWorkspace() {
                                 <div className="whiteboard-dock bg-white/95 backdrop-blur-xl border border-slate-200 shadow-2xl rounded-[18px] p-2 flex items-center gap-1.5 w-max max-w-[calc(100vw-1rem)] overflow-x-auto mx-auto whitespace-nowrap">
                                     <button
                                         onClick={() => setShowMenuPanel(prev => !prev)}
-                                        className={`btn relative h-12 w-12 rounded-2xl flex items-center justify-center transition-colors ${showMenuPanel ? "bg-blue-600 text-white shadow-lg" : "text-white hover:bg-slate-800"}`}
+                                        className={`btn relative h-12 w-12 rounded-2xl flex items-center justify-center transition-colors ${showMenuPanel ? "bg-marigold-600 text-white shadow-lg" : "text-white hover:bg-slate-800"}`}
                                         title="Workspace Panel"
                                     >
                                         <Menu className="h-5 w-5" />
@@ -4934,22 +4934,22 @@ export default function WhiteboardWorkspace() {
 
                                     <div className="w-px h-8 bg-slate-700 mx-1" />
 
-                                    <button onClick={() => { setTool("select"); setActivePopup(null); }} className={`btn h-12 w-12 rounded-2xl flex items-center justify-center transition-colors ${tool === "select" ? "bg-blue-600 text-white shadow-lg" : "hover:bg-slate-800 text-white"}`} title="Select">
+                                    <button onClick={() => { setTool("select"); setActivePopup(null); }} className={`btn h-12 w-12 rounded-2xl flex items-center justify-center transition-colors ${tool === "select" ? "bg-marigold-600 text-white shadow-lg" : "hover:bg-slate-800 text-white"}`} title="Select">
                                         <MousePointer2 className="h-5 w-5" />
                                     </button>
-                                    <button onClick={() => { if (!["pen", "highlighter"].includes(tool)) setTool("pen"); setActivePopup(activePopup === "pen" || activePopup === "highlighter" ? null : "pen"); }} className={`btn relative h-12 w-12 rounded-2xl flex items-center justify-center transition-colors ${["pen", "highlighter"].includes(tool) ? "bg-blue-600 text-white shadow-lg" : "hover:bg-slate-800 text-white"}`} title="Draw Tools">
+                                    <button onClick={() => { if (!["pen", "highlighter"].includes(tool)) setTool("pen"); setActivePopup(activePopup === "pen" || activePopup === "highlighter" ? null : "pen"); }} className={`btn relative h-12 w-12 rounded-2xl flex items-center justify-center transition-colors ${["pen", "highlighter"].includes(tool) ? "bg-marigold-600 text-white shadow-lg" : "hover:bg-slate-800 text-white"}`} title="Draw Tools">
                                         <PenTool className="h-5 w-5" />
                                         <span className="absolute bottom-1 right-1 text-[10px] text-slate-300">{activePopup === "pen" || activePopup === "highlighter" ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}</span>
                                     </button>
-                                    <button onClick={() => { setTool("text"); setActivePopup(activePopup === "text" ? null : "text"); }} className={`btn relative h-12 w-12 rounded-2xl flex items-center justify-center transition-colors ${tool === "text" ? "bg-blue-600 text-white shadow-lg" : "hover:bg-slate-800 text-white"}`} title="Text Tools">
+                                    <button onClick={() => { setTool("text"); setActivePopup(activePopup === "text" ? null : "text"); }} className={`btn relative h-12 w-12 rounded-2xl flex items-center justify-center transition-colors ${tool === "text" ? "bg-marigold-600 text-white shadow-lg" : "hover:bg-slate-800 text-white"}`} title="Text Tools">
                                         <Type className="h-5 w-5" />
                                         <span className="absolute bottom-1 right-1 text-[10px] text-slate-300">{activePopup === "text" ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}</span>
                                     </button>
-                                    <button onClick={() => { if (!["rectangle", "ellipse", "triangle", "diamond", "line", "arrow"].includes(tool)) setTool("rectangle"); setActivePopup(activePopup === "shapes" ? null : "shapes"); }} className={`btn relative h-12 w-12 rounded-2xl flex items-center justify-center transition-colors ${["rectangle", "ellipse", "triangle", "diamond", "line", "arrow"].includes(tool) ? "bg-blue-600 text-white shadow-lg" : "hover:bg-slate-800 text-white"}`} title="Shapes">
+                                    <button onClick={() => { if (!["rectangle", "ellipse", "triangle", "diamond", "line", "arrow"].includes(tool)) setTool("rectangle"); setActivePopup(activePopup === "shapes" ? null : "shapes"); }} className={`btn relative h-12 w-12 rounded-2xl flex items-center justify-center transition-colors ${["rectangle", "ellipse", "triangle", "diamond", "line", "arrow"].includes(tool) ? "bg-marigold-600 text-white shadow-lg" : "hover:bg-slate-800 text-white"}`} title="Shapes">
                                         <Square className="h-5 w-5" />
                                         <span className="absolute bottom-1 right-1 text-[10px] text-slate-300">{activePopup === "shapes" ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}</span>
                                     </button>
-                                    <button onClick={() => { setTool("eraser"); setActivePopup(activePopup === "eraser" ? null : "eraser"); }} className={`btn relative h-12 w-12 rounded-2xl flex items-center justify-center transition-colors ${tool === "eraser" ? "bg-blue-600 text-white shadow-lg" : "hover:bg-slate-800 text-white"}`} title="Eraser">
+                                    <button onClick={() => { setTool("eraser"); setActivePopup(activePopup === "eraser" ? null : "eraser"); }} className={`btn relative h-12 w-12 rounded-2xl flex items-center justify-center transition-colors ${tool === "eraser" ? "bg-marigold-600 text-white shadow-lg" : "hover:bg-slate-800 text-white"}`} title="Eraser">
                                         <Eraser className="h-5 w-5" />
                                         <span className="absolute bottom-1 right-1 text-[10px] text-slate-300">{activePopup === "eraser" ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}</span>
                                     </button>
@@ -4964,7 +4964,7 @@ export default function WhiteboardWorkspace() {
                                             <button
                                                 onClick={() => canClean && setActivePopup(activePopup === "clean" ? null : "clean")}
                                                 disabled={!canClean}
-                                                className={`btn relative h-12 w-12 rounded-2xl flex items-center justify-center transition-colors ${!canClean ? "opacity-30 cursor-not-allowed text-slate-500" : activePopup === "clean" ? "bg-blue-600 text-white shadow-lg" : "hover:bg-slate-800 text-white"}`}
+                                                className={`btn relative h-12 w-12 rounded-2xl flex items-center justify-center transition-colors ${!canClean ? "opacity-30 cursor-not-allowed text-slate-500" : activePopup === "clean" ? "bg-marigold-600 text-white shadow-lg" : "hover:bg-slate-800 text-white"}`}
                                                 title="Clean Tools"
                                             >
                                                 <Trash2 className="h-5 w-5" />
@@ -4972,7 +4972,7 @@ export default function WhiteboardWorkspace() {
                                             </button>
                                         );
                                     })()}
-                                    <button onClick={() => setActivePopup(activePopup === "addSlide" ? null : "addSlide")} className={`btn relative h-12 w-12 rounded-2xl flex items-center justify-center transition-colors ${activePopup === "addSlide" ? "bg-blue-600 text-white shadow-lg" : "hover:bg-slate-800 text-white"}`} title="Slide Tools">
+                                    <button onClick={() => setActivePopup(activePopup === "addSlide" ? null : "addSlide")} className={`btn relative h-12 w-12 rounded-2xl flex items-center justify-center transition-colors ${activePopup === "addSlide" ? "bg-marigold-600 text-white shadow-lg" : "hover:bg-slate-800 text-white"}`} title="Slide Tools">
                                         <Plus className="h-5 w-5" />
                                         <span className="absolute bottom-1 right-1 text-[10px] text-slate-300">{activePopup === "addSlide" ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}</span>
                                     </button>
@@ -4985,7 +4985,7 @@ export default function WhiteboardWorkspace() {
                                     <button onClick={redo} className={`btn h-12 w-12 rounded-2xl flex items-center justify-center transition-colors ${redoStack.length === 0 ? "opacity-30 cursor-not-allowed text-slate-500" : "hover:bg-slate-800 text-white"}`} disabled={redoStack.length === 0} title="Redo">
                                         <Redo2 className="h-5 w-5" />
                                     </button>
-                                    <button onClick={() => setShowPagesPanel(prev => !prev)} className={`btn h-12 w-12 rounded-2xl flex items-center justify-center transition-colors ${showPagesPanel ? 'bg-blue-600 text-white shadow-lg' : 'hover:bg-slate-800 text-white'}`} title={showPagesPanel ? "Hide Pages" : "Show Pages"}>
+                                    <button onClick={() => setShowPagesPanel(prev => !prev)} className={`btn h-12 w-12 rounded-2xl flex items-center justify-center transition-colors ${showPagesPanel ? 'bg-marigold-600 text-white shadow-lg' : 'hover:bg-slate-800 text-white'}`} title={showPagesPanel ? "Hide Pages" : "Show Pages"}>
                                         <Layers className="h-5 w-5" />
                                     </button>
                                     <button
@@ -5034,7 +5034,7 @@ export default function WhiteboardWorkspace() {
                     <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 pointer-events-auto animate-in fade-in slide-in-from-bottom-8 duration-500">
                         <button
                             onClick={() => setShowDock(true)}
-                            className="btn btn-primary h-12 px-6 rounded-full flex items-center justify-center gap-2 shadow-2xl hover:scale-105 hover:-translate-y-1 transition-all border border-blue-500/30 font-bold"
+                            className="btn btn-primary h-12 px-6 rounded-full flex items-center justify-center gap-2 shadow-2xl hover:scale-105 hover:-translate-y-1 transition-all border border-marigold-500/30 font-bold"
                             title="Show Dock"
                         >
                             <Menu className="h-5 w-5" />
