@@ -5,11 +5,7 @@ import {
     type ToolStatus,
 } from "@/lib/tool-registry";
 
-// Lanes group apps by who actually uses them, not by internal work-type —
-// the same axis Teacher App / School (Parent-Student) App will use once they
-// exist as real consumers of these APIs, so the taxonomy doesn't need to
-// change again when they ship.
-export type AppLaneId = "institute" | "teacher" | "parent-student" | "platform";
+export type AppLaneId = "academic" | "operations" | "create-publish";
 
 export type AppLane = {
     id: AppLaneId;
@@ -36,71 +32,60 @@ export type NexoraApp = {
 
 export const APP_LANES: AppLane[] = [
     {
-        id: "institute",
-        label: "Institute Operations",
-        shortLabel: "Institute",
-        description: "Run the school day-to-day — people, classes, schedules, attendance, and records.",
+        id: "academic",
+        label: "Academic apps",
+        shortLabel: "Academic",
+        description: "Knowledge, extraction, teaching material, and academic output.",
     },
     {
-        id: "teacher",
-        label: "Teacher Tools",
-        shortLabel: "Teacher",
-        description: "Prepare lessons, extract content, and teach — on the board or on mobile.",
+        id: "operations",
+        label: "Operations apps",
+        shortLabel: "Operations",
+        description: "People, classes, schedules, attendance, and day-to-day execution.",
     },
     {
-        id: "parent-student",
-        label: "Parent & Student Access",
-        shortLabel: "Parent & Student",
-        description: "What students and parents see and do, powered by the same platform.",
-    },
-    {
-        id: "platform",
-        label: "Create & Publish",
-        shortLabel: "Create & Publish",
-        description: "Media creation, branding, and channel publishing — used across every role.",
+        id: "create-publish",
+        label: "Create & publish",
+        shortLabel: "Create & publish",
+        description: "Media creation, channel publishing, conversations, and release planning.",
     },
 ];
 
 const LANE_BY_TOOL_ID: Partial<Record<string, AppLaneId>> = {
-    // Institute Operations — institute admins/staff running the school
-    "documents-media": "institute",
-    library: "institute",
-    classes: "institute",
-    students: "institute",
-    members: "institute",
-    attendance: "institute",
-    timetable: "institute",
-    transport: "institute",
-    "omr-evaluation": "institute",
-    "task-followups": "institute",
-    "call-analysis": "institute",
-    "physical-ai-robotics": "institute",
-    "smart-board-app": "institute",
-    "blackbox-omr-scanner": "institute",
+    "pdf-to-pdf": "academic",
+    slides: "academic",
+    "documents-media": "academic",
+    library: "academic",
+    whiteboard: "academic",
+    "smart-board-app": "academic",
+    "blackbox-omr-scanner": "academic",
 
-    // Teacher Tools — lesson prep and classroom teaching
-    "pdf-to-pdf": "teacher",
-    slides: "teacher",
-    whiteboard: "teacher",
-    "teacher-app": "teacher",
+    classes: "operations",
+    students: "operations",
+    members: "operations",
+    attendance: "operations",
+    timetable: "operations",
+    transport: "operations",
+    "omr-evaluation": "operations",
+    "task-followups": "operations",
+    "teacher-app": "operations",
+    "school-app": "operations",
+    "call-analysis": "operations",
+    "physical-ai-robotics": "operations",
 
-    // Parent & Student Access — surfaces built for the school community, not staff
-    "school-app": "parent-student",
-
-    // Create & Publish — media creation and channel publishing, used by any role
-    "media-studio": "platform",
-    "media-gallery": "platform",
-    "media-scheduler": "platform",
-    watermark: "platform",
-    youtube: "platform",
-    "youtube-comments": "platform",
-    "youtube-polls": "platform",
-    whatsapp: "platform",
-    telegram: "platform",
-    instagram: "platform",
-    facebook: "platform",
-    x: "platform",
-    "streaming-recording": "platform",
+    "media-studio": "create-publish",
+    "media-gallery": "create-publish",
+    "media-scheduler": "create-publish",
+    watermark: "create-publish",
+    youtube: "create-publish",
+    "youtube-comments": "create-publish",
+    "youtube-polls": "create-publish",
+    whatsapp: "create-publish",
+    telegram: "create-publish",
+    instagram: "create-publish",
+    facebook: "create-publish",
+    x: "create-publish",
+    "streaming-recording": "create-publish",
 };
 
 const PARENT_APP_BY_TOOL_ID: Partial<Record<string, string>> = {
@@ -169,9 +154,12 @@ const KEYWORDS_BY_TOOL_ID: Partial<Record<string, string[]>> = {
 
 function defaultLane(tool: ToolDefinition): AppLaneId {
     if (tool.category === "creative" || tool.category === "communication") {
-        return "platform";
+        return "create-publish";
     }
-    return "institute";
+    if (tool.category === "operations" || tool.category === "attendance") {
+        return "operations";
+    }
+    return "academic";
 }
 
 function statusBadge(status: ToolStatus) {

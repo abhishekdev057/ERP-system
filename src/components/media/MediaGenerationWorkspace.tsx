@@ -646,6 +646,7 @@ export function MediaGenerationWorkspace() {
     const abortControllerRef = useRef<AbortController | null>(null);
     const hasAlignedInitialComposerViewRef = useRef(false);
     const pendingPreviewFocusIdRef = useRef<string | null>(null);
+    const hasAutoExpandedRef = useRef(false);
 
     const selectedMode = useMemo(() => getModeMeta(mode), [mode]);
     const SelectedModeIcon = selectedMode.icon;
@@ -1034,6 +1035,19 @@ export function MediaGenerationWorkspace() {
         if (!hasAccess) return;
         void loadMediaContext();
     }, [hasAccess]);
+
+    // A returning visit can already have a real conversation (restored from
+    // localStorage) or generated media (loaded from the server) behind the
+    // minimized composer. Once both have settled, jump straight past the
+    // "new session" welcome screen instead of making the user re-open it.
+    useEffect(() => {
+        if (hasAutoExpandedRef.current) return;
+        if (!threadsHydrated || mediaContextLoading) return;
+        hasAutoExpandedRef.current = true;
+        if (assistantMessages.length > 1 || results.length > 0) {
+            setIsExpanded(true);
+        }
+    }, [threadsHydrated, mediaContextLoading, assistantMessages.length, results.length]);
 
     useEffect(() => {
         const element = galleryScrollRef.current;

@@ -41,10 +41,9 @@ type NavGroup = {
 };
 
 const LANE_ICONS: Record<(typeof APP_LANES)[number]["id"], LucideIcon> = {
-    institute: ClipboardCheck,
-    teacher: GraduationCap,
-    "parent-student": Users,
-    platform: Sparkles,
+    academic: GraduationCap,
+    operations: ClipboardCheck,
+    "create-publish": Sparkles,
 };
 
 const systemGroups: NavGroup[] = [
@@ -141,10 +140,9 @@ export default function AppNavbar() {
         "system-overview": true,
         "org-overview": true,
         "member-overview": true,
-        "apps-institute": true,
-        "apps-teacher": true,
-        "apps-parent-student": true,
-        "apps-platform": true,
+        "apps-academic": true,
+        "apps-operations": true,
+        "apps-create-publish": true,
     });
     const role = session?.user?.role;
     const allowedTools = session?.user?.allowedTools ?? EMPTY_TOOL_IDS;
