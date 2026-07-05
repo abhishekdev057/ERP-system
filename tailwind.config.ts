@@ -16,6 +16,22 @@ const config: Config = {
           "SFMono-Regular",
           "monospace",
         ],
+        display: ["var(--font-display)", "Georgia", "serif"],
+      },
+      colors: {
+        // Institute-register brand system (landing page, sign-in, and admin
+        // surfaces are migrating to this from the old generic blue/slate).
+        ink: "#17233F",
+        "ink-soft": "#6E6650",
+        parchment: {
+          DEFAULT: "#FAF5E9",
+          deep: "#F1E7D2",
+          line: "#E4D6B8",
+          card: "#FFFCF5",
+        },
+        marigold: "#C1861F",
+        seal: "#A6392C",
+        forest: "#26432F",
       },
       animation: {
         "fade-in-up": "fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards",

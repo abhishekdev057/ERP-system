@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { Suspense, useEffect, useState } from "react";
@@ -10,7 +9,7 @@ import {
   Building2,
   Eye,
   EyeOff,
-  GraduationCap,
+  IdCard,
   Loader2,
   Lock,
   Mail,
@@ -26,6 +25,28 @@ function GoogleMark() {
       <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
       <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
     </svg>
+  );
+}
+
+function AccessCard() {
+  return (
+    <div className="relative w-full max-w-xs rounded-[10px] border border-parchment-line bg-parchment-card p-5 shadow-[0_30px_70px_-30px_rgba(23,35,63,0.4)]" style={{ animation: "cardIn 0.8s cubic-bezier(.2,.8,.2,1) both" }}>
+      <div className="flex items-center justify-between border-b border-dashed border-parchment-line pb-3">
+        <p className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-seal">Access Card</p>
+        <IdCard className="h-4 w-4 text-ink-soft" />
+      </div>
+      <div className="mt-4 flex items-center gap-3">
+        <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-parchment-deep font-display text-lg text-ink">N</div>
+        <div className="min-w-0">
+          <p className="truncate text-[13px] font-bold text-ink">Your Institute</p>
+          <p className="font-mono text-[10px] text-ink-soft">Role · detected on sign-in</p>
+        </div>
+      </div>
+      <div className="mt-4 flex items-center justify-between rounded-[6px] bg-parchment-deep px-3 py-2">
+        <span className="font-mono text-[10px] text-ink-soft">Status</span>
+        <span className="rounded-full bg-[#E7EFE3] px-2 py-0.5 text-[10px] font-bold text-forest">Ready to verify</span>
+      </div>
+    </div>
   );
 }
 
@@ -87,36 +108,46 @@ function SignInContent() {
   };
 
   return (
-    <main className="nexora-signin min-h-screen bg-white text-slate-950 lg:grid lg:grid-cols-[0.92fr_1.08fr]">
-      <section className="relative hidden min-h-screen overflow-hidden bg-blue-50 lg:block">
-        <Image
-          src="/signin-bg.jpg"
-          alt="Students learning together"
-          fill
-          priority
-          sizes="46vw"
-          className="object-cover opacity-25"
+    <main className="nexora-signin min-h-screen bg-parchment text-ink lg:grid lg:grid-cols-[0.92fr_1.08fr]">
+      <style>{`
+        @keyframes cardIn {
+          from { opacity: 0; transform: translateY(18px) scale(0.98); }
+          to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+        }
+      `}</style>
+
+      <section className="relative hidden min-h-screen overflow-hidden bg-parchment-deep lg:block">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-40"
+          style={{
+            backgroundImage: "linear-gradient(#E4D6B8 1px, transparent 1px)",
+            backgroundSize: "100% 40px",
+            maskImage: "linear-gradient(to bottom, black, transparent 88%)",
+          }}
         />
-        <div className="absolute inset-0 bg-white/70" />
         <div className="relative z-10 flex min-h-screen flex-col justify-between p-12 xl:p-16">
-          <div className="flex items-center gap-3 text-slate-950">
-            <span className="grid h-12 w-12 place-items-center rounded-xl bg-blue-600 text-xl font-black text-white shadow-lg shadow-blue-600/15">
+          <div className="flex items-center gap-3 text-ink">
+            <span className="grid h-12 w-12 place-items-center rounded-[8px] bg-ink font-display text-xl text-white">
               N
             </span>
             <span>
-              <strong className="block text-lg">Nexora by Sigma Fusion</strong>
-              <small className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-600">
+              <strong className="block font-display text-lg">Nexora by Sigma Fusion</strong>
+              <small className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-seal">
                 Institute management
               </small>
             </span>
           </div>
 
-          <div className="max-w-xl rounded-3xl border border-white bg-white/90 p-8 text-slate-950 shadow-xl shadow-slate-900/5">
-            <GraduationCap className="mb-6 h-10 w-10 text-blue-600" />
-            <h1 className="text-4xl font-black leading-tight tracking-tight xl:text-5xl">
-              One login. The right workspace opens automatically.
+          <AccessCard />
+
+          <div className="max-w-xl">
+            <h1 className="font-display text-4xl leading-tight tracking-tight text-ink xl:text-5xl">
+              One login. The right workspace opens <em className="italic text-seal">automatically.</em>
             </h1>
-            <p className="mt-5 max-w-lg text-base leading-7 text-slate-600">
+            <p className="mt-5 max-w-lg text-base leading-7 text-ink-soft">
               Nexora reads the role and permissions already saved on your account, then takes you directly to the correct workspace.
             </p>
           </div>
@@ -126,25 +157,25 @@ function SignInContent() {
       <section className="flex min-h-screen items-center justify-center overflow-y-auto px-5 py-8 sm:px-8 lg:px-12">
         <div className="w-full max-w-lg">
           <div className="mb-9 flex items-center gap-3 lg:hidden">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-600 font-black text-white">N</span>
+            <span className="grid h-10 w-10 place-items-center rounded-[8px] bg-ink font-display text-white">N</span>
             <span>
-              <strong className="block text-sm">Nexora by Sigma Fusion</strong>
-              <small className="text-xs text-slate-500">Institute management</small>
+              <strong className="block font-display text-sm">Nexora by Sigma Fusion</strong>
+              <small className="font-mono text-[10px] text-ink-soft">Institute management</small>
             </span>
           </div>
 
-          <h2 className="text-3xl font-black tracking-tight sm:text-4xl">Welcome back</h2>
-          <p className="mt-3 text-sm leading-6 text-slate-500">
+          <h2 className="font-display text-3xl tracking-tight text-ink sm:text-4xl">Welcome back</h2>
+          <p className="mt-3 text-sm leading-6 text-ink-soft">
             Sign in with the credentials provided by your institute.
           </p>
 
-          <form onSubmit={handleCredentialsSignIn} className="mt-8 space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <form onSubmit={handleCredentialsSignIn} className="mt-8 space-y-4 rounded-[10px] border border-parchment-line bg-parchment-card p-5 shadow-sm sm:p-6">
             <div>
-              <label htmlFor="organizationId" className="mb-1.5 block text-sm font-bold text-slate-700">
+              <label htmlFor="organizationId" className="mb-1.5 block text-sm font-bold text-ink">
                 Organization ID
               </label>
               <div className="relative">
-                <Building2 className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+                <Building2 className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-soft" />
                 <input
                   id="organizationId"
                   value={organizationId}
@@ -153,17 +184,17 @@ function SignInContent() {
                   autoComplete="organization"
                   autoFocus
                   placeholder="e.g. 482931"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3.5 pl-12 pr-4 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-100"
+                  className="w-full rounded-[6px] border border-parchment-line bg-parchment-deep py-3.5 pl-12 pr-4 text-sm text-ink outline-none transition placeholder:text-ink-soft/60 focus:border-marigold focus:bg-white focus:ring-2 focus:ring-marigold/20"
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="username" className="mb-1.5 block text-sm font-bold text-slate-700">
+              <label htmlFor="username" className="mb-1.5 block text-sm font-bold text-ink">
                 Username or email
               </label>
               <div className="relative">
-                <Mail className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+                <Mail className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-soft" />
                 <input
                   id="username"
                   value={username}
@@ -171,17 +202,17 @@ function SignInContent() {
                   required
                   autoComplete="username"
                   placeholder="name@institute.com"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3.5 pl-12 pr-4 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-100"
+                  className="w-full rounded-[6px] border border-parchment-line bg-parchment-deep py-3.5 pl-12 pr-4 text-sm text-ink outline-none transition placeholder:text-ink-soft/60 focus:border-marigold focus:bg-white focus:ring-2 focus:ring-marigold/20"
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="password" className="mb-1.5 block text-sm font-bold text-slate-700">
+              <label htmlFor="password" className="mb-1.5 block text-sm font-bold text-ink">
                 Password
               </label>
               <div className="relative">
-                <Lock className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+                <Lock className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-soft" />
                 <input
                   id="password"
                   type={showPassword ? "text" : "password"}
@@ -190,13 +221,13 @@ function SignInContent() {
                   required
                   autoComplete="current-password"
                   placeholder="••••••••"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3.5 pl-12 pr-12 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-100"
+                  className="w-full rounded-[6px] border border-parchment-line bg-parchment-deep py-3.5 pl-12 pr-12 text-sm text-ink outline-none transition placeholder:text-ink-soft/60 focus:border-marigold focus:bg-white focus:ring-2 focus:ring-marigold/20"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((visible) => !visible)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute inset-y-0 right-0 flex items-center pr-4 text-slate-400 hover:text-slate-600"
+                  className="absolute inset-y-0 right-0 flex items-center pr-4 text-ink-soft hover:text-ink"
                 >
                   {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                 </button>
@@ -206,7 +237,7 @@ function SignInContent() {
             <button
               type="submit"
               disabled={isBusy}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-[6px] bg-ink px-4 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-ink/90 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marigold"
             >
               {loadingProvider === "credentials" ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
               {loadingProvider === "credentials" ? "Signing in…" : "Sign in to Nexora"}
@@ -214,22 +245,22 @@ function SignInContent() {
           </form>
 
           <div className="my-6 flex items-center gap-3" aria-hidden="true">
-            <span className="h-px flex-1 bg-slate-200" />
-            <span className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">or</span>
-            <span className="h-px flex-1 bg-slate-200" />
+            <span className="h-px flex-1 bg-parchment-line" />
+            <span className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-ink-soft">or</span>
+            <span className="h-px flex-1 bg-parchment-line" />
           </div>
 
           <button
             type="button"
             onClick={handleGoogleSignIn}
             disabled={isBusy}
-            className="flex w-full items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-3 rounded-[6px] border border-parchment-line bg-parchment-card px-4 py-3.5 text-sm font-bold text-ink shadow-sm transition hover:bg-parchment-deep disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marigold"
           >
             {loadingProvider === "google" ? <Loader2 className="h-5 w-5 animate-spin" /> : <GoogleMark />}
             {loadingProvider === "google" ? "Opening Google…" : "Continue with Google"}
           </button>
 
-          <p className="mt-6 text-center text-xs leading-5 text-slate-400">
+          <p className="mt-6 text-center text-xs leading-5 text-ink-soft">
             Access is invite-only. Your role and permissions are detected automatically after sign-in.
           </p>
         </div>
@@ -240,8 +271,8 @@ function SignInContent() {
 
 function SignInFallback() {
   return (
-    <div className="grid min-h-screen place-items-center bg-white">
-      <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+    <div className="grid min-h-screen place-items-center bg-parchment">
+      <Loader2 className="h-8 w-8 animate-spin text-ink" />
     </div>
   );
 }
