@@ -647,6 +647,18 @@ export default function OrganizationProfileClient({ organization }: Props) {
                     />
                 </aside>
             </div>
+
+            <div className="fixed bottom-6 right-6 z-40">
+                <button
+                    type="button"
+                    onClick={handleSave}
+                    disabled={saving}
+                    className="inline-flex items-center gap-2 rounded-2xl bg-slate-950 px-5 py-3.5 text-sm font-semibold text-white shadow-[0_20px_50px_-16px_rgba(15,23,42,0.6)] transition hover:bg-slate-800 hover:shadow-[0_24px_60px_-16px_rgba(15,23,42,0.7)] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                    <Save className="h-4 w-4" />
+                    {saving ? "Saving..." : "Save Profile"}
+                </button>
+            </div>
         </div>
     );
 }
