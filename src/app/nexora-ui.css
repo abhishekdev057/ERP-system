@@ -39,8 +39,11 @@
     --text-primary: var(--nx-ink);
     --text-secondary: var(--nx-muted);
     --text-muted: var(--nx-faint);
-    --brand-600: var(--nx-blue);
-    --brand-700: var(--nx-blue-strong);
+    --brand-50: #fbf3e3;
+    --brand-100: #f6e8c8;
+    --brand-500: var(--nx-blue);
+    --brand-600: var(--nx-blue-strong);
+    --brand-700: #8a5a11;
     --radius-xl: var(--nx-radius-panel);
     --radius-lg: 14px;
 }
@@ -862,6 +865,10 @@ body:has(.nx-sidebar) .app-main > div > .page-container {
 
 .media-studio-root {
     height: calc(100dvh - 68px) !important;
+    background:
+        radial-gradient(circle at 12% 8%, rgba(246, 232, 200, 0.65), transparent 28rem),
+        radial-gradient(circle at 88% 12%, rgba(241, 231, 210, 0.55), transparent 27rem),
+        linear-gradient(180deg, #fdfbf3 0%, #ffffff 28%, #faf5e9 100%) !important;
 }
 
 @media (max-width: 1279px) {
