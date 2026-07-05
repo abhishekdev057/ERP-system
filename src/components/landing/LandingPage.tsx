@@ -7,8 +7,10 @@ import {
     Bot,
     Brain,
     Calendar,
+    Check,
     Clapperboard,
     ClipboardList,
+    Clock3,
     FileText,
     GraduationCap,
     ImageIcon,
@@ -22,6 +24,8 @@ import {
     Youtube,
     Zap,
 } from "lucide-react";
+import { AppIcon } from "@/components/apps/AppIcon";
+import { APP_LANES, APP_REGISTRY, getAppsByLane } from "@/lib/app-registry";
 
 const TOOLS = [
     {
@@ -147,10 +151,10 @@ const TOOLS = [
 ];
 
 const STATS = [
-    { value: "12+", label: "Integrated Tools" },
+    { value: `${APP_REGISTRY.length}+`, label: "Apps In The Suite" },
+    { value: `${APP_LANES.length}`, label: "Roles Covered" },
     { value: "AI", label: "Powered Generation" },
-    { value: "360°", label: "Institute Coverage" },
-    { value: "∞", label: "Creative Scale" },
+    { value: "1", label: "Login For Everything" },
 ];
 
 function FloatingCard({ tool, delay, className }: { tool: typeof TOOLS[0]; delay: number; className?: string }) {
@@ -469,18 +473,74 @@ export function LandingPage() {
                     </div>
                 </section>
 
-                {/* ─── TOOLS GRID ─── */}
+                {/* ─── TOOLS GRID (spotlight) ─── */}
                 <section className="relative py-24 px-6">
                     <div className="mx-auto max-w-7xl">
                         <div className="mb-14 text-center">
-                            <p className="text-[11px] font-bold uppercase tracking-[0.28em] text-sky-600">Everything You Need</p>
+                            <p className="text-[11px] font-bold uppercase tracking-[0.28em] text-sky-600">Fan Favorites</p>
                             <h2 className="mt-3 text-[38px] font-black tracking-tight text-slate-900">
-                                12 Tools. One Platform.
+                                A Taste of What&apos;s Inside
                             </h2>
                         </div>
                         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
                             {TOOLS.map((tool, i) => (
                                 <FloatingCard key={tool.label} tool={tool} delay={i * 80} />
+                            ))}
+                        </div>
+                    </div>
+                </section>
+
+                {/* ─── FULL CATALOG ─── */}
+                <section className="relative py-24 px-6">
+                    <div className="absolute inset-0 bg-gradient-to-b from-transparent via-slate-50/80 to-transparent" />
+                    <div className="relative mx-auto max-w-7xl">
+                        <div className="mb-14 text-center">
+                            <p className="text-[11px] font-bold uppercase tracking-[0.28em] text-sky-600">The Complete Suite</p>
+                            <h2 className="mt-3 text-[38px] font-black tracking-tight text-slate-900">
+                                {APP_REGISTRY.length}+ Apps. Every Role Covered.
+                            </h2>
+                            <p className="mx-auto mt-4 max-w-2xl text-[15px] leading-relaxed text-slate-500">
+                                Institute operations, teacher workflows, parent &amp; student access, and content publishing —
+                                one platform, one login, everything included from day one.
+                            </p>
+                        </div>
+
+                        <div className="space-y-14">
+                            {APP_LANES.map((lane) => (
+                                <div key={lane.id}>
+                                    <div className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-slate-200/80 pb-3">
+                                        <div>
+                                            <h3 className="text-[19px] font-black tracking-tight text-slate-900">{lane.label}</h3>
+                                            <p className="mt-1 text-[13px] text-slate-500">{lane.description}</p>
+                                        </div>
+                                        <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-500">
+                                            {getAppsByLane(lane.id).length} apps
+                                        </span>
+                                    </div>
+                                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                                        {getAppsByLane(lane.id).map((app) => (
+                                            <div
+                                                key={app.id}
+                                                className="flex items-start gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_8px_24px_-16px_rgba(15,23,42,0.2)] transition hover:-translate-y-0.5 hover:border-sky-200 hover:shadow-[0_16px_40px_-16px_rgba(14,165,233,0.3)]"
+                                            >
+                                                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-sky-50 to-blue-50 text-sky-600">
+                                                    <AppIcon appId={app.id} className="h-4 w-4" />
+                                                </span>
+                                                <div className="min-w-0 flex-1">
+                                                    <div className="flex items-center gap-1.5">
+                                                        <p className="truncate text-[13px] font-bold text-slate-900">{app.name}</p>
+                                                        {app.status === "planned" ? (
+                                                            <Clock3 className="h-3 w-3 shrink-0 text-slate-400" aria-label="Coming soon" />
+                                                        ) : (
+                                                            <Check className="h-3 w-3 shrink-0 text-emerald-500" aria-label="Live" />
+                                                        )}
+                                                    </div>
+                                                    <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-slate-500">{app.description}</p>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
                             ))}
                         </div>
                     </div>
