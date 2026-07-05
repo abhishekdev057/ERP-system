@@ -131,7 +131,10 @@ type TimelineConversationEntry = {
 };
 
 const EMBEDDING_MODEL = GEMINI_EMBEDDING_MODEL;
-const EMBEDDING_VERSION = 3;
+// Bumped after switching the default embedding model (see gemini-policy.ts)
+// so every existing row gets re-embedded under the working model instead of
+// silently keeping stale null/incompatible vectors from the broken one.
+const EMBEDDING_VERSION = 4;
 const INDEX_SYNC_TTL_MS = 10 * 60 * 1000;
 const INDEX_SOURCE_CHECK_INTERVAL_MS = 3 * 60 * 1000;
 const LATEST_SOURCE_UPDATE_CACHE_TTL_MS = 2 * 60 * 1000;
@@ -1025,7 +1028,7 @@ function buildOrganizationChunk(organization: {
     };
 }
 
-async function loadSourceChunksForOrganization(organizationId: string, excludedSources?: string[]): Promise<SourceChunk[]> {
+export async function loadSourceChunksForOrganization(organizationId: string, excludedSources?: string[]): Promise<SourceChunk[]> {
     const excluded = new Set<string>(excludedSources || []);
     const [organization, members, students, books, documents, generatedMedia, scheduleItems, whiteboardSnapshots] =
         await runKnowledgeDbReads([

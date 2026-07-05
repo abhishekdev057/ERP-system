@@ -10,8 +10,14 @@ export const GEMINI_TEXT_MODEL =
 export const GEMINI_TEXT_FALLBACK_MODEL =
     process.env.GEMINI_TEXT_FALLBACK_MODEL?.trim() || "gemini-2.5-flash";
 
+// "gemini-embedding-2" is a newer multimodal embedding model that this app's
+// @google/generative-ai SDK version cannot call via batchEmbedContents/
+// embedContent — every request 404s as "model not found", which the runtime
+// correctly detects and falls back to keyword-only retrieval from. Use the
+// well-documented text embedding model instead, which is fully compatible
+// with the SDK methods already used here.
 export const GEMINI_EMBEDDING_MODEL =
-    process.env.GEMINI_EMBEDDING_MODEL?.trim() || "gemini-embedding-2";
+    process.env.GEMINI_EMBEDDING_MODEL?.trim() || "gemini-embedding-001";
 
 export const GEMINI_IMAGE_MODEL =
     process.env.GEMINI_IMAGE_MODEL?.trim() || "gemini-3.1-flash-image";
