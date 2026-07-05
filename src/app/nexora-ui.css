@@ -3,35 +3,37 @@
 
 :root {
     color-scheme: light;
-    --nx-white: #ffffff;
-    --nx-canvas: #f6f8fc;
-    --nx-canvas-strong: #eef2f8;
-    --nx-ink: #172033;
-    --nx-text: #344054;
-    --nx-muted: #667085;
-    --nx-faint: #98a2b3;
-    --nx-border: #e3e8f0;
-    --nx-border-strong: #cfd7e5;
-    --nx-blue: #2563eb;
-    --nx-blue-strong: #1d4ed8;
-    --nx-blue-soft: #eef4ff;
+    /* Institute-ledger palette (ink/parchment/marigold/seal) — shared with the
+       public landing page and sign-in so every authenticated surface matches. */
+    --nx-white: #fffcf5;
+    --nx-canvas: #faf5e9;
+    --nx-canvas-strong: #f1e7d2;
+    --nx-ink: #17233f;
+    --nx-text: #46402f;
+    --nx-muted: #6e6650;
+    --nx-faint: #9a8f72;
+    --nx-border: #e4d6b8;
+    --nx-border-strong: #d2bd8e;
+    --nx-blue: #c1861f;
+    --nx-blue-strong: #a66f16;
+    --nx-blue-soft: #f6e8c8;
     --nx-cyan: #0891b2;
     --nx-green: #059669;
     --nx-green-soft: #ecfdf3;
     --nx-amber: #d97706;
     --nx-amber-soft: #fff7ed;
-    --nx-red: #dc2626;
-    --nx-red-soft: #fef2f2;
+    --nx-red: #a6392c;
+    --nx-red-soft: #f5e6e2;
     --nx-radius-control: 12px;
     --nx-radius-panel: 16px;
-    --nx-shadow-sm: 0 1px 2px rgba(23, 32, 51, 0.04);
-    --nx-shadow-md: 0 12px 30px rgba(23, 32, 51, 0.08);
+    --nx-shadow-sm: 0 1px 2px rgba(23, 35, 63, 0.05);
+    --nx-shadow-md: 0 12px 30px rgba(23, 35, 63, 0.1);
 
     --bg-canvas: var(--nx-canvas);
     --bg-canvas-2: var(--nx-canvas);
     --surface: var(--nx-white);
     --surface-strong: var(--nx-white);
-    --surface-muted: #f8fafc;
+    --surface-muted: #f5eeda;
     --surface-border: var(--nx-border);
     --surface-border-strong: var(--nx-border-strong);
     --text-primary: var(--nx-ink);
@@ -63,8 +65,8 @@ html {
 }
 
 .nx-body ::selection {
-    background: #dbeafe;
-    color: #1e3a8a;
+    background: #f0dfb4;
+    color: #17233f;
 }
 
 .nx-body :focus-visible {
@@ -212,7 +214,7 @@ body:has(.nx-sidebar) .app-main {
 
 .nx-sidebar-nav > a:hover,
 .nx-sidebar-utility:hover {
-    background: #f8fafc;
+    background: #f5eeda;
     color: var(--nx-ink);
 }
 
@@ -253,7 +255,7 @@ body:has(.nx-sidebar) .app-main {
     gap: 9px;
     margin-top: 10px;
     border-radius: 12px;
-    background: #f8fafc;
+    background: #f5eeda;
     padding: 9px;
 }
 
@@ -347,7 +349,7 @@ body:has(.nx-sidebar) .app-main {
     place-items: center;
     border: 1px solid var(--nx-border);
     border-radius: 10px;
-    background: #f8fafc;
+    background: #f5eeda;
     color: var(--nx-muted);
 }
 
@@ -417,7 +419,7 @@ body:has(.nx-sidebar) .app-main {
 .nx-global-search kbd {
     border: 1px solid var(--nx-border);
     border-radius: 6px;
-    background: #f8fafc;
+    background: #f5eeda;
     padding: 2px 6px;
     color: var(--nx-faint);
     font: 600 0.64rem var(--font-sans), sans-serif;
@@ -439,7 +441,7 @@ body:has(.nx-sidebar) .app-main {
 .nx-icon-button:hover,
 .nx-mobile-menu:hover {
     border-color: var(--nx-border-strong);
-    background: #f8fafc;
+    background: #f5eeda;
     color: var(--nx-ink);
 }
 
@@ -593,7 +595,7 @@ body:has(.nx-sidebar) .app-main > div > .page-container {
 
 .nx-body :is(.surface, .surface-premium, .surface-elevated) > :is(footer, .panel-footer) {
     border-top-color: var(--nx-border);
-    background: #fbfcfe;
+    background: #fdfbf3;
 }
 
 .nx-body :is(.table-wrap, .operations-table-wrap, .library-table-wrap, .nx-table-scroll) {
@@ -637,7 +639,7 @@ body:has(.nx-sidebar) .app-main > div > .page-container {
 .surface-subtle {
     border: 1px solid var(--nx-border) !important;
     border-radius: 14px !important;
-    background: #f8fafc !important;
+    background: #f5eeda !important;
     color: var(--nx-text);
 }
 
@@ -649,10 +651,18 @@ body:has(.nx-sidebar) .app-main > div > .page-container {
 
 .heading-xl {
     color: var(--nx-ink) !important;
+    font-family: var(--font-display), Georgia, serif !important;
     font-size: clamp(1.75rem, 3vw, 2.6rem) !important;
-    font-weight: 820 !important;
-    letter-spacing: -0.04em !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.01em !important;
     line-height: 1.08 !important;
+}
+
+.page-header h1,
+.nx-section-header h2,
+.page-container > :is(section, article) > header h2,
+.nx-page > :is(section, article) > header h2 {
+    font-family: var(--font-display), Georgia, serif;
 }
 
 .eyebrow,
@@ -703,7 +713,7 @@ body:has(.nx-sidebar) .app-main > div > .page-container {
 .btn-secondary:hover:not(:disabled),
 .btn-ghost:hover:not(:disabled) {
     border-color: var(--nx-border-strong) !important;
-    background: #f8fafc !important;
+    background: #f5eeda !important;
     color: var(--nx-ink) !important;
 }
 
@@ -745,7 +755,7 @@ body:has(.nx-sidebar) .app-main > div > .page-container {
 
 .nx-body pre[class*="bg-slate-950"] {
     border-color: var(--nx-border) !important;
-    background: #f8fafc !important;
+    background: #f5eeda !important;
     color: var(--nx-text) !important;
     box-shadow: none !important;
 }
@@ -845,7 +855,7 @@ body:has(.nx-sidebar) .app-main > div > .page-container {
     min-height: 260px;
     border: 1px dashed var(--nx-border-strong);
     border-radius: var(--nx-radius-panel);
-    background: #fbfcfe;
+    background: #fdfbf3;
 }
 
 /* Full-height studios must account for the app chrome without clipping tools. */
@@ -873,7 +883,7 @@ body:has(.nx-sidebar) .app-main > div > .page-container {
 
 .nx-body thead,
 .nx-body thead[class*="bg-"] {
-    background: #f8fafc !important;
+    background: #f5eeda !important;
 }
 
 .nx-body th {
@@ -923,7 +933,7 @@ body:has(.nx-sidebar) .app-main > div > .page-container {
 }
 
 .dashboard-live-card {
-    background: #f8fafc !important;
+    background: #f5eeda !important;
 }
 
 .dashboard-live-card *,
@@ -961,7 +971,7 @@ body:has(.nx-sidebar) .app-main > div > .page-container {
 }
 
 .library-side-panel {
-    background: #f8fafc !important;
+    background: #f5eeda !important;
 }
 
 /* Content Studio and legacy institute suite */
@@ -988,14 +998,14 @@ body:has(.nx-sidebar) .app-main > div > .page-container {
 
 .workspace-hero-highlights span {
     border-color: var(--nx-border) !important;
-    background: #f8fafc !important;
+    background: #f5eeda !important;
     color: var(--nx-muted) !important;
 }
 
 .workspace-hero-art {
     border-color: var(--nx-border) !important;
     border-radius: 14px !important;
-    background: #f8fafc !important;
+    background: #f5eeda !important;
 }
 
 .suite-hub-page,
@@ -1073,7 +1083,7 @@ body:has(.nx-sidebar) .app-main > div > .page-container {
 .suite-doc-controls,
 .suite-doc-footer {
     border-color: var(--nx-border) !important;
-    background: #fbfcfe !important;
+    background: #fdfbf3 !important;
 }
 
 .workspace-compact-bar,
@@ -1575,7 +1585,7 @@ body:has(.nx-sidebar) .app-main > div > .page-container {
 
 .operations-detail {
     border-left: 1px solid var(--nx-border);
-    background: #fbfcfe;
+    background: #fdfbf3;
     padding: 16px;
 }
 
@@ -1721,7 +1731,7 @@ body:has(.nx-sidebar) .app-main > div > .page-container {
 .command-footer,
 .command-group-label {
     border-color: var(--nx-border) !important;
-    background: #fbfcfe !important;
+    background: #fdfbf3 !important;
     color: var(--nx-muted) !important;
 }
 
@@ -1773,7 +1783,7 @@ body:has(.nx-sidebar) .app-main > div > .page-container {
 
 .cmd-kbd {
     border-color: var(--nx-border) !important;
-    background: #f8fafc !important;
+    background: #f5eeda !important;
     color: var(--nx-muted) !important;
 }
 
@@ -1873,7 +1883,7 @@ body:has(.nx-sidebar) .app-main > div > .page-container {
     justify-content: flex-end;
     gap: 8px;
     border-top: 1px solid var(--nx-border);
-    background: #fbfcfe;
+    background: #fdfbf3;
     padding: 12px 16px;
 }
 
@@ -1957,7 +1967,7 @@ body:has(.nx-sidebar) .app-main > div > .page-container {
 
 .nx-nav-group-trigger:hover,
 .nx-nav-group.has-active > .nx-nav-group-trigger {
-    background: #f8fafc;
+    background: #f5eeda;
     color: var(--nx-ink);
 }
 
@@ -2011,7 +2021,7 @@ body:has(.nx-sidebar) .app-main > div > .page-container {
 }
 
 .nx-nav-children > a:hover {
-    background: #f8fafc;
+    background: #f5eeda;
     color: var(--nx-ink);
 }
 
@@ -2195,7 +2205,7 @@ body:has(.nx-sidebar) .app-main > div > .page-container {
     overflow: auto;
     border: 1px solid var(--nx-border);
     border-radius: 12px;
-    background: #f8fafc;
+    background: #f5eeda;
     padding: 18px;
     color: #344054;
     font: 500 0.72rem/1.75 var(--font-mono), ui-monospace, monospace;
@@ -2472,7 +2482,7 @@ body:has(.nx-sidebar) .app-main > div > .page-container {
 }
 
 .nx-workspace-note {
-    background: #fbfcfe;
+    background: #fdfbf3;
 }
 
 .nx-workspace-note strong {
@@ -2645,7 +2655,7 @@ body:has(.nx-sidebar) .app-main > div > .page-container {
 }
 
 .nx-type-menu label:hover {
-    background: #f8fafc;
+    background: #f5eeda;
 }
 
 .nx-type-menu label input {
@@ -2694,7 +2704,7 @@ body:has(.nx-sidebar) .app-main > div > .page-container {
 
 .nx-assets-group-row th {
     height: 36px;
-    background: #fbfcfe;
+    background: #fdfbf3;
     color: #344054;
     font-size: 0.7rem;
     font-weight: 760;
