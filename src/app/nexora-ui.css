@@ -652,6 +652,10 @@ body:has(.nx-sidebar) .app-main > div > .page-container {
     display: none !important;
 }
 
+.stat-accent-card {
+    border-top: 3px solid var(--card-accent, var(--nx-border)) !important;
+}
+
 .heading-xl {
     color: var(--nx-ink) !important;
     font-family: var(--font-display), Georgia, serif !important;
@@ -662,10 +666,9 @@ body:has(.nx-sidebar) .app-main > div > .page-container {
 }
 
 .page-header h1,
-.nx-section-header h2,
-.page-container > :is(section, article) > header h2,
-.nx-page > :is(section, article) > header h2 {
+.nx-body h2 {
     font-family: var(--font-display), Georgia, serif;
+    letter-spacing: -0.01em;
 }
 
 .eyebrow,

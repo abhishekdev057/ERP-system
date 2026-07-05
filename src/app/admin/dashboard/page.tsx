@@ -344,41 +344,46 @@ export default function AdminDashboardPage() {
             value: stats?.totalOrgs || 0,
             icon: Building2,
             tone: "bg-marigold-50 text-marigold-600",
+            accent: "#c1861f",
           },
           {
             label: "Active Users",
             value: stats?.totalUsers || 0,
             icon: Users,
             tone: "bg-emerald-50 text-emerald-600",
+            accent: "#059669",
           },
           {
             label: "Generated PDFs",
             value: stats?.totalDocs || 0,
             icon: FileText,
             tone: "bg-amber-50 text-amber-600",
+            accent: "#d97706",
           },
           {
             label: "Library Books",
             value: stats?.totalBooks || 0,
             icon: Library,
-            tone: "bg-violet-50 text-violet-600",
+            tone: "bg-[#e9f0ea] text-forest",
+            accent: "#26432f",
           },
         ].map((card) => {
           const Icon = card.icon;
           return (
             <div
               key={card.label}
-              className="surface-premium flex flex-col gap-4 rounded-2xl p-6 hover-lift"
+              className="surface-premium stat-accent-card flex flex-col gap-4 rounded-2xl p-6 hover-lift"
+              style={{ "--card-accent": card.accent } as React.CSSProperties}
             >
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-slate-600">
+                <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-ink-soft">
                   {card.label}
                 </h3>
                 <div className={`rounded-lg p-2 ${card.tone}`}>
                   <Icon className="h-5 w-5" />
                 </div>
               </div>
-              <p className="text-3xl font-bold tracking-tight text-slate-900">
+              <p className="font-display text-3xl font-bold tracking-tight text-ink">
                 {card.value}
               </p>
             </div>
