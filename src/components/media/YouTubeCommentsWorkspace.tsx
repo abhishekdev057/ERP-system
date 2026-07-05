@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import { Bot, LoaderCircle, MessageCircleReply, MessagesSquare, PenSquare, PlaySquare, RefreshCcw, SendHorizonal } from "lucide-react";
+import { SafeImage } from "@/components/ui/SafeImage";
 import toast from "react-hot-toast";
 import {
     buildAllBroadcasts,
@@ -1026,17 +1027,16 @@ function LiveChatCard(props: {
     return (
         <div className="rounded-[24px] border border-slate-200 bg-[linear-gradient(180deg,#fff,#f8fafc)] p-4">
             <div className="flex items-start gap-3">
-                {props.message.authorProfileImageUrl ? (
-                    <img
-                        src={props.message.authorProfileImageUrl}
-                        alt={props.message.authorName}
-                        className="h-11 w-11 rounded-2xl border border-slate-200 object-cover"
-                    />
-                ) : (
-                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-xs font-semibold text-slate-600">
-                        {props.message.authorName.slice(0, 1).toUpperCase()}
-                    </div>
-                )}
+                <SafeImage
+                    src={props.message.authorProfileImageUrl}
+                    alt={props.message.authorName}
+                    className="h-11 w-11 rounded-2xl border border-slate-200 object-cover"
+                    fallback={
+                        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-xs font-semibold text-slate-600">
+                            {props.message.authorName.slice(0, 1).toUpperCase()}
+                        </div>
+                    }
+                />
                 <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                         <p className="text-sm font-semibold text-slate-950">{props.message.authorName}</p>
@@ -1149,17 +1149,16 @@ function VideoCommentCard(props: {
     return (
         <div className="rounded-[24px] border border-slate-200 bg-[linear-gradient(180deg,#fff,#f8fafc)] p-4">
             <div className="flex items-start gap-3">
-                {props.comment.authorProfileImageUrl ? (
-                    <img
-                        src={props.comment.authorProfileImageUrl}
-                        alt={props.comment.authorName}
-                        className="h-11 w-11 rounded-2xl border border-slate-200 object-cover"
-                    />
-                ) : (
-                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-xs font-semibold text-slate-600">
-                        {props.comment.authorName.slice(0, 1).toUpperCase()}
-                    </div>
-                )}
+                <SafeImage
+                    src={props.comment.authorProfileImageUrl}
+                    alt={props.comment.authorName}
+                    className="h-11 w-11 rounded-2xl border border-slate-200 object-cover"
+                    fallback={
+                        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-xs font-semibold text-slate-600">
+                            {props.comment.authorName.slice(0, 1).toUpperCase()}
+                        </div>
+                    }
+                />
                 <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                         <p className="text-sm font-semibold text-slate-950">{props.comment.authorName}</p>

@@ -10,6 +10,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "audit:links": "node scripts/audit-internal-links.mjs",
     "deploy:ubuntu4gb": "bash scripts/deploy-ubuntu-4gb.sh",
     "bootstrap:ubuntu4gb": "bash scripts/bootstrap-ubuntu-4gb.sh",
     "accounts:entity-ids": "node scripts/list-authorized-account-entity-ids.js",
@@ -31,6 +32,8 @@
     "lucide-react": "^0.575.0",
     "next": "^14.2.25",
     "next-auth": "^4.24.13",
+    "patch-package": "^8.0.1",
+    "pdf-lib": "^1.17.1",
     "pdf-parse": "^2.4.5",
     "pdfjs-dist": "^5.4.624",
     "pdfkit": "^0.17.2",
@@ -44,8 +47,7 @@
     "sharp": "^0.34.5",
     "sonner": "^2.0.7",
     "telegram": "^2.26.22",
-    "twitter-api-v2": "^1.29.0",
-    "patch-package": "^8.0.1"
+    "twitter-api-v2": "^1.29.0"
   },
   "devDependencies": {
     "@types/file-saver": "^2.0.7",

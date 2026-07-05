@@ -2354,7 +2354,7 @@ body:has(.nx-sidebar) .app-main > div > .page-container {
 .nx-workspace-row {
     display: grid;
     min-height: 96px;
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-columns: auto minmax(110px, 1fr) auto auto;
     align-items: center;
     gap: 10px;
     border-top: 1px solid var(--nx-border);
@@ -2395,25 +2395,42 @@ body:has(.nx-sidebar) .app-main > div > .page-container {
 }
 
 .nx-workspace-row-copy strong {
+    display: -webkit-box;
+    overflow: hidden;
     color: var(--nx-ink);
     font-size: 0.76rem;
     font-weight: 740;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
 }
 
 .nx-workspace-row-copy small {
+    display: -webkit-box;
+    overflow: hidden;
     margin-top: 4px;
     color: var(--nx-muted);
     font-size: 0.65rem;
     line-height: 1.45;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
 }
 
 .nx-workspace-state {
     display: inline-flex;
+    flex: none;
     align-items: center;
     gap: 5px;
+    max-width: 92px;
     color: var(--nx-muted);
     font-size: 0.61rem;
-    white-space: nowrap;
+    text-align: right;
+    white-space: normal;
+}
+
+.nx-workspace-state svg {
+    width: 11px;
+    height: 11px;
+    flex: none;
 }
 
 .nx-workspace-state i {

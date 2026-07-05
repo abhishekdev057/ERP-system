@@ -174,11 +174,11 @@ export default async function OrgOverviewPage() {
                 </div>
             </section>
 
-            <section className="surface" style={{ padding: "1.25rem 1.5rem" }}>
-                <header style={{ marginBottom: "0.75rem" }}>
+            <section className="surface px-6 py-5">
+                <header className="mb-3">
                     <div>
-                        <h2 style={{ fontSize: "0.9rem", fontWeight: 700 }}>AI Knowledge Base</h2>
-                        <p style={{ fontSize: "0.75rem", color: "#6b7280" }}>Manage what data the AI uses when generating content for your institute.</p>
+                        <h2 className="text-sm font-bold">AI Knowledge Base</h2>
+                        <p className="text-xs text-slate-500">Manage what data the AI uses when generating content for your institute.</p>
                     </div>
                 </header>
                 <a

@@ -613,146 +613,101 @@ export function WhatsAppWorkspace() {
 
     return (
         <section className="space-y-6">
-            <div className="relative overflow-hidden rounded-[34px] border border-emerald-100 bg-[linear-gradient(135deg,#f0fdf4_0%,#fff_45%,#f8fafc_100%)] p-6 shadow-[0_40px_90px_rgba(15,23,42,0.08)]">
-                <div className="absolute inset-y-0 right-0 hidden w-[34%] lg:block">
-                    <div className="absolute right-10 top-10 h-40 w-40 rounded-[32px] border border-white/60 bg-[linear-gradient(180deg,rgba(255,255,255,0.82),rgba(209,250,229,0.5))] shadow-[0_30px_60px_rgba(16,185,129,0.14)] [transform:rotate(-10deg)]" />
-                    <div className="absolute right-24 top-24 h-44 w-44 rounded-[36px] border border-emerald-100 bg-[linear-gradient(180deg,rgba(255,255,255,0.82),rgba(167,243,208,0.72))] shadow-[0_30px_60px_rgba(5,150,105,0.16)] [transform:rotate(8deg)]" />
-                    <div className="absolute bottom-10 right-12 h-24 w-56 rounded-[26px] border border-slate-200 bg-slate-950 px-5 py-4 text-white shadow-[0_40px_80px_rgba(15,23,42,0.24)]">
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-400">Realtime Pulse</p>
-                        <div className="mt-3 flex items-end justify-between gap-3">
-                            <div>
-                                <p className="text-3xl font-semibold">{formatNumberCompact(dashboard?.conversations.reduce((acc, c) => acc + c.unreadCount, 0) || 0)}</p>
-                                <p className="text-xs text-slate-400">unread messages</p>
+            <div className="grid gap-4 xl:grid-cols-[1.35fr,0.9fr]">
+                <div className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
+                    <div className="flex items-start justify-between gap-4">
+                        <div className="flex items-start gap-4">
+                            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+                                <Smartphone className="h-7 w-7" />
                             </div>
-                            <div className="grid grid-cols-3 gap-2">
-                                {[dashboard?.conversations.length || 0, dashboard?.campaigns.length || 0, dashboard?.templates.length || 0].map((value, index) => (
-                                    <div key={index} className="h-10 w-10 rounded-2xl bg-white/10" />
-                                ))}
+                            <div className="min-w-0 flex-1">
+                                <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-500">Connected Number</p>
+                                <p className="mt-2 text-lg font-semibold text-slate-950 line-clamp-1">
+                                    {dashboard?.connection ? dashboard.connection.accountName || dashboard.connection.verifiedName || "Connected Business" : "Connect your Business Phone"}
+                                </p>
+                                {dashboard?.connection?.displayPhoneNumber && (
+                                    <p className="mt-1 truncate text-sm text-slate-500">{dashboard.connection.displayPhoneNumber}</p>
+                                )}
                             </div>
                         </div>
+                        <button
+                            type="button"
+                            onClick={() => void loadDashboard()}
+                            disabled={loading}
+                            className="btn btn-secondary shrink-0 text-xs"
+                        >
+                            {loading ? "Refreshing..." : "Refresh"}
+                        </button>
                     </div>
-                </div>
 
-                <div className="relative z-10 grid gap-6 xl:grid-cols-[1.35fr,0.9fr]">
-                    <div className="space-y-5">
-                        <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white/80 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.28em] text-emerald-700">
-                            <MessageCircle className="h-4 w-4" />
-                            WhatsApp Command Center
-                        </div>
-                        <div className="max-w-3xl">
-                            <h2 className="text-4xl font-semibold tracking-tight text-slate-950 md:text-5xl">
-                                Outreach, templates, and student conversations — one desk.
-                            </h2>
-                            <p className="mt-4 max-w-2xl text-base leading-7 text-slate-600">
-                                Student chats, lead nurturing, and bulk templates in one workspace.
-                            </p>
-                        </div>
+                    <div className="mt-4 flex flex-wrap gap-2">
+                        {dashboard?.connection && (
+                            <>
+                                <span className="tool-chip">ID: {dashboard.connection.phoneNumberId}</span>
+                                <span className="tool-chip">WABA: {dashboard.connection.wabaId}</span>
+                            </>
+                        )}
+                    </div>
 
-                        <div className="flex flex-wrap gap-3">
+                    <div className="mt-5 flex flex-wrap gap-2">
+                        {dashboard?.connected ? (
+                            <>
+                                <button
+                                    type="button"
+                                    onClick={handleEmbeddedSignup}
+                                    disabled={action !== null}
+                                    className="btn btn-primary text-xs"
+                                >
+                                    {action === "connect" ? "Connecting..." : "Reconnect"}
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={handleDisconnect}
+                                    disabled={action !== null}
+                                    className="btn btn-ghost text-xs"
+                                >
+                                    {action === "disconnect" ? "Disconnecting..." : "Disconnect"}
+                                </button>
+                            </>
+                        ) : (
                             <button
                                 type="button"
-                                onClick={() => void loadDashboard()}
-                                disabled={loading}
-                                className="btn btn-secondary text-sm"
+                                onClick={handleEmbeddedSignup}
+                                disabled={action !== null || !config?.ready}
+                                className="btn btn-primary text-xs"
                             >
-                                {loading ? "Refreshing..." : "Refresh Inbox"}
+                                {action === "connect" ? "Opening Meta..." : "Connect WhatsApp"}
                             </button>
-                        </div>
-
-                        <div className="flex flex-wrap gap-3 text-xs text-slate-600">
-                            <span className="tool-chip bg-white/90">Official Cloud API</span>
-                            <span className="tool-chip bg-white/90">Template Engine</span>
-                            <span className="tool-chip bg-white/90">Central Inbox</span>
-                        </div>
+                        )}
                     </div>
 
-                    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
-                        <div className="rounded-[28px] border border-slate-200 bg-white/85 p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
-                            <div className="flex items-start gap-4">
-                                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
-                                    <Smartphone className="h-7 w-7" />
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                    <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-500">Connected Number</p>
-                                    <p className="mt-2 text-lg font-semibold text-slate-950 line-clamp-1">
-                                        {dashboard?.connection ? dashboard.connection.accountName || dashboard.connection.verifiedName || "Connected Business" : "Connect your Business Phone"}
-                                    </p>
-                                    {dashboard?.connection?.displayPhoneNumber && (
-                                        <p className="mt-1 truncate text-sm text-slate-500">{dashboard.connection.displayPhoneNumber}</p>
-                                    )}
-                                </div>
-                            </div>
+                    {!dashboard?.connected && (
+                        <p className="mt-4 text-[10px] text-slate-500 leading-4">
+                            {config?.reason || "Needs Meta App ID and Webhook verify token."}
+                        </p>
+                    )}
+                    {dashboard?.warning && (
+                        <p className="mt-4 text-xs text-amber-700">{dashboard.warning}</p>
+                    )}
+                </div>
 
-                            <div className="mt-4 flex flex-wrap gap-2">
-                                {dashboard?.connection && (
-                                    <>
-                                        <span className="tool-chip">ID: {dashboard.connection.phoneNumberId}</span>
-                                        <span className="tool-chip">WABA: {dashboard.connection.wabaId}</span>
-                                    </>
-                                )}
+                <div className="rounded-[28px] border border-slate-200 bg-[linear-gradient(160deg,#0f172a,#1e293b)] p-5 text-white shadow-[0_30px_70px_rgba(15,23,42,0.28)]">
+                    <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.28em] text-emerald-200">
+                        <Sparkles className="h-4 w-4" />
+                        Ops Stack
+                    </div>
+                    <div className="mt-5 grid grid-cols-3 gap-3">
+                        {[
+                            { label: "Threads", value: dashboard?.conversations.length || 0, icon: MessagesSquare },
+                            { label: "Campaigns", value: dashboard?.campaigns.length || 0, icon: Megaphone },
+                            { label: "Templates", value: dashboard?.templates.length || 0, icon: CheckCheck },
+                        ].map((item) => (
+                            <div key={item.label} className="rounded-2xl border border-white/10 bg-white/5 p-3">
+                                <item.icon className="h-4 w-4 text-emerald-300" />
+                                <p className="mt-3 text-2xl font-semibold">{formatNumberCompact(item.value)}</p>
+                                <p className="mt-1 text-[11px] uppercase tracking-[0.22em] text-slate-300">{item.label}</p>
                             </div>
-
-                            <div className="mt-5 flex flex-wrap gap-2">
-                                {dashboard?.connected ? (
-                                    <>
-                                        <button
-                                            type="button"
-                                            onClick={handleEmbeddedSignup}
-                                            disabled={action !== null}
-                                            className="btn btn-primary text-xs"
-                                        >
-                                            {action === "connect" ? "Connecting..." : "Reconnect"}
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={handleDisconnect}
-                                            disabled={action !== null}
-                                            className="btn btn-ghost text-xs"
-                                        >
-                                            {action === "disconnect" ? "Disconnecting..." : "Disconnect"}
-                                        </button>
-                                    </>
-                                ) : (
-                                    <button
-                                        type="button"
-                                        onClick={handleEmbeddedSignup}
-                                        disabled={action !== null || !config?.ready}
-                                        className="btn btn-primary text-xs"
-                                    >
-                                        {action === "connect" ? "Opening Meta..." : "Connect WhatsApp"}
-                                    </button>
-                                )}
-                            </div>
-
-                            {!dashboard?.connected && (
-                                <p className="mt-4 text-[10px] text-slate-500 leading-4">
-                                    {config?.reason || "Needs Meta App ID and Webhook verify token."}
-                                </p>
-                            )}
-                            {dashboard?.warning && (
-                                <p className="mt-4 text-xs text-amber-700">{dashboard.warning}</p>
-                            )}
-                        </div>
-
-                        <div className="rounded-[28px] border border-slate-200 bg-[linear-gradient(160deg,#0f172a,#1e293b)] p-5 text-white shadow-[0_30px_70px_rgba(15,23,42,0.28)]">
-                            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.28em] text-emerald-200">
-                                <Sparkles className="h-4 w-4" />
-                                Ops Stack
-                            </div>
-                            <div className="mt-5 grid grid-cols-3 gap-3">
-                                {[
-                                    { label: "Threads", value: dashboard?.conversations.length || 0, icon: MessagesSquare },
-                                    { label: "Campaigns", value: dashboard?.campaigns.length || 0, icon: Megaphone },
-                                    { label: "Templates", value: dashboard?.templates.length || 0, icon: CheckCheck },
-                                ].map((item) => (
-                                    <div key={item.label} className="rounded-2xl border border-white/10 bg-white/5 p-3">
-                                        <item.icon className="h-4 w-4 text-emerald-300" />
-                                        <p className="mt-3 text-2xl font-semibold">{formatNumberCompact(item.value)}</p>
-                                        <p className="mt-1 text-[11px] uppercase tracking-[0.22em] text-slate-300">{item.label}</p>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
+                        ))}
                     </div>
                 </div>
             </div>

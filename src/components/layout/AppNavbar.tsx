@@ -6,34 +6,24 @@ import { usePathname } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import type { LucideIcon } from "lucide-react";
 import {
-    BookOpen,
     Building2,
-    Bus,
-    CalendarCheck2,
-    CalendarDays,
     ChevronDown,
     ClipboardCheck,
-    FileSearch,
-    FileStack,
     FolderKanban,
     GraduationCap,
-    Images,
     LayoutDashboard,
     LockKeyhole,
     LogOut,
     Menu,
-    MessageSquare,
-    Presentation,
-    ScanLine,
     Search,
-    Send,
     Sparkles,
     Users,
-    Youtube,
     X,
 } from "lucide-react";
+import { getAppIcon } from "@/components/apps/AppIcon";
 import UserAvatar from "@/components/ui/UserAvatar";
 import { getRoleHome } from "@/lib/access-control";
+import { APP_LANES, getAppsByLane } from "@/lib/app-registry";
 
 type NavItem = {
     id: string;
@@ -50,10 +40,17 @@ type NavGroup = {
     children: NavItem[];
 };
 
+const LANE_ICONS: Record<(typeof APP_LANES)[number]["id"], LucideIcon> = {
+    institute: ClipboardCheck,
+    teacher: GraduationCap,
+    "parent-student": Users,
+    platform: Sparkles,
+};
+
 const systemGroups: NavGroup[] = [
     {
         id: "system-overview",
-        label: "Overview",
+        label: "System",
         icon: LayoutDashboard,
         children: [
             { id: "platform-health", href: "/admin/dashboard", label: "Platform health", icon: LayoutDashboard },
@@ -62,6 +59,23 @@ const systemGroups: NavGroup[] = [
         ],
     },
 ];
+
+// Sidebar navigation only lists apps that can actually be opened today.
+// Planned/not-yet-built apps still appear in the Command Center catalog.
+const appGroups: NavGroup[] = APP_LANES.map((lane) => ({
+    id: `apps-${lane.id}`,
+    label: lane.shortLabel,
+    icon: LANE_ICONS[lane.id],
+    children: getAppsByLane(lane.id)
+        .filter((app): app is typeof app & { route: string } => Boolean(app.route))
+        .map((app) => ({
+            id: `app-${app.id}`,
+            href: app.route,
+            label: app.shortName,
+            icon: getAppIcon(app.id),
+            permission: app.permission,
+        })),
+}));
 
 const organizationGroups: NavGroup[] = [
     {
@@ -72,66 +86,40 @@ const organizationGroups: NavGroup[] = [
             { id: "organization-summary", href: "/org", label: "Organization summary", icon: LayoutDashboard },
             { id: "organization-profile", href: "/org/profile", label: "Organization profile", icon: Building2 },
             { id: "members", href: "/org/members", label: "Members", icon: Users },
+            { id: "app-directory", href: "/org/workspaces", label: "App directory", icon: FolderKanban },
+            { id: "command-center", href: "/content-studio", label: "Command Center", icon: Sparkles },
         ],
     },
-    {
-        id: "org-workspaces",
-        label: "Workspaces",
-        icon: FolderKanban,
-        children: [
-            { id: "all-workspaces", href: "/org/workspaces", label: "All workspaces", icon: FolderKanban },
-            { id: "books", href: "/books", label: "Books", icon: BookOpen, permission: "library" },
-            { id: "documents-media", href: "/org/assets", label: "Documents & media", icon: FileStack, permission: "documents-media" },
-            { id: "extractor", href: "/content-studio/extractor", label: "Question extractor", icon: FileSearch, permission: "pdf-to-pdf" },
-            { id: "slides", href: "/content-studio/slides", label: "Slides", icon: Presentation, permission: "slides" },
-            { id: "media-studio", href: "/content-studio/media", label: "Media studio", icon: Sparkles, permission: "media-studio" },
-            { id: "media-gallery", href: "/content-studio/media/gallery", label: "Media gallery", icon: Images, permission: "media-gallery" },
-            { id: "media-scheduler", href: "/content-studio/media/scheduler", label: "Media scheduler", icon: CalendarDays, permission: "media-scheduler" },
-            { id: "students", href: "/content-studio/students", label: "Students hub", icon: GraduationCap, permission: "students" },
-            { id: "staff", href: "/content-studio/members", label: "Staff workspace", icon: Users, permission: "members" },
-            { id: "youtube", href: "/content-studio/youtube", label: "YouTube", icon: Youtube, permission: "youtube" },
-            { id: "youtube-comments", href: "/content-studio/youtube/comments", label: "YouTube comments", icon: MessageSquare, permission: "youtube-comments" },
-            { id: "youtube-polls", href: "/content-studio/youtube/polls", label: "YouTube polls", icon: ClipboardCheck, permission: "youtube-polls" },
-            { id: "whatsapp", href: "/content-studio/whatsapp", label: "WhatsApp", icon: MessageSquare, permission: "whatsapp" },
-            { id: "telegram", href: "/content-studio/telegram", label: "Telegram", icon: Send, permission: "telegram" },
-            { id: "instagram", href: "/content-studio/instagram", label: "Instagram", icon: Images, permission: "instagram" },
-            { id: "facebook", href: "/content-studio/facebook", label: "Facebook", icon: MessageSquare, permission: "facebook" },
-            { id: "x", href: "/content-studio/x", label: "X", icon: Send, permission: "x" },
-            { id: "classes", href: "/operations/classes", label: "Classes & batches", icon: GraduationCap, permission: "classes" },
-            { id: "attendance", href: "/operations/attendance", label: "Attendance", icon: CalendarCheck2, permission: "attendance" },
-            { id: "timetable", href: "/operations/timetable", label: "Timetable", icon: CalendarDays, permission: "timetable" },
-            { id: "transport", href: "/operations/transport", label: "Transport", icon: Bus, permission: "transport" },
-            { id: "omr", href: "/operations/omr", label: "OMR evaluation", icon: ScanLine, permission: "omr-evaluation" },
-            { id: "tasks", href: "/operations/tasks", label: "Tasks", icon: ClipboardCheck, permission: "task-followups" },
-        ],
-    },
+    ...appGroups,
 ];
 
 const memberGroups: NavGroup[] = [
     {
-        id: "member-workspace",
-        label: "Workspace",
+        id: "member-overview",
+        label: "Overview",
         icon: LayoutDashboard,
         children: [
-            { id: "member-overview", href: "/member", label: "Overview", icon: LayoutDashboard },
-            { id: "member-books", href: "/books", label: "Books", icon: BookOpen, permission: "library" },
-            { id: "member-classes", href: "/operations/classes", label: "Classes", icon: GraduationCap, permission: "classes" },
-            { id: "member-schedule", href: "/operations/timetable", label: "Schedule", icon: CalendarDays, permission: "timetable" },
-            { id: "member-operations", href: "/operations", label: "Operations", icon: ClipboardCheck, permission: ["transport", "omr-evaluation", "task-followups", "attendance"] },
+            { id: "member-home", href: "/member", label: "My overview", icon: LayoutDashboard },
+            { id: "member-command-center", href: "/content-studio", label: "Command Center", icon: Sparkles },
         ],
     },
+    ...appGroups,
 ];
 
 const EMPTY_TOOL_IDS: string[] = [];
 
 function itemIsActive(pathname: string, href: string) {
-    if (href === "/org" || href === "/member") return pathname === href;
+    if (href === "/org" || href === "/member" || href === "/content-studio") {
+        return pathname === href;
+    }
     return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 function hasPermission(item: NavItem, allowed: Set<string>) {
     if (!item.permission) return true;
-    if (Array.isArray(item.permission)) return item.permission.some((permission) => allowed.has(permission));
+    if (Array.isArray(item.permission)) {
+        return item.permission.some((permission) => allowed.has(permission));
+    }
     return allowed.has(item.permission);
 }
 
@@ -152,8 +140,11 @@ export default function AppNavbar() {
     const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
         "system-overview": true,
         "org-overview": true,
-        "org-workspaces": true,
-        "member-workspace": true,
+        "member-overview": true,
+        "apps-institute": true,
+        "apps-teacher": true,
+        "apps-parent-student": true,
+        "apps-platform": true,
     });
     const role = session?.user?.role;
     const allowedTools = session?.user?.allowedTools ?? EMPTY_TOOL_IDS;
@@ -187,8 +178,11 @@ export default function AppNavbar() {
             : session?.user?.designation
                 ? session.user.designation.replaceAll("_", " ").toLowerCase()
                 : "Member";
-    const organizationName = session?.user?.organizationName || (role === "SYSTEM_ADMIN" ? "Nexora platform" : "Your organization");
-    const activePageLabel = pathname === "/org/tools" ? "Access control" : activeItem?.label || "Workspace";
+    const organizationName = session?.user?.organizationName ||
+        (role === "SYSTEM_ADMIN" ? "Nexora platform" : "Your organization");
+    const activePageLabel = pathname === "/org/tools"
+        ? "Access control"
+        : activeItem?.label || "Workspace";
 
     useEffect(() => {
         setMobileOpen(false);
@@ -229,7 +223,10 @@ export default function AppNavbar() {
                                 type="button"
                                 className="nx-nav-group-trigger"
                                 aria-expanded={expanded}
-                                onClick={() => setExpandedGroups((current) => ({ ...current, [group.id]: !expanded }))}
+                                onClick={() => setExpandedGroups((current) => ({
+                                    ...current,
+                                    [group.id]: !expanded,
+                                }))}
                             >
                                 <GroupIcon aria-hidden="true" />
                                 <span>{group.label}</span>
@@ -256,7 +253,10 @@ export default function AppNavbar() {
 
             <div className="nx-sidebar-footer">
                 {role === "ORG_ADMIN" ? (
-                    <Link href="/org/tools" className={`nx-sidebar-utility ${pathname === "/org/tools" ? "is-active" : ""}`}>
+                    <Link
+                        href="/org/tools"
+                        className={`nx-sidebar-utility ${pathname === "/org/tools" ? "is-active" : ""}`}
+                    >
                         <LockKeyhole aria-hidden="true" />
                         <span>Access control</span>
                     </Link>
@@ -276,7 +276,11 @@ export default function AppNavbar() {
                             <small className="capitalize">{roleLabel}</small>
                         </span>
                     </Link>
-                    <button type="button" onClick={() => signOut({ callbackUrl: "/auth/signin" })} aria-label="Sign out">
+                    <button
+                        type="button"
+                        onClick={() => signOut({ callbackUrl: "/auth/signin" })}
+                        aria-label="Sign out"
+                    >
                         <LogOut aria-hidden="true" />
                     </button>
                 </div>
@@ -289,7 +293,12 @@ export default function AppNavbar() {
             <aside className="nx-sidebar">{navigation}</aside>
 
             <header className="nx-topbar">
-                <button type="button" className="nx-mobile-menu" onClick={() => setMobileOpen(true)} aria-label="Open navigation">
+                <button
+                    type="button"
+                    className="nx-mobile-menu"
+                    onClick={() => setMobileOpen(true)}
+                    aria-label="Open navigation"
+                >
                     <Menu aria-hidden="true" />
                 </button>
                 <div className="nx-topbar-context">
@@ -299,18 +308,36 @@ export default function AppNavbar() {
                         <small>{activePageLabel}</small>
                     </span>
                 </div>
-                <button type="button" className="nx-global-search" onClick={() => window.dispatchEvent(new CustomEvent("open-command-palette"))}>
+                <button
+                    type="button"
+                    className="nx-global-search"
+                    onClick={() => window.dispatchEvent(new CustomEvent("open-command-palette"))}
+                >
                     <Search aria-hidden="true" />
-                    <span>{role === "SYSTEM_ADMIN" ? "Search institutes and platform records…" : "Search workspaces, books, and people…"}</span>
+                    <span>
+                        {role === "SYSTEM_ADMIN"
+                            ? "Search institutes and platform records…"
+                            : "Search apps, books, and people…"}
+                    </span>
                     <kbd>⌘ K</kbd>
                 </button>
             </header>
 
             {mobileOpen ? (
                 <div className="nx-mobile-navigation" role="dialog" aria-modal="true" aria-label="Navigation">
-                    <button type="button" className="nx-mobile-backdrop" onClick={() => setMobileOpen(false)} aria-label="Close navigation" />
+                    <button
+                        type="button"
+                        className="nx-mobile-backdrop"
+                        onClick={() => setMobileOpen(false)}
+                        aria-label="Close navigation"
+                    />
                     <aside className="nx-mobile-drawer">
-                        <button type="button" className="nx-mobile-close" onClick={() => setMobileOpen(false)} aria-label="Close navigation">
+                        <button
+                            type="button"
+                            className="nx-mobile-close"
+                            onClick={() => setMobileOpen(false)}
+                            aria-label="Close navigation"
+                        >
                             <X aria-hidden="true" />
                         </button>
                         {navigation}

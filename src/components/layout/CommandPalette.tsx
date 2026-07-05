@@ -60,7 +60,9 @@ export default function CommandPalette() {
     }, [isDisabled, isOpen]);
 
     const canAccess = (action: NexoraAction): boolean => {
-        if (role === "SYSTEM_ADMIN") return true;
+        if (role === "SYSTEM_ADMIN") {
+            return action.category === "system" || Boolean(action.route?.startsWith("/admin"));
+        }
         if (action.id === "go-profile" && role === "ORG_ADMIN") return false;
         if (!action.permission) return true;
         if (Array.isArray(action.permission)) {
@@ -220,7 +222,7 @@ export default function CommandPalette() {
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                         className="command-input"
-                        placeholder="Type an action — add student, generate PDF, schedule post…"
+                        placeholder="Search apps, capabilities, and system actions…"
                     />
                     <button className="btn btn-ghost text-xs" onClick={() => setIsOpen(false)}>
                         Close
@@ -254,7 +256,7 @@ export default function CommandPalette() {
                     <span><span className="cmd-kbd">↑↓</span> navigate</span>
                     <span><span className="cmd-kbd">Enter</span> run</span>
                     <span><span className="cmd-kbd">Esc</span> close</span>
-                    <span className="command-count ml-auto">{filtered.length} actions</span>
+                    <span className="command-count ml-auto">{filtered.length} results</span>
                 </div>
             </div>
         </div>

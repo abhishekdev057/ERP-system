@@ -462,10 +462,6 @@ export function SocialWorkspace({ platform }: SocialWorkspaceProps) {
                 }`}>
                     <Icon className="h-4 w-4" />
                 </div>
-                <div className="min-w-0">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">{meta.eyebrow}</p>
-                    <p className="text-sm font-bold text-slate-900">{meta.label} Workspace</p>
-                </div>
                 <div className="hidden shrink-0 items-center gap-2 xl:flex">
                     {dashboard?.connected
                         ? <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700">Connected</span>

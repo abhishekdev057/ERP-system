@@ -12,15 +12,49 @@ function getPublicBaseUrl(req: NextRequest): string {
     return req.nextUrl.origin;
 }
 
+const LEGACY_ROUTE_REDIRECTS = new Map<string, string>([
+    ["/pdf-to-pdf/media/gallery", "/content-studio/media/gallery"],
+    ["/pdf-to-pdf/media/scheduler", "/content-studio/media/scheduler"],
+    ["/pdf-to-pdf/slides/visualize", "/content-studio/slides/visualize"],
+    ["/pdf-to-pdf/slides/editor", "/content-studio/slides/editor"],
+    ["/pdf-to-pdf/youtube/comments", "/content-studio/youtube/comments"],
+    ["/pdf-to-pdf/youtube/polls", "/content-studio/youtube/polls"],
+    ["/pdf-to-pdf/media", "/content-studio/media"],
+    ["/pdf-to-pdf/slides", "/content-studio/slides"],
+    ["/pdf-to-pdf/youtube", "/content-studio/youtube"],
+    ["/pdf-to-pdf/whatsapp", "/content-studio/whatsapp"],
+    ["/pdf-to-pdf/telegram", "/content-studio/telegram"],
+    ["/pdf-to-pdf/instagram", "/content-studio/instagram"],
+    ["/pdf-to-pdf/facebook", "/content-studio/facebook"],
+    ["/pdf-to-pdf/x", "/content-studio/x"],
+    ["/pdf-to-pdf/new", "/content-studio/extractor"],
+    ["/pdf-to-pdf", "/content-studio"],
+    ["/image-to-pdf", "/content-studio/extractor"],
+    ["/generate", "/content-studio/extractor"],
+    ["/history", "/content-studio"],
+]);
+
 export default withAuth(
     function middleware(req) {
         const token = req.nextauth.token;
         const path = req.nextUrl.pathname;
         const base = getPublicBaseUrl(req);
+        const legacyTarget = LEGACY_ROUTE_REDIRECTS.get(path.replace(/\/+$/, "") || "/");
+
+        if (legacyTarget) {
+            const redirectUrl = new URL(legacyTarget, base);
+            redirectUrl.search = req.nextUrl.search;
+            return NextResponse.redirect(redirectUrl);
+        }
 
         // All redirects use `base` (the public-facing origin from X-Forwarded-Host)
         // so the user always stays on whichever domain they arrived on.
         if (!token) {
+            // The root URL is the public landing page and must stay reachable
+            // by signed-out visitors instead of bouncing straight to sign-in.
+            if (path === "/") {
+                return NextResponse.next();
+            }
             const signInUrl = new URL("/auth/signin", base);
             signInUrl.searchParams.set("callbackUrl", path);
             return NextResponse.redirect(signInUrl);
@@ -49,6 +83,12 @@ export default withAuth(
         // The root URL is a neutral entry point; authenticated users land in
         // the workspace that matches their account role.
         if (path === "/") {
+            return NextResponse.redirect(new URL(roleHome, base));
+        }
+
+        // System administrators operate the platform itself. Organization apps
+        // remain owned by organization admins and members.
+        if (isSystemAdmin && !path.startsWith("/admin") && !path.startsWith("/profile")) {
             return NextResponse.redirect(new URL(roleHome, base));
         }
 

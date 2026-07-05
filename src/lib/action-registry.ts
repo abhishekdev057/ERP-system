@@ -4,6 +4,7 @@
  * The command palette, module headers, and future AI automation all consume this.
  */
 
+import { APP_REGISTRY } from "@/lib/app-registry";
 import { CONTENT_WORKSPACE_TOOL_IDS } from "@/lib/tool-registry";
 
 export type ActionCategory =
@@ -31,7 +32,7 @@ export type NexoraAction = {
     status?: ActionStatus;
 };
 
-export const ACTION_REGISTRY: NexoraAction[] = [
+const STATIC_ACTION_REGISTRY: NexoraAction[] = [
     // ─── Navigate ────────────────────────────────────────────────────────────────
     {
         id: "go-dashboard",
@@ -54,12 +55,42 @@ export const ACTION_REGISTRY: NexoraAction[] = [
         route: "/profile",
     },
     {
+        id: "go-system-health",
+        label: "Open Platform Health",
+        description: "Review system status, usage, and platform signals",
+        module: "system",
+        category: "navigate",
+        keywords: ["system", "platform", "health", "status", "usage"],
+        hint: "Route",
+        route: "/admin/dashboard",
+    },
+    {
+        id: "go-system-institutes",
+        label: "Open Institutes",
+        description: "Review organizations connected to the platform",
+        module: "system",
+        category: "navigate",
+        keywords: ["system", "institutes", "organizations", "tenants"],
+        hint: "Route",
+        route: "/admin/workspaces",
+    },
+    {
+        id: "go-system-access",
+        label: "Open Access Directory",
+        description: "Review platform identities and system access",
+        module: "system",
+        category: "navigate",
+        keywords: ["system", "access", "directory", "users", "identity"],
+        hint: "Route",
+        route: "/admin/users",
+    },
+    {
         id: "go-studio",
-        label: "Open Workspaces",
-        description: "Open the tools assigned to your account",
+        label: "Open Command Center",
+        description: "Find and launch the apps assigned to your account",
         module: "workspaces",
         category: "navigate",
-        keywords: ["workspaces", "tools", "studio", "content", "extract", "pdf", "presentation"],
+        keywords: ["command center", "apps", "workspaces", "studio", "content", "extract", "pdf", "presentation"],
         hint: "Route",
         route: "/content-studio",
         permission: CONTENT_WORKSPACE_TOOL_IDS,
@@ -241,11 +272,11 @@ export const ACTION_REGISTRY: NexoraAction[] = [
     },
     {
         id: "go-org-tools",
-        label: "Manage Tool Access",
-        description: "Enable or disable tools for your organization",
+        label: "Manage App Access",
+        description: "Enable or disable app access for your organization",
         module: "settings",
         category: "navigate",
-        keywords: ["tools", "access", "permissions", "enable", "disable", "modules"],
+        keywords: ["apps", "access", "permissions", "enable", "disable", "modules"],
         hint: "Route",
         route: "/org/tools",
     },
@@ -638,6 +669,42 @@ export const ACTION_REGISTRY: NexoraAction[] = [
         keywords: ["starter", "payload", "template", "json", "clipboard", "developer"],
         hint: "Action",
     },
+];
+
+const APP_ROUTE_SET = new Set(
+    APP_REGISTRY.map((app) => app.route).filter((route): route is string => Boolean(route))
+);
+
+const APP_NAVIGATION_ACTIONS: NexoraAction[] = APP_REGISTRY.map((app) => ({
+    id: `go-app-${app.id}`,
+    label: `Open ${app.name}`,
+    description: app.description,
+    module: app.id,
+    category: "navigate",
+    keywords: app.keywords,
+    hint: app.route ? "Open app" : "Preview",
+    route: app.route,
+    permission: app.permission,
+    status: app.status === "beta"
+        ? "beta"
+        : app.status === "planned"
+            ? "coming-soon"
+            : "active",
+}));
+
+/**
+ * App launch actions are generated from the canonical app catalog. The older
+ * explicit navigation entries are filtered out, while their functional
+ * aliases remain available for search and are merged into the app target.
+ */
+export const ACTION_REGISTRY: NexoraAction[] = [
+    ...APP_NAVIGATION_ACTIONS,
+    ...STATIC_ACTION_REGISTRY.filter(
+        (action) =>
+            action.category !== "navigate" ||
+            !action.route ||
+            !APP_ROUTE_SET.has(action.route)
+    ),
 ];
 
 function actionTargetKey(action: NexoraAction) {

@@ -111,6 +111,16 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
         route: "/content-studio/media",
     },
     {
+        id: "watermark",
+        label: "Watermark Studio",
+        shortLabel: "Watermark",
+        description: "Stamp the organization logo (or any image) onto uploaded PDFs and images before sharing.",
+        category: "creative",
+        kind: "software",
+        status: "live",
+        route: "/content-studio/watermark",
+    },
+    {
         id: "media-gallery",
         label: "Media Gallery",
         shortLabel: "Gallery",
@@ -327,6 +337,9 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
 
 export const TOOL_IDS = TOOL_REGISTRY.map((tool) => tool.id);
 const TOOL_BY_ID = new Map(TOOL_REGISTRY.map((tool) => [tool.id, tool]));
+const ROUTED_TOOLS = TOOL_REGISTRY
+    .filter((tool): tool is ToolDefinition & { route: string } => Boolean(tool.route))
+    .sort((left, right) => right.route.length - left.route.length);
 
 export const CORE_ORG_DEFAULT_TOOL_IDS = [
     "pdf-to-pdf",
@@ -340,6 +353,7 @@ export const CORE_ORG_DEFAULT_TOOL_IDS = [
     "media-studio",
     "media-gallery",
     "media-scheduler",
+    "watermark",
     "youtube",
     "youtube-comments",
     "youtube-polls",
@@ -351,25 +365,7 @@ export const CORE_ORG_DEFAULT_TOOL_IDS = [
     "whiteboard",
 ];
 
-export const CONTENT_WORKSPACE_TOOL_IDS = [
-    "pdf-to-pdf",
-    "slides",
-    "library",
-    "students",
-    "members",
-    "media-studio",
-    "media-gallery",
-    "media-scheduler",
-    "youtube",
-    "youtube-comments",
-    "youtube-polls",
-    "whatsapp",
-    "telegram",
-    "instagram",
-    "facebook",
-    "x",
-    "whiteboard",
-];
+export const CONTENT_WORKSPACE_TOOL_IDS = ROUTED_TOOLS.map((tool) => tool.id);
 
 export function normalizeToolIds(value: unknown): string[] {
     const source = Array.isArray(value) ? value : [];
@@ -406,36 +402,16 @@ export function routeToolRequirements(pathname: string): string[] | null {
         return CONTENT_WORKSPACE_TOOL_IDS;
     }
 
-    if (pathname.startsWith("/content-studio/students")) return ["students"];
-    if (pathname.startsWith("/content-studio/members")) return ["members"];
-    if (pathname.startsWith("/content-studio/media/gallery")) return ["media-gallery"];
-    if (pathname.startsWith("/content-studio/media/scheduler")) return ["media-scheduler"];
-    if (pathname.startsWith("/content-studio/media")) return ["media-studio"];
-    if (pathname.startsWith("/content-studio/youtube/comments")) return ["youtube-comments"];
-    if (pathname.startsWith("/content-studio/youtube/polls")) return ["youtube-polls"];
-    if (pathname.startsWith("/content-studio/youtube")) return ["youtube"];
-    if (pathname.startsWith("/content-studio/telegram")) return ["telegram"];
-    if (pathname.startsWith("/content-studio/whatsapp")) return ["whatsapp"];
-    if (pathname.startsWith("/content-studio/instagram")) return ["instagram"];
-    if (pathname.startsWith("/content-studio/facebook")) return ["facebook"];
-    if (pathname.startsWith("/content-studio/x")) return ["x"];
-    if (pathname.startsWith("/content-studio/extractor")) return ["pdf-to-pdf"];
-    if (pathname.startsWith("/content-studio/slides")) return ["slides"];
-    if (pathname.startsWith("/content-studio")) return CONTENT_WORKSPACE_TOOL_IDS;
-
-    if (pathname.startsWith("/books")) return ["library"];
-    if (pathname.startsWith("/org/assets")) return ["documents-media"];
     if (pathname === "/operations" || pathname === "/operations/") {
         return ["classes", "transport", "omr-evaluation", "library", "attendance", "timetable", "task-followups"];
     }
-    if (pathname.startsWith("/operations/classes")) return ["classes"];
-    if (pathname.startsWith("/operations/transport")) return ["transport"];
-    if (pathname.startsWith("/operations/omr")) return ["omr-evaluation"];
-    if (pathname.startsWith("/operations/documents")) return ["library"];
-    if (pathname.startsWith("/operations/attendance")) return ["attendance"];
-    if (pathname.startsWith("/operations/timetable")) return ["timetable"];
-    if (pathname.startsWith("/operations/tasks")) return ["task-followups"];
-    if (pathname.startsWith("/whiteboard")) return ["whiteboard"];
+
+    const routedTool = ROUTED_TOOLS.find(
+        (tool) =>
+            pathname === tool.route ||
+            pathname.startsWith(`${tool.route}/`)
+    );
+    if (routedTool) return [routedTool.id];
 
     return null;
 }

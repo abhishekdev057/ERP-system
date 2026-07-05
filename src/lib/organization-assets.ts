@@ -221,7 +221,7 @@ export async function listOrganizationAssets(auth: OrganizationAssetAuth): Promi
     );
 }
 
-async function readPublicAsset(assetUrl: string): Promise<Buffer> {
+export async function readPublicAsset(assetUrl: string): Promise<Buffer> {
     const normalized = String(assetUrl || "").trim();
     if (!normalized) throw new Error("Asset file is unavailable.");
 

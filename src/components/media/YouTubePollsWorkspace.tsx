@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { ArrowRight, FileText, RadioTower, RefreshCcw, Vote } from "lucide-react";
+import { SafeImage } from "@/components/ui/SafeImage";
 import toast from "react-hot-toast";
 import {
     buildAllBroadcasts,
@@ -840,17 +841,16 @@ export function YouTubePollsWorkspace() {
                                         }`}
                                     >
                                         <div className="flex items-start gap-4">
-                                            {broadcast.thumbnailUrl ? (
-                                                <img
-                                                    src={broadcast.thumbnailUrl}
-                                                    alt={broadcast.title}
-                                                    className="h-20 w-32 rounded-2xl border border-slate-200 object-cover"
-                                                />
-                                            ) : (
-                                                <div className="flex h-20 w-32 items-center justify-center rounded-2xl border border-slate-200 bg-slate-100 text-xs text-slate-500">
-                                                    Live
-                                                </div>
-                                            )}
+                                            <SafeImage
+                                                src={broadcast.thumbnailUrl}
+                                                alt={broadcast.title}
+                                                className="h-20 w-32 rounded-2xl border border-slate-200 object-cover"
+                                                fallback={
+                                                    <div className="flex h-20 w-32 items-center justify-center rounded-2xl border border-slate-200 bg-slate-100 text-xs text-slate-500">
+                                                        Live
+                                                    </div>
+                                                }
+                                            />
                                             <div className="min-w-0 flex-1">
                                                 <div className="flex items-center justify-between gap-2">
                                                     <p className="line-clamp-2 text-sm font-semibold text-slate-950">{broadcast.title}</p>
