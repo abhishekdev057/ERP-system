@@ -82,9 +82,7 @@ const organizationGroups: NavGroup[] = [
         label: "Overview",
         icon: LayoutDashboard,
         children: [
-            { id: "organization-summary", href: "/org", label: "Organization summary", icon: LayoutDashboard },
             { id: "organization-profile", href: "/org/profile", label: "Organization profile", icon: Building2 },
-            { id: "members", href: "/org/members", label: "Members", icon: Users },
             { id: "app-directory", href: "/org/workspaces", label: "App directory", icon: FolderKanban },
             { id: "command-center", href: "/content-studio", label: "Command Center", icon: Sparkles },
         ],
@@ -108,7 +106,7 @@ const memberGroups: NavGroup[] = [
 const EMPTY_TOOL_IDS: string[] = [];
 
 function itemIsActive(pathname: string, href: string) {
-    if (href === "/org" || href === "/member" || href === "/content-studio") {
+    if (href === "/member" || href === "/content-studio") {
         return pathname === href;
     }
     return pathname === href || pathname.startsWith(`${href}/`);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useSession } from "next-auth/react";
 import toast from "react-hot-toast";
 import {
     Briefcase,
@@ -8,19 +9,24 @@ import {
     ChevronDown,
     Filter,
     GraduationCap,
+    KeyRound,
     LoaderCircle,
     Mail,
+    Plus,
     Search,
     Settings,
     Sparkles,
+    Trash2,
     UserCircle2,
     Users,
+    X,
 } from "lucide-react";
 import { AddressLookupInput, type AddressSuggestion } from "@/components/ui/AddressLookupInput";
 import { ModuleHeader } from "@/components/ui/ModuleHeader";
 import { WorkflowBridge } from "@/components/ui/WorkflowBridge";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { getToolLabel } from "@/lib/tool-registry";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { TOOL_REGISTRY, getToolLabel } from "@/lib/tool-registry";
 
 type Member = {
     id: string;
@@ -49,6 +55,32 @@ type MemberDraft = {
     salaryMonthly: string;
     dateOfJoining: string;
 };
+
+type AddMemberForm = {
+    mode: "email" | "credentials";
+    name: string;
+    email: string;
+    username: string;
+    password: string;
+    designation: string;
+    salaryMonthly: string;
+    dateOfJoining: string;
+    tools: string[];
+};
+
+function buildAddMemberForm(): AddMemberForm {
+    return {
+        mode: "email",
+        name: "",
+        email: "",
+        username: "",
+        password: "",
+        designation: "",
+        salaryMonthly: "",
+        dateOfJoining: "",
+        tools: [],
+    };
+}
 
 const STAFF_ROLES = [
     "PRINCIPAL",
@@ -101,6 +133,9 @@ function MemberSkeletonCard() {
 }
 
 export function MembersWorkspace() {
+    const { data: session } = useSession();
+    const isOrgAdmin = (session?.user as any)?.role === "ORG_ADMIN";
+
     const [members, setMembers] = useState<Member[]>([]);
     const [selectedMember, setSelectedMember] = useState<Member | null>(null);
     const [memberDraft, setMemberDraft] = useState<MemberDraft>(buildDraft(null));
@@ -112,9 +147,27 @@ export function MembersWorkspace() {
     const [locationSuggestion, setLocationSuggestion] = useState<AddressSuggestion | null>(null);
     const [memberTab, setMemberTab] = useState<"profile" | "access">("profile");
 
+    const [orgAllowedTools, setOrgAllowedTools] = useState<string[]>([]);
+    const [showAddModal, setShowAddModal] = useState(false);
+    const [addForm, setAddForm] = useState<AddMemberForm>(() => buildAddMemberForm());
+    const [addingMember, setAddingMember] = useState(false);
+    const [showRemoveConfirm, setShowRemoveConfirm] = useState(false);
+    const [removingMember, setRemovingMember] = useState(false);
+
     useEffect(() => {
         void fetchMembers();
     }, []);
+
+    useEffect(() => {
+        if (!isOrgAdmin) return;
+        fetch("/api/org/profile")
+            .then((res) => (res.ok ? res.json() : null))
+            .then((data) => {
+                const tools = data?.organization?.allowedTools;
+                setOrgAllowedTools(Array.isArray(tools) ? tools : []);
+            })
+            .catch(() => setOrgAllowedTools([]));
+    }, [isOrgAdmin]);
 
     const fetchMembers = async () => {
         try {
@@ -169,6 +222,69 @@ export function MembersWorkspace() {
             toast.error("Failed to update profile.");
         } finally {
             setSaving(false);
+        }
+    };
+
+    const handleAddMember = async () => {
+        const name = addForm.name.trim();
+        if (!name) {
+            toast.error("Enter a name for the new member.");
+            return;
+        }
+        if (addForm.mode === "email" && !addForm.email.trim()) {
+            toast.error("Enter an email address.");
+            return;
+        }
+        if (addForm.mode === "credentials" && (!addForm.username.trim() || !addForm.password)) {
+            toast.error("Enter a username and password.");
+            return;
+        }
+
+        try {
+            setAddingMember(true);
+            const res = await fetch("/api/members", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    mode: addForm.mode,
+                    name,
+                    email: addForm.email.trim(),
+                    username: addForm.username.trim(),
+                    password: addForm.password,
+                    designation: addForm.designation.trim() || null,
+                    salaryMonthly: addForm.salaryMonthly.trim() || null,
+                    dateOfJoining: addForm.dateOfJoining || null,
+                    tools: addForm.tools,
+                }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || "Failed to add member");
+            toast.success("Member added");
+            setShowAddModal(false);
+            setAddForm(buildAddMemberForm());
+            await fetchMembers();
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : "Failed to add member");
+        } finally {
+            setAddingMember(false);
+        }
+    };
+
+    const handleRemoveMember = async () => {
+        if (!selectedMember) return;
+        try {
+            setRemovingMember(true);
+            const res = await fetch(`/api/members/${selectedMember.id}`, { method: "DELETE" });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || "Failed to remove member");
+            toast.success("Member removed");
+            setShowRemoveConfirm(false);
+            setSelectedMember(null);
+            await fetchMembers();
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : "Failed to remove member");
+        } finally {
+            setRemovingMember(false);
         }
     };
 
@@ -228,10 +344,20 @@ export function MembersWorkspace() {
                         </span>
                     </div>
                     <div className="ml-auto flex shrink-0 items-center gap-2">
-                        <a href="/org/members" className="btn btn-secondary text-xs">
+                        <a href="/org/tools" className="btn btn-secondary text-xs">
                             <Settings className="mr-1.5 h-4 w-4" />
-                            Manage in Org
+                            Tool Access
                         </a>
+                        {isOrgAdmin ? (
+                            <button
+                                type="button"
+                                onClick={() => setShowAddModal(true)}
+                                className="btn btn-primary text-xs"
+                            >
+                                <Plus className="mr-1.5 h-4 w-4" />
+                                Add Member
+                            </button>
+                        ) : null}
                     </div>
                 </div>
 
@@ -338,9 +464,11 @@ export function MembersWorkspace() {
                                     <p className="text-sm font-semibold text-slate-700">Select a staff member</p>
                                     <p className="mt-1 text-xs text-slate-400">Click any person to view and edit their profile.</p>
                                 </div>
-                                <a href="/org/members" className="btn btn-secondary text-xs">
-                                    <Settings className="mr-1.5 h-4 w-4" /> Manage in Org
-                                </a>
+                                {isOrgAdmin ? (
+                                    <button type="button" onClick={() => setShowAddModal(true)} className="btn btn-primary text-xs">
+                                        <Plus className="mr-1.5 h-4 w-4" /> Add Member
+                                    </button>
+                                ) : null}
                             </div>
                         ) : detailsLoading ? (
                             <div className="flex flex-1 items-center justify-center">
@@ -374,6 +502,16 @@ export function MembersWorkspace() {
                                             </span>
                                         </div>
                                     </div>
+                                    {isOrgAdmin && selectedMember.role !== "ORG_ADMIN" ? (
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowRemoveConfirm(true)}
+                                            className="btn btn-ghost text-xs text-rose-600 hover:bg-rose-50"
+                                        >
+                                            <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+                                            Remove
+                                        </button>
+                                    ) : null}
                                     <button
                                         type="button"
                                         onClick={handleSaveMember}
@@ -593,8 +731,8 @@ export function MembersWorkspace() {
                                             <a href="/content-studio/students" className="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-blue-200 hover:text-blue-700">
                                                 <GraduationCap className="h-3.5 w-3.5" /> Students Hub
                                             </a>
-                                            <a href="/org/members" className="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-blue-200 hover:text-blue-700">
-                                                <Users className="h-3.5 w-3.5" /> Org Settings
+                                            <a href="/org/profile" className="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-blue-200 hover:text-blue-700">
+                                                <Users className="h-3.5 w-3.5" /> Organization Profile
                                             </a>
                                         </div>
                                     </div>
@@ -616,8 +754,162 @@ export function MembersWorkspace() {
                     { label: "Students Hub", href: "/content-studio/students", icon: GraduationCap, description: "assign staff to students" },
                     { label: "Tool Access", href: "/org/tools", icon: Settings, description: "enable modules per member" },
                     { label: "Media Studio", href: "/content-studio/media", icon: Sparkles, description: "generate staff content" },
-                    { label: "Org Settings", href: "/org/members", icon: Users, description: "invite or remove members" },
+                    { label: "Organization Profile", href: "/org/profile", icon: Users, description: "institute identity and access" },
                 ]}
+            />
+
+            {showAddModal ? (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4">
+                    <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-[28px] border border-slate-200 bg-white p-6 shadow-[0_32px_90px_-40px_rgba(15,23,42,0.5)]">
+                        <div className="flex items-center justify-between">
+                            <h2 className="text-base font-extrabold text-slate-950">Add a staff member</h2>
+                            <button type="button" onClick={() => setShowAddModal(false)} className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+                                <X className="h-4 w-4" />
+                            </button>
+                        </div>
+
+                        <div className="mt-4 grid grid-cols-2 gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setAddForm((current) => ({ ...current, mode: "email" }))}
+                                className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                                    addForm.mode === "email" ? "border-blue-600 bg-blue-600 text-white" : "border-slate-200 bg-white text-slate-600"
+                                }`}
+                            >
+                                <Mail className="h-3.5 w-3.5" /> Invite by email
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setAddForm((current) => ({ ...current, mode: "credentials" }))}
+                                className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                                    addForm.mode === "credentials" ? "border-blue-600 bg-blue-600 text-white" : "border-slate-200 bg-white text-slate-600"
+                                }`}
+                            >
+                                <KeyRound className="h-3.5 w-3.5" /> Username &amp; password
+                            </button>
+                        </div>
+
+                        <div className="mt-4 space-y-3">
+                            <label className="block space-y-1">
+                                <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">Full name</span>
+                                <input
+                                    value={addForm.name}
+                                    onChange={(event) => setAddForm((current) => ({ ...current, name: event.target.value }))}
+                                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-100/70"
+                                />
+                            </label>
+
+                            {addForm.mode === "email" ? (
+                                <label className="block space-y-1">
+                                    <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">Email</span>
+                                    <input
+                                        type="email"
+                                        value={addForm.email}
+                                        onChange={(event) => setAddForm((current) => ({ ...current, email: event.target.value }))}
+                                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-100/70"
+                                    />
+                                </label>
+                            ) : (
+                                <div className="grid gap-3 sm:grid-cols-2">
+                                    <label className="block space-y-1">
+                                        <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">Username</span>
+                                        <input
+                                            value={addForm.username}
+                                            onChange={(event) => setAddForm((current) => ({ ...current, username: event.target.value }))}
+                                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-100/70"
+                                        />
+                                    </label>
+                                    <label className="block space-y-1">
+                                        <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">Password</span>
+                                        <input
+                                            type="text"
+                                            value={addForm.password}
+                                            onChange={(event) => setAddForm((current) => ({ ...current, password: event.target.value }))}
+                                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-100/70"
+                                        />
+                                    </label>
+                                </div>
+                            )}
+
+                            <div className="grid gap-3 sm:grid-cols-2">
+                                <label className="block space-y-1">
+                                    <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">Designation</span>
+                                    <input
+                                        value={addForm.designation}
+                                        onChange={(event) => setAddForm((current) => ({ ...current, designation: event.target.value }))}
+                                        placeholder="Optional"
+                                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-100/70"
+                                    />
+                                </label>
+                                <label className="block space-y-1">
+                                    <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">Salary / month</span>
+                                    <input
+                                        value={addForm.salaryMonthly}
+                                        onChange={(event) => setAddForm((current) => ({ ...current, salaryMonthly: event.target.value }))}
+                                        placeholder="Optional"
+                                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-100/70"
+                                    />
+                                </label>
+                            </div>
+
+                            <label className="block space-y-1">
+                                <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">Hire date</span>
+                                <input
+                                    type="date"
+                                    value={addForm.dateOfJoining}
+                                    onChange={(event) => setAddForm((current) => ({ ...current, dateOfJoining: event.target.value }))}
+                                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-100/70"
+                                />
+                            </label>
+
+                            {orgAllowedTools.length ? (
+                                <div>
+                                    <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">App access</span>
+                                    <div className="mt-1.5 grid max-h-40 grid-cols-2 gap-1.5 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-2.5">
+                                        {TOOL_REGISTRY.filter((tool) => orgAllowedTools.includes(tool.id)).map((tool) => (
+                                            <label key={tool.id} className="flex items-center gap-1.5 text-xs text-slate-700">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={addForm.tools.includes(tool.id)}
+                                                    onChange={(event) =>
+                                                        setAddForm((current) => ({
+                                                            ...current,
+                                                            tools: event.target.checked
+                                                                ? [...current.tools, tool.id]
+                                                                : current.tools.filter((id) => id !== tool.id),
+                                                        }))
+                                                    }
+                                                />
+                                                {tool.id === "library" ? "Books" : tool.shortLabel}
+                                            </label>
+                                        ))}
+                                    </div>
+                                </div>
+                            ) : null}
+                        </div>
+
+                        <div className="mt-6 flex items-center justify-end gap-2">
+                            <button type="button" onClick={() => setShowAddModal(false)} className="btn btn-ghost text-xs">
+                                Cancel
+                            </button>
+                            <button type="button" onClick={handleAddMember} disabled={addingMember} className="btn btn-primary text-xs">
+                                {addingMember ? <LoaderCircle className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Plus className="mr-1.5 h-3.5 w-3.5" />}
+                                Add member
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            ) : null}
+
+            <ConfirmDialog
+                open={showRemoveConfirm}
+                title="Remove this staff member?"
+                description={`${selectedMember?.name || "This member"} will lose access immediately. This can't be undone.`}
+                confirmLabel="Remove"
+                variant="danger"
+                loading={removingMember}
+                onConfirm={handleRemoveMember}
+                onCancel={() => setShowRemoveConfirm(false)}
             />
         </div>
     );

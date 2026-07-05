@@ -20,7 +20,7 @@ export default function YouTubeCommentsPage() {
                 actions={[
                     { href: "/content-studio/youtube", label: "Overview", tone: "secondary" },
                     { href: "/content-studio/youtube/polls", label: "Poll Command", tone: "ghost" },
-                    { href: "/org", label: "My Org", tone: "ghost" },
+                    { href: "/org/profile", label: "My Org", tone: "ghost" },
                 ]}
                 beforeContent={<YouTubeSectionNav />}
             >

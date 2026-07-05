@@ -32,6 +32,7 @@ const LEGACY_ROUTE_REDIRECTS = new Map<string, string>([
     ["/image-to-pdf", "/content-studio/extractor"],
     ["/generate", "/content-studio/extractor"],
     ["/history", "/content-studio"],
+    ["/org/members", "/content-studio/members"],
 ]);
 
 export default withAuth(

@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { enforceToolAccess } from "@/lib/api-auth";
+import { enforceToolAccess, requireSession } from "@/lib/api-auth";
+
+function invalidateMembersCache(organizationId: string) {
+    (globalThis as typeof globalThis & {
+        __membersApiCache?: Map<string, unknown>;
+    }).__membersApiCache?.delete(organizationId);
+}
 
 export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
     try {
@@ -92,5 +98,30 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
         if (error instanceof Response) return error;
         console.error("GET /api/members/[id] error:", error);
         return NextResponse.json({ error: "Failed to fetch member" }, { status: 500 });
+    }
+}
+
+export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
+    try {
+        const auth = await requireSession();
+        if (auth.role !== "ORG_ADMIN" || !auth.organizationId) {
+            return NextResponse.json({ error: "Only organization admins can remove members" }, { status: 403 });
+        }
+
+        const target = await prisma.user.findUnique({ where: { id: params.id } });
+        if (!target || target.organizationId !== auth.organizationId) {
+            return NextResponse.json({ error: "Member not found" }, { status: 404 });
+        }
+        if (target.role === "ORG_ADMIN") {
+            return NextResponse.json({ error: "Organization admins cannot be removed here" }, { status: 400 });
+        }
+
+        await prisma.user.delete({ where: { id: params.id } });
+        invalidateMembersCache(auth.organizationId);
+        return NextResponse.json({ success: true });
+    } catch (error: any) {
+        if (error instanceof Response) return error;
+        console.error("DELETE /api/members/[id] error:", error);
+        return NextResponse.json({ error: "Failed to remove member" }, { status: 500 });
     }
 }

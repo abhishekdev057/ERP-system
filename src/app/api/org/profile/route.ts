@@ -12,6 +12,7 @@ const organizationProfileSelect = {
     id: true,
     name: true,
     logo: true,
+    allowedTools: true,
     orgType: true,
     tagline: true,
     description: true,

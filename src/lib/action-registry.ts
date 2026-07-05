@@ -263,12 +263,12 @@ const STATIC_ACTION_REGISTRY: NexoraAction[] = [
     {
         id: "go-org",
         label: "Open Org Settings",
-        description: "Institution profile, members, and tool access",
+        description: "Institution profile and tool access",
         module: "settings",
         category: "navigate",
         keywords: ["org", "organization", "settings", "workspace", "institute"],
         hint: "Route",
-        route: "/org",
+        route: "/org/profile",
     },
     {
         id: "go-org-tools",
@@ -288,7 +288,7 @@ const STATIC_ACTION_REGISTRY: NexoraAction[] = [
         category: "navigate",
         keywords: ["org members", "workspace members", "add member", "team"],
         hint: "Route",
-        route: "/org/members",
+        route: "/content-studio/members",
     },
     {
         id: "go-operations",

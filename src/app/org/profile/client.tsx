@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
     BookOpen,
     Building2,
+    CheckCircle2,
     FileText,
     Globe,
     GraduationCap,
@@ -26,11 +27,13 @@ import {
     buildOrganizationAiContext,
     computeOrganizationProfileCompletion,
 } from "@/lib/organization-profile";
+import { TOOL_REGISTRY, normalizeToolIds } from "@/lib/tool-registry";
 
 type OrganizationProfilePageData = {
     id: string;
     name: string;
     logo: string | null;
+    allowedTools: string[];
     orgType: string | null;
     tagline: string | null;
     description: string | null;
@@ -54,6 +57,7 @@ type OrganizationProfilePageData = {
         pdfDocuments: number;
         books: number;
         users: number;
+        generatedMedia: number;
     };
 };
 
@@ -232,7 +236,13 @@ export default function OrganizationProfileClient({ organization }: Props) {
         { label: "Team Members", value: organization._count.users, icon: Building2 },
         { label: "Workspace Documents", value: organization._count.pdfDocuments, icon: FileText },
         { label: "Library Files", value: organization._count.books, icon: BookOpen },
+        { label: "Generated Media", value: organization._count.generatedMedia, icon: Sparkles },
     ];
+
+    const enabledTools = useMemo(
+        () => TOOL_REGISTRY.filter((tool) => normalizeToolIds(organization.allowedTools).includes(tool.id)),
+        [organization.allowedTools]
+    );
 
     return (
         <div className="space-y-8">
@@ -271,7 +281,7 @@ export default function OrganizationProfileClient({ organization }: Props) {
                 </div>
             </header>
 
-            <section className="grid gap-4 md:grid-cols-3">
+            <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                 {infoCards.map((card) => (
                     <div key={card.label} className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
                         <div className="flex items-center gap-3">
@@ -285,6 +295,33 @@ export default function OrganizationProfileClient({ organization }: Props) {
                         </div>
                     </div>
                 ))}
+            </section>
+
+            <section className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 className="text-lg font-bold text-slate-950">Workspace coverage</h2>
+                        <p className="mt-1 text-sm text-slate-600">Product areas currently assigned by the system administrator.</p>
+                    </div>
+                    <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-600">
+                        {enabledTools.length} available
+                    </span>
+                </div>
+                {enabledTools.length ? (
+                    <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        {enabledTools.map((tool) => (
+                            <div key={tool.id} className="flex items-start gap-2.5 rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5">
+                                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                                <div className="min-w-0">
+                                    <p className="text-sm font-semibold text-slate-900">{tool.id === "library" ? "Books" : tool.shortLabel}</p>
+                                    <p className="mt-0.5 text-xs text-slate-500">{tool.description}</p>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                ) : (
+                    <p className="mt-5 text-sm text-slate-500">No workspaces have been granted by system administration yet.</p>
+                )}
             </section>
 
             <div className="grid gap-6 xl:grid-cols-[minmax(0,1.55fr)_minmax(320px,0.95fr)]">
@@ -602,10 +639,10 @@ export default function OrganizationProfileClient({ organization }: Props) {
                         direction="vertical"
                         links={[
                             { label: "AI Knowledge Base", href: "/org/knowledge", icon: Sparkles, description: "Manage what's indexed and retrain the AI" },
+                            { label: "Staff & Members", href: "/content-studio/members", icon: Building2, description: "Add, edit, and remove team members" },
                             { label: "Question Extractor", href: "/content-studio/extractor", icon: FileText, description: "Extract questions and generate slides" },
                             { label: "Media Studio", href: "/content-studio/media", icon: Sparkles, description: "Generate AI visuals with institute context" },
                             { label: "Tool Hub", href: "/content-studio", icon: BookOpen, description: "All studio workspaces in one place" },
-                            { label: "Org Overview", href: "/org", icon: Building2, description: "Members, tools, and KPIs" },
                         ]}
                     />
                 </aside>
