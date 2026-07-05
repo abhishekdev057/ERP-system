@@ -259,6 +259,19 @@ function sanitizePromptFragment(input: string, maxLength: number): string {
     return input.replace(/\s+/g, " ").trim().slice(0, maxLength);
 }
 
+// Unlike sanitizePromptFragment (a hard slice, meant for short single-phrase
+// fragments), this is for longer human-readable messages built by joining
+// multiple AI-generated sentences — it breaks on a word boundary and marks
+// the cut with an ellipsis instead of stopping mid-word with no indication.
+function truncateReadable(input: string, maxLength: number): string {
+    const normalized = input.replace(/\s+/g, " ").trim();
+    if (normalized.length <= maxLength) return normalized;
+    const cut = normalized.slice(0, maxLength);
+    const lastSpace = cut.lastIndexOf(" ");
+    const safe = lastSpace > maxLength * 0.6 ? cut.slice(0, lastSpace) : cut;
+    return `${safe.replace(/[.,;:]+$/, "")}…`;
+}
+
 function sanitizeReferenceName(input: string | undefined): string {
     return sanitizePromptFragment(String(input || "").replace(/[^\w.\- ]+/g, " "), 120);
 }
@@ -1576,7 +1589,7 @@ Return:
     return {
         passes: Boolean(parsed?.passes),
         issues: Array.isArray(parsed?.issues)
-            ? parsed.issues.map((item) => sanitizePromptFragment(String(item || ""), 140)).filter(Boolean)
+            ? parsed.issues.map((item) => truncateReadable(String(item || ""), 200)).filter(Boolean)
             : [],
         observedVisibleText: Array.isArray(parsed?.observedVisibleText)
             ? parsed.observedVisibleText.map((item) => sanitizePromptFragment(String(item || ""), 60)).filter(Boolean)
@@ -1792,10 +1805,13 @@ async function generateGeminiImageAsset(input: {
                 });
 
                 if (!validation.passes) {
-                    lastError = sanitizePromptFragment(
-                        validation.issues.join(" ") ||
+                    const combinedIssues = validation.issues
+                        .map((issue) => issue.replace(/[.…]+$/, ""))
+                        .join(". ");
+                    lastError = truncateReadable(
+                        combinedIssues ||
                         "Generated image drifted away from the required text or logo constraints.",
-                        220
+                        300
                     );
                     continue;
                 }

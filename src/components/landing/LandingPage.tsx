@@ -447,10 +447,6 @@ export function LandingPage() {
                             <Sparkles className="h-4 w-4" />
                             Get Started Free
                         </Link>
-                        <Link href="/auth/signin"
-                            className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-7 py-3.5 text-[14px] font-bold text-slate-700 shadow-sm transition hover:border-slate-300 hover:shadow-md">
-                            Sign In to Dashboard
-                        </Link>
                     </div>
 
                     {/* Hero Visual */}
@@ -746,7 +742,7 @@ export function LandingPage() {
                             <Link href="/auth/signin"
                                 className="inline-flex items-center gap-2 rounded-full bg-white px-8 py-4 text-[14px] font-bold text-slate-900 shadow-xl transition hover:scale-[1.03] hover:shadow-2xl">
                                 <Sparkles className="h-4 w-4 text-sky-600" />
-                                Start for Free
+                                Get Started Free
                             </Link>
                         </div>
                     </div>
@@ -763,7 +759,6 @@ export function LandingPage() {
                             <span className="text-[11px] text-slate-400">by Sigma Fusion</span>
                         </div>
                         <p className="text-[11px] text-slate-400">© 2026 Sigma Fusion. All rights reserved.</p>
-                        <Link href="/auth/signin" className="text-[12px] font-semibold text-sky-600 transition hover:text-sky-700">Sign In →</Link>
                     </div>
                 </footer>
             </div>
