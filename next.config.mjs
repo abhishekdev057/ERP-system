@@ -47,7 +47,7 @@ const nextConfig = {
                     // YouTube (i.ytimg.com, yt3.*), Meta (fbcdn/cdninstagram, dynamic
                     // per-region subdomains so these need wildcards), X (twimg.com),
                     // Telegram (api.telegram.org file downloads), Google account photos.
-                    "img-src 'self' data: blob: https://lh3.googleusercontent.com https://i.ytimg.com https://yt3.ggpht.com https://yt3.googleusercontent.com https://*.fbcdn.net https://*.cdninstagram.com https://graph.facebook.com https://pbs.twimg.com https://abs.twimg.com https://api.telegram.org",
+                    "img-src 'self' data: blob: https://lh3.googleusercontent.com https://i.ytimg.com https://yt3.ggpht.com https://yt3.googleusercontent.com https://*.fbcdn.net https://*.cdninstagram.com https://graph.facebook.com https://pbs.twimg.com https://abs.twimg.com https://api.telegram.org https://static.whatsapp.net",
                     "connect-src 'self' https://accounts.google.com https://graph.facebook.com",
                     "frame-src 'self' blob: https://accounts.google.com https://www.youtube.com https://www.facebook.com",
                     "object-src 'none'",

@@ -17,6 +17,7 @@ import {
     Sparkles,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import { SafeImage } from "@/components/ui/SafeImage";
 import { WorkflowBridge } from "@/components/ui/WorkflowBridge";
 import {
     BRAND_TONE_OPTIONS,
@@ -291,17 +292,16 @@ export default function OrganizationProfileClient({ organization }: Props) {
                     <section className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm">
                         <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
                             <div className="flex items-start gap-4">
-                                {logo ? (
-                                    <img
-                                        src={logo}
-                                        alt={form.name || organization.name}
-                                        className="h-24 w-24 rounded-3xl border border-slate-200 bg-white object-contain p-3"
-                                    />
-                                ) : (
-                                    <div className="flex h-24 w-24 items-center justify-center rounded-3xl bg-slate-100">
-                                        <Building2 className="h-10 w-10 text-slate-400" />
-                                    </div>
-                                )}
+                                <SafeImage
+                                    src={logo}
+                                    alt={form.name || organization.name}
+                                    className="h-24 w-24 rounded-3xl border border-slate-200 bg-white object-contain p-3"
+                                    fallback={
+                                        <div className="flex h-24 w-24 items-center justify-center rounded-3xl bg-slate-100">
+                                            <Building2 className="h-10 w-10 text-slate-400" />
+                                        </div>
+                                    }
+                                />
                                 <div className="space-y-2">
                                     <h2 className="text-lg font-bold text-slate-950">Identity and contact</h2>
                                     <p className="max-w-2xl text-sm text-slate-600">

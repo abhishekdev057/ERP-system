@@ -27,6 +27,7 @@ import { ModuleHeader } from "@/components/ui/ModuleHeader";
 import { WorkflowBridge } from "@/components/ui/WorkflowBridge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { SafeImage } from "@/components/ui/SafeImage";
 
 type Student = {
     id: string;
@@ -720,13 +721,16 @@ export function StudentsWorkspace() {
                             <>
                                 {/* Profile hero */}
                                 <div className="flex shrink-0 items-center gap-4 border-b border-slate-100 px-5 py-3">
-                                    {selectedStudent.photoUrl ? (
-                                        <img src={selectedStudent.photoUrl} alt={selectedStudent.name} className="h-10 w-10 shrink-0 rounded-xl object-cover shadow" />
-                                    ) : (
-                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[linear-gradient(135deg,#8b5cf6,#6366f1)] text-base font-semibold text-white shadow">
-                                            {selectedStudent.name.charAt(0)}
-                                        </div>
-                                    )}
+                                    <SafeImage
+                                        src={selectedStudent.photoUrl}
+                                        alt={selectedStudent.name}
+                                        className="h-10 w-10 shrink-0 rounded-xl object-cover shadow"
+                                        fallback={
+                                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[linear-gradient(135deg,#8b5cf6,#6366f1)] text-base font-semibold text-white shadow">
+                                                {selectedStudent.name.charAt(0)}
+                                            </div>
+                                        }
+                                    />
                                     <div className="min-w-0 flex-1">
                                         {selectedStudent.studentCode ? (
                                             <p className="text-[9px] font-bold uppercase tracking-[0.24em] text-violet-500">{selectedStudent.studentCode}</p>
@@ -1072,7 +1076,16 @@ export function StudentsWorkspace() {
                                                 {selectedStudent.photoUrl ? (
                                                     <div className="mt-4 rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
                                                         <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Primary Photo</p>
-                                                        <img src={selectedStudent.photoUrl} alt={selectedStudent.name} className="mt-3 h-40 w-full rounded-2xl object-cover" />
+                                                        <SafeImage
+                                                            src={selectedStudent.photoUrl}
+                                                            alt={selectedStudent.name}
+                                                            className="mt-3 h-40 w-full rounded-2xl object-cover"
+                                                            fallback={
+                                                                <div className="mt-3 flex h-40 w-full items-center justify-center rounded-2xl bg-slate-100 text-xs font-semibold text-slate-400">
+                                                                    Photo unavailable
+                                                                </div>
+                                                            }
+                                                        />
                                                     </div>
                                                 ) : null}
                                                 {selectedStudent.galleryImageUrls?.length ? (
@@ -1080,7 +1093,15 @@ export function StudentsWorkspace() {
                                                         <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Reference Gallery</p>
                                                         <div className="mt-3 grid grid-cols-2 gap-3">
                                                             {selectedStudent.galleryImageUrls.map((imageUrl) => (
-                                                                <img key={imageUrl} src={imageUrl} alt="Student reference" className="h-28 w-full rounded-2xl object-cover" />
+                                                                <SafeImage
+                                                                    key={imageUrl}
+                                                                    src={imageUrl}
+                                                                    alt="Student reference"
+                                                                    className="h-28 w-full rounded-2xl object-cover"
+                                                                    fallback={
+                                                                        <div className="h-28 w-full rounded-2xl bg-slate-100" />
+                                                                    }
+                                                                />
                                                             ))}
                                                         </div>
                                                     </div>

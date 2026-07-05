@@ -19,6 +19,7 @@ import {
 } from "@/lib/organization-profile";
 import { TOOL_REGISTRY, normalizeToolIds } from "@/lib/tool-registry";
 import { PageSection, PageShell } from "@/components/ui/PageShell";
+import { SafeImage } from "@/components/ui/SafeImage";
 
 function OrgOfflineState({ reason }: { reason: "network" | "not_found" }) {
     return (
@@ -86,11 +87,11 @@ export default async function OrgOverviewPage() {
     return (
         <PageShell className="nx-org-overview">
             <header className="nx-org-identity">
-                {org.logo ? (
-                    <img src={org.logo} alt={org.name} />
-                ) : (
-                    <span className="nx-org-logo-placeholder"><Building2 aria-hidden="true" /></span>
-                )}
+                <SafeImage
+                    src={org.logo}
+                    alt={org.name}
+                    fallback={<span className="nx-org-logo-placeholder"><Building2 aria-hidden="true" /></span>}
+                />
                 <div>
                     <h1>{org.name}</h1>
                     <p>{org.tagline || org.description || "Organization workspace and operating context."}</p>
