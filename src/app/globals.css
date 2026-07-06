@@ -916,8 +916,8 @@ a {
 .dashboard-panel-head h2 {
     margin: 0;
     color: var(--text-primary);
-    font-weight: 850;
-    letter-spacing: -0.025em;
+    font-weight: 700;
+    letter-spacing: -0.015em;
 }
 
 .dashboard-command-title h1 {
@@ -1635,8 +1635,8 @@ a {
     margin: 0.12rem 0 0;
     color: var(--text-primary);
     font-size: 0.98rem;
-    font-weight: 800;
-    letter-spacing: -0.015em;
+    font-weight: 700;
+    letter-spacing: -0.01em;
 }
 
 .suite-category-list,
@@ -2441,10 +2441,11 @@ a {
 .workspace-hero-copy h1 {
     margin: 0.35rem 0 0;
     color: var(--text-primary);
+    font-family: var(--font-display), Georgia, serif;
     font-size: clamp(1.5rem, 2.4vw, 2.25rem);
-    font-weight: 850;
-    letter-spacing: -0.035em;
-    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    line-height: 1.12;
 }
 
 .workspace-hero-copy > p:not(.suite-kicker):not(.workspace-hero-helper) {
