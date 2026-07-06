@@ -4,61 +4,90 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import toast from "react-hot-toast";
-import { CheckCircle2, Clock3, Hammer, Loader2, XCircle } from "lucide-react";
+import { CheckCircle2, Clock3, Globe, Hammer, Loader2, Upload, XCircle } from "lucide-react";
 import { AppIcon } from "@/components/apps/AppIcon";
 import { TOOL_REGISTRY } from "@/lib/tool-registry";
 
 const TOOL_LABEL_BY_ID = new Map(TOOL_REGISTRY.map((tool) => [tool.id, tool.label]));
 
+type RequestStatus = "REQUESTED" | "IN_PROGRESS" | "DELIVERED" | "CONNECTED" | "REJECTED";
+
 type AppRequestRecord = {
     id: string;
     toolId: string;
-    status: "REQUESTED" | "IN_PROGRESS" | "DELIVERED" | "REJECTED";
+    status: RequestStatus;
     note: string | null;
     adminNote: string | null;
-    liveUrl: string | null;
+    downloadUrl: string | null;
     credentialsNote: string | null;
     requestedAt: string;
     deliveredAt: string | null;
-    organization: { id: string; name: string };
+    connectedAt: string | null;
+    organization: { id: string; name: string; websiteDomain: string | null; websiteDomainStatus: string | null };
     requestedBy: { id: string; name: string | null; email: string | null } | null;
 };
 
-const STATUS_ORDER: AppRequestRecord["status"][] = ["REQUESTED", "IN_PROGRESS", "DELIVERED", "REJECTED"];
+const STATUS_ORDER: RequestStatus[] = ["REQUESTED", "IN_PROGRESS", "DELIVERED", "CONNECTED", "REJECTED"];
 
-const STATUS_META: Record<AppRequestRecord["status"], { label: string; className: string; icon: typeof Clock3 }> = {
+const STATUS_META: Record<RequestStatus, { label: string; className: string; icon: typeof Clock3 }> = {
     REQUESTED: { label: "Requested", className: "border-parchment-line bg-parchment-deep text-marigold", icon: Clock3 },
     IN_PROGRESS: { label: "In progress", className: "border-marigold/30 bg-[#f6e8c8] text-[#a66f16]", icon: Hammer },
-    DELIVERED: { label: "Delivered", className: "border-emerald-200 bg-emerald-50 text-emerald-700", icon: CheckCircle2 },
+    DELIVERED: { label: "Ready to download", className: "border-marigold/30 bg-[#f6e8c8] text-[#a66f16]", icon: Upload },
+    CONNECTED: { label: "Connected", className: "border-emerald-200 bg-emerald-50 text-emerald-700", icon: CheckCircle2 },
     REJECTED: { label: "Rejected", className: "border-seal/25 bg-[#f5e6e2] text-seal", icon: XCircle },
 };
 
-function DeliverForm({ onSubmit, busy }: { onSubmit: (liveUrl: string, credentialsNote: string) => void; busy: boolean }) {
-    const [liveUrl, setLiveUrl] = useState("");
+function DeliverForm({
+    onUpload,
+    onSubmitUrl,
+    busy,
+}: {
+    onUpload: (file: File) => void;
+    onSubmitUrl: (downloadUrl: string, credentialsNote: string) => void;
+    busy: boolean;
+}) {
+    const [downloadUrl, setDownloadUrl] = useState("");
     const [credentialsNote, setCredentialsNote] = useState("");
+
     return (
-        <div className="mt-3 space-y-2 rounded-xl border border-parchment-line bg-white p-3">
+        <div className="mt-3 space-y-3 rounded-xl border border-parchment-line bg-white p-3">
+            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-parchment-line bg-parchment-deep px-3 py-3 text-xs font-bold text-ink hover:border-marigold">
+                <Upload className="h-3.5 w-3.5" />
+                Upload build file (APK / IPA / installer)
+                <input
+                    type="file"
+                    className="hidden"
+                    disabled={busy}
+                    onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        if (file) onUpload(file);
+                    }}
+                />
+            </label>
+            <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-ink-soft">
+                <span className="h-px flex-1 bg-parchment-line" /> or paste a link <span className="h-px flex-1 bg-parchment-line" />
+            </div>
             <input
-                value={liveUrl}
-                onChange={(event) => setLiveUrl(event.target.value)}
-                placeholder="Live URL (app store link, website URL, etc.)"
+                value={downloadUrl}
+                onChange={(event) => setDownloadUrl(event.target.value)}
+                placeholder="Download URL (app store link, hosted file, etc.)"
                 className="w-full rounded-lg border border-parchment-line px-3 py-2 text-xs outline-none focus:border-marigold"
             />
             <textarea
                 value={credentialsNote}
                 onChange={(event) => setCredentialsNote(event.target.value)}
-                placeholder="Access notes for the org (login steps, credentials, etc.)"
+                placeholder="Setup notes for the org (install steps, login, etc.)"
                 rows={2}
                 className="w-full rounded-lg border border-parchment-line px-3 py-2 text-xs outline-none focus:border-marigold"
             />
             <button
                 type="button"
-                disabled={busy}
-                onClick={() => onSubmit(liveUrl, credentialsNote)}
+                disabled={busy || !downloadUrl.trim()}
+                onClick={() => onSubmitUrl(downloadUrl, credentialsNote)}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-ink px-3 py-2 text-xs font-bold text-white disabled:opacity-60"
             >
                 {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-                Mark delivered
+                Save link as ready to download
             </button>
         </div>
     );
@@ -129,6 +158,55 @@ export default function AdminAppRequestsPage() {
         }
     }
 
+    async function uploadBuild(id: string, file: File) {
+        setBusyId(id);
+        try {
+            const formData = new FormData();
+            formData.append("file", file);
+            const response = await fetch(`/api/admin/app-requests/${id}/upload`, { method: "POST", body: formData });
+            const json = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                toast.error(json?.error || "Upload failed.");
+                return;
+            }
+            setRequests((prev) => prev.map((request) => (request.id === id ? { ...request, ...json.request } : request)));
+            toast.success("Build uploaded — ready to download.");
+            setDeliveringId(null);
+        } catch {
+            toast.error("Upload failed.");
+        } finally {
+            setBusyId(null);
+        }
+    }
+
+    async function markDomainActive(organizationId: string) {
+        setBusyId(organizationId);
+        try {
+            const response = await fetch(`/api/admin/organizations/${organizationId}/website-domain`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ websiteDomainStatus: "active" }),
+            });
+            const json = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                toast.error(json?.error || "Update failed.");
+                return;
+            }
+            setRequests((prev) =>
+                prev.map((request) =>
+                    request.organization.id === organizationId
+                        ? { ...request, organization: { ...request.organization, websiteDomainStatus: json.websiteDomainStatus } }
+                        : request
+                )
+            );
+            toast.success("Domain marked active.");
+        } catch {
+            toast.error("Update failed.");
+        } finally {
+            setBusyId(null);
+        }
+    }
+
     if (status === "loading" || loading) {
         return (
             <div className="page-container flex min-h-[60vh] flex-col items-center justify-center gap-4">
@@ -151,7 +229,7 @@ export default function AdminAppRequestsPage() {
                     <h1 className="heading-xl">App & Website Requests</h1>
                     <p className="max-w-3xl text-sm text-slate-500">
                         Custom mobile apps and websites institutes have requested — move each through Requested →
-                        In progress → Delivered. Marking one delivered also grants it to the organization automatically.
+                        In progress → Ready to download, then the institute confirms Connected once it&apos;s set up.
                     </p>
                 </div>
                 <span className="rounded-full border border-parchment-line bg-white px-3 py-1.5 text-xs font-bold text-ink">
@@ -169,6 +247,7 @@ export default function AdminAppRequestsPage() {
                         const meta = STATUS_META[request.status];
                         const StatusIcon = meta.icon;
                         const busy = busyId === request.id;
+                        const isWebsite = request.toolId === "institute-website";
                         return (
                             <article key={request.id} className="rounded-2xl border border-parchment-line bg-parchment-card p-4">
                                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -192,11 +271,33 @@ export default function AdminAppRequestsPage() {
                                     </span>
                                 </div>
 
-                                {request.status === "DELIVERED" && request.liveUrl ? (
+                                {isWebsite && request.organization.websiteDomain ? (
+                                    <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-parchment-line bg-white p-3">
+                                        <Globe className="h-3.5 w-3.5 text-marigold" />
+                                        <span className="text-xs font-bold text-ink">{request.organization.websiteDomain}</span>
+                                        {request.organization.websiteDomainStatus === "active" ? (
+                                            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">Active</span>
+                                        ) : (
+                                            <>
+                                                <span className="rounded-full border border-parchment-line bg-parchment-deep px-2 py-0.5 text-[10px] font-bold text-marigold">Pending DNS</span>
+                                                <button
+                                                    type="button"
+                                                    disabled={busyId === request.organization.id}
+                                                    onClick={() => markDomainActive(request.organization.id)}
+                                                    className="ml-auto rounded-lg border border-parchment-line px-2.5 py-1 text-[11px] font-bold text-ink hover:border-marigold"
+                                                >
+                                                    Mark domain active
+                                                </button>
+                                            </>
+                                        )}
+                                    </div>
+                                ) : null}
+
+                                {(request.status === "DELIVERED" || request.status === "CONNECTED") && request.downloadUrl ? (
                                     <p className="mt-3 text-xs text-emerald-700">
-                                        Live at{" "}
-                                        <a href={request.liveUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2">
-                                            {request.liveUrl}
+                                        Download at{" "}
+                                        <a href={request.downloadUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+                                            {request.downloadUrl}
                                         </a>
                                     </p>
                                 ) : null}
@@ -218,7 +319,7 @@ export default function AdminAppRequestsPage() {
                                             onClick={() => setDeliveringId(deliveringId === request.id ? null : request.id)}
                                             className="inline-flex items-center gap-1.5 rounded-lg bg-ink px-3 py-2 text-xs font-bold text-white"
                                         >
-                                            Mark delivered
+                                            Mark ready to download
                                         </button>
                                         <button
                                             type="button"
@@ -234,8 +335,9 @@ export default function AdminAppRequestsPage() {
                                 {deliveringId === request.id ? (
                                     <DeliverForm
                                         busy={busy}
-                                        onSubmit={(liveUrl, credentialsNote) =>
-                                            updateRequest(request.id, { status: "DELIVERED", liveUrl, credentialsNote })
+                                        onUpload={(file) => uploadBuild(request.id, file)}
+                                        onSubmitUrl={(downloadUrl, credentialsNote) =>
+                                            updateRequest(request.id, { status: "DELIVERED", downloadUrl, credentialsNote })
                                         }
                                     />
                                 ) : null}

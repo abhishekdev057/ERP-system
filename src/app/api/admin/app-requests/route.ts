@@ -11,7 +11,7 @@ export async function GET() {
         const requests = await prisma.appRequest.findMany({
             orderBy: { requestedAt: "desc" },
             include: {
-                organization: { select: { id: true, name: true } },
+                organization: { select: { id: true, name: true, websiteDomain: true, websiteDomainStatus: true } },
                 requestedBy: { select: { id: true, name: true, email: true } },
             },
         });

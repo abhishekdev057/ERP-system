@@ -20,6 +20,8 @@ model Organization {
   city                String? // Legacy city field
   location            String? // Hierarchical location: Village, District, State
   website             String?
+  websiteDomain       String? // Custom domain the institute wants their Nexora-built site hosted on
+  websiteDomainStatus String? // null | "pending" | "active" -- set by system admin once DNS/SSL is wired up
   contactEmail        String?
   contactPhone        String?
   primaryContactName  String?
@@ -725,6 +727,7 @@ enum AppRequestStatus {
   REQUESTED
   IN_PROGRESS
   DELIVERED
+  CONNECTED
   REJECTED
 }
 
@@ -732,6 +735,10 @@ enum AppRequestStatus {
 // "kind !== software" tools in tool-registry.ts: teacher-app, school-app,
 // institute-website, etc.) through to delivery, separate from the
 // self-serve multi-tenant tools granted via Organization.allowedTools.
+// Lifecycle: REQUESTED -> IN_PROGRESS (being built) -> DELIVERED (build is
+// uploaded and downloadable) -> CONNECTED (the institute has downloaded and
+// set it up; self-reported today, machine-verifiable once real installers
+// can phone home).
 model AppRequest {
   id              String           @id @default(cuid())
   organizationId  String
@@ -739,12 +746,13 @@ model AppRequest {
   status          AppRequestStatus @default(REQUESTED)
   note            String?          @db.Text
   adminNote       String?          @db.Text
-  liveUrl         String?
+  downloadUrl     String?
   credentialsNote String?          @db.Text
   requestedById   String?
   requestedAt     DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
   deliveredAt     DateTime?
+  connectedAt     DateTime?
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   requestedBy  User?        @relation(fields: [requestedById], references: [id], onDelete: SetNull)

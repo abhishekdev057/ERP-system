@@ -5,7 +5,7 @@ import { normalizeToolIds } from "@/lib/tool-registry";
 
 export const dynamic = "force-dynamic";
 
-const VALID_STATUSES = new Set(["REQUESTED", "IN_PROGRESS", "DELIVERED", "REJECTED"]);
+const VALID_STATUSES = new Set(["REQUESTED", "IN_PROGRESS", "DELIVERED", "CONNECTED", "REJECTED"]);
 
 export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
     try {
@@ -18,7 +18,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
 
         const body = await request.json().catch(() => ({}));
         const status = typeof body?.status === "string" ? body.status : undefined;
-        const liveUrl = typeof body?.liveUrl === "string" ? body.liveUrl.trim().slice(0, 500) : undefined;
+        const downloadUrl = typeof body?.downloadUrl === "string" ? body.downloadUrl.trim().slice(0, 500) : undefined;
         const credentialsNote = typeof body?.credentialsNote === "string" ? body.credentialsNote.trim().slice(0, 2000) : undefined;
         const adminNote = typeof body?.adminNote === "string" ? body.adminNote.trim().slice(0, 2000) : undefined;
 
@@ -30,14 +30,18 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
             where: { id: params.id },
             data: {
                 ...(status ? { status: status as any } : {}),
-                ...(liveUrl !== undefined ? { liveUrl: liveUrl || null } : {}),
+                ...(downloadUrl !== undefined ? { downloadUrl: downloadUrl || null } : {}),
                 ...(credentialsNote !== undefined ? { credentialsNote: credentialsNote || null } : {}),
                 ...(adminNote !== undefined ? { adminNote: adminNote || null } : {}),
                 ...(status === "DELIVERED" ? { deliveredAt: new Date() } : {}),
+                ...(status === "CONNECTED" ? { connectedAt: new Date() } : {}),
             },
         });
 
-        if (status === "DELIVERED") {
+        // Only once the institute has confirmed the app/site is actually
+        // connected do we grant it like any other tool -- being "delivered"
+        // just means the build is ready to download.
+        if (status === "CONNECTED") {
             const org = await prisma.organization.findUnique({
                 where: { id: existing.organizationId },
                 select: { allowedTools: true },

@@ -8,9 +8,12 @@ import {
     ArrowUpRight,
     CheckCircle2,
     Clock3,
+    Download,
+    Globe,
     Hammer,
     Loader2,
     Sparkles,
+    X,
     XCircle,
 } from "lucide-react";
 import { AppIcon } from "@/components/apps/AppIcon";
@@ -18,7 +21,7 @@ import { TOOL_REGISTRY } from "@/lib/tool-registry";
 
 const CUSTOM_BUILD_TOOLS = TOOL_REGISTRY.filter((tool) => tool.kind !== "software");
 
-type AppRequestStatus = "REQUESTED" | "IN_PROGRESS" | "DELIVERED" | "REJECTED";
+type AppRequestStatus = "REQUESTED" | "IN_PROGRESS" | "DELIVERED" | "CONNECTED" | "REJECTED";
 
 type AppRequestRecord = {
     id: string;
@@ -26,137 +29,229 @@ type AppRequestRecord = {
     status: AppRequestStatus;
     note: string | null;
     adminNote: string | null;
-    liveUrl: string | null;
+    downloadUrl: string | null;
     credentialsNote: string | null;
     requestedAt: string;
     deliveredAt: string | null;
+    connectedAt: string | null;
 };
 
-function CardState({
-    toolId,
-    allowedTools,
-    request,
-    isOrgAdmin,
-    onRequest,
-    submitting,
-}: {
-    toolId: string;
-    allowedTools: string[];
-    request: AppRequestRecord | undefined;
-    isOrgAdmin: boolean;
-    onRequest: (toolId: string, note: string) => Promise<void>;
-    submitting: boolean;
-}) {
-    const [noteOpen, setNoteOpen] = useState(false);
-    const [note, setNote] = useState("");
+const STATUS_META: Record<AppRequestStatus, { label: string; className: string; icon: typeof Clock3 }> = {
+    REQUESTED: { label: "Requested", className: "border-parchment-line bg-parchment-deep text-marigold", icon: Clock3 },
+    IN_PROGRESS: { label: "In progress", className: "border-marigold/30 bg-[#f6e8c8] text-[#a66f16]", icon: Hammer },
+    DELIVERED: { label: "Ready to download", className: "border-marigold/30 bg-[#f6e8c8] text-[#a66f16]", icon: Download },
+    CONNECTED: { label: "Connected", className: "border-emerald-200 bg-emerald-50 text-emerald-700", icon: CheckCircle2 },
+    REJECTED: { label: "Not available", className: "border-seal/25 bg-[#f5e6e2] text-seal", icon: XCircle },
+};
 
-    const delivered = allowedTools.includes(toolId);
+function StatusBadge({ status }: { status: AppRequestStatus }) {
+    const meta = STATUS_META[status];
+    const Icon = meta.icon;
+    return (
+        <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold ${meta.className}`}>
+            <Icon className="h-3.5 w-3.5" /> {meta.label}
+        </span>
+    );
+}
 
-    if (delivered) {
-        return (
-            <div className="mt-4 space-y-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-3.5">
-                <p className="flex items-center gap-1.5 text-xs font-bold text-emerald-700">
-                    <CheckCircle2 className="h-3.5 w-3.5" /> Delivered
-                </p>
-                {request?.liveUrl ? (
-                    <a
-                        href={request.liveUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-800 underline underline-offset-2"
-                    >
-                        Open {toolId === "institute-website" ? "website" : "app"} <ArrowUpRight className="h-3 w-3" />
-                    </a>
-                ) : (
-                    <p className="text-xs text-emerald-700/80">Live — contact your Nexora rep for access details.</p>
-                )}
-                {request?.credentialsNote ? (
-                    <p className="text-xs leading-5 text-emerald-800/90">{request.credentialsNote}</p>
-                ) : null}
-            </div>
-        );
+function DomainCard({ isOrgAdmin }: { isOrgAdmin: boolean }) {
+    const [domain, setDomain] = useState("");
+    const [status, setStatus] = useState<string | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [saving, setSaving] = useState(false);
+
+    useEffect(() => {
+        let cancelled = false;
+        fetch("/api/org/website-domain")
+            .then((res) => res.json())
+            .then((json) => {
+                if (cancelled) return;
+                setDomain(json?.websiteDomain || "");
+                setStatus(json?.websiteDomainStatus || null);
+            })
+            .finally(() => {
+                if (!cancelled) setLoading(false);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
+    async function saveDomain() {
+        setSaving(true);
+        try {
+            const response = await fetch("/api/org/website-domain", {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ websiteDomain: domain }),
+            });
+            const json = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                toast.error(json?.error || "Could not save domain.");
+                return;
+            }
+            setDomain(json.websiteDomain);
+            setStatus(json.websiteDomainStatus);
+            toast.success("Domain saved — we'll set up hosting on our side next.");
+        } catch {
+            toast.error("Could not save domain.");
+        } finally {
+            setSaving(false);
+        }
     }
 
-    if (request?.status === "REQUESTED") {
-        return (
-            <div className="mt-4 rounded-2xl border border-parchment-line bg-parchment-deep p-3.5">
-                <p className="flex items-center gap-1.5 text-xs font-bold text-marigold">
-                    <Clock3 className="h-3.5 w-3.5" /> Requested
-                </p>
-                <p className="mt-1 text-xs text-ink-soft">
-                    Sent {new Date(request.requestedAt).toLocaleDateString("en-GB")} — we&apos;ll follow up once work starts.
-                </p>
-            </div>
-        );
-    }
-
-    if (request?.status === "IN_PROGRESS") {
-        return (
-            <div className="mt-4 rounded-2xl border border-marigold/30 bg-[#f6e8c8] p-3.5">
-                <p className="flex items-center gap-1.5 text-xs font-bold text-[#a66f16]">
-                    <Hammer className="h-3.5 w-3.5" /> In progress
-                </p>
-                <p className="mt-1 text-xs text-ink-soft">Being built for your institute right now.</p>
-            </div>
-        );
-    }
+    if (loading) return null;
 
     return (
-        <div className="mt-4">
-            {request?.status === "REJECTED" ? (
-                <div className="mb-2 rounded-2xl border border-seal/25 bg-[#f5e6e2] p-3">
-                    <p className="flex items-center gap-1.5 text-xs font-bold text-seal">
-                        <XCircle className="h-3.5 w-3.5" /> Not available right now
-                    </p>
-                    {request.adminNote ? <p className="mt-1 text-xs text-ink-soft">{request.adminNote}</p> : null}
-                </div>
-            ) : null}
-
+        <div className="mt-4 rounded-2xl border border-parchment-line bg-white p-4">
+            <p className="flex items-center gap-1.5 text-xs font-bold text-ink">
+                <Globe className="h-3.5 w-3.5 text-marigold" /> Your domain
+            </p>
+            <p className="mt-1 text-xs text-ink-soft">
+                Enter the domain you own (e.g. myinstitute.com). We host the site we build on it.
+            </p>
             {isOrgAdmin ? (
-                noteOpen ? (
-                    <div className="space-y-2">
-                        <textarea
-                            value={note}
-                            onChange={(event) => setNote(event.target.value)}
-                            placeholder="Anything specific you want in this build? (optional)"
-                            rows={2}
-                            className="w-full rounded-xl border border-parchment-line bg-white px-3 py-2 text-xs text-ink outline-none focus:border-marigold focus:ring-2 focus:ring-marigold/20"
-                        />
-                        <div className="flex gap-2">
-                            <button
-                                type="button"
-                                disabled={submitting}
-                                onClick={async () => {
-                                    await onRequest(toolId, note);
-                                    setNoteOpen(false);
-                                    setNote("");
-                                }}
-                                className="inline-flex items-center gap-1.5 rounded-xl bg-ink px-3 py-2 text-xs font-bold text-white disabled:opacity-60"
-                            >
-                                {submitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-                                Send request
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setNoteOpen(false)}
-                                className="rounded-xl border border-parchment-line px-3 py-2 text-xs font-semibold text-ink-soft"
-                            >
-                                Cancel
-                            </button>
-                        </div>
-                    </div>
-                ) : (
+                <div className="mt-2.5 flex gap-2">
+                    <input
+                        value={domain}
+                        onChange={(event) => setDomain(event.target.value)}
+                        placeholder="myinstitute.com"
+                        className="min-w-0 flex-1 rounded-xl border border-parchment-line px-3 py-2 text-xs text-ink outline-none focus:border-marigold focus:ring-2 focus:ring-marigold/20"
+                    />
                     <button
                         type="button"
-                        onClick={() => setNoteOpen(true)}
-                        className="w-full rounded-2xl border border-dashed border-parchment-line bg-white px-3 py-2.5 text-xs font-bold text-ink transition hover:border-marigold hover:text-marigold"
+                        disabled={saving || !domain.trim()}
+                        onClick={saveDomain}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-ink px-3 py-2 text-xs font-bold text-white disabled:opacity-60"
                     >
-                        Request this {toolId === "institute-website" ? "website" : "app"}
+                        {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                        Save
                     </button>
-                )
-            ) : (
-                <p className="text-xs text-ink-soft">Not requested yet. Ask your organization admin.</p>
-            )}
+                </div>
+            ) : null}
+            {status ? (
+                <p className="mt-2.5 text-xs">
+                    {status === "active" ? (
+                        <span className="font-semibold text-emerald-700">Live — your site is serving on this domain.</span>
+                    ) : (
+                        <span className="font-semibold text-marigold">
+                            Pending — point this domain&apos;s DNS to us and we&apos;ll activate it from our side.
+                        </span>
+                    )}
+                </p>
+            ) : null}
+        </div>
+    );
+}
+
+function AppDetailModal({
+    tool,
+    request,
+    delivered,
+    isOrgAdmin,
+    onRequest,
+    onConnect,
+    submitting,
+    onClose,
+}: {
+    tool: (typeof CUSTOM_BUILD_TOOLS)[number];
+    request: AppRequestRecord | undefined;
+    delivered: boolean;
+    isOrgAdmin: boolean;
+    onRequest: (toolId: string, note: string) => Promise<void>;
+    onConnect: (requestId: string) => Promise<void>;
+    submitting: boolean;
+    onClose: () => void;
+}) {
+    const [note, setNote] = useState("");
+    const status: AppRequestStatus | null = delivered && request?.status !== "CONNECTED" ? "CONNECTED" : request?.status || null;
+
+    return (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-ink/40 px-4 backdrop-blur-sm" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+            <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-parchment-line bg-parchment-card shadow-[0_40px_100px_-40px_rgba(23,35,63,0.55)]">
+                <div className="flex items-start justify-between gap-3 border-b border-dashed border-parchment-line p-5">
+                    <div className="flex items-start gap-3">
+                        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-parchment-line bg-white text-ink">
+                            <AppIcon appId={tool.id} className="h-5 w-5" />
+                        </span>
+                        <div>
+                            <h2 className="text-base font-bold text-ink">{tool.label}</h2>
+                            <p className="mt-1 text-xs leading-5 text-ink-soft">{tool.description}</p>
+                        </div>
+                    </div>
+                    <button type="button" onClick={onClose} className="rounded-lg p-1 text-ink-soft hover:bg-parchment-deep hover:text-ink">
+                        <X className="h-4 w-4" />
+                    </button>
+                </div>
+
+                <div className="p-5">
+                    {status ? <StatusBadge status={status} /> : null}
+
+                    {request?.note ? (
+                        <p className="mt-3 rounded-xl bg-parchment-deep p-3 text-xs italic text-ink-soft">&ldquo;{request.note}&rdquo;</p>
+                    ) : null}
+
+                    {status === "REJECTED" && request?.adminNote ? (
+                        <p className="mt-3 text-xs text-ink-soft">{request.adminNote}</p>
+                    ) : null}
+
+                    {(status === "DELIVERED" || status === "CONNECTED") && request?.downloadUrl ? (
+                        <a
+                            href={request.downloadUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-ink px-3 py-2 text-xs font-bold text-white"
+                        >
+                            <Download className="h-3.5 w-3.5" /> Download build <ArrowUpRight className="h-3 w-3" />
+                        </a>
+                    ) : null}
+
+                    {request?.credentialsNote ? (
+                        <p className="mt-3 text-xs leading-5 text-ink-soft">{request.credentialsNote}</p>
+                    ) : null}
+
+                    {status === "DELIVERED" && isOrgAdmin && request ? (
+                        <button
+                            type="button"
+                            disabled={submitting}
+                            onClick={() => onConnect(request.id)}
+                            className="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700 disabled:opacity-60"
+                        >
+                            {submitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
+                            I&apos;ve downloaded &amp; connected this
+                        </button>
+                    ) : null}
+
+                    {!status ? (
+                        isOrgAdmin ? (
+                            <div className="mt-1 space-y-2">
+                                <textarea
+                                    value={note}
+                                    onChange={(event) => setNote(event.target.value)}
+                                    placeholder="Anything specific you want in this build? (optional)"
+                                    rows={2}
+                                    className="w-full rounded-xl border border-parchment-line bg-white px-3 py-2 text-xs text-ink outline-none focus:border-marigold focus:ring-2 focus:ring-marigold/20"
+                                />
+                                <button
+                                    type="button"
+                                    disabled={submitting}
+                                    onClick={async () => {
+                                        await onRequest(tool.id, note);
+                                    }}
+                                    className="inline-flex items-center gap-1.5 rounded-xl bg-ink px-3 py-2 text-xs font-bold text-white disabled:opacity-60"
+                                >
+                                    {submitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                                    Send request
+                                </button>
+                            </div>
+                        ) : (
+                            <p className="mt-2 text-xs text-ink-soft">Not requested yet. Ask your organization admin.</p>
+                        )
+                    ) : null}
+
+                    {tool.id === "institute-website" ? <DomainCard isOrgAdmin={isOrgAdmin} /> : null}
+                </div>
+            </div>
         </div>
     );
 }
@@ -168,6 +263,7 @@ export default function OrganizationWorkspacesPage() {
     const [requests, setRequests] = useState<AppRequestRecord[]>([]);
     const [loading, setLoading] = useState(true);
     const [submittingId, setSubmittingId] = useState<string | null>(null);
+    const [openToolId, setOpenToolId] = useState<string | null>(null);
 
     useEffect(() => {
         let cancelled = false;
@@ -222,7 +318,27 @@ export default function OrganizationWorkspacesPage() {
         }
     }
 
-    const deliveredCount = CUSTOM_BUILD_TOOLS.filter((tool) => allowedTools.includes(tool.id)).length;
+    async function handleConnect(requestId: string) {
+        setSubmittingId(requestId);
+        try {
+            const response = await fetch(`/api/org/app-requests/${requestId}/connect`, { method: "POST" });
+            const json = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                toast.error(json?.error || "Could not confirm connection.");
+                return;
+            }
+            setRequests((prev) => prev.map((r) => (r.id === requestId ? json.request : r)));
+            setAllowedTools((prev) => (prev.includes(json.request.toolId) ? prev : [...prev, json.request.toolId]));
+            toast.success("Marked as connected.");
+        } catch {
+            toast.error("Could not confirm connection.");
+        } finally {
+            setSubmittingId(null);
+        }
+    }
+
+    const connectedCount = CUSTOM_BUILD_TOOLS.filter((tool) => allowedTools.includes(tool.id)).length;
+    const openTool = CUSTOM_BUILD_TOOLS.find((tool) => tool.id === openToolId);
 
     return (
         <div className="page-container page-container-wide">
@@ -255,7 +371,7 @@ export default function OrganizationWorkspacesPage() {
                         </span>
                         <div>
                             <p className="text-sm font-bold text-ink">
-                                {deliveredCount} of {CUSTOM_BUILD_TOOLS.length} delivered
+                                {connectedCount} of {CUSTOM_BUILD_TOOLS.length} connected
                             </p>
                             <p className="text-xs text-ink-soft">
                                 Each build is generated from your institute profile — name, branding, and the data already in Nexora.
@@ -264,35 +380,54 @@ export default function OrganizationWorkspacesPage() {
                     </section>
 
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-                        {CUSTOM_BUILD_TOOLS.map((tool) => (
-                            <article
-                                key={tool.id}
-                                className="flex flex-col rounded-2xl border border-parchment-line bg-parchment-card p-5 shadow-[0_18px_45px_-38px_rgba(23,35,63,0.35)]"
-                            >
-                                <div className="flex items-start justify-between gap-3">
-                                    <span className="grid h-11 w-11 place-items-center rounded-xl border border-parchment-line bg-white text-ink">
-                                        <AppIcon appId={tool.id} className="h-5 w-5" />
-                                    </span>
-                                    <span className="rounded-full border border-parchment-line bg-white px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-ink-soft">
-                                        {tool.kind === "hardware" ? "Hardware" : tool.kind === "ai-physical" ? "Robotics" : "Custom app"}
-                                    </span>
-                                </div>
-                                <h3 className="mt-4 text-base font-bold text-ink">{tool.label}</h3>
-                                <p className="mt-1.5 flex-1 text-sm leading-6 text-ink-soft">{tool.description}</p>
+                        {CUSTOM_BUILD_TOOLS.map((tool) => {
+                            const request = requestByToolId.get(tool.id);
+                            const delivered = allowedTools.includes(tool.id);
+                            const status: AppRequestStatus | null = delivered ? "CONNECTED" : request?.status || null;
+                            return (
+                                <button
+                                    type="button"
+                                    key={tool.id}
+                                    onClick={() => setOpenToolId(tool.id)}
+                                    className="flex flex-col rounded-2xl border border-parchment-line bg-parchment-card p-5 text-left shadow-[0_18px_45px_-38px_rgba(23,35,63,0.35)] transition hover:-translate-y-0.5 hover:border-marigold/40 hover:shadow-[0_24px_55px_-38px_rgba(193,134,31,0.35)]"
+                                >
+                                    <div className="flex items-start justify-between gap-3">
+                                        <span className="grid h-11 w-11 place-items-center rounded-xl border border-parchment-line bg-white text-ink">
+                                            <AppIcon appId={tool.id} className="h-5 w-5" />
+                                        </span>
+                                        <span className="rounded-full border border-parchment-line bg-white px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-ink-soft">
+                                            {tool.kind === "hardware" ? "Hardware" : tool.kind === "ai-physical" ? "Robotics" : "Custom app"}
+                                        </span>
+                                    </div>
+                                    <h3 className="mt-4 text-base font-bold text-ink">{tool.label}</h3>
+                                    <p className="mt-1.5 flex-1 text-sm leading-6 text-ink-soft">{tool.description}</p>
 
-                                <CardState
-                                    toolId={tool.id}
-                                    allowedTools={allowedTools}
-                                    request={requestByToolId.get(tool.id)}
-                                    isOrgAdmin={isOrgAdmin}
-                                    onRequest={handleRequest}
-                                    submitting={submittingId === tool.id}
-                                />
-                            </article>
-                        ))}
+                                    <div className="mt-4">
+                                        {status ? <StatusBadge status={status} /> : (
+                                            <span className="text-xs font-semibold text-marigold">
+                                                {isOrgAdmin ? "Tap to request" : "Not requested yet"}
+                                            </span>
+                                        )}
+                                    </div>
+                                </button>
+                            );
+                        })}
                     </div>
                 </>
             )}
+
+            {openTool ? (
+                <AppDetailModal
+                    tool={openTool}
+                    request={requestByToolId.get(openTool.id)}
+                    delivered={allowedTools.includes(openTool.id)}
+                    isOrgAdmin={isOrgAdmin}
+                    onRequest={handleRequest}
+                    onConnect={handleConnect}
+                    submitting={submittingId === openTool.id || submittingId === requestByToolId.get(openTool.id)?.id}
+                    onClose={() => setOpenToolId(null)}
+                />
+            ) : null}
         </div>
     );
 }
