@@ -56,6 +56,20 @@ const config: Config = {
           900: "#421611",
         },
         forest: "#26432F",
+        // Extended "register ink" accents — one ink per module family so the
+        // wide tool range can vary in look while staying in the ledger system.
+        iris: {
+          DEFAULT: "#41508F",
+          soft: "#E8EAF5",
+        },
+        peacock: {
+          DEFAULT: "#16606A",
+          soft: "#E0EEEC",
+        },
+        plum: {
+          DEFAULT: "#6C3D5F",
+          soft: "#F1E5EE",
+        },
       },
       animation: {
         "fade-in-up": "fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards",
