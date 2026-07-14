@@ -35,6 +35,16 @@ type DirectorySnapshot = {
   scannedAt: string;
 };
 
+type FilesystemCapacitySnapshot = {
+  healthy: boolean;
+  totalBytes: number;
+  usedBytes: number;
+  availableBytes: number;
+  usedPercent: number;
+  checkedAt: string;
+  error: string | null;
+};
+
 type SystemStatusSnapshot = {
   generatedAt: string;
   platform: {
@@ -85,6 +95,8 @@ type SystemStatusSnapshot = {
     };
   };
   storage: {
+    provider: "local" | "s3";
+    serverDisk: FilesystemCapacitySnapshot;
     uploads: DirectorySnapshot;
     cache: DirectorySnapshot;
     backups: DirectorySnapshot;
@@ -265,11 +277,14 @@ export default function AdminDashboardPage() {
 
   const memoryPressureHigh =
     (systemStatus?.resources.memory.usedPercent || 0) >= 82;
+  const diskPressureHigh =
+    !systemStatus?.storage.serverDisk.healthy ||
+    (systemStatus?.storage.serverDisk.usedPercent || 0) >= 90;
   const browserQueueBusy =
     (systemStatus?.services.pdfRendering.renders.queued || 0) > 0;
   const databaseHealthy = Boolean(systemStatus?.services.database.healthy);
   const overallHealthy =
-    !memoryPressureHigh && !browserQueueBusy && databaseHealthy;
+    !memoryPressureHigh && !diskPressureHigh && !browserQueueBusy && databaseHealthy;
 
   const ragStatusItems = useMemo(() => {
     if (!systemStatus) return [];
@@ -320,6 +335,20 @@ export default function AdminDashboardPage() {
               Profile {systemStatus?.platform.runtimeProfile.tier || "unknown"}{" "}
               memory
             </span>
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${
+                systemStatus?.storage.serverDisk.healthy
+                  ? diskPressureHigh
+                    ? "border-amber-200 bg-amber-50 text-amber-700"
+                    : "border-emerald-200 bg-emerald-50 text-emerald-700"
+                  : "border-rose-200 bg-rose-50 text-rose-700"
+              }`}
+            >
+              <HardDrive className="h-3.5 w-3.5" />
+              {systemStatus?.storage.serverDisk.healthy
+                ? `${formatBytes(systemStatus.storage.serverDisk.availableBytes)} storage available`
+                : "Storage unavailable"}
+            </span>
           </div>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -337,7 +366,7 @@ export default function AdminDashboardPage() {
         </div>
       </header>
 
-      <section className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
+      <section className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
         {[
           {
             label: "Total Institutes",
@@ -367,6 +396,18 @@ export default function AdminDashboardPage() {
             tone: "bg-[#e9f0ea] text-forest",
             accent: "#26432f",
           },
+          {
+            label: "Server Storage",
+            value: systemStatus?.storage.serverDisk.healthy
+              ? formatBytes(systemStatus.storage.serverDisk.availableBytes)
+              : "--",
+            hint: "available",
+            icon: HardDrive,
+            tone: diskPressureHigh
+              ? "bg-rose-50 text-rose-600"
+              : "bg-sky-50 text-sky-600",
+            accent: diskPressureHigh ? "#e11d48" : "#0284c7",
+          },
         ].map((card) => {
           const Icon = card.icon;
           return (
@@ -386,6 +427,11 @@ export default function AdminDashboardPage() {
               <p className="font-display text-3xl font-bold tracking-tight text-ink">
                 {card.value}
               </p>
+              {card.hint ? (
+                <p className="-mt-3 text-xs font-medium text-ink-soft">
+                  {card.hint}
+                </p>
+              ) : null}
             </div>
           );
         })}
@@ -678,6 +724,74 @@ export default function AdminDashboardPage() {
           </div>
 
           <div className="flex-1 flex flex-col gap-4">
+            <div
+              className={`rounded-2xl border p-5 ${
+                systemStatus?.storage.serverDisk.healthy
+                  ? diskPressureHigh
+                    ? "border-amber-200 bg-amber-50/70"
+                    : "border-emerald-200 bg-emerald-50/60"
+                  : "border-rose-200 bg-rose-50/60"
+              }`}
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                    <HardDrive className="h-4 w-4" /> Server Disk
+                  </div>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Upload backend: {systemStatus?.storage.provider === "s3" ? "S3 object storage" : "local server storage"}
+                  </p>
+                </div>
+                <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${
+                  systemStatus?.storage.serverDisk.healthy
+                    ? diskPressureHigh
+                      ? "border-amber-200 bg-white/70 text-amber-700"
+                      : "border-emerald-200 bg-white/70 text-emerald-700"
+                    : "border-rose-200 bg-white/70 text-rose-700"
+                }`}>
+                  {!systemStatus?.storage.serverDisk.healthy
+                    ? "Unavailable"
+                    : diskPressureHigh
+                      ? "Low space"
+                      : "Healthy"}
+                </span>
+              </div>
+
+              {systemStatus?.storage.serverDisk.healthy ? (
+                <>
+                  <div className="mt-5 grid grid-cols-3 gap-3">
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">Total</p>
+                      <p className="mt-1 text-sm font-bold text-slate-900">{formatBytes(systemStatus.storage.serverDisk.totalBytes)}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">Used</p>
+                      <p className="mt-1 text-sm font-bold text-slate-900">{formatBytes(systemStatus.storage.serverDisk.usedBytes)}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">Available</p>
+                      <p className={`mt-1 text-sm font-bold ${diskPressureHigh ? "text-amber-700" : "text-emerald-700"}`}>
+                        {formatBytes(systemStatus.storage.serverDisk.availableBytes)}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/80 ring-1 ring-slate-200/80">
+                    <div
+                      className={`h-full rounded-full transition-[width] duration-500 ${diskPressureHigh ? "bg-amber-500" : "bg-emerald-500"}`}
+                      style={{ width: `${Math.min(100, systemStatus.storage.serverDisk.usedPercent)}%` }}
+                    />
+                  </div>
+                  <p className="mt-2 text-right text-[11px] font-semibold text-slate-500">
+                    {systemStatus.storage.serverDisk.usedPercent}% occupied
+                  </p>
+                </>
+              ) : (
+                <p className="mt-4 text-xs text-rose-700">
+                  {systemStatus?.storage.serverDisk.error || "Server filesystem capacity could not be read."}
+                </p>
+              )}
+            </div>
+
             {[
               {
                 label: "Uploads",
