@@ -60,6 +60,7 @@ model Organization {
   whiteboardSnapshots WhiteboardSnapshot[]
   operationsRecords   OperationsRecord[]
   appRequests         AppRequest[]
+  storedAssets        StoredAsset[]
 
   @@map("organizations")
 }
@@ -123,6 +124,7 @@ model User {
   knowledgeIndexItems  KnowledgeIndexItem[]
   whiteboardSnapshots  WhiteboardSnapshot[]
   appRequests          AppRequest[]
+  storedAssets         StoredAsset[]
   createdAt            DateTime              @default(now())
   updatedAt            DateTime              @updatedAt
 
@@ -760,4 +762,38 @@ model AppRequest {
   @@unique([organizationId, toolId])
   @@index([status])
   @@map("app_requests")
+}
+
+// Durable metadata for user-uploaded files in Documents & Media. File bodies
+// live in the configured object store; this record keeps resumable multipart
+// state small and queryable without ever loading a large file into Postgres.
+model StoredAsset {
+  id              String    @id @default(cuid())
+  organizationId  String?
+  userId          String
+  fileName        String
+  mimeType        String
+  extension       String
+  sizeBytes       BigInt
+  fingerprint     String
+  storageProvider String
+  storageBucket   String
+  storageKey      String
+  storageUploadId String?
+  chunkSize       Int
+  totalParts      Int
+  uploadedParts   Json      @default("[]")
+  status          String    @default("UPLOADING")
+  errorMessage    String?   @db.Text
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  completedAt     DateTime?
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, status, updatedAt(sort: Desc)])
+  @@index([userId, fingerprint, status])
+  @@index([storageKey])
+  @@map("stored_assets")
 }

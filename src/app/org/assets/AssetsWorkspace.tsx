@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
     ArrowDownAZ,
     ChevronDown,
@@ -15,6 +16,7 @@ import {
     Search,
     Upload,
 } from "lucide-react";
+import ResumableAssetUploader, { type ResumableAssetUploaderHandle } from "./ResumableAssetUploader";
 
 export type AssetEntry = {
     id: string;
@@ -28,13 +30,18 @@ export type AssetEntry = {
 };
 
 const SOURCE_TABS = ["All files", "Uploads", "Generated", "Books"] as const;
-const FILE_TYPES = ["PDF", "DOCX", "PPTX", "XLSX", "PNG", "JPG", "MP4", "MP3", "Other"];
+const COMMON_FILE_TYPES = ["PDF", "DOCX", "PPTX", "XLSX", "PNG", "JPG", "MP4", "MP3"];
+
+function normalizedType(value: string) {
+    return String(value || "Other").trim().toUpperCase() || "Other";
+}
 
 function formatSize(bytes: number | null) {
     if (bytes === null) return "—";
     if (bytes < 1024) return `${bytes} B`;
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
 
 function formatDate(value: string) {
@@ -50,16 +57,29 @@ function TypeIcon({ type }: { type: string }) {
 }
 
 export default function AssetsWorkspace({ entries }: { entries: AssetEntry[] }) {
+    const router = useRouter();
+    const uploaderRef = useRef<ResumableAssetUploaderHandle>(null);
     const [source, setSource] = useState<(typeof SOURCE_TABS)[number]>("All files");
     const [query, setQuery] = useState("");
     const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
     const [sort, setSort] = useState("newest");
+    const [uploaderOpen, setUploaderOpen] = useState(false);
+
+    const availableTypes = useMemo(() => {
+        const present = new Set(entries.map((entry) => normalizedType(entry.type)));
+        return [
+            ...COMMON_FILE_TYPES.filter((type) => present.has(type)),
+            ...Array.from(present)
+                .filter((type) => !COMMON_FILE_TYPES.includes(type))
+                .sort((left, right) => left.localeCompare(right)),
+        ];
+    }, [entries]);
 
     const filtered = useMemo(() => {
         const normalizedQuery = query.trim().toLowerCase();
         return entries
             .filter((entry) => source === "All files" || entry.source === source)
-            .filter((entry) => selectedTypes.length === 0 || selectedTypes.includes(FILE_TYPES.includes(entry.type) ? entry.type : "Other"))
+            .filter((entry) => selectedTypes.length === 0 || selectedTypes.includes(normalizedType(entry.type)))
             .filter((entry) => !normalizedQuery || `${entry.name} ${entry.workspace} ${entry.type}`.toLowerCase().includes(normalizedQuery))
             .sort((a, b) => {
                 if (sort === "oldest") return new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime();
@@ -77,7 +97,7 @@ export default function AssetsWorkspace({ entries }: { entries: AssetEntry[] }) 
 
     const typeCounts = useMemo(() => {
         return entries.reduce<Record<string, number>>((counts, entry) => {
-            const type = FILE_TYPES.includes(entry.type) ? entry.type : "Other";
+            const type = normalizedType(entry.type);
             counts[type] = (counts[type] || 0) + 1;
             return counts;
         }, {});
@@ -89,6 +109,11 @@ export default function AssetsWorkspace({ entries }: { entries: AssetEntry[] }) 
             : [...current, type]);
     };
 
+    const openComputerPicker = () => {
+        setUploaderOpen(true);
+        uploaderRef.current?.openFilePicker();
+    };
+
     return (
         <div className="page-container page-container-wide nx-assets-page">
             <header className="page-header">
@@ -96,14 +121,14 @@ export default function AssetsWorkspace({ entries }: { entries: AssetEntry[] }) 
                     <h1>Documents &amp; media</h1>
                     <p>Find uploads, generated outputs, and books by source, file type, or workspace.</p>
                 </div>
-                <Link href="/content-studio/extractor" className="btn btn-primary">
+                <button type="button" className="btn btn-primary" onClick={openComputerPicker}>
                     <Upload className="h-4 w-4" />
                     Upload files
-                </Link>
+                </button>
             </header>
 
             <div className="nx-assets-layout">
-                <section className="nx-assets-main">
+                <section className="nx-assets-main min-w-0">
                     <div className="nx-assets-toolbar">
                         <div className="nx-source-tabs" role="tablist" aria-label="Filter files by source">
                             {SOURCE_TABS.map((tab) => (
@@ -130,7 +155,7 @@ export default function AssetsWorkspace({ entries }: { entries: AssetEntry[] }) 
                                         <strong>File extension</strong>
                                         <button type="button" onClick={() => setSelectedTypes([])}>Clear</button>
                                     </header>
-                                    {FILE_TYPES.map((type) => (
+                                    {availableTypes.map((type) => (
                                         <label key={type}>
                                             <input type="checkbox" checked={selectedTypes.includes(type)} onChange={() => toggleType(type)} />
                                             <span>{type}</span>
@@ -162,7 +187,7 @@ export default function AssetsWorkspace({ entries }: { entries: AssetEntry[] }) 
                                     <th>Workspace</th>
                                     <th>Updated</th>
                                     <th>Size</th>
-                                    <th><span className="sr-only">Actions</span></th>
+                                    <th aria-label="Actions" />
                                 </tr>
                             </thead>
                             <tbody>
@@ -186,7 +211,7 @@ export default function AssetsWorkspace({ entries }: { entries: AssetEntry[] }) 
                     <h2>Files by type</h2>
                     <p>Counts reflect every source in this organization.</p>
                     <div>
-                        {FILE_TYPES.filter((type) => (typeCounts[type] || 0) > 0).map((type) => (
+                        {availableTypes.map((type) => (
                             <button key={type} type="button" onClick={() => setSelectedTypes([type])}>
                                 <span>{type}</span>
                                 <strong>{typeCounts[type]}</strong>
@@ -199,6 +224,12 @@ export default function AssetsWorkspace({ entries }: { entries: AssetEntry[] }) 
                     </footer>
                 </aside>
             </div>
+            <ResumableAssetUploader
+                ref={uploaderRef}
+                open={uploaderOpen}
+                onClose={() => setUploaderOpen(false)}
+                onUploaded={() => router.refresh()}
+            />
         </div>
     );
 }

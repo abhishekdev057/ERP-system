@@ -3,7 +3,12 @@ import path from "path";
 import { generatePdf } from "@/lib/pdf-generator";
 import { validateAndNormalizePdfInput } from "@/lib/pdf-validation";
 import { prisma } from "@/lib/prisma";
+import {
+    localStoredObjectPath,
+    storageRefFromAsset,
+} from "@/lib/resumable-uploads";
 import { getPdfDocumentById } from "@/lib/services/pdf-document-service";
+import { getObjectStorage } from "@/lib/storage";
 
 export type OrganizationAssetSource = "uploads" | "generated" | "books";
 export type OrganizationAssetKind = "document" | "image" | "video" | "audio" | "other";
@@ -91,7 +96,7 @@ function scopedWhere(auth: OrganizationAssetAuth, includeGlobal = false) {
 }
 
 export async function listOrganizationAssets(auth: OrganizationAssetAuth): Promise<OrganizationAsset[]> {
-    const [documents, books, generated] = await Promise.all([
+    const [documents, books, generated, uploaded] = await Promise.all([
         prisma.pdfDocument.findMany({
             where: scopedWhere(auth),
             orderBy: { updatedAt: "desc" },
@@ -141,7 +146,32 @@ export async function listOrganizationAssets(auth: OrganizationAssetAuth): Promi
                 updatedAt: true,
             },
         }),
+        prisma.storedAsset.findMany({
+            where: { ...scopedWhere(auth), status: "COMPLETE" },
+            orderBy: { completedAt: "desc" },
+            take: 120,
+        }),
     ]);
+
+    const uploadedAssets: OrganizationAsset[] = uploaded.map((item) => ({
+        id: `upload:${item.id}`,
+        assetKey: `upload:${item.id}`,
+        sourceId: item.id,
+        source: "uploads",
+        kind: kindFromMime(item.mimeType),
+        name: item.fileName,
+        extension: item.extension,
+        mimeType: item.mimeType,
+        size: Number(item.sizeBytes),
+        downloadUrl: `/api/assets/uploads/${item.id}/download`,
+        shareable: Number(item.sizeBytes) <= 250 * 1024 * 1024,
+        createdAt: item.createdAt.toISOString(),
+        updatedAt: (item.completedAt || item.updatedAt).toISOString(),
+        metadata: {
+            uploadMethod: "resumable",
+            storageProvider: item.storageProvider,
+        },
+    }));
 
     const documentAssets: OrganizationAsset[] = documents.map((document) => ({
         id: `document:${document.id}`,
@@ -216,7 +246,7 @@ export async function listOrganizationAssets(auth: OrganizationAssetAuth): Promi
         };
     });
 
-    return [...documentAssets, ...bookAssets, ...generatedAssets].sort(
+    return [...uploadedAssets, ...documentAssets, ...bookAssets, ...generatedAssets].sort(
         (left, right) => new Date(right.updatedAt).getTime() - new Date(left.updatedAt).getTime()
     );
 }
@@ -298,6 +328,36 @@ export async function readOrganizationAssetContent(
             buffer: await readPublicAsset(media.assetUrl),
             fileName: `${sanitizeFileName(media.prompt, `Generated ${media.type}`).slice(0, 80)}.${extension}`,
             mimeType: mimeTypeFromExtension(extension),
+        };
+    }
+
+    if (source === "upload") {
+        const uploaded = await prisma.storedAsset.findFirst({
+            where: { id: sourceId, status: "COMPLETE", ...scopedWhere(auth) },
+        });
+        if (!uploaded) return null;
+        if (uploaded.sizeBytes > BigInt(250 * 1024 * 1024)) {
+            throw new Error("This file is too large to send through a connected channel directly.");
+        }
+
+        let buffer: Buffer;
+        if (uploaded.storageProvider === "s3") {
+            const downloadUrl = await getObjectStorage().createPresignedDownload(
+                storageRefFromAsset(uploaded),
+                900
+            );
+            if (!downloadUrl) throw new Error("Uploaded file is unavailable in object storage.");
+            const response = await fetch(downloadUrl, { cache: "no-store" });
+            if (!response.ok) throw new Error(`Uploaded file download failed with ${response.status}.`);
+            buffer = Buffer.from(await response.arrayBuffer());
+        } else {
+            buffer = await readFile(localStoredObjectPath(uploaded.storageKey));
+        }
+
+        return {
+            buffer,
+            fileName: uploaded.fileName,
+            mimeType: uploaded.mimeType,
         };
     }
 

@@ -33,7 +33,7 @@ export default async function OrganizationAssetsPage() {
     let entries: AssetEntry[] = [];
 
     try {
-        const [documents, books, generatedMedia] = await Promise.all([
+        const [documents, books, generatedMedia, uploadedFiles] = await Promise.all([
             prisma.pdfDocument.findMany({
                 where: { organizationId: orgId },
                 select: { id: true, title: true, subject: true, createdAt: true, updatedAt: true },
@@ -52,9 +52,32 @@ export default async function OrganizationAssetsPage() {
                 orderBy: { updatedAt: "desc" },
                 take: 100,
             }),
+            prisma.storedAsset.findMany({
+                where: { organizationId: orgId, status: "COMPLETE" },
+                select: {
+                    id: true,
+                    fileName: true,
+                    extension: true,
+                    sizeBytes: true,
+                    completedAt: true,
+                    updatedAt: true,
+                },
+                orderBy: { completedAt: "desc" },
+                take: 100,
+            }),
         ]);
 
         entries = [
+            ...uploadedFiles.map((file): AssetEntry => ({
+                id: `direct-upload-${file.id}`,
+                name: file.fileName,
+                source: "Uploads",
+                type: file.extension.toUpperCase(),
+                workspace: "Documents & media",
+                updatedAt: (file.completedAt || file.updatedAt).toISOString(),
+                size: Number(file.sizeBytes),
+                href: `/api/assets/uploads/${file.id}/download`,
+            })),
             ...documents.map((document): AssetEntry => ({
                 id: `upload-${document.id}`,
                 name: withExtension(document.title, "PDF"),

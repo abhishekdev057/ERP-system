@@ -38,10 +38,37 @@ export type PresignedUpload = {
   object: StorageObjectRef;
 };
 
+export type MultipartUpload = {
+  uploadId: string;
+  object: StorageObjectRef;
+};
+
+export type MultipartUploadPart = {
+  partNumber: number;
+  etag: string;
+  sizeBytes: number;
+};
+
 export interface ObjectStorage {
   readonly provider: StorageProvider;
   putObject(input: PutObjectInput): Promise<StorageObjectRef>;
   deleteObject(ref: StorageObjectRef): Promise<void>;
   createPresignedUpload(input: PresignedUploadInput): Promise<PresignedUpload>;
   createPresignedDownload(ref: StorageObjectRef, expiresInSeconds?: number): Promise<string | null>;
+  createMultipartUpload?(input: PresignedUploadInput): Promise<MultipartUpload>;
+  uploadMultipartPart?(input: {
+    object: StorageObjectRef;
+    uploadId: string;
+    partNumber: number;
+    body: Buffer | Uint8Array;
+  }): Promise<MultipartUploadPart>;
+  completeMultipartUpload?(input: {
+    object: StorageObjectRef;
+    uploadId: string;
+    parts: MultipartUploadPart[];
+  }): Promise<StorageObjectRef>;
+  abortMultipartUpload?(input: {
+    object: StorageObjectRef;
+    uploadId: string;
+  }): Promise<void>;
 }

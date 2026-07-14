@@ -7,6 +7,8 @@ import {
 import { normalizeObjectKey } from "@/lib/storage/keys";
 import type {
   ObjectStorage,
+  MultipartUpload,
+  MultipartUploadPart,
   PresignedUpload,
   PresignedUploadInput,
   PutObjectInput,
@@ -131,14 +133,18 @@ function authorizationHeader(input: {
 }
 
 async function signedRequest(input: {
-  method: "PUT" | "DELETE";
+  method: "PUT" | "DELETE" | "POST";
   bucket: string;
   key: string;
   body?: Buffer | Uint8Array;
   contentType?: string;
   metadata?: Record<string, string>;
+  query?: Record<string, string>;
 }) {
   const url = objectUrl(input.bucket, input.key);
+  for (const [key, value] of Object.entries(input.query || {})) {
+    url.searchParams.set(key, value);
+  }
   const timestamp = amzTimestamp();
   const payloadHash = input.body ? sha256(input.body) : EMPTY_SHA256;
   const headers: Record<string, string> = {
@@ -170,6 +176,16 @@ async function signedRequest(input: {
     const details = (await response.text()).slice(0, 600);
     throw new Error(`S3 ${input.method} failed (${response.status}): ${details || response.statusText}`);
   }
+  return response;
+}
+
+function escapeXml(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
 }
 
 function createPresignedUrl(input: {
@@ -288,6 +304,93 @@ export class S3ObjectStorage implements ObjectStorage {
         createdAt: new Date().toISOString(),
       },
     };
+  }
+
+  async createMultipartUpload(input: PresignedUploadInput): Promise<MultipartUpload> {
+    const key = normalizeObjectKey(input.key);
+    const bucket = getStorageBucket(input.visibility);
+    const response = await signedRequest({
+      method: "POST",
+      bucket,
+      key,
+      contentType: input.contentType,
+      metadata: input.metadata,
+      query: { uploads: "" },
+    });
+    const responseBody = await response.text();
+    const uploadId = responseBody.match(/<UploadId>([^<]+)<\/UploadId>/)?.[1];
+    if (!uploadId) {
+      throw new Error("S3 multipart upload did not return an upload id.");
+    }
+
+    return {
+      uploadId,
+      object: {
+        provider: this.provider,
+        bucket,
+        key,
+        contentType: input.contentType,
+        visibility: input.visibility,
+        publicUrl: input.visibility === "public" ? publicObjectUrl(key) : undefined,
+        createdAt: new Date().toISOString(),
+      },
+    };
+  }
+
+  async uploadMultipartPart(input: {
+    object: StorageObjectRef;
+    uploadId: string;
+    partNumber: number;
+    body: Buffer | Uint8Array;
+  }): Promise<MultipartUploadPart> {
+    const response = await signedRequest({
+      method: "PUT",
+      bucket: input.object.bucket,
+      key: input.object.key,
+      body: input.body,
+      query: {
+        partNumber: String(input.partNumber),
+        uploadId: input.uploadId,
+      },
+    });
+    const etag = response.headers.get("etag");
+    if (!etag) throw new Error("S3 upload part did not return an ETag.");
+    return { partNumber: input.partNumber, etag, sizeBytes: input.body.byteLength };
+  }
+
+  async completeMultipartUpload(input: {
+    object: StorageObjectRef;
+    uploadId: string;
+    parts: MultipartUploadPart[];
+  }): Promise<StorageObjectRef> {
+    const orderedParts = [...input.parts].sort((left, right) => left.partNumber - right.partNumber);
+    const xml = `<CompleteMultipartUpload>${orderedParts.map((part) => (
+      `<Part><PartNumber>${part.partNumber}</PartNumber><ETag>${escapeXml(part.etag)}</ETag></Part>`
+    )).join("")}</CompleteMultipartUpload>`;
+    await signedRequest({
+      method: "POST",
+      bucket: input.object.bucket,
+      key: input.object.key,
+      body: Buffer.from(xml),
+      contentType: "application/xml",
+      query: { uploadId: input.uploadId },
+    });
+    return {
+      ...input.object,
+      sizeBytes: orderedParts.reduce((total, part) => total + part.sizeBytes, 0),
+    };
+  }
+
+  async abortMultipartUpload(input: {
+    object: StorageObjectRef;
+    uploadId: string;
+  }): Promise<void> {
+    await signedRequest({
+      method: "DELETE",
+      bucket: input.object.bucket,
+      key: input.object.key,
+      query: { uploadId: input.uploadId },
+    });
   }
 
   async createPresignedDownload(ref: StorageObjectRef, expiresInSeconds = 900): Promise<string> {
