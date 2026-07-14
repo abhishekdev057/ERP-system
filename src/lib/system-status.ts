@@ -6,6 +6,7 @@ import { getKnowledgeIndexRuntimeMetrics } from "@/lib/knowledge-index";
 import { getServerBrowserRuntimeMetrics } from "@/lib/server-browser";
 import { getServerRuntimeProfile } from "@/lib/server-runtime-profile";
 import { getDocumentExtractionRuntimeMetrics } from "@/lib/services/pdf-extraction-job-service";
+import { storageConfig } from "@/lib/storage/config";
 
 const SYSTEM_STATUS_CACHE_TTL_MS = 15 * 1000;
 const DIRECTORY_SCAN_CACHE_TTL_MS = 2 * 60 * 1000;
@@ -19,6 +20,16 @@ type DirectorySnapshot = {
     sizeBytes: number;
     truncated: boolean;
     scannedAt: string;
+};
+
+type FilesystemCapacitySnapshot = {
+    healthy: boolean;
+    totalBytes: number;
+    usedBytes: number;
+    availableBytes: number;
+    usedPercent: number;
+    checkedAt: string;
+    error: string | null;
 };
 
 type SystemStatusSnapshot = {
@@ -58,6 +69,8 @@ type SystemStatusSnapshot = {
         };
     };
     storage: {
+        provider: "local" | "s3";
+        serverDisk: FilesystemCapacitySnapshot;
         uploads: DirectorySnapshot;
         cache: DirectorySnapshot;
         backups: DirectorySnapshot;
@@ -170,6 +183,60 @@ async function summarizeDirectory(absolutePath: string): Promise<DirectorySnapsh
     return snapshot;
 }
 
+async function findExistingAncestor(targetPath: string) {
+    let candidate = path.resolve(targetPath);
+
+    while (true) {
+        try {
+            await fs.access(candidate);
+            return candidate;
+        } catch {
+            const parent = path.dirname(candidate);
+            if (parent === candidate) {
+                return process.cwd();
+            }
+            candidate = parent;
+        }
+    }
+}
+
+async function measureFilesystemCapacity(targetPath: string): Promise<FilesystemCapacitySnapshot> {
+    const checkedAt = new Date().toISOString();
+
+    try {
+        // Local storage directories may not exist until their first upload. statfs only
+        // needs an existing ancestor on the same volume to report the real capacity.
+        const existingPath = await findExistingAncestor(targetPath);
+        const stats = await fs.statfs(existingPath);
+        const blockSize = Number(stats.bsize);
+        const totalBytes = Number(stats.blocks) * blockSize;
+        const availableBytes = Math.max(0, Number(stats.bavail) * blockSize);
+        const usedBytes = Math.min(totalBytes, Math.max(0, totalBytes - availableBytes));
+
+        return {
+            healthy: totalBytes > 0,
+            totalBytes,
+            usedBytes,
+            availableBytes,
+            usedPercent: totalBytes
+                ? Number(((usedBytes / totalBytes) * 100).toFixed(1))
+                : 0,
+            checkedAt,
+            error: totalBytes > 0 ? null : "Filesystem capacity was reported as zero.",
+        };
+    } catch (error) {
+        return {
+            healthy: false,
+            totalBytes: 0,
+            usedBytes: 0,
+            availableBytes: 0,
+            usedPercent: 0,
+            checkedAt,
+            error: truncateError(error),
+        };
+    }
+}
+
 async function measureDatabaseHealth() {
     const startedAt = Date.now();
 
@@ -202,8 +269,12 @@ export async function getSystemStatusSnapshot(options?: {
     const cpus = os.cpus();
     const runtimeProfile = getServerRuntimeProfile();
 
-    const [dbHealth, uploads, cache, backups, countResults, ragResults] = await Promise.all([
+    const diskProbePath = storageConfig.provider === "local"
+        ? storageConfig.local.privateRoot
+        : process.cwd();
+    const [dbHealth, serverDisk, uploads, cache, backups, countResults, ragResults] = await Promise.all([
         measureDatabaseHealth(),
+        measureFilesystemCapacity(diskProbePath),
         summarizeDirectory(path.join(process.cwd(), "public", "uploads")),
         summarizeDirectory(path.join(process.cwd(), ".nexora-cache")),
         summarizeDirectory(path.join(process.cwd(), "backups")),
@@ -322,6 +393,8 @@ export async function getSystemStatusSnapshot(options?: {
             },
         },
         storage: {
+            provider: storageConfig.provider,
+            serverDisk,
             uploads,
             cache,
             backups,
