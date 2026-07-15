@@ -1,9 +1,9 @@
 diff --git a/node_modules/pdfjs-dist/build/pdf.mjs b/node_modules/pdfjs-dist/build/pdf.mjs
-index 3b08593..683d4a4 100644
+index 82a9801..223e170 100644
 --- a/node_modules/pdfjs-dist/build/pdf.mjs
 +++ b/node_modules/pdfjs-dist/build/pdf.mjs
-@@ -414,6 +414,9 @@ function stripPath(str) {
-   return str.substring(str.lastIndexOf("/") + 1);
+@@ -409,6 +409,9 @@ function updateUrlHash(url, hash, allowRel = false) {
+   return "";
  }
  function shadow(obj, prop, value, nonSerializable = false) {
 +  if (!obj || typeof obj !== "object" && typeof obj !== "function") {
@@ -13,11 +13,11 @@ index 3b08593..683d4a4 100644
      value,
      enumerable: !nonSerializable,
 diff --git a/node_modules/pdfjs-dist/legacy/build/pdf.mjs b/node_modules/pdfjs-dist/legacy/build/pdf.mjs
-index 5559b93..3e44aac 100644
+index 06ae865..8f14308 100644
 --- a/node_modules/pdfjs-dist/legacy/build/pdf.mjs
 +++ b/node_modules/pdfjs-dist/legacy/build/pdf.mjs
-@@ -6760,6 +6760,9 @@ function stripPath(str) {
-   return str.substring(str.lastIndexOf("/") + 1);
+@@ -6407,6 +6407,9 @@ function updateUrlHash(url, hash, allowRel = false) {
+   return "";
  }
  function shadow(obj, prop, value, nonSerializable = false) {
 +  if (!obj || typeof obj !== "object" && typeof obj !== "function") {
