@@ -7,6 +7,7 @@ import { signOut, useSession } from "next-auth/react";
 import type { LucideIcon } from "lucide-react";
 import {
     Building2,
+    Braces,
     ChevronDown,
     ClipboardCheck,
     FolderKanban,
@@ -86,6 +87,7 @@ const organizationGroups: NavGroup[] = [
         children: [
             { id: "organization-profile", href: "/org/profile", label: "Organization profile", icon: Building2 },
             { id: "app-directory", href: "/org/workspaces", label: "Apps & Website", icon: FolderKanban },
+            { id: "build-studio", href: "/org/build-studio", label: "Build Studio", icon: Braces },
             { id: "command-center", href: "/content-studio", label: "Command Center", icon: Sparkles },
         ],
     },

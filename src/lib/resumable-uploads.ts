@@ -61,6 +61,8 @@ export function serializeStoredUpload(asset: StoredAsset) {
     fileName: asset.fileName,
     mimeType: asset.mimeType,
     extension: asset.extension,
+    classLevel: asset.classLevel,
+    subject: asset.subject,
     sizeBytes,
     chunkSize: asset.chunkSize,
     totalParts: asset.totalParts,

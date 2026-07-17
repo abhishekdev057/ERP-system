@@ -43,24 +43,29 @@ model Organization {
   users               User[]
 
   // Relationships to tenant data
-  pdfDocuments        PdfDocument[]
-  books               Book[]
-  generatedMedia      GeneratedMedia[]
-  slideVisualizations SlideVisualization[]
-  mediaScheduleItems  MediaScheduleItem[]
-  whatsappConnections WhatsAppConnection[]
-  whatsappCampaigns   WhatsAppCampaign[]
-  telegramConnections TelegramConnection[]
-  telegramMessages    TelegramMessage[]
-  telegramTargets     TelegramTarget[]
-  students            Student[]
-  studentFeeAudits    StudentFeeAudit[]
-  knowledgeIndexItems KnowledgeIndexItem[]
-  knowledgeIndexState KnowledgeIndexState?
-  whiteboardSnapshots WhiteboardSnapshot[]
-  operationsRecords   OperationsRecord[]
-  appRequests         AppRequest[]
-  storedAssets        StoredAsset[]
+  pdfDocuments           PdfDocument[]
+  books                  Book[]
+  generatedMedia         GeneratedMedia[]
+  slideVisualizations    SlideVisualization[]
+  mediaScheduleItems     MediaScheduleItem[]
+  whatsappConnections    WhatsAppConnection[]
+  whatsappCampaigns      WhatsAppCampaign[]
+  telegramConnections    TelegramConnection[]
+  telegramMessages       TelegramMessage[]
+  telegramTargets        TelegramTarget[]
+  students               Student[]
+  studentFeeAudits       StudentFeeAudit[]
+  knowledgeIndexItems    KnowledgeIndexItem[]
+  knowledgeIndexState    KnowledgeIndexState?
+  whiteboardSnapshots    WhiteboardSnapshot[]
+  operationsRecords      OperationsRecord[]
+  appRequests            AppRequest[]
+  storedAssets           StoredAsset[]
+  buildProjects          BuildProject[]
+  integrationConnections IntegrationConnection[]
+  syncFlows              SyncFlow[]
+  appxUploadJobs         AppxUploadJob[]
+  appxSubjectMappings    AppxSubjectMapping[]
 
   @@map("organizations")
 }
@@ -125,6 +130,8 @@ model User {
   whiteboardSnapshots  WhiteboardSnapshot[]
   appRequests          AppRequest[]
   storedAssets         StoredAsset[]
+  buildProjects        BuildProject[]
+  buildRevisions       BuildRevision[]
   createdAt            DateTime              @default(now())
   updatedAt            DateTime              @updatedAt
 
@@ -774,6 +781,8 @@ model StoredAsset {
   fileName        String
   mimeType        String
   extension       String
+  classLevel      String?
+  subject         String?
   sizeBytes       BigInt
   fingerprint     String
   storageProvider String
@@ -796,4 +805,156 @@ model StoredAsset {
   @@index([userId, fingerprint, status])
   @@index([storageKey])
   @@map("stored_assets")
+}
+
+// Self-serve apps and tools created inside the organization Build Studio.
+// Code is deliberately limited to browser HTML/CSS/JS and rendered in a
+// sandboxed iframe; server-side arbitrary code is never executed.
+model BuildProject {
+  id                      String    @id @default(cuid())
+  organizationId          String
+  createdById             String
+  name                    String
+  description             String?   @db.Text
+  projectType             String    @default("WEB_APP")
+  status                  String    @default("DRAFT")
+  html                    String    @db.Text
+  css                     String    @db.Text
+  javascript              String    @db.Text
+  lastPrompt              String?   @db.Text
+  aiProvider              String    @default("nexora-gemini")
+  aiModel                 String?
+  dataSources             String[]  @default([])
+  connectionIds           String[]  @default([])
+  externalData            Json?
+  integrationRequirements String[]  @default([])
+  nativeRoute             String?
+  nativeSourcePaths       String[]  @default([])
+  publishedAt             DateTime?
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    User            @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  revisions    BuildRevision[]
+  syncFlows    SyncFlow[]
+
+  @@index([organizationId, updatedAt(sort: Desc)])
+  @@map("build_projects")
+}
+
+// Organization-scoped video queue for the APPX publishing connector. Jobs
+// never contain credentials; they reference Nexora assets by their scoped key.
+model AppxUploadJob {
+  id             String    @id @default(cuid())
+  organizationId String
+  createdById    String
+  assetKey       String
+  fileName       String
+  mimeType       String
+  title          String
+  subject        String?
+  status         String    @default("NEEDS_CLASSIFICATION")
+  progress       Int       @default(0)
+  attempts       Int       @default(0)
+  remoteId       String?
+  remoteUrl      String?
+  lastError      String?   @db.Text
+  completedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, assetKey])
+  @@index([organizationId, status, updatedAt(sort: Desc)])
+  @@map("appx_upload_jobs")
+}
+
+model AppxSubjectMapping {
+  id              String   @id @default(cuid())
+  organizationId  String
+  subject         String
+  remoteCourseId  String
+  remoteSectionId String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, subject])
+  @@index([organizationId, updatedAt(sort: Desc)])
+  @@map("appx_subject_mappings")
+}
+
+model BuildRevision {
+  id          String   @id @default(cuid())
+  projectId   String
+  createdById String
+  version     Int
+  label       String?
+  prompt      String?  @db.Text
+  html        String   @db.Text
+  css         String   @db.Text
+  javascript  String   @db.Text
+  createdAt   DateTime @default(now())
+
+  project   BuildProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy User         @relation(fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, version])
+  @@index([projectId, createdAt(sort: Desc)])
+  @@map("build_revisions")
+}
+
+// Secrets are stored only as AES-GCM encrypted JSON. maskedConfig contains
+// non-secret labels that are safe to return to the browser.
+model IntegrationConnection {
+  id              String    @id @default(cuid())
+  organizationId  String
+  createdById     String
+  name            String
+  provider        String
+  category        String
+  status          String    @default("NOT_TESTED")
+  encryptedConfig String    @db.Text
+  maskedConfig    Json
+  lastTestedAt    DateTime?
+  lastError       String?   @db.Text
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  syncFlows    SyncFlow[]
+
+  @@index([organizationId, updatedAt(sort: Desc)])
+  @@map("integration_connections")
+}
+
+// A flow either pulls JSON from a connected REST API into a project's synced
+// data, or pushes one scoped Nexora resource to a connected HTTPS endpoint.
+model SyncFlow {
+  id             String    @id @default(cuid())
+  organizationId String
+  projectId      String
+  connectionId   String
+  name           String
+  direction      String
+  resource       String
+  endpoint       String
+  method         String    @default("GET")
+  enabled        Boolean   @default(true)
+  lastStatus     String    @default("NEVER_RUN")
+  lastMessage    String?   @db.Text
+  lastRunAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project      BuildProject          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  connection   IntegrationConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, updatedAt(sort: Desc)])
+  @@index([projectId])
+  @@map("sync_flows")
 }

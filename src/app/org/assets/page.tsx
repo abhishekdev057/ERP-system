@@ -33,7 +33,8 @@ export default async function OrganizationAssetsPage() {
     let entries: AssetEntry[] = [];
 
     try {
-        const [documents, books, generatedMedia, uploadedFiles] = await Promise.all([
+        const [organization, documents, books, generatedMedia, uploadedFiles] = await Promise.all([
+            prisma.organization.findUnique({ where: { id: orgId || "" }, select: { classLevels: true, subjects: true } }),
             prisma.pdfDocument.findMany({
                 where: { organizationId: orgId },
                 select: { id: true, title: true, subject: true, createdAt: true, updatedAt: true },
@@ -42,7 +43,7 @@ export default async function OrganizationAssetsPage() {
             }),
             prisma.book.findMany({
                 where: { organizationId: orgId },
-                select: { id: true, title: true, fileName: true, fileSize: true, updatedAt: true },
+                select: { id: true, title: true, fileName: true, fileSize: true, classLevel: true, category: true, updatedAt: true },
                 orderBy: { updatedAt: "desc" },
                 take: 100,
             }),
@@ -58,6 +59,8 @@ export default async function OrganizationAssetsPage() {
                     id: true,
                     fileName: true,
                     extension: true,
+                    classLevel: true,
+                    subject: true,
                     sizeBytes: true,
                     completedAt: true,
                     updatedAt: true,
@@ -77,6 +80,8 @@ export default async function OrganizationAssetsPage() {
                 updatedAt: (file.completedAt || file.updatedAt).toISOString(),
                 size: Number(file.sizeBytes),
                 href: `/api/assets/uploads/${file.id}/download`,
+                classLevel: file.classLevel,
+                subject: file.subject,
             })),
             ...documents.map((document): AssetEntry => ({
                 id: `upload-${document.id}`,
@@ -111,11 +116,14 @@ export default async function OrganizationAssetsPage() {
                 updatedAt: book.updatedAt.toISOString(),
                 size: book.fileSize,
                 href: `/books/${book.id}`,
+                classLevel: book.classLevel,
+                subject: book.category,
             })),
         ];
+        return <AssetsWorkspace entries={entries} classLevels={organization?.classLevels || []} subjects={organization?.subjects || []} />;
     } catch (error) {
         console.warn("[org/assets] Unable to load organization files:", (error as Error).message);
     }
 
-    return <AssetsWorkspace entries={entries} />;
+    return <AssetsWorkspace entries={entries} classLevels={[]} subjects={[]} />;
 }

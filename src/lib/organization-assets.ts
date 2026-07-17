@@ -170,6 +170,8 @@ export async function listOrganizationAssets(auth: OrganizationAssetAuth): Promi
         metadata: {
             uploadMethod: "resumable",
             storageProvider: item.storageProvider,
+            classLevel: item.classLevel,
+            subject: item.subject,
         },
     }));
 

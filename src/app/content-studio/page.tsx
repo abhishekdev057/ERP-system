@@ -1,11 +1,12 @@
 "use client";
 
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import {
     ArrowRight,
     ArrowUpRight,
+    Braces,
     Check,
     Clock3,
     Command,
@@ -25,6 +26,14 @@ import {
 } from "@/lib/app-registry";
 
 type LaneFilter = "all" | AppLaneId;
+
+type CustomBuildApp = {
+    id: string;
+    name: string;
+    description: string | null;
+    projectType: string;
+    updatedAt: string;
+};
 
 function AppCard({ app }: { app: NexoraApp }) {
     const isPlanned = app.status === "planned" || !app.route;
@@ -99,8 +108,17 @@ export default function CommandCenterPage() {
     const { data: session, status } = useSession();
     const [query, setQuery] = useState("");
     const [laneFilter, setLaneFilter] = useState<LaneFilter>("all");
+    const [customApps, setCustomApps] = useState<CustomBuildApp[]>([]);
     const deferredQuery = useDeferredValue(query.trim().toLowerCase());
     const role = session?.user?.role;
+
+    useEffect(() => {
+        if (status !== "authenticated") return;
+        fetch("/api/custom-apps")
+            .then((response) => response.ok ? response.json() : { apps: [] })
+            .then((payload) => setCustomApps(payload.apps || []))
+            .catch(() => setCustomApps([]));
+    }, [status]);
 
     const accessibleApps = useMemo(
         () => getAccessibleApps(session?.user?.allowedTools, {
@@ -161,6 +179,16 @@ export default function CommandCenterPage() {
                             Find the right app, understand what it owns, and hand the work off.
                             Creation, editing, publishing, and records stay inside their dedicated apps.
                         </p>
+                        {role === "ORG_ADMIN" ? (
+                            <Link
+                                href="/org/build-studio"
+                                className="mt-5 inline-flex items-center gap-2 rounded-xl border border-marigold-300/35 bg-marigold-400/15 px-4 py-2.5 text-xs font-extrabold text-marigold-100 transition hover:bg-marigold-400/25"
+                            >
+                                <Braces className="h-4 w-4" aria-hidden="true" />
+                                Build a custom app
+                                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                            </Link>
+                        ) : null}
                     </div>
 
                     <div className="grid grid-cols-2 gap-3">
@@ -184,6 +212,27 @@ export default function CommandCenterPage() {
                     </div>
                 </div>
             </section>
+
+            {customApps.length ? (
+                <section className="rounded-[24px] border border-marigold-200 bg-gradient-to-br from-marigold-50 to-white p-5 shadow-[0_18px_55px_-42px_rgba(180,120,20,.35)]">
+                    <div className="flex flex-wrap items-end justify-between gap-3">
+                        <div>
+                            <p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-marigold-700">Built by your institute</p>
+                            <h2 className="mt-1 text-xl font-black text-slate-950">Custom organization apps</h2>
+                        </div>
+                        {role === "ORG_ADMIN" ? <Link href="/org/build-studio" className="inline-flex items-center gap-2 text-xs font-extrabold text-slate-700">Manage builds <ArrowRight className="h-3.5 w-3.5" /></Link> : null}
+                    </div>
+                    <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                        {customApps.map((app) => (
+                            <Link key={app.id} href={`/custom-apps/${app.id}`} className="group flex items-start gap-3 rounded-2xl border border-marigold-100 bg-white p-4 transition hover:-translate-y-0.5 hover:border-marigold-300 hover:shadow-md">
+                                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-slate-950 text-marigold-300"><Braces className="h-4 w-4" /></span>
+                                <span className="min-w-0 flex-1"><strong className="block truncate text-sm text-slate-950">{app.name}</strong><span className="mt-1 line-clamp-2 block text-[11px] leading-4 text-slate-500">{app.description || "Custom Nexora workspace"}</span></span>
+                                <ArrowUpRight className="h-4 w-4 text-slate-300 transition group-hover:text-marigold-600" />
+                            </Link>
+                        ))}
+                    </div>
+                </section>
+            ) : null}
 
             <section className="rounded-[24px] border border-slate-200/80 bg-white p-4 shadow-[0_18px_55px_-40px_rgba(15,23,42,0.45)]">
                 <div className="flex flex-col gap-3 xl:flex-row xl:items-center">

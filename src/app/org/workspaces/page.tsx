@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 import toast from "react-hot-toast";
 import {
     ArrowUpRight,
+    Braces,
     CheckCircle2,
     Clock3,
     Download,
@@ -356,6 +357,27 @@ export default function OrganizationWorkspacesPage() {
                     </p>
                 </div>
             </header>
+
+            <section className="mb-6 overflow-hidden rounded-[24px] border border-slate-800 bg-slate-950 p-5 text-white shadow-[0_28px_80px_-52px_rgba(15,23,42,.9)] md:p-6">
+                <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+                    <div className="flex items-start gap-4">
+                        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-marigold-500 text-slate-950">
+                            <Braces className="h-5 w-5" />
+                        </span>
+                        <div>
+                            <p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-marigold-300">Now self-serve</p>
+                            <h2 className="mt-1 text-xl font-black text-white">Build it live with AI</h2>
+                            <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-300">
+                                Create your own app or internal tool, connect Gemini, OpenAI, Anthropic or any REST API,
+                                and sync approved Nexora data without waiting for a separate delivery.
+                            </p>
+                        </div>
+                    </div>
+                    <Link href="/org/build-studio" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-xs font-extrabold text-slate-950">
+                        Open Build Studio <ArrowUpRight className="h-4 w-4" />
+                    </Link>
+                </div>
+            </section>
 
             {loading ? (
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">

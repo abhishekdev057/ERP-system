@@ -78,6 +78,7 @@ const LANE_BY_TOOL_ID: Partial<Record<string, AppLaneId>> = {
     "media-scheduler": "create-publish",
     watermark: "create-publish",
     youtube: "create-publish",
+    "appx-uploader": "create-publish",
     "youtube-comments": "create-publish",
     "youtube-polls": "create-publish",
     whatsapp: "create-publish",
@@ -114,6 +115,7 @@ const CAPABILITIES_BY_TOOL_ID: Partial<Record<string, string[]>> = {
     "media-scheduler": ["Plan releases", "Select channels", "Track queue"],
     watermark: ["Stamp the org logo", "Watermark PDFs and images", "Swap in a custom image"],
     youtube: ["Upload video", "Manage channel", "Monitor broadcasts"],
+    "appx-uploader": ["Classify videos", "Map APPX subjects", "Run verified uploads"],
     "youtube-comments": ["Review comments", "Draft grounded replies", "Publish responses"],
     "youtube-polls": ["Prepare polls", "Run live polls", "Track poll state"],
     whatsapp: ["Manage inbox", "Send assets", "Run template campaigns"],
@@ -141,6 +143,7 @@ const KEYWORDS_BY_TOOL_ID: Partial<Record<string, string[]>> = {
     "media-scheduler": ["schedule", "calendar", "release"],
     watermark: ["watermark", "logo", "stamp", "brand", "pdf", "image"],
     youtube: ["channel", "upload", "video", "live"],
+    "appx-uploader": ["appx", "course", "subject", "cookie", "video upload"],
     whatsapp: ["message", "campaign", "contact", "broadcast"],
     telegram: ["bot", "group", "channel", "document"],
     "streaming-recording": ["streaming", "recording", "live", "obs", "windows", "desktop"],
@@ -233,4 +236,3 @@ export function getAccessibleApps(
 export function getChildApps(parentAppId: string) {
     return APP_REGISTRY.filter((app) => app.parentAppId === parentAppId);
 }
-

@@ -22,6 +22,7 @@ const PENDING_UPLOADS_KEY = "nexora-resumable-asset-uploads-v1";
 
 type UploadStatus =
     | "needs-file"
+    | "ready"
     | "queued"
     | "preparing"
     | "uploading"
@@ -36,6 +37,8 @@ type ServerUpload = {
     fileName: string;
     mimeType: string;
     extension: string;
+    classLevel?: string | null;
+    subject?: string | null;
     sizeBytes: number;
     chunkSize: number;
     totalParts: number;
@@ -55,6 +58,8 @@ type PendingUpload = {
     lastModified: number;
     mimeType: string;
     fingerprint: string;
+    classLevel: string;
+    subject: string;
 };
 
 type UploadItem = PendingUpload & {
@@ -118,6 +123,7 @@ function wait(milliseconds: number) {
 
 function statusLabel(status: UploadStatus) {
     if (status === "needs-file") return "Select the same file to resume";
+    if (status === "ready") return "Add optional academic details, then start";
     if (status === "queued") return "Ready";
     if (status === "preparing") return "Preparing secure upload";
     if (status === "uploading") return "Uploading";
@@ -136,12 +142,16 @@ type ResumableAssetUploaderProps = {
     open: boolean;
     onClose: () => void;
     onUploaded: () => void;
+    classLevels: string[];
+    subjects: string[];
 };
 
 const ResumableAssetUploader = forwardRef<ResumableAssetUploaderHandle, ResumableAssetUploaderProps>(function ResumableAssetUploader({
     open,
     onClose,
     onUploaded,
+    classLevels,
+    subjects,
 }, ref) {
     const [items, setItems] = useState<UploadItem[]>([]);
     const [dragging, setDragging] = useState(false);
@@ -171,6 +181,8 @@ const ResumableAssetUploader = forwardRef<ResumableAssetUploaderHandle, Resumabl
                     .filter((record) => !currentFingerprints.has(record.fingerprint))
                     .map((record): UploadItem => ({
                         ...record,
+                        classLevel: record.classLevel || "",
+                        subject: record.subject || "",
                         status: "needs-file",
                         uploadedBytes: 0,
                         progress: 0,
@@ -206,6 +218,8 @@ const ResumableAssetUploader = forwardRef<ResumableAssetUploaderHandle, Resumabl
             lastModified: item.lastModified,
             mimeType: item.mimeType,
             fingerprint: item.fingerprint,
+            classLevel: item.classLevel,
+            subject: item.subject,
         });
         writePendingUploads(current);
     }, []);
@@ -287,6 +301,8 @@ const ResumableAssetUploader = forwardRef<ResumableAssetUploaderHandle, Resumabl
                         mimeType: initialItem.file.type || "application/octet-stream",
                         sizeBytes: initialItem.file.size,
                         fingerprint: initialItem.fingerprint,
+                        classLevel: initialItem.classLevel,
+                        subject: initialItem.subject,
                     }),
                 });
                 serverUpload = (await responseJson<{ upload: ServerUpload }>(initiateResponse)).upload;
@@ -425,7 +441,7 @@ const ResumableAssetUploader = forwardRef<ResumableAssetUploaderHandle, Resumabl
                         ...existing,
                         file,
                         mimeType: file.type || existing.mimeType,
-                        status: file.size > MAX_FILE_BYTES ? "error" : "queued",
+                        status: file.size > MAX_FILE_BYTES ? "error" : existing.uploadId ? "queued" : "ready",
                         error: file.size > MAX_FILE_BYTES ? "This file is larger than 10 GB." : undefined,
                     };
                     continue;
@@ -440,7 +456,9 @@ const ResumableAssetUploader = forwardRef<ResumableAssetUploaderHandle, Resumabl
                     lastModified: file.lastModified,
                     mimeType: file.type || "application/octet-stream",
                     fingerprint,
-                    status: file.size > MAX_FILE_BYTES || file.size === 0 ? "error" : "queued",
+                    classLevel: "",
+                    subject: "",
+                    status: file.size > MAX_FILE_BYTES || file.size === 0 ? "error" : "ready",
                     uploadedBytes: 0,
                     progress: 0,
                     speedBytes: 0,
@@ -466,6 +484,12 @@ const ResumableAssetUploader = forwardRef<ResumableAssetUploaderHandle, Resumabl
         pausedRef.current.add(item.localId);
         requestsRef.current.get(item.localId)?.abort();
         patchItem(item.localId, { status: "paused", speedBytes: 0, etaSeconds: null });
+    };
+
+    const updateAcademicLink = (item: UploadItem, patch: { classLevel?: string; subject?: string }) => {
+        const next = { ...item, ...patch };
+        patchItem(item.localId, patch);
+        persistItem(next);
     };
 
     const resumeUpload = (item: UploadItem) => {
@@ -577,6 +601,21 @@ const ResumableAssetUploader = forwardRef<ResumableAssetUploaderHandle, Resumabl
                                                 <div className={`h-full rounded-full transition-[width] duration-200 ${item.status === "complete" ? "bg-forest-600" : item.status === "error" ? "bg-seal-500" : "bg-gradient-to-r from-marigold-500 to-marigold-700"}`} style={{ width: `${Math.max(item.progress, item.status === "preparing" ? 1.5 : 0)}%` }} />
                                             </div>
 
+                                            {item.status === "ready" ? <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                                                <label className="text-[10px] font-extrabold text-slate-600">Class (optional)
+                                                    <select value={item.classLevel} onChange={(event) => updateAcademicLink(item, { classLevel: event.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-marigold-400">
+                                                        <option value="">Not linked</option>
+                                                        {classLevels.map((value) => <option key={value} value={value}>{value}</option>)}
+                                                    </select>
+                                                </label>
+                                                <label className="text-[10px] font-extrabold text-slate-600">Subject (optional)
+                                                    <select value={item.subject} onChange={(event) => updateAcademicLink(item, { subject: event.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-marigold-400">
+                                                        <option value="">Not linked</option>
+                                                        {subjects.map((value) => <option key={value} value={value}>{value}</option>)}
+                                                    </select>
+                                                </label>
+                                            </div> : item.classLevel || item.subject ? <p className="mt-2 text-[10px] font-semibold text-slate-500">Linked to {[item.classLevel, item.subject].filter(Boolean).join(" · ")}</p> : null}
+
                                             <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
                                                 <span>{formatBytes(item.uploadedBytes)} of {formatBytes(item.sizeBytes)}</span>
                                                 {item.status === "uploading" ? <span>{formatBytes(item.speedBytes)}/s · {formatDuration(item.etaSeconds)}</span> : null}
@@ -589,8 +628,8 @@ const ResumableAssetUploader = forwardRef<ResumableAssetUploaderHandle, Resumabl
                                         {["preparing", "uploading", "reconnecting"].includes(item.status) ? (
                                             <button type="button" onClick={() => pauseUpload(item)} className="btn btn-secondary text-xs"><Pause className="h-3.5 w-3.5" /> Pause</button>
                                         ) : null}
-                                        {["paused", "needs-file"].includes(item.status) ? (
-                                            <button type="button" onClick={() => resumeUpload(item)} className="btn btn-secondary text-xs"><Play className="h-3.5 w-3.5" /> {item.file ? "Resume" : "Select file"}</button>
+                                        {["ready", "paused", "needs-file"].includes(item.status) ? (
+                                            <button type="button" onClick={() => resumeUpload(item)} className="btn btn-secondary text-xs"><Play className="h-3.5 w-3.5" /> {item.status === "ready" ? "Start upload" : item.file ? "Resume" : "Select file"}</button>
                                         ) : null}
                                         {item.status === "error" && item.file ? (
                                             <button type="button" onClick={() => void runUpload(item.localId)} className="btn btn-secondary text-xs"><RefreshCw className="h-3.5 w-3.5" /> Retry</button>

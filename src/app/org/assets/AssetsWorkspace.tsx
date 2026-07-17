@@ -27,6 +27,8 @@ export type AssetEntry = {
     updatedAt: string;
     size: number | null;
     href: string;
+    classLevel?: string | null;
+    subject?: string | null;
 };
 
 const SOURCE_TABS = ["All files", "Uploads", "Generated", "Books"] as const;
@@ -56,7 +58,7 @@ function TypeIcon({ type }: { type: string }) {
     return <File aria-hidden="true" />;
 }
 
-export default function AssetsWorkspace({ entries }: { entries: AssetEntry[] }) {
+export default function AssetsWorkspace({ entries, classLevels, subjects }: { entries: AssetEntry[]; classLevels: string[]; subjects: string[] }) {
     const router = useRouter();
     const uploaderRef = useRef<ResumableAssetUploaderHandle>(null);
     const [source, setSource] = useState<(typeof SOURCE_TABS)[number]>("All files");
@@ -80,7 +82,7 @@ export default function AssetsWorkspace({ entries }: { entries: AssetEntry[] }) 
         return entries
             .filter((entry) => source === "All files" || entry.source === source)
             .filter((entry) => selectedTypes.length === 0 || selectedTypes.includes(normalizedType(entry.type)))
-            .filter((entry) => !normalizedQuery || `${entry.name} ${entry.workspace} ${entry.type}`.toLowerCase().includes(normalizedQuery))
+            .filter((entry) => !normalizedQuery || `${entry.name} ${entry.workspace} ${entry.type} ${entry.classLevel || ""} ${entry.subject || ""}`.toLowerCase().includes(normalizedQuery))
             .sort((a, b) => {
                 if (sort === "oldest") return new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime();
                 if (sort === "name") return a.name.localeCompare(b.name);
@@ -185,6 +187,7 @@ export default function AssetsWorkspace({ entries }: { entries: AssetEntry[] }) 
                                     <th>Source</th>
                                     <th>Type</th>
                                     <th>Workspace</th>
+                                    <th>Academic link</th>
                                     <th>Updated</th>
                                     <th>Size</th>
                                     <th aria-label="Actions" />
@@ -229,6 +232,8 @@ export default function AssetsWorkspace({ entries }: { entries: AssetEntry[] }) 
                 open={uploaderOpen}
                 onClose={() => setUploaderOpen(false)}
                 onUploaded={() => router.refresh()}
+                classLevels={classLevels}
+                subjects={subjects}
             />
         </div>
     );
@@ -238,7 +243,7 @@ function FragmentRows({ group, entries }: { group: AssetEntry["source"]; entries
     return (
         <>
             <tr className="nx-assets-group-row">
-                <th colSpan={7}>{group} <span>{entries.length}</span></th>
+                <th colSpan={8}>{group} <span>{entries.length}</span></th>
             </tr>
             {entries.map((entry) => (
                 <tr key={entry.id}>
@@ -249,6 +254,7 @@ function FragmentRows({ group, entries }: { group: AssetEntry["source"]; entries
                     <td>{entry.source}</td>
                     <td><span className="nx-file-type">{entry.type}</span></td>
                     <td>{entry.workspace}</td>
+                    <td>{entry.classLevel || entry.subject ? <span className="text-xs font-semibold text-slate-600">{[entry.classLevel, entry.subject].filter(Boolean).join(" · ")}</span> : <span className="text-xs text-slate-400">Not linked</span>}</td>
                     <td>{formatDate(entry.updatedAt)}</td>
                     <td>{formatSize(entry.size)}</td>
                     <td>

@@ -96,6 +96,16 @@ const STATIC_ACTION_REGISTRY: NexoraAction[] = [
         permission: CONTENT_WORKSPACE_TOOL_IDS,
     },
     {
+        id: "go-build-studio",
+        label: "Open Build Studio",
+        description: "Build custom apps with AI, live preview, connections, and data sync",
+        module: "workspaces",
+        category: "navigate",
+        keywords: ["build", "custom app", "ai builder", "live preview", "connections", "sync", "api"],
+        hint: "Route",
+        route: "/org/build-studio",
+    },
+    {
         id: "go-extractor",
         label: "Open Question Extractor",
         description: "Extract and structure questions from raw PDFs",

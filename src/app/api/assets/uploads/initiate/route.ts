@@ -32,6 +32,8 @@ export async function POST(request: NextRequest) {
       : "application/octet-stream";
     const sizeBytes = Number(body.sizeBytes);
     const fingerprint = hashUploadFingerprint(body.fingerprint || `${fileName}:${sizeBytes}`);
+    const classLevel = String(body.classLevel || "").replace(/[\r\n]/g, " ").trim().slice(0, 120) || null;
+    const subject = String(body.subject || "").replace(/[\r\n]/g, " ").trim().slice(0, 160) || null;
 
     if (!Number.isSafeInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > MAX_ASSET_UPLOAD_BYTES) {
       return NextResponse.json({
@@ -51,7 +53,10 @@ export async function POST(request: NextRequest) {
       orderBy: { updatedAt: "desc" },
     });
     if (existing) {
-      return NextResponse.json({ upload: serializeStoredUpload(existing), resumed: true });
+      const resumed = existing.classLevel === classLevel && existing.subject === subject
+        ? existing
+        : await prisma.storedAsset.update({ where: { id: existing.id }, data: { classLevel, subject } });
+      return NextResponse.json({ upload: serializeStoredUpload(resumed), resumed: true });
     }
 
     const storage = getObjectStorage();
@@ -101,6 +106,8 @@ export async function POST(request: NextRequest) {
           fileName,
           mimeType,
           extension: extensionFromUploadName(fileName),
+          classLevel,
+          subject,
           sizeBytes: BigInt(sizeBytes),
           fingerprint,
           storageProvider: object.provider,
