@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Fraunces } from "next/font/google";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
     BookOpen,
     Bot,
@@ -156,12 +156,24 @@ function PhotoFrame({
     eager?: boolean;
 }) {
     const [photo, setPhoto] = useState<"pending" | "ready" | "missing">(available ? "pending" : "missing");
+    const imgRef = useRef<HTMLImageElement>(null);
+
+    // The browser can finish loading the SSR-rendered <img> before React
+    // hydrates and attaches onLoad, so re-check on mount.
+    useEffect(() => {
+        const el = imgRef.current;
+        if (el?.complete) {
+            setPhoto(el.naturalWidth > 0 ? "ready" : "missing");
+        }
+    }, []);
+
     return (
-        <div className={`relative overflow-hidden ${className}`}>
+        <div className={`overflow-hidden ${className}`}>
             {photo !== "ready" && <div className="absolute inset-0">{fallback}</div>}
             {photo !== "missing" && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
+                    ref={imgRef}
                     src={src}
                     alt={photo === "ready" ? alt : ""}
                     loading={eager ? "eager" : "lazy"}
@@ -558,7 +570,7 @@ export function LandingPage({ availablePhotos = [] }: { availablePhotos?: string
                                 alt="A teacher explaining at the whiteboard in a coaching institute classroom"
                                 available={hasPhoto("hero-classroom.webp")}
                                 eager
-                                className="aspect-[4/5] rotate-[1.25deg] rounded-[10px] border shadow-[0_40px_90px_-40px_rgba(23,35,63,0.5)]"
+                                className="relative aspect-[4/5] rotate-[1.25deg] rounded-[10px] border shadow-[0_40px_90px_-40px_rgba(23,35,63,0.5)]"
                                 imgStyle={{ borderRadius: 10 }}
 
                                 fallback={<TimetableBoard />}
@@ -686,7 +698,7 @@ export function LandingPage({ availablePhotos = [] }: { availablePhotos?: string
                                 src="/landing/feature-media.webp"
                                 alt="A designer building an institute poster at a warm studio desk"
                                 available={hasPhoto("feature-media.webp")}
-                                className="aspect-[4/3] rounded-[8px] border shadow-[0_30px_70px_-30px_rgba(23,35,63,0.35)]"
+                                className="relative aspect-[4/3] rounded-[8px] border shadow-[0_30px_70px_-30px_rgba(23,35,63,0.35)]"
                                 fallback={<MediaStudioScene />}
                             />
                         </div>
@@ -697,7 +709,7 @@ export function LandingPage({ availablePhotos = [] }: { availablePhotos?: string
                                 src="/landing/feature-students.webp"
                                 alt="An institute front desk welcoming a parent and student during admission"
                                 available={hasPhoto("feature-students.webp")}
-                                className="order-2 aspect-[4/3] rounded-[8px] border shadow-[0_30px_70px_-30px_rgba(23,35,63,0.35)] lg:order-1"
+                                className="relative order-2 aspect-[4/3] rounded-[8px] border shadow-[0_30px_70px_-30px_rgba(23,35,63,0.35)] lg:order-1"
                                 fallback={<StudentsScene />}
                             />
                             <div className="order-1 lg:order-2">
@@ -753,7 +765,7 @@ export function LandingPage({ availablePhotos = [] }: { availablePhotos?: string
                                 src="/landing/feature-publish.webp"
                                 alt="A teacher recording a lesson on a phone rig in a small studio corner"
                                 available={hasPhoto("feature-publish.webp")}
-                                className="aspect-[4/3] rounded-[8px] border shadow-[0_30px_70px_-30px_rgba(23,35,63,0.35)]"
+                                className="relative aspect-[4/3] rounded-[8px] border shadow-[0_30px_70px_-30px_rgba(23,35,63,0.35)]"
                                 fallback={<PublishScene />}
                             />
                         </div>

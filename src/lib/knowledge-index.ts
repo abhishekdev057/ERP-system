@@ -1308,7 +1308,7 @@ export async function loadSourceChunksForOrganization(organizationId: string, ex
                 staffRole: member.staffRole || null,
                 role: member.role || null,
                 photoUrl: member.image || null,
-                href: "/org/members",
+                href: "/content-studio/members",
             },
             sourceUpdatedAt: member.updatedAt,
         });

@@ -202,7 +202,7 @@ export async function POST(request: NextRequest) {
                 : reference.type === "student"
                     ? "/content-studio/students"
                     : reference.type === "member"
-                        ? "/org/members"
+                        ? "/content-studio/members"
                         : reference.type === "asset"
                             ? "/org/assets"
                             : null,
