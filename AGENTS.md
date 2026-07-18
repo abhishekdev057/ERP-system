@@ -2,6 +2,13 @@
 
 This repository may be edited concurrently by Codex and Claude.
 
+## Git workflow
+
+- Work on `main`. Do not create feature, Codex, Claude, or pull-request branches for this repository.
+- When the user authorizes publication, commit only the explicitly scoped changes and push them directly to `origin/main`.
+- Do not open pull requests unless the user explicitly asks for one.
+- Existing unrelated or concurrently owned working-tree changes must remain unstaged and uncommitted.
+
 Before changing files:
 
 1. Read `AI_COORDINATION.md`.
@@ -21,4 +28,3 @@ When finished:
 - Update the ledger with status, changed files, verification performed, and any remaining work.
 - Release your active claim by moving it to the completed-work section.
 - Commit only when the user asks, and include only your own changes.
-
