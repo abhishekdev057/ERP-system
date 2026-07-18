@@ -28,6 +28,12 @@ if [ "$CURRENT_NODE" -lt 22 ]; then
   sudo apt-get install -y nodejs
 fi
 
+if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; then
+  echo "Installing FFmpeg for Documents & Media video compression..."
+  sudo apt-get update
+  sudo apt-get install -y ffmpeg
+fi
+
 echo "Installing dependencies..."
 if ! command -v yarn >/dev/null 2>&1; then
   echo "Yarn not found, installing globally..."

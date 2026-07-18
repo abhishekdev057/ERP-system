@@ -29,7 +29,9 @@ export function computeStudentFeeSummary(
 
     const adjustedTotal = baseFees + charges;
     const settled = payments + waivers;
-    const pending = Math.max(adjustedTotal - settled + refunds, 0);
+    const rawPending = adjustedTotal - settled + refunds;
+    const pending = Math.max(rawPending, 0);
+    const credit = Math.max(-rawPending, 0);
 
     return {
         baseFees,
@@ -40,6 +42,30 @@ export function computeStudentFeeSummary(
         refunds,
         settled,
         pending,
+        credit,
     };
 }
 
+export type StudentFeeSummary = ReturnType<typeof computeStudentFeeSummary>;
+
+export function validateStudentFeeEntry(
+    summary: StudentFeeSummary,
+    type: StudentFeeAuditType,
+    amount: number
+) {
+    if (!Number.isInteger(amount) || amount <= 0) {
+        return "Enter a whole rupee amount greater than zero.";
+    }
+    if ((type === "PAYMENT" || type === "WAIVER") && amount > summary.pending) {
+        return summary.pending === 0
+            ? "No pending fee is available for this student. Add or update total fees first."
+            : `Amount exceeds the pending fee of ₹${summary.pending.toLocaleString("en-IN")}.`;
+    }
+    const refundable = Math.max(summary.payments - summary.refunds, 0);
+    if (type === "REFUND" && amount > refundable) {
+        return refundable === 0
+            ? "No received payment is available to refund."
+            : `Refund exceeds the refundable payment of ₹${refundable.toLocaleString("en-IN")}.`;
+    }
+    return null;
+}

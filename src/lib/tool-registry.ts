@@ -62,9 +62,9 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
     },
     {
         id: "classes",
-        label: "Classes & Batches",
+        label: "Classes",
         shortLabel: "Classes",
-        description: "Classes, batches, capacity, teachers, rooms, subjects, and student group operations.",
+        description: "Class programs, capacity, teachers, rooms, subjects, and academic ownership. Batches use their own dedicated page.",
         category: "academic",
         kind: "software",
         status: "beta",

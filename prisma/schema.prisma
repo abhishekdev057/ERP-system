@@ -66,6 +66,7 @@ model Organization {
   syncFlows              SyncFlow[]
   appxUploadJobs         AppxUploadJob[]
   appxSubjectMappings    AppxSubjectMapping[]
+  videoCompressionJobs   VideoCompressionJob[]
 
   @@map("organizations")
 }
@@ -636,6 +637,7 @@ enum KnowledgeSourceType {
   GENERATED_MEDIA
   MEDIA_SCHEDULE
   WHITEBOARD
+  ASSET
 }
 
 model KnowledgeIndexItem {
@@ -805,6 +807,32 @@ model StoredAsset {
   @@index([userId, fingerprint, status])
   @@index([storageKey])
   @@map("stored_assets")
+}
+
+// Durable, organization-scoped video compression work. The source remains
+// untouched; a successful job creates a second COMPLETE StoredAsset.
+model VideoCompressionJob {
+  id             String    @id @default(cuid())
+  organizationId String
+  createdById    String
+  sourceAssetId  String
+  outputAssetId  String?
+  preset         String
+  status         String    @default("QUEUED")
+  progress       Int       @default(0)
+  sourceBytes    BigInt
+  outputBytes    BigInt?
+  errorMessage   String?   @db.Text
+  startedAt      DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, updatedAt(sort: Desc)])
+  @@index([organizationId, sourceAssetId, status])
+  @@map("video_compression_jobs")
 }
 
 // Self-serve apps and tools created inside the organization Build Studio.

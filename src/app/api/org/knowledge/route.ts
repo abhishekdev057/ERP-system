@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import {
     syncKnowledgeIndexForOrganization,
     invalidateKnowledgeIndexCachesForOrganization,
+    retrieveKnowledgeForPrompt,
 } from "@/lib/knowledge-index";
+import { buildGroundedPrompt, GEMINI_TEXT_FALLBACK_MODEL, GEMINI_TEXT_MODEL } from "@/lib/gemini-policy";
+import { recordGeminiUsage } from "@/lib/gemini-usage";
 
 const VALID_SOURCE_TYPES = [
     "ORGANIZATION",
@@ -16,6 +20,7 @@ const VALID_SOURCE_TYPES = [
     "GENERATED_MEDIA",
     "MEDIA_SCHEDULE",
     "WHITEBOARD",
+    "ASSET",
 ] as const;
 
 async function requireOrgAdmin() {
@@ -31,7 +36,7 @@ export async function GET() {
     if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     const { organizationId } = auth;
 
-    const [state, org, allTypeAndSourceRows, sampleItems] = await Promise.all([
+    const [state, org, allTypeAndSourceRows, sampleItems, completedAssetCount] = await Promise.all([
         prisma.knowledgeIndexState.findUnique({
             where: { organizationId },
         }),
@@ -47,6 +52,7 @@ export async function GET() {
                         pdfDocuments: true,
                         generatedMedia: true,
                         mediaScheduleItems: true,
+                        storedAssets: true,
                     },
                 },
             },
@@ -74,6 +80,7 @@ export async function GET() {
                 updatedAt: true,
             },
         }) as Promise<Array<{ sourceType: string; sourceId: string; title: string; chunkKey: string; updatedAt: Date }>>,
+        prisma.storedAsset.count({ where: { organizationId, status: "COMPLETE" } }),
     ]);
 
     // Build per-source-type unique source counts (distinct sourceIds) from the
@@ -124,6 +131,7 @@ export async function GET() {
         GENERATED_MEDIA: org?._count.generatedMedia ?? 0,
         MEDIA_SCHEDULE: org?._count.mediaScheduleItems ?? 0,
         WHITEBOARD: whiteboardCount,
+        ASSET: completedAssetCount,
     };
 
     const sources = VALID_SOURCE_TYPES.map((type) => ({
@@ -158,7 +166,7 @@ export async function POST(request: NextRequest) {
     if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     const { organizationId } = auth;
 
-    let body: { action?: string; exclusions?: string[] };
+    let body: { action?: string; exclusions?: string[]; query?: string };
     try {
         body = await request.json();
     } catch {
@@ -173,6 +181,85 @@ export async function POST(request: NextRequest) {
         } catch (error) {
             return NextResponse.json({ error: "Sync failed", detail: String(error) }, { status: 500 });
         }
+    }
+
+    if (body.action === "query") {
+        const query = String(body.query || "").replace(/\s+/g, " ").trim();
+        if (query.length < 2 || query.length > 600) {
+            return NextResponse.json({ error: "Ask a question between 2 and 600 characters." }, { status: 400 });
+        }
+
+        const retrieval = await retrieveKnowledgeForPrompt({ organizationId, prompt: query, limit: 10 });
+        const references = retrieval.references.map((reference) => ({
+            citationId: reference.citationId,
+            type: reference.type,
+            title: reference.title,
+            summary: reference.summary,
+            sourceId: reference.sourceId,
+            score: reference.score,
+            href: typeof reference.metadata?.href === "string"
+                ? reference.metadata.href
+                : reference.type === "student"
+                    ? "/content-studio/students"
+                    : reference.type === "member"
+                        ? "/org/members"
+                        : reference.type === "asset"
+                            ? "/org/assets"
+                            : null,
+            photoUrl: typeof reference.metadata?.photoUrl === "string" ? reference.metadata.photoUrl : null,
+            metadata: reference.metadata || null,
+        }));
+
+        if (!references.length) {
+            return NextResponse.json({
+                answer: "I could not find a matching record in the organization database. Try a name, student ID, phone number, filename, subject, class, or staff designation.",
+                references: [],
+                retrievalMode: "no_match",
+            });
+        }
+
+        let answer = references
+            .slice(0, 5)
+            .map((reference) => `[${reference.citationId}] ${reference.title}: ${reference.summary}`)
+            .join("\n");
+        let retrievalMode = "retrieval";
+        const apiKey = process.env.GEMINI_API_KEY?.trim();
+
+        if (apiKey) {
+            const prompt = buildGroundedPrompt({
+                role: "You are Nexora's organization knowledge assistant.",
+                context: retrieval.knowledgeContext,
+                task: query,
+                rules: [
+                    "Answer in the user's language and keep it practical.",
+                    "Every organization-specific statement must include its supporting [S#] citation.",
+                    "Never expose or infer information that is absent from the retrieved sources.",
+                    "If the sources only locate a file or photo but do not contain its contents, say that clearly and point to the source.",
+                ],
+                outputContract: "Return a concise plain-text answer. Do not use a markdown table.",
+            });
+
+            const genAI = new GoogleGenerativeAI(apiKey);
+            for (const modelName of Array.from(new Set([GEMINI_TEXT_MODEL, GEMINI_TEXT_FALLBACK_MODEL]))) {
+                try {
+                    await recordGeminiUsage("assistant_chat");
+                    const result = await genAI.getGenerativeModel({
+                        model: modelName,
+                        generationConfig: { temperature: 0.1, maxOutputTokens: 900 },
+                    }).generateContent(prompt);
+                    const generated = (await result.response).text().trim();
+                    if (generated) {
+                        answer = generated.slice(0, 6_000);
+                        retrievalMode = "grounded_ai";
+                        break;
+                    }
+                } catch (error) {
+                    console.warn(`[org-knowledge] ${modelName} answer failed; using grounded fallback.`, error);
+                }
+            }
+        }
+
+        return NextResponse.json({ answer, references, retrievalMode });
     }
 
     if (body.action === "set-exclusions") {

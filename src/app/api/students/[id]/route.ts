@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { enforceToolAccess } from "@/lib/api-auth";
 import { scheduleKnowledgeIndexRefresh } from "@/lib/knowledge-index";
+import { computeStudentFeeSummary } from "@/lib/student-fees";
 import {
     cleanStudentCode,
     cleanStudentEmail,
@@ -12,6 +13,7 @@ import {
     normalizeStudentGender,
     parseStudentDate,
     parseStudentMoney,
+    validateStudentProfilePayload,
 } from "@/lib/student-profile";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +28,14 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     try {
         const auth = await enforceToolAccess("students");
         const body = (await request.json()) as Record<string, unknown>;
+
+        const validation = validateStudentProfilePayload(body, { requireName: hasOwn(body, "name") });
+        if (!validation.valid) {
+            return NextResponse.json(
+                { error: Object.values(validation.errors)[0], fieldErrors: validation.errors },
+                { status: 400 }
+            );
+        }
 
         const student = await prisma.student.findUnique({
             where: { id: params.id }
@@ -61,7 +71,22 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
         if (hasOwn(body, "admissionDate")) data.admissionDate = parseStudentDate(body.admissionDate);
         if (hasOwn(body, "courseEnrolled")) data.courseEnrolled = cleanStudentText(body.courseEnrolled);
         if (hasOwn(body, "batchId")) data.batchId = cleanStudentText(body.batchId);
-        if (hasOwn(body, "totalFees")) data.totalFees = parseStudentMoney(body.totalFees);
+        if (hasOwn(body, "totalFees")) {
+            const nextTotalFees = parseStudentMoney(body.totalFees);
+            const feeAudits = await prisma.studentFeeAudit.findMany({
+                where: { studentId: student.id, organizationId: auth.organizationId as string },
+                select: { type: true, amount: true },
+            });
+            const nextSummary = computeStudentFeeSummary(nextTotalFees, feeAudits);
+            const netSettled = nextSummary.settled - nextSummary.refunds;
+            if (netSettled > nextSummary.adjustedTotal) {
+                return NextResponse.json(
+                    { error: `Total fees cannot be lower than the net settled amount of ₹${netSettled.toLocaleString("en-IN")}.`, fieldErrors: { totalFees: "Below settled fees" } },
+                    { status: 409 }
+                );
+            }
+            data.totalFees = nextTotalFees;
+        }
         if (hasOwn(body, "location")) data.location = cleanStudentText(body.location);
         if (hasOwn(body, "classLevel")) data.classLevel = cleanStudentText(body.classLevel);
         if (hasOwn(body, "status")) {

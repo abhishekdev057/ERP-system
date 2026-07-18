@@ -15,7 +15,8 @@ export type MediaKnowledgeReferenceType =
     | "document"
     | "media"
     | "schedule"
-    | "whiteboard";
+    | "whiteboard"
+    | "asset";
 
 export type MediaKnowledgeReference = {
     citationId?: string;
@@ -47,6 +48,7 @@ export type MediaKnowledgeRetrievalResult = {
     availableGeneratedMediaCount: number;
     availableScheduleCount: number;
     availableWhiteboardCount: number;
+    availableAssetCount?: number;
     totalIndexedItems: number;
     indexSummary: KnowledgeIndexSummary;
 };
@@ -59,7 +61,8 @@ type KnowledgeSourceType =
     | "DOCUMENT"
     | "GENERATED_MEDIA"
     | "MEDIA_SCHEDULE"
-    | "WHITEBOARD";
+    | "WHITEBOARD"
+    | "ASSET";
 
 type SourceChunk = {
     organizationId: string;
@@ -473,6 +476,8 @@ function classifyIntent(prompt: string) {
         planning: /\b(schedule|calendar|planner|timeline|campaign plan|content plan|posting|aagami|upcoming|yojana|plan|planning|week|month|post kab|kab post|when to post)\b/.test(normalized),
         whiteboard:
             /\b(board|whiteboard|annotat|diagram|session board|slide board|canvas|drawing|sketch)\b/.test(normalized),
+        assets:
+            /\b(upload|uploaded|asset|assets|file|files|video|videos|photo|photos|image|images|audio|recording|media|document|documents|pdf|compressed|compression)\b/.test(normalized),
     };
 }
 
@@ -494,6 +499,8 @@ function sourceTypeToReferenceType(sourceType: KnowledgeSourceType): MediaKnowle
             return "schedule";
         case "WHITEBOARD":
             return "whiteboard";
+        case "ASSET":
+            return "asset";
     }
 }
 
@@ -510,6 +517,7 @@ function buildPromptContext(references: MediaKnowledgeReference[], prompt: strin
         media: "Prior creative",
         schedule: "Content schedule",
         whiteboard: "Whiteboard",
+        asset: "Uploaded file",
     };
     return sanitizeLongText(
         selected
@@ -1030,7 +1038,7 @@ function buildOrganizationChunk(organization: {
 
 export async function loadSourceChunksForOrganization(organizationId: string, excludedSources?: string[]): Promise<SourceChunk[]> {
     const excluded = new Set<string>(excludedSources || []);
-    const [organization, members, students, books, documents, generatedMedia, scheduleItems, whiteboardSnapshots] =
+    const [organization, members, students, books, documents, generatedMedia, scheduleItems, whiteboardSnapshots, storedAssets] =
         await runKnowledgeDbReads([
             () => prisma.organization.findUnique({
                 where: { id: organizationId },
@@ -1062,6 +1070,7 @@ export async function loadSourceChunksForOrganization(organizationId: string, ex
                     name: true,
                     email: true,
                     designation: true,
+                    image: true,
                     staffRole: true,
                     bio: true,
                     location: true,
@@ -1179,6 +1188,7 @@ export async function loadSourceChunksForOrganization(organizationId: string, ex
                     effectivePrompt: true,
                     mode: true,
                     type: true,
+                    assetUrl: true,
                     note: true,
                     organizationName: true,
                     organizationSummary: true,
@@ -1221,6 +1231,23 @@ export async function loadSourceChunksForOrganization(organizationId: string, ex
                           take: 160,
                       })
                     : Promise.resolve([]),
+            () => prisma.storedAsset.findMany({
+                where: { organizationId, status: "COMPLETE" },
+                select: {
+                    id: true,
+                    userId: true,
+                    fileName: true,
+                    mimeType: true,
+                    extension: true,
+                    classLevel: true,
+                    subject: true,
+                    sizeBytes: true,
+                    createdAt: true,
+                    updatedAt: true,
+                },
+                orderBy: { updatedAt: "desc" },
+                take: 500,
+            }),
         ]);
 
     if (!organization) return [];
@@ -1266,6 +1293,7 @@ export async function loadSourceChunksForOrganization(organizationId: string, ex
                     member.staffRole ? `Staff role: ${member.staffRole}` : "",
                     member.role ? `Workspace role: ${member.role}` : "",
                     member.location ? `Location: ${member.location}` : "",
+                    member.image ? `Profile photo: ${member.image}` : "",
                     member.bio ? `Bio: ${member.bio}` : "",
                     member.allowedTools.length ? `Allowed tools: ${member.allowedTools.join(", ")}` : "",
                     memberConversationSummary ? `Recent student interactions: ${memberConversationSummary}` : "",
@@ -1279,6 +1307,8 @@ export async function loadSourceChunksForOrganization(organizationId: string, ex
                 designation: member.designation || null,
                 staffRole: member.staffRole || null,
                 role: member.role || null,
+                photoUrl: member.image || null,
+                href: "/org/members",
             },
             sourceUpdatedAt: member.updatedAt,
         });
@@ -1373,6 +1403,7 @@ export async function loadSourceChunksForOrganization(organizationId: string, ex
                     typeof student.totalFees === "number" ? `Total fees: INR ${student.totalFees}` : "",
                     feeSummary.payments ? `Fees paid: INR ${feeSummary.payments}` : "",
                     feeSummary.pending ? `Pending fees: INR ${feeSummary.pending}` : "",
+                    feeSummary.credit ? `Unallocated fee credit: INR ${feeSummary.credit}` : "",
                     feeAuditSummary ? `Fee audit: ${feeAuditSummary}` : "",
                     `Status: ${student.status}`,
                     student.leadConfidence ? `Lead confidence: ${student.leadConfidence}` : "",
@@ -1409,6 +1440,7 @@ export async function loadSourceChunksForOrganization(organizationId: string, ex
                 status: student.status,
                 leadConfidence: student.leadConfidence || null,
                 classLevel: student.classLevel || null,
+                href: "/content-studio/students",
             },
             sourceUpdatedAt: student.updatedAt,
         });
@@ -1479,6 +1511,8 @@ export async function loadSourceChunksForOrganization(organizationId: string, ex
             metadata: {
                 mode: asset.mode,
                 type: asset.type,
+                assetUrl: asset.assetUrl || null,
+                href: asset.assetUrl || "/content-studio/media-generation",
             },
             sourceUpdatedAt: asset.updatedAt,
         });
@@ -1528,6 +1562,51 @@ export async function loadSourceChunksForOrganization(organizationId: string, ex
                 status: item.status,
             },
             sourceUpdatedAt: item.updatedAt,
+        });
+    }
+
+    for (const asset of excluded.has("ASSET") ? [] : storedAssets) {
+        const sizeBytes = Number(asset.sizeBytes);
+        const sizeLabel = Number.isFinite(sizeBytes)
+            ? `${(sizeBytes / (1024 * 1024)).toFixed(sizeBytes >= 1024 * 1024 ? 1 : 2)} MB`
+            : "";
+        const href = `/api/assets/uploads/${asset.id}/download`;
+        chunks.push({
+            organizationId,
+            userId: asset.userId,
+            sourceType: "ASSET",
+            sourceId: asset.id,
+            chunkKey: "base",
+            title: asset.fileName,
+            summary: sanitizeRagText(
+                [asset.mimeType, asset.classLevel ? `Class ${asset.classLevel}` : "", asset.subject || "", sizeLabel]
+                    .filter(Boolean)
+                    .join(" · "),
+                260
+            ),
+            content: sanitizeLongText(
+                [
+                    `Uploaded file: ${asset.fileName}`,
+                    `Format: ${asset.mimeType || asset.extension}`,
+                    asset.extension ? `Extension: ${asset.extension}` : "",
+                    asset.classLevel ? `Class: ${asset.classLevel}` : "",
+                    asset.subject ? `Subject: ${asset.subject}` : "",
+                    sizeLabel ? `Size: ${sizeLabel}` : "",
+                    `Uploaded: ${asset.createdAt.toISOString()}`,
+                    `Download: ${href}`,
+                ].filter(Boolean).join("\n"),
+                1_600
+            ),
+            keywords: buildKeywordSet(asset.fileName, asset.mimeType, asset.extension, asset.classLevel, asset.subject),
+            metadata: {
+                mimeType: asset.mimeType,
+                extension: asset.extension,
+                classLevel: asset.classLevel || null,
+                subject: asset.subject || null,
+                sizeBytes,
+                href,
+            },
+            sourceUpdatedAt: asset.updatedAt,
         });
     }
 
@@ -1673,7 +1752,7 @@ async function computeLatestOrganizationSourceUpdatedAt(organizationId: string) 
         return cached.value || undefined;
     }
 
-    const [organization, user, student, book, document, media, schedule, whiteboard] = await runKnowledgeDbReads([
+    const [organization, user, student, book, document, media, schedule, whiteboard, asset] = await runKnowledgeDbReads([
         () => prisma.organization.findUnique({
             where: { id: organizationId },
             select: { updatedAt: true },
@@ -1716,6 +1795,11 @@ async function computeLatestOrganizationSourceUpdatedAt(organizationId: string) 
                       select: { updatedAt: true },
                   })
                 : Promise.resolve(null),
+        () => prisma.storedAsset.findFirst({
+            where: { organizationId, status: "COMPLETE" },
+            orderBy: { updatedAt: "desc" },
+            select: { updatedAt: true },
+        }),
     ]);
 
     const candidates = [
@@ -1727,6 +1811,7 @@ async function computeLatestOrganizationSourceUpdatedAt(organizationId: string) 
         media?.updatedAt,
         schedule?.updatedAt,
         (whiteboard as { updatedAt?: Date | null } | null)?.updatedAt,
+        asset?.updatedAt,
     ].filter(Boolean) as Date[];
 
     const latest = candidates.length
@@ -2114,6 +2199,7 @@ function getSourceBoost(sourceType: KnowledgeSourceType, prompt: string) {
     if (intent.academic) {
         if (sourceType === "BOOK") return 10;
         if (sourceType === "DOCUMENT") return 9;
+        if (sourceType === "ASSET") return 8;
         if (sourceType === "WHITEBOARD") return 6;
         if (sourceType === "ORGANIZATION") return 2;
         if (sourceType === "GENERATED_MEDIA") return -6;
@@ -2125,6 +2211,7 @@ function getSourceBoost(sourceType: KnowledgeSourceType, prompt: string) {
         if (sourceType === "MEMBER") return 7;
         if (sourceType === "ORGANIZATION") return 4;
         if (sourceType === "DOCUMENT") return 2;
+        if (sourceType === "ASSET") return 4;
         if (sourceType === "GENERATED_MEDIA") return -3;
     }
 
@@ -2137,6 +2224,8 @@ function getSourceBoost(sourceType: KnowledgeSourceType, prompt: string) {
         return 5;
     }
 
+    if (intent.assets && sourceType === "ASSET") return 10;
+
     if (!hasPrompt) {
         if (sourceType === "ORGANIZATION") return 6;
         if (sourceType === "BOOK") return 5;
@@ -2147,7 +2236,7 @@ function getSourceBoost(sourceType: KnowledgeSourceType, prompt: string) {
     }
 
     if (sourceType === "ORGANIZATION") return 2;
-    if (sourceType === "BOOK" || sourceType === "DOCUMENT") return 1;
+    if (sourceType === "BOOK" || sourceType === "DOCUMENT" || sourceType === "ASSET") return 1;
     return 0;
 }
 
@@ -2161,14 +2250,16 @@ function getSourcePriority(sourceType: KnowledgeSourceType, prompt: string) {
                 return 0;
             case "DOCUMENT":
                 return 1;
-            case "WHITEBOARD":
+            case "ASSET":
                 return 2;
-            case "ORGANIZATION":
+            case "WHITEBOARD":
                 return 3;
-            case "GENERATED_MEDIA":
+            case "ORGANIZATION":
                 return 4;
-            case "MEDIA_SCHEDULE":
+            case "GENERATED_MEDIA":
                 return 5;
+            case "MEDIA_SCHEDULE":
+                return 6;
             default:
                 return 6;
         }
@@ -2184,10 +2275,12 @@ function getSourcePriority(sourceType: KnowledgeSourceType, prompt: string) {
                 return 2;
             case "DOCUMENT":
                 return 3;
-            case "WHITEBOARD":
+            case "ASSET":
                 return 4;
-            case "GENERATED_MEDIA":
+            case "WHITEBOARD":
                 return 5;
+            case "GENERATED_MEDIA":
+                return 6;
             default:
                 return 6;
         }
@@ -2311,7 +2404,7 @@ function computeLexicalScore(row: IndexRow, prompt: string, keywords: string[]) 
         exactEntityBoost;
 
     if (intent.academic) {
-        if (row.sourceType === "BOOK" || row.sourceType === "DOCUMENT") boostedScore *= 1.28;
+        if (row.sourceType === "BOOK" || row.sourceType === "DOCUMENT" || row.sourceType === "ASSET") boostedScore *= 1.28;
         if (row.sourceType === "WHITEBOARD") boostedScore *= 1.14;
         if (row.sourceType === "GENERATED_MEDIA") boostedScore *= 0.2;
         if (row.sourceType === "MEDIA_SCHEDULE") boostedScore *= 0.3;
@@ -2327,6 +2420,8 @@ function computeLexicalScore(row: IndexRow, prompt: string, keywords: string[]) 
         if (row.sourceType === "STUDENT" || row.sourceType === "MEMBER") boostedScore *= 1.35;
     }
 
+    if (intent.assets && row.sourceType === "ASSET") boostedScore *= 1.45;
+
     return boostedScore;
 }
 
@@ -2336,20 +2431,20 @@ function getSourceTypeCap(sourceType: KnowledgeSourceType, prompt: string) {
 
     if (intent.academic) {
         if (sourceType === "GENERATED_MEDIA") return 1;
-        if (sourceType === "BOOK" || sourceType === "DOCUMENT") return 3;
+        if (sourceType === "BOOK" || sourceType === "DOCUMENT" || sourceType === "ASSET") return 3;
         if (sourceType === "WHITEBOARD") return 2;
     }
 
     if (intent.people) {
         if (sourceType === "STUDENT" || sourceType === "MEMBER") return 4;
         if (sourceType === "ORGANIZATION") return 2;
-        if (sourceType === "DOCUMENT" || sourceType === "BOOK") return 2;
+        if (sourceType === "DOCUMENT" || sourceType === "BOOK" || sourceType === "ASSET") return 2;
     }
 
     if (!hasPrompt) {
         if (sourceType === "GENERATED_MEDIA") return 1;
         if (sourceType === "ORGANIZATION") return 1;
-        if (sourceType === "BOOK" || sourceType === "DOCUMENT") return 2;
+        if (sourceType === "BOOK" || sourceType === "DOCUMENT" || sourceType === "ASSET") return 2;
     }
 
     return 3;
@@ -2499,6 +2594,7 @@ export async function retrieveKnowledgeForPrompt(options: {
             availableGeneratedMediaCount: 0,
             availableScheduleCount: 0,
             availableWhiteboardCount: 0,
+            availableAssetCount: 0,
             totalIndexedItems: 0,
             indexSummary: {
                 totalIndexedItems: 0,
@@ -2628,6 +2724,7 @@ export async function retrieveKnowledgeForPrompt(options: {
         availableGeneratedMediaCount: Number(sourceCounts.GENERATED_MEDIA || 0),
         availableScheduleCount: Number(sourceCounts.MEDIA_SCHEDULE || 0),
         availableWhiteboardCount: Number(sourceCounts.WHITEBOARD || 0),
+        availableAssetCount: Number(sourceCounts.ASSET || 0),
         totalIndexedItems: indexSummary.totalIndexedItems,
         indexSummary,
     };

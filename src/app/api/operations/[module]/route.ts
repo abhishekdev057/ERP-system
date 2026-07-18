@@ -6,6 +6,7 @@ export const dynamic = "force-dynamic";
 
 const MODULE_PERMISSIONS: Record<string, string> = {
     classes: "classes",
+    batches: "classes",
     transport: "transport",
     omr: "omr-evaluation",
     documents: "library",
@@ -15,6 +16,20 @@ const MODULE_PERMISSIONS: Record<string, string> = {
 };
 
 const VALID_MODULES = new Set(Object.keys(MODULE_PERMISSIONS));
+const MODULE_STATUSES: Record<string, string[]> = {
+    classes: ["Active", "Admissions open", "Paused"],
+    batches: ["Active", "Admissions open", "Paused"],
+    transport: ["On route", "Ready", "Attention"],
+    omr: ["Evaluated", "Scanning", "Review needed"],
+    documents: ["Indexed", "Processing", "Needs metadata"],
+    attendance: ["Recorded", "Open", "Exception"],
+    timetable: ["Scheduled", "Substitute set", "Conflict"],
+    tasks: ["In progress", "Done", "Blocked"],
+};
+
+function validText(value: unknown, maxLength: number) {
+    return typeof value === "string" && value.trim().length > 0 && value.trim().length <= maxLength;
+}
 
 type RouteContext = { params: { module: string } };
 
@@ -85,6 +100,15 @@ export async function POST(request: NextRequest, context: RouteContext) {
         }
         if (!status?.trim()) {
             return NextResponse.json({ error: "Status is required" }, { status: 400 });
+        }
+        if (!validText(title, 160)) {
+            return NextResponse.json({ error: "Title must be between 1 and 160 characters" }, { status: 400 });
+        }
+        if (!MODULE_STATUSES[moduleId]?.includes(status.trim())) {
+            return NextResponse.json({ error: "Status is not valid for this workspace" }, { status: 400 });
+        }
+        if (secondary.length > 240 || owner.length > 120 || meta.length > 240) {
+            return NextResponse.json({ error: "One or more fields exceed the supported length" }, { status: 400 });
         }
 
         const record = await prisma.operationsRecord.create({

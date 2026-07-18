@@ -13,6 +13,7 @@ import {
     normalizeStudentGender,
     parseStudentDate,
     parseStudentMoney,
+    validateStudentProfilePayload,
 } from "@/lib/student-profile";
 
 export const dynamic = "force-dynamic";
@@ -226,6 +227,14 @@ export async function POST(request: NextRequest) {
     try {
         const auth = await enforceToolAccess("students");
         const body = await request.json();
+
+        const validation = validateStudentProfilePayload(body, { requireName: true });
+        if (!validation.valid) {
+            return NextResponse.json(
+                { error: Object.values(validation.errors)[0], fieldErrors: validation.errors },
+                { status: 400 }
+            );
+        }
 
         const normalized = normalizeStudentPayload(body);
         const normalizedName = normalized.name;

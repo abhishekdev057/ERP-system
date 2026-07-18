@@ -6,12 +6,24 @@ export const dynamic = "force-dynamic";
 
 const MODULE_PERMISSIONS: Record<string, string> = {
     classes: "classes",
+    batches: "classes",
     transport: "transport",
     omr: "omr-evaluation",
     documents: "library",
     attendance: "attendance",
     timetable: "timetable",
     tasks: "task-followups",
+};
+
+const MODULE_STATUSES: Record<string, string[]> = {
+    classes: ["Active", "Admissions open", "Paused"],
+    batches: ["Active", "Admissions open", "Paused"],
+    transport: ["On route", "Ready", "Attention"],
+    omr: ["Evaluated", "Scanning", "Review needed"],
+    documents: ["Indexed", "Processing", "Needs metadata"],
+    attendance: ["Recorded", "Open", "Exception"],
+    timetable: ["Scheduled", "Substitute set", "Conflict"],
+    tasks: ["In progress", "Done", "Blocked"],
 };
 
 type RouteContext = { params: { module: string; id: string } };
@@ -47,14 +59,24 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
         const body = (await request.json().catch(() => ({}))) as Record<string, string>;
         const { status, title, secondary, owner, meta } = body;
 
+        if (status !== undefined && !MODULE_STATUSES[moduleId]?.includes(status.trim())) {
+            return NextResponse.json({ error: "Status is not valid for this workspace" }, { status: 400 });
+        }
+        if (title !== undefined && (!title.trim() || title.trim().length > 160)) {
+            return NextResponse.json({ error: "Title must be between 1 and 160 characters" }, { status: 400 });
+        }
+        if ((secondary?.length || 0) > 240 || (owner?.length || 0) > 120 || (meta?.length || 0) > 240) {
+            return NextResponse.json({ error: "One or more fields exceed the supported length" }, { status: 400 });
+        }
+
         const updated = await prisma.operationsRecord.update({
             where: { id },
             data: {
-                ...(status !== undefined ? { status } : {}),
-                ...(title !== undefined ? { title } : {}),
-                ...(secondary !== undefined ? { secondary } : {}),
-                ...(owner !== undefined ? { owner } : {}),
-                ...(meta !== undefined ? { meta } : {}),
+                ...(status !== undefined ? { status: status.trim() } : {}),
+                ...(title !== undefined ? { title: title.trim() } : {}),
+                ...(secondary !== undefined ? { secondary: secondary.trim() } : {}),
+                ...(owner !== undefined ? { owner: owner.trim() } : {}),
+                ...(meta !== undefined ? { meta: meta.trim() } : {}),
             },
         });
 

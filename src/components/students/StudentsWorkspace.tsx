@@ -22,7 +22,7 @@ import {
     X,
 } from "lucide-react";
 import { AddressLookupInput, type AddressSuggestion } from "@/components/ui/AddressLookupInput";
-import { computeStudentFeeSummary, STUDENT_FEE_AUDIT_TYPES, type StudentFeeAuditType } from "@/lib/student-fees";
+import { computeStudentFeeSummary, STUDENT_FEE_AUDIT_TYPES, validateStudentFeeEntry, type StudentFeeAuditType } from "@/lib/student-fees";
 import { ModuleHeader } from "@/components/ui/ModuleHeader";
 import { WorkflowBridge } from "@/components/ui/WorkflowBridge";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -318,6 +318,11 @@ export function StudentsWorkspace() {
     const handleCreateLead = async (event: React.FormEvent) => {
         event.preventDefault();
         if (creatingLead) return;
+        if (leadForm.name.trim().length < 2) {
+            setCreateModalTab("identity");
+            toast.error("Student name must contain at least 2 characters.");
+            return;
+        }
         try {
             setCreatingLead(true);
             const res = await fetch("/api/students", {
@@ -334,8 +339,15 @@ export function StudentsWorkspace() {
                     leadConfidence: "WARM",
                 }),
             });
-            if (!res.ok) throw new Error("Failed to create");
             const data = await res.json();
+            if (!res.ok) {
+                const firstField = Object.keys(data?.fieldErrors || {})[0];
+                if (["phone", "parentPhone", "email", "admissionDate", "totalFees"].includes(firstField)) setCreateModalTab("contact");
+                else if (["addressLine", "pinCode", "aadhaarOrIdNumber"].includes(firstField)) setCreateModalTab("address");
+                else if (["photoUrl", "idProofUrl"].includes(firstField)) setCreateModalTab("proofs");
+                else setCreateModalTab("identity");
+                throw new Error(data.error || "Failed to create student");
+            }
             const student = data?.student;
 
             if (data?.duplicate && student?.id) {
@@ -357,8 +369,8 @@ export function StudentsWorkspace() {
             if (student?.id) {
                 await fetchStudentDetails(student.id);
             }
-        } catch {
-            toast.error("Error creating lead.");
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : "Error creating student.");
         } finally {
             setCreatingLead(false);
         }
@@ -416,12 +428,12 @@ export function StudentsWorkspace() {
                         .filter(Boolean),
                 }),
             });
-            if (!res.ok) throw new Error("Save failed");
-            const updated = await res.json();
+            const updated = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(updated.error || "Save failed");
             toast.success("Student profile saved");
             syncStudentIntoState(updated);
-        } catch {
-            toast.error("Failed to save profile.");
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : "Failed to save profile.");
         } finally {
             setSavingProfile(false);
         }
@@ -432,6 +444,17 @@ export function StudentsWorkspace() {
         if (!selectedStudent || savingFeeAudit) return;
         if (feeAuditDraft.type !== "NOTE" && !feeAuditDraft.amount.trim()) {
             toast.error("Amount is required for this fee entry.");
+            return;
+        }
+        if (feeAuditDraft.type !== "NOTE") {
+            const amount = Number(feeAuditDraft.amount.replace(/,/g, ""));
+            const feeError = validateStudentFeeEntry(feeSummary, feeAuditDraft.type, amount);
+            if (feeError) {
+                toast.error(feeError);
+                return;
+            }
+        } else if (!feeAuditDraft.note.trim()) {
+            toast.error("Write a note for a note-only entry.");
             return;
         }
 
@@ -891,17 +914,44 @@ export function StudentsWorkspace() {
                                     ) : profileTab === "fees" ? (
                                         <div className="space-y-5">
                                             {/* Fee summary */}
-                                            <div className="grid gap-3 sm:grid-cols-3">
+                                            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                                                 {[
                                                     { label: "Total", value: formatCurrency(feeSummary.adjustedTotal), color: "text-slate-900" },
                                                     { label: "Paid", value: formatCurrency(feeSummary.payments), color: "text-emerald-700" },
                                                     { label: "Pending", value: formatCurrency(feeSummary.pending), color: feeSummary.pending > 0 ? "text-rose-700" : "text-slate-900" },
+                                                    { label: "Unallocated credit", value: formatCurrency(feeSummary.credit), color: feeSummary.credit > 0 ? "text-amber-700" : "text-slate-900" },
                                                 ].map((item) => (
                                                     <div key={item.label} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                                                         <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">{item.label}</p>
                                                         <p className={`mt-2 text-xl font-bold ${item.color}`}>{item.value}</p>
                                                     </div>
                                                 ))}
+                                            </div>
+                                            {feeSummary.credit > 0 ? (
+                                                <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                                                    This legacy ledger has {formatCurrency(feeSummary.credit)} received above configured fees. Set the correct total fees or record an eligible refund; new overpayments are blocked.
+                                                </div>
+                                            ) : null}
+                                            <div className="rounded-[24px] border border-violet-200 bg-violet-50/40 p-5">
+                                                <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
+                                                    <label className="flex-1 space-y-1.5">
+                                                        <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-violet-700">Base total fees (₹)</span>
+                                                        <input
+                                                            type="number"
+                                                            min="0"
+                                                            max="1000000000"
+                                                            step="1"
+                                                            value={studentDraft.totalFees}
+                                                            onChange={(event) => setStudentDraft((current) => ({ ...current, totalFees: event.target.value }))}
+                                                            placeholder="Set total fees before recording payments"
+                                                            className="w-full rounded-2xl border border-violet-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-100/70"
+                                                        />
+                                                    </label>
+                                                    <button type="button" onClick={handleSaveProfile} disabled={savingProfile} className="btn btn-primary justify-center rounded-2xl px-5 py-3 text-sm disabled:opacity-60">
+                                                        {savingProfile ? "Saving..." : "Save total fees"}
+                                                    </button>
+                                                </div>
+                                                <p className="mt-2 text-xs text-slate-500">Payments and waivers cannot exceed the live pending balance. Refunds cannot exceed received payments.</p>
                                             </div>
                                             {/* Add fee entry */}
                                             <div className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm">
@@ -925,6 +975,10 @@ export function StudentsWorkspace() {
                                                             <div className="relative">
                                                                 <IndianRupee className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                                                                 <input
+                                                                    type="number"
+                                                                    min="1"
+                                                                    max={feeAuditDraft.type === "PAYMENT" || feeAuditDraft.type === "WAIVER" ? Math.max(feeSummary.pending, 1) : undefined}
+                                                                    step="1"
                                                                     value={feeAuditDraft.amount}
                                                                     onChange={(event) => setFeeAuditDraft((current) => ({ ...current, amount: event.target.value }))}
                                                                     placeholder="0"
@@ -1370,6 +1424,8 @@ export function StudentsWorkspace() {
                                         <label className="space-y-1.5">
                                             <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Student Mobile</span>
                                             <input
+                                                type="tel"
+                                                inputMode="tel"
                                                 value={leadForm.phone}
                                                 onChange={(event) => setLeadForm((current) => ({ ...current, phone: event.target.value }))}
                                                 className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
@@ -1378,6 +1434,8 @@ export function StudentsWorkspace() {
                                         <label className="space-y-1.5">
                                             <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Parent Mobile</span>
                                             <input
+                                                type="tel"
+                                                inputMode="tel"
                                                 value={leadForm.parentPhone}
                                                 onChange={(event) => setLeadForm((current) => ({ ...current, parentPhone: event.target.value }))}
                                                 className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
@@ -1386,6 +1444,7 @@ export function StudentsWorkspace() {
                                         <label className="space-y-1.5 md:col-span-2">
                                             <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Email</span>
                                             <input
+                                                type="email"
                                                 value={leadForm.email}
                                                 onChange={(event) => setLeadForm((current) => ({ ...current, email: event.target.value }))}
                                                 className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
@@ -1419,6 +1478,10 @@ export function StudentsWorkspace() {
                                         <label className="space-y-1.5">
                                             <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Total Fees</span>
                                             <input
+                                                type="number"
+                                                min="0"
+                                                max="1000000000"
+                                                step="1"
                                                 value={leadForm.totalFees}
                                                 onChange={(event) => setLeadForm((current) => ({ ...current, totalFees: event.target.value }))}
                                                 placeholder="e.g. 45000"

@@ -11,10 +11,14 @@ import {
     CircleDashed,
     ClipboardList,
     FileText,
+    HardDrive,
     GraduationCap,
     ImageIcon,
     Layers,
     RefreshCw,
+    Search,
+    ExternalLink,
+    Loader2,
     ShieldAlert,
     ShieldCheck,
     Sparkles,
@@ -34,7 +38,8 @@ type SourceType =
     | "DOCUMENT"
     | "GENERATED_MEDIA"
     | "MEDIA_SCHEDULE"
-    | "WHITEBOARD";
+    | "WHITEBOARD"
+    | "ASSET";
 
 type IndexState = {
     status: string;
@@ -61,6 +66,16 @@ type Props = {
     state: IndexState;
     totalCounts: Record<string, number>;
     indexItems: IndexItem[];
+    sourceStats: Record<string, { indexedCount: number; withEmbedding: number }>;
+};
+
+type KnowledgeAnswerReference = {
+    citationId?: string;
+    type: string;
+    title: string;
+    summary: string;
+    href?: string | null;
+    photoUrl?: string | null;
 };
 
 const SOURCE_META: Record<SourceType, {
@@ -153,11 +168,21 @@ const SOURCE_META: Record<SourceType, {
         textColor: "text-teal-700",
         why: "Visual session data — useful for academic content generation",
     },
+    ASSET: {
+        label: "Documents & Media",
+        desc: "Real uploaded videos, documents, images, audio and compressed outputs",
+        icon: HardDrive,
+        color: "from-sky-500 to-blue-600",
+        bg: "bg-sky-50",
+        ring: "ring-sky-200",
+        textColor: "text-sky-700",
+        why: "Makes uploaded filenames, formats, classes, subjects and download links searchable",
+    },
 };
 
 const SOURCE_ORDER: SourceType[] = [
     "ORGANIZATION", "MEMBER", "STUDENT", "BOOK",
-    "DOCUMENT", "GENERATED_MEDIA", "MEDIA_SCHEDULE", "WHITEBOARD",
+    "DOCUMENT", "ASSET", "GENERATED_MEDIA", "MEDIA_SCHEDULE", "WHITEBOARD",
 ];
 
 function formatRelativeTime(iso: string | null): string {
@@ -289,26 +314,24 @@ export function KnowledgeManagerClient({
     state: initialState,
     totalCounts,
     indexItems,
+    sourceStats,
 }: Props) {
     const [exclusions, setExclusions] = useState<string[]>(initialExclusions);
     const [state, setState] = useState(initialState);
     const [syncLog, setSyncLog] = useState<string | null>(null);
     const [syncError, setSyncError] = useState<string | null>(null);
+    const [query, setQuery] = useState("");
+    const [answer, setAnswer] = useState("");
+    const [answerReferences, setAnswerReferences] = useState<KnowledgeAnswerReference[]>([]);
+    const [answerMode, setAnswerMode] = useState<string | null>(null);
+    const [asking, setAsking] = useState(false);
     const [isPending, startTransition] = useTransition();
 
     // Build per-source data from indexItems
-    const uniqueByType: Record<string, Set<string>> = {};
-    const embeddingByType: Record<string, Set<string>> = {};
     const samplesByType: Record<string, IndexItem[]> = {};
 
     for (const item of indexItems) {
         const t = item.sourceType;
-        if (!uniqueByType[t]) uniqueByType[t] = new Set();
-        uniqueByType[t].add(item.sourceId);
-        if (item.hasEmbedding) {
-            if (!embeddingByType[t]) embeddingByType[t] = new Set();
-            embeddingByType[t].add(item.sourceId);
-        }
         if (!samplesByType[t]) samplesByType[t] = [];
         if (item.chunkKey === "base" || item.chunkKey.endsWith("_1")) {
             if (samplesByType[t].length < 8) samplesByType[t].push(item);
@@ -365,8 +388,35 @@ export function KnowledgeManagerClient({
         });
     }
 
-    const totalIndexed = Object.values(uniqueByType).reduce((sum, s) => sum + s.size, 0);
-    const totalWithVectors = Object.values(embeddingByType).reduce((sum, s) => sum + s.size, 0);
+    async function askKnowledge(event: React.FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        const normalized = query.trim();
+        if (normalized.length < 2 || asking) return;
+        setAsking(true);
+        setAnswer("");
+        setAnswerReferences([]);
+        setAnswerMode(null);
+        try {
+            const response = await fetch("/api/org/knowledge", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ action: "query", query: normalized }),
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.error || "Knowledge search failed");
+            setAnswer(String(data.answer || "No grounded answer was returned."));
+            setAnswerReferences(Array.isArray(data.references) ? data.references : []);
+            setAnswerMode(String(data.retrievalMode || "retrieval"));
+        } catch (error) {
+            setAnswer(error instanceof Error ? error.message : "Knowledge search failed.");
+            setAnswerMode("error");
+        } finally {
+            setAsking(false);
+        }
+    }
+
+    const totalIndexed = Object.values(sourceStats).reduce((sum, item) => sum + item.indexedCount, 0);
+    const totalWithVectors = Object.values(sourceStats).reduce((sum, item) => sum + item.withEmbedding, 0);
     const totalItems = Object.values(totalCounts).reduce((a, b) => a + b, 0);
     const overallCoverage = totalItems > 0 ? Math.round((totalIndexed / totalItems) * 100) : 0;
 
@@ -398,6 +448,60 @@ export function KnowledgeManagerClient({
                         {isPending ? "Syncing…" : "Resync Now"}
                     </button>
                 </div>
+
+                <section className="mb-6 overflow-hidden rounded-3xl border border-violet-200 bg-gradient-to-br from-violet-50 via-white to-sky-50 shadow-sm">
+                    <div className="border-b border-violet-100 px-5 py-4">
+                        <div className="flex items-center gap-2">
+                            <Search className="h-4 w-4 text-violet-600" />
+                            <h2 className="text-sm font-black text-slate-900">Ask your real workspace</h2>
+                        </div>
+                        <p className="mt-1 text-xs text-slate-500">Find a student, fee balance, staff profile, photo, document, uploaded video, image, book or media file. Results only use organization-scoped database records.</p>
+                    </div>
+                    <form onSubmit={askKnowledge} className="flex flex-col gap-3 p-5 sm:flex-row">
+                        <input
+                            value={query}
+                            onChange={(event) => setQuery(event.target.value)}
+                            minLength={2}
+                            maxLength={600}
+                            placeholder="e.g. Agriculture ke uploaded videos dikhao, or find Rahul's fee and photo"
+                            className="min-w-0 flex-1 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-100"
+                        />
+                        <button type="submit" disabled={asking || query.trim().length < 2} className="btn btn-primary justify-center rounded-2xl px-5 py-3 disabled:opacity-60">
+                            {asking ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+                            {asking ? "Searching..." : "Ask Nexora"}
+                        </button>
+                    </form>
+                    {answer ? (
+                        <div className="border-t border-violet-100 bg-white/80 p-5">
+                            <div className="flex items-center justify-between gap-3">
+                                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-violet-600">Grounded answer</p>
+                                {answerMode ? <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-500">{answerMode.replaceAll("_", " ")}</span> : null}
+                            </div>
+                            <p className={`mt-3 whitespace-pre-wrap text-sm leading-6 ${answerMode === "error" ? "text-rose-700" : "text-slate-700"}`}>{answer}</p>
+                            {answerReferences.length ? (
+                                <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                                    {answerReferences.map((reference, index) => (
+                                        <article key={`${reference.citationId || index}-${reference.title}`} className="rounded-2xl border border-slate-200 bg-white p-3">
+                                            <div className="flex items-start justify-between gap-3">
+                                                <div className="min-w-0">
+                                                    <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-violet-600">[{reference.citationId || `S${index + 1}`}] {reference.type}</p>
+                                                    <p className="mt-1 truncate text-sm font-bold text-slate-900">{reference.title}</p>
+                                                </div>
+                                                {reference.href ? (
+                                                    <a href={reference.href} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:border-violet-300 hover:text-violet-700" title={`Open ${reference.title}`}>
+                                                        <ExternalLink className="h-3.5 w-3.5" />
+                                                    </a>
+                                                ) : null}
+                                            </div>
+                                            <p className="mt-2 line-clamp-3 text-xs leading-5 text-slate-500">{reference.summary}</p>
+                                            {reference.photoUrl ? <a href={reference.photoUrl} className="mt-2 inline-flex text-xs font-semibold text-violet-700 underline">Open linked photo</a> : null}
+                                        </article>
+                                    ))}
+                                </div>
+                            ) : null}
+                        </div>
+                    ) : null}
+                </section>
 
                 {/* Status strip */}
                 <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -483,8 +587,8 @@ export function KnowledgeManagerClient({
                             key={type}
                             type={type}
                             totalCount={totalCounts[type] ?? 0}
-                            indexedCount={uniqueByType[type]?.size ?? 0}
-                            hasEmbeddingCount={embeddingByType[type]?.size ?? 0}
+                            indexedCount={sourceStats[type]?.indexedCount ?? 0}
+                            hasEmbeddingCount={sourceStats[type]?.withEmbedding ?? 0}
                             excluded={exclusions.includes(type)}
                             samples={samplesByType[type] ?? []}
                             onToggle={() => toggleSource(type)}
@@ -496,7 +600,7 @@ export function KnowledgeManagerClient({
                 {/* What's NOT indexed yet */}
                 {(() => {
                     const notIndexed = SOURCE_ORDER.filter(
-                        (t) => !exclusions.includes(t) && (totalCounts[t] ?? 0) > 0 && (uniqueByType[t]?.size ?? 0) === 0
+                        (t) => !exclusions.includes(t) && (totalCounts[t] ?? 0) > 0 && (sourceStats[t]?.indexedCount ?? 0) === 0
                     );
                     if (!notIndexed.length) return null;
                     return (

@@ -32,6 +32,7 @@ import { PageShell } from "@/components/ui/PageShell";
 
 export type OperationsModuleId =
     | "classes"
+    | "batches"
     | "transport"
     | "omr"
     | "documents"
@@ -64,7 +65,6 @@ type OperationsModule = {
     secondaryPlaceholder: string;
     columns: [string, string, string, string];
     statuses: string[];
-    metrics: Array<{ label: string; value: string; note: string }>;
     libraryHref?: string;
 };
 
@@ -72,24 +72,36 @@ const MODULES: OperationsModule[] = [
     {
         id: "classes",
         permission: "classes",
-        label: "Classes & Batches",
+        label: "Classes",
         shortLabel: "Classes",
-        description: "Plan batches, map teachers, monitor capacity, and keep every class group visible.",
+        description: "Maintain class-level programs, academic ownership, rooms, and current status.",
         route: "/operations/classes",
         icon: GraduationCap,
         tone: "blue",
         actionLabel: "Create class",
-        primaryLabel: "Class or batch name",
-        primaryPlaceholder: "Grade 9 · Foundation",
+        primaryLabel: "Class name",
+        primaryPlaceholder: "Grade 9",
         secondaryLabel: "Schedule and room",
         secondaryPlaceholder: "Mon–Sat · 08:00 · Room 204",
-        columns: ["Class / batch", "Schedule", "Teacher", "Strength"],
+        columns: ["Class", "Schedule", "Teacher", "Strength"],
         statuses: ["Active", "Admissions open", "Paused"],
-        metrics: [
-            { label: "Active classes", value: "12", note: "Across 4 programs" },
-            { label: "Students mapped", value: "438", note: "91% capacity" },
-            { label: "Teachers", value: "26", note: "4 substitutes ready" },
-        ],
+    },
+    {
+        id: "batches",
+        permission: "classes",
+        label: "Batches",
+        shortLabel: "Batches",
+        description: "Manage teaching groups separately from classes, with schedules, faculty, capacity, and admission state.",
+        route: "/operations/batches",
+        icon: Users,
+        tone: "indigo",
+        actionLabel: "Create batch",
+        primaryLabel: "Batch name",
+        primaryPlaceholder: "Agriculture · Morning A",
+        secondaryLabel: "Schedule and room",
+        secondaryPlaceholder: "Mon–Sat · 08:00 · Room 204",
+        columns: ["Batch", "Schedule", "Teacher", "Strength"],
+        statuses: ["Active", "Admissions open", "Paused"],
     },
     {
         id: "transport",
@@ -107,11 +119,6 @@ const MODULES: OperationsModule[] = [
         secondaryPlaceholder: "14 stops · Starts 06:35",
         columns: ["Route / vehicle", "Coverage", "Driver", "Today"],
         statuses: ["On route", "Ready", "Attention"],
-        metrics: [
-            { label: "Active routes", value: "8", note: "42 pickup points" },
-            { label: "Students", value: "216", note: "Transport enrolled" },
-            { label: "Fleet ready", value: "7/8", note: "1 service alert" },
-        ],
     },
     {
         id: "omr",
@@ -129,11 +136,6 @@ const MODULES: OperationsModule[] = [
         secondaryPlaceholder: "180 questions · 720 marks",
         columns: ["Evaluation", "Paper", "Coordinator", "Sheets"],
         statuses: ["Evaluated", "Scanning", "Review needed"],
-        metrics: [
-            { label: "Sheets today", value: "386", note: "98.4% confident" },
-            { label: "Published", value: "4", note: "2 evaluations open" },
-            { label: "Needs review", value: "17", note: "Low-confidence marks" },
-        ],
     },
     {
         id: "documents",
@@ -151,11 +153,6 @@ const MODULES: OperationsModule[] = [
         secondaryPlaceholder: "CBSE · Physics · English",
         columns: ["Collection", "Scope", "Maintainer", "Assets"],
         statuses: ["Indexed", "Processing", "Needs metadata"],
-        metrics: [
-            { label: "Library assets", value: "584", note: "Books, PDFs and notes" },
-            { label: "AI indexed", value: "552", note: "94.5% searchable" },
-            { label: "Collections", value: "36", note: "Across 11 subjects" },
-        ],
         libraryHref: "/books",
     },
     {
@@ -174,11 +171,6 @@ const MODULES: OperationsModule[] = [
         secondaryPlaceholder: "Today · Period 1",
         columns: ["Register", "Session", "Owner", "Attendance"],
         statuses: ["Recorded", "Open", "Exception"],
-        metrics: [
-            { label: "Present today", value: "92.8%", note: "1,042 check-ins" },
-            { label: "Late arrivals", value: "23", note: "7 require follow-up" },
-            { label: "Open registers", value: "6", note: "Before 10:30" },
-        ],
     },
     {
         id: "timetable",
@@ -196,11 +188,6 @@ const MODULES: OperationsModule[] = [
         secondaryPlaceholder: "09:00–09:45 · Lab 2",
         columns: ["Schedule", "Time / room", "Teacher", "Coverage"],
         statuses: ["Scheduled", "Substitute set", "Conflict"],
-        metrics: [
-            { label: "Periods today", value: "86", note: "Across 18 rooms" },
-            { label: "Substitutions", value: "5", note: "All covered" },
-            { label: "Conflicts", value: "2", note: "Need coordinator action" },
-        ],
     },
     {
         id: "tasks",
@@ -218,17 +205,12 @@ const MODULES: OperationsModule[] = [
         secondaryPlaceholder: "Today · High priority",
         columns: ["Task", "Due / priority", "Owner", "Progress"],
         statuses: ["In progress", "Done", "Blocked"],
-        metrics: [
-            { label: "Open tasks", value: "31", note: "8 due today" },
-            { label: "Completed", value: "74%", note: "This week" },
-            { label: "Blocked", value: "3", note: "Need admin decision" },
-        ],
     },
 ];
 
 function emptyRows(): Record<OperationsModuleId, OperationsRow[]> {
     return Object.fromEntries(
-        Object.keys({ classes: [], transport: [], omr: [], documents: [], attendance: [], timetable: [], tasks: [] })
+        Object.keys({ classes: [], batches: [], transport: [], omr: [], documents: [], attendance: [], timetable: [], tasks: [] })
             .map((key) => [key, [] as OperationsRow[]])
     ) as Record<OperationsModuleId, OperationsRow[]>;
 }
@@ -259,9 +241,12 @@ export default function OperationsWorkspace({ initialModule = "classes" }: { ini
     const deferredQuery = useDeferredValue(query);
 
     const role = (session?.user as any)?.role || "MEMBER";
-    const allowedTools = Array.isArray((session?.user as any)?.allowedTools)
-        ? ((session?.user as any).allowedTools as string[])
-        : [];
+    const allowedTools = useMemo(
+        () => Array.isArray((session?.user as any)?.allowedTools)
+            ? ((session?.user as any).allowedTools as string[])
+            : [],
+        [session?.user]
+    );
     const allowedSet = useMemo(() => new Set(allowedTools), [allowedTools]);
     const availableModules = useMemo(
         () => role === "SYSTEM_ADMIN" ? MODULES : MODULES.filter((module) => allowedSet.has(module.permission)),
@@ -271,7 +256,10 @@ export default function OperationsWorkspace({ initialModule = "classes" }: { ini
         availableModules.find((module) => module.id === activeModuleId) ||
         availableModules[0] ||
         MODULES[0];
-    const currentRows = rowsByModule[activeModule.id] || [];
+    const currentRows = useMemo(
+        () => rowsByModule[activeModule.id] || [],
+        [activeModule.id, rowsByModule]
+    );
 
     const fetchRecords = useCallback(async (moduleId: OperationsModuleId) => {
         setLoadingRecords(true);

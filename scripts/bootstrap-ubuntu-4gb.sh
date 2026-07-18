@@ -15,7 +15,7 @@ if [[ -z "${APP_USER:-}" ]]; then
 fi
 
 apt-get update
-apt-get install -y ca-certificates curl git build-essential nginx
+apt-get install -y ca-certificates curl git build-essential nginx ffmpeg
 
 if ! command -v node >/dev/null 2>&1; then
   curl -fsSL https://deb.nodesource.com/setup_22.x | bash -

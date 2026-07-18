@@ -73,6 +73,7 @@ export default async function OrganizationAssetsPage() {
         entries = [
             ...uploadedFiles.map((file): AssetEntry => ({
                 id: `direct-upload-${file.id}`,
+                assetId: file.id,
                 name: file.fileName,
                 source: "Uploads",
                 type: file.extension.toUpperCase(),

@@ -4,6 +4,7 @@ import OperationsWorkspace, {
 
 const MODULE_IDS = new Set<OperationsModuleId>([
     "classes",
+    "batches",
     "transport",
     "omr",
     "documents",
