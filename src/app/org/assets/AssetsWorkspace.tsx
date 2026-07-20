@@ -341,6 +341,16 @@ export default function AssetsWorkspace({ entries, classLevels, subjects }: { en
 
                     <div className="nx-assets-table-wrap">
                         <table className="nx-assets-table">
+                            <colgroup>
+                                <col className="nx-assets-col-name" />
+                                <col className="nx-assets-col-source" />
+                                <col className="nx-assets-col-type" />
+                                <col className="nx-assets-col-workspace" />
+                                <col className="nx-assets-col-academic" />
+                                <col className="nx-assets-col-updated" />
+                                <col className="nx-assets-col-size" />
+                                <col className="nx-assets-col-actions" />
+                            </colgroup>
                             <thead>
                                 <tr>
                                     <th>Name</th>
@@ -350,7 +360,7 @@ export default function AssetsWorkspace({ entries, classLevels, subjects }: { en
                                     <th>Academic link</th>
                                     <th>Updated</th>
                                     <th>Size</th>
-                                    <th aria-label="Actions" />
+                                    <th className="nx-assets-actions-heading">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -435,8 +445,10 @@ function FragmentRows({ group, entries, jobs, onCompress }: {
                 const canDownload = Boolean(entry.assetId);
                 return <tr key={entry.id}>
                     <td>
-                        <span className={`nx-file-icon is-${entry.type.toLowerCase()}`}><TypeIcon type={entry.type} /></span>
-                        <span className="nx-file-name" title={entry.name}>{entry.name}</span>
+                        <div className="nx-file-identity">
+                            <span className={`nx-file-icon is-${entry.type.toLowerCase()}`}><TypeIcon type={entry.type} /></span>
+                            <span className="nx-file-name" title={entry.name}>{entry.name}</span>
+                        </div>
                     </td>
                     <td>{entry.source}</td>
                     <td><span className="nx-file-type">{entry.type}</span></td>
@@ -445,11 +457,11 @@ function FragmentRows({ group, entries, jobs, onCompress }: {
                     <td>{formatDate(entry.updatedAt)}</td>
                     <td>{formatSize(entry.size)}</td>
                     <td>
-                        <div className="flex items-center justify-end gap-1.5">
+                        <div className="nx-assets-row-actions">
                             {canCompress ? <button
                                 type="button"
                                 onClick={() => onCompress(entry)}
-                                className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[10px] font-extrabold ${compression && ACTIVE_COMPRESSION_STATUSES.includes(compression.status) ? "bg-violet-100 text-violet-700" : compression?.status === "COMPLETE" ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-700 hover:bg-violet-100 hover:text-violet-700"}`}
+                                className={`nx-asset-compress inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[10px] font-extrabold ${compression && ACTIVE_COMPRESSION_STATUSES.includes(compression.status) ? "bg-violet-100 text-violet-700" : compression?.status === "COMPLETE" ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-700 hover:bg-violet-100 hover:text-violet-700"}`}
                                 aria-label={`Compress ${entry.name}`}
                             >
                                 {compression && ACTIVE_COMPRESSION_STATUSES.includes(compression.status) ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : compression?.status === "COMPLETE" ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Minimize2 className="h-3.5 w-3.5" />}
@@ -458,12 +470,12 @@ function FragmentRows({ group, entries, jobs, onCompress }: {
                             {canDownload ? <a
                                 href={entry.href}
                                 download={entry.name}
-                                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-slate-950 px-2.5 text-[10px] font-extrabold text-white hover:bg-slate-800"
+                                className="nx-asset-download"
                                 aria-label={`Download ${entry.name}`}
                             >
                                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                                 Download
-                            </a> : <Link href={entry.href} aria-label={`Open ${entry.name}`}>
+                            </a> : <Link className="nx-assets-open-link" href={entry.href} aria-label={`Open ${entry.name}`}>
                                 <ExternalLink aria-hidden="true" />
                             </Link>}
                         </div>

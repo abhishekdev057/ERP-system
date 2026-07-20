@@ -2683,9 +2683,19 @@ body:has(.nx-sidebar) .app-main > div > .page-container {
 
 .nx-assets-table {
     width: 100%;
-    min-width: 820px;
+    min-width: 1140px;
+    table-layout: fixed;
     border-collapse: collapse;
 }
+
+.nx-assets-col-name { width: 180px; }
+.nx-assets-col-source { width: 90px; }
+.nx-assets-col-type { width: 70px; }
+.nx-assets-col-workspace { width: 145px; }
+.nx-assets-col-academic { width: 250px; }
+.nx-assets-col-updated { width: 105px; }
+.nx-assets-col-size { width: 80px; }
+.nx-assets-col-actions { width: 220px; }
 
 .nx-assets-table th,
 .nx-assets-table td {
@@ -2704,9 +2714,14 @@ body:has(.nx-sidebar) .app-main > div > .page-container {
     font-weight: 730;
 }
 
-.nx-assets-table td:first-child {
+.nx-assets-table .nx-assets-actions-heading {
+    padding-right: 12px;
+    text-align: right;
+}
+
+.nx-file-identity {
     display: flex;
-    max-width: 330px;
+    min-width: 0;
     align-items: center;
     gap: 9px;
     color: var(--nx-ink);
@@ -2753,6 +2768,7 @@ body:has(.nx-sidebar) .app-main > div > .page-container {
 }
 
 .nx-file-name {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
 }
@@ -2763,7 +2779,39 @@ body:has(.nx-sidebar) .app-main > div > .page-container {
     font-weight: 750;
 }
 
-.nx-assets-table td:last-child a {
+.nx-assets-row-actions {
+    display: flex;
+    min-width: 174px;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+.nx-asset-compress,
+.nx-asset-download {
+    flex: none;
+    white-space: nowrap;
+}
+
+.nx-asset-download {
+    display: inline-flex;
+    width: auto;
+    height: 32px;
+    align-items: center;
+    gap: 6px;
+    border-radius: 8px;
+    background: #020617;
+    padding: 0 10px;
+    color: #fff;
+    font-size: 0.625rem;
+    font-weight: 800;
+}
+
+.nx-asset-download:hover {
+    background: #1e293b;
+}
+
+.nx-assets-open-link {
     display: grid;
     width: 30px;
     height: 30px;
@@ -2772,7 +2820,7 @@ body:has(.nx-sidebar) .app-main > div > .page-container {
     color: var(--nx-muted);
 }
 
-.nx-assets-table td:last-child a:hover {
+.nx-assets-open-link:hover {
     background: var(--nx-blue-soft);
     color: var(--nx-blue);
 }
