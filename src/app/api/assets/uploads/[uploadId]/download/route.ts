@@ -36,7 +36,15 @@ export async function GET(request: NextRequest, { params }: { params: { uploadId
     if (!asset) return NextResponse.json({ error: "File not found." }, { status: 404 });
 
     if (asset.storageProvider === "s3") {
-      const downloadUrl = await getObjectStorage().createPresignedDownload(storageRefFromAsset(asset), 900);
+      const downloadUrl = await getObjectStorage().createPresignedDownload(
+        storageRefFromAsset(asset),
+        900,
+        {
+          fileName: asset.fileName,
+          contentType: asset.mimeType || "application/octet-stream",
+          disposition: "attachment",
+        },
+      );
       if (!downloadUrl) throw new Error("A download URL could not be created.");
       return NextResponse.redirect(downloadUrl);
     }

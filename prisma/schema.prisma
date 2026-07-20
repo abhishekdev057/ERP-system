@@ -64,8 +64,6 @@ model Organization {
   buildProjects          BuildProject[]
   integrationConnections IntegrationConnection[]
   syncFlows              SyncFlow[]
-  appxUploadJobs         AppxUploadJob[]
-  appxSubjectMappings    AppxSubjectMapping[]
   videoCompressionJobs   VideoCompressionJob[]
 
   @@map("organizations")
@@ -869,50 +867,6 @@ model BuildProject {
 
   @@index([organizationId, updatedAt(sort: Desc)])
   @@map("build_projects")
-}
-
-// Organization-scoped video queue for the APPX publishing connector. Jobs
-// never contain credentials; they reference Nexora assets by their scoped key.
-model AppxUploadJob {
-  id             String    @id @default(cuid())
-  organizationId String
-  createdById    String
-  assetKey       String
-  fileName       String
-  mimeType       String
-  title          String
-  subject        String?
-  status         String    @default("NEEDS_CLASSIFICATION")
-  progress       Int       @default(0)
-  attempts       Int       @default(0)
-  remoteId       String?
-  remoteUrl      String?
-  lastError      String?   @db.Text
-  completedAt    DateTime?
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
-
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-
-  @@unique([organizationId, assetKey])
-  @@index([organizationId, status, updatedAt(sort: Desc)])
-  @@map("appx_upload_jobs")
-}
-
-model AppxSubjectMapping {
-  id              String   @id @default(cuid())
-  organizationId  String
-  subject         String
-  remoteCourseId  String
-  remoteSectionId String?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-
-  @@unique([organizationId, subject])
-  @@index([organizationId, updatedAt(sort: Desc)])
-  @@map("appx_subject_mappings")
 }
 
 model BuildRevision {

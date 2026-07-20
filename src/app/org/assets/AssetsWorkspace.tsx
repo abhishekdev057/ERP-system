@@ -9,6 +9,7 @@ import {
     CheckCircle2,
     ArrowDownAZ,
     ChevronDown,
+    Download,
     ExternalLink,
     File,
     FileImage,
@@ -431,6 +432,7 @@ function FragmentRows({ group, entries, jobs, onCompress }: {
             {entries.map((entry) => {
                 const compression = entry.assetId ? jobs.get(entry.assetId) : null;
                 const canCompress = Boolean(entry.assetId && assetKind(entry.type) === "Videos");
+                const canDownload = Boolean(entry.assetId);
                 return <tr key={entry.id}>
                     <td>
                         <span className={`nx-file-icon is-${entry.type.toLowerCase()}`}><TypeIcon type={entry.type} /></span>
@@ -453,9 +455,17 @@ function FragmentRows({ group, entries, jobs, onCompress }: {
                                 {compression && ACTIVE_COMPRESSION_STATUSES.includes(compression.status) ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : compression?.status === "COMPLETE" ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Minimize2 className="h-3.5 w-3.5" />}
                                 {compression && ACTIVE_COMPRESSION_STATUSES.includes(compression.status) ? `${compression.progress}%` : compression?.status === "COMPLETE" ? `${compression.savedPercent || 0}% saved` : "Compress"}
                             </button> : null}
-                            <Link href={entry.href} aria-label={`Open ${entry.name}`}>
+                            {canDownload ? <a
+                                href={entry.href}
+                                download={entry.name}
+                                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-slate-950 px-2.5 text-[10px] font-extrabold text-white hover:bg-slate-800"
+                                aria-label={`Download ${entry.name}`}
+                            >
+                                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                                Download
+                            </a> : <Link href={entry.href} aria-label={`Open ${entry.name}`}>
                                 <ExternalLink aria-hidden="true" />
-                            </Link>
+                            </Link>}
                         </div>
                     </td>
                 </tr>;
@@ -504,7 +514,7 @@ function VideoCompressionDialog({ entry, dashboard, job, working, onStart, onCan
 
                 {complete && job ? <div className="rounded-[22px] border border-emerald-200 bg-emerald-50 p-5">
                     <div className="flex items-start gap-3"><CheckCircle2 className="mt-0.5 h-6 w-6 text-emerald-700" /><div><p className="text-[10px] font-extrabold uppercase tracking-[.15em] text-emerald-700">Compression complete</p><h3 className="mt-1 text-xl font-black text-slate-950">{job.savedPercent}% smaller · {formatSize(job.savedBytes)}</h3><p className="mt-1 text-xs text-slate-600">{formatSize(job.sourceBytes)} → {formatSize(job.outputBytes)}. Original and compressed copies are both preserved.</p></div></div>
-                    {job.downloadUrl ? <a href={job.downloadUrl} className="btn btn-primary mt-4 inline-flex">Open compressed MP4</a> : null}
+                    {job.downloadUrl ? <a href={job.downloadUrl} download className="btn btn-primary mt-4 inline-flex"><Download className="h-4 w-4" />Download compressed MP4</a> : null}
                 </div> : null}
 
                 {failed && job ? <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-900"><strong className="text-sm">Compression did not create a new file.</strong><p className="mt-1 text-xs leading-5">{job.error}</p></div> : null}

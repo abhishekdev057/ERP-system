@@ -151,16 +151,6 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
         route: "/content-studio/youtube",
     },
     {
-        id: "appx-uploader",
-        label: "APPX Video Uploader",
-        shortLabel: "APPX Upload",
-        description: "Classify real organization videos by subject and publish them through a verified APPX upload workflow.",
-        category: "communication",
-        kind: "software",
-        status: "beta",
-        route: "/content-studio/appx-uploader",
-    },
-    {
         id: "youtube-comments",
         label: "YouTube Comments",
         shortLabel: "YouTube Comments",
@@ -374,7 +364,6 @@ export const CORE_ORG_DEFAULT_TOOL_IDS = [
     "media-scheduler",
     "watermark",
     "youtube",
-    "appx-uploader",
     "youtube-comments",
     "youtube-polls",
     "whatsapp",
@@ -424,13 +413,6 @@ export function routeToolRequirements(pathname: string): string[] | null {
 
     if (pathname === "/operations" || pathname === "/operations/") {
         return ["classes", "transport", "omr-evaluation", "library", "attendance", "timetable", "task-followups"];
-    }
-
-    // APPX publishing is a specialized Media Studio workflow. Keeping the
-    // parent grant as an alias prevents active organization sessions from
-    // being locked out immediately after the connector is enabled.
-    if (pathname === "/content-studio/appx-uploader" || pathname.startsWith("/content-studio/appx-uploader/")) {
-        return ["appx-uploader", "media-studio"];
     }
 
     const routedTool = ROUTED_TOOLS.find(

@@ -26,7 +26,6 @@ import {
     Users,
     Video,
     Youtube,
-    UploadCloud,
 } from "lucide-react";
 
 const APP_ICONS: Record<string, LucideIcon> = {
@@ -43,7 +42,6 @@ const APP_ICONS: Record<string, LucideIcon> = {
     "media-scheduler": CalendarDays,
     watermark: Stamp,
     youtube: Youtube,
-    "appx-uploader": UploadCloud,
     "youtube-comments": MessageSquare,
     "youtube-polls": ClipboardCheck,
     whatsapp: MessageSquare,

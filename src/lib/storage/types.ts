@@ -49,12 +49,22 @@ export type MultipartUploadPart = {
   sizeBytes: number;
 };
 
+export type PresignedDownloadOptions = {
+  fileName?: string;
+  contentType?: string;
+  disposition?: "attachment" | "inline";
+};
+
 export interface ObjectStorage {
   readonly provider: StorageProvider;
   putObject(input: PutObjectInput): Promise<StorageObjectRef>;
   deleteObject(ref: StorageObjectRef): Promise<void>;
   createPresignedUpload(input: PresignedUploadInput): Promise<PresignedUpload>;
-  createPresignedDownload(ref: StorageObjectRef, expiresInSeconds?: number): Promise<string | null>;
+  createPresignedDownload(
+    ref: StorageObjectRef,
+    expiresInSeconds?: number,
+    options?: PresignedDownloadOptions,
+  ): Promise<string | null>;
   createMultipartUpload?(input: PresignedUploadInput): Promise<MultipartUpload>;
   uploadMultipartPart?(input: {
     object: StorageObjectRef;

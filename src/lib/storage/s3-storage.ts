@@ -9,6 +9,7 @@ import type {
   ObjectStorage,
   MultipartUpload,
   MultipartUploadPart,
+  PresignedDownloadOptions,
   PresignedUpload,
   PresignedUploadInput,
   PutObjectInput,
@@ -194,8 +195,12 @@ function createPresignedUrl(input: {
   key: string;
   expiresInSeconds: number;
   headers?: Record<string, string>;
+  query?: Record<string, string>;
 }) {
   const url = objectUrl(input.bucket, input.key);
+  for (const [key, value] of Object.entries(input.query || {})) {
+    url.searchParams.set(key, value);
+  }
   const timestamp = amzTimestamp();
   const dateStamp = timestamp.slice(0, 8);
   const scope = credentialScope(dateStamp);
@@ -393,13 +398,26 @@ export class S3ObjectStorage implements ObjectStorage {
     });
   }
 
-  async createPresignedDownload(ref: StorageObjectRef, expiresInSeconds = 900): Promise<string> {
-    if (ref.visibility === "public" && ref.publicUrl) return ref.publicUrl;
+  async createPresignedDownload(
+    ref: StorageObjectRef,
+    expiresInSeconds = 900,
+    options?: PresignedDownloadOptions,
+  ): Promise<string> {
+    if (ref.visibility === "public" && ref.publicUrl && !options?.fileName) return ref.publicUrl;
+    const disposition = options?.disposition || "attachment";
+    const query: Record<string, string> = {};
+    if (options?.fileName) {
+      query["response-content-disposition"] = `${disposition}; filename*=UTF-8''${encodeURIComponent(options.fileName)}`;
+    }
+    if (options?.contentType) {
+      query["response-content-type"] = options.contentType;
+    }
     return createPresignedUrl({
       method: "GET",
       bucket: ref.bucket || getStorageBucket(ref.visibility),
       key: normalizeObjectKey(ref.key),
       expiresInSeconds: Math.min(Math.max(expiresInSeconds, 60), 3600),
+      query,
     });
   }
 }

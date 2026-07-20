@@ -46,7 +46,7 @@ const PRESET_CONFIG: Record<VideoCompressionPreset, {
     height: 720,
     audioBitrate: "96k",
     label: "Smaller 720p",
-    description: "Best default for sharing, mobile viewing, and APPX uploads.",
+    description: "Best default for sharing, mobile viewing, and external uploads.",
   },
   smallest: {
     crf: 33,
