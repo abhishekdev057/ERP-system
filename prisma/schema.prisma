@@ -65,6 +65,11 @@ model Organization {
   integrationConnections IntegrationConnection[]
   syncFlows              SyncFlow[]
   videoCompressionJobs   VideoCompressionJob[]
+  academicClasses        AcademicClass[]
+  academicBatches        AcademicBatch[]
+  omrTests               OmrTest[]
+  omrSubmissions         OmrSubmission[]
+  omrResults             OmrResult[]
 
   @@map("organizations")
 }
@@ -556,19 +561,26 @@ model Student {
   tags              String[]        @default([])
   location          String?
   classLevel        String?
+  academicClassId   String?
+  academicBatchId   String?
   assignedToId      String?
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
 
   organizationId String
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  assignedUser   User?        @relation(fields: [assignedToId], references: [id], onDelete: SetNull)
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  assignedUser   User?          @relation(fields: [assignedToId], references: [id], onDelete: SetNull)
+  academicClass  AcademicClass? @relation(fields: [academicClassId], references: [id], onDelete: SetNull)
+  academicBatch  AcademicBatch? @relation(fields: [academicBatchId], references: [id], onDelete: SetNull)
 
   conversations StudentConversation[]
   feeAudits     StudentFeeAudit[]
+  omrResults    OmrResult[]
 
   @@index([organizationId])
   @@index([organizationId, status])
+  @@index([organizationId, academicClassId])
+  @@index([organizationId, academicBatchId])
   @@map("students")
 }
 
@@ -630,6 +642,8 @@ enum KnowledgeSourceType {
   ORGANIZATION
   MEMBER
   STUDENT
+  ACADEMIC
+  OMR
   BOOK
   DOCUMENT
   GENERATED_MEDIA
@@ -705,6 +719,138 @@ model OperationsRecord {
 
   @@index([organizationId, moduleId, createdAt(sort: Desc)])
   @@map("operations_records")
+}
+
+model AcademicClass {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  code           String?
+  description    String?  @db.Text
+  schedule       String?
+  room           String?
+  teacherName    String?
+  capacity       Int?
+  status         String   @default("Active")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  batches      AcademicBatch[]
+  students     Student[]
+  omrTests     OmrTest[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId, status, updatedAt(sort: Desc)])
+  @@map("academic_classes")
+}
+
+model AcademicBatch {
+  id             String   @id @default(cuid())
+  organizationId String
+  classId        String
+  name           String
+  code           String?
+  description    String?  @db.Text
+  schedule       String?
+  room           String?
+  teacherName    String?
+  capacity       Int?
+  status         String   @default("Active")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization  Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  academicClass AcademicClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+  students      Student[]
+  omrTests      OmrTest[]
+
+  @@unique([organizationId, classId, name])
+  @@index([organizationId, classId, status])
+  @@map("academic_batches")
+}
+
+model OmrTest {
+  id              String    @id @default(cuid())
+  organizationId  String
+  academicClassId String?
+  academicBatchId String?
+  name            String
+  subject         String?
+  testDate        DateTime?
+  totalQuestions  Int
+  answerKey       Json
+  marksPerCorrect Float     @default(1)
+  negativeMarks   Float     @default(0)
+  status          String    @default("READY")
+  createdById     String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  organization  Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  academicClass AcademicClass?  @relation(fields: [academicClassId], references: [id], onDelete: SetNull)
+  academicBatch AcademicBatch?  @relation(fields: [academicBatchId], references: [id], onDelete: SetNull)
+  submissions   OmrSubmission[]
+  results       OmrResult[]
+
+  @@index([organizationId, updatedAt(sort: Desc)])
+  @@index([organizationId, academicClassId, academicBatchId])
+  @@map("omr_tests")
+}
+
+model OmrSubmission {
+  id              String   @id @default(cuid())
+  organizationId  String
+  testId          String
+  sourceFileName  String
+  mimeType        String
+  storageProvider String
+  storageBucket   String
+  storageKey      String
+  pageCount       Int?
+  status          String   @default("PROCESSING")
+  extractedSheets Json?
+  errorMessage    String?  @db.Text
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  test         OmrTest      @relation(fields: [testId], references: [id], onDelete: Cascade)
+  results      OmrResult[]
+
+  @@index([organizationId, testId, createdAt(sort: Desc)])
+  @@map("omr_submissions")
+}
+
+model OmrResult {
+  id                   String   @id @default(cuid())
+  organizationId       String
+  testId               String
+  submissionId         String
+  studentId            String?
+  extractedStudentCode String?
+  extractedStudentName String?
+  answers              Json
+  correctCount         Int      @default(0)
+  incorrectCount       Int      @default(0)
+  blankCount           Int      @default(0)
+  score                Float    @default(0)
+  maxScore             Float    @default(0)
+  confidence           Float?
+  status               String   @default("REVIEW")
+  reviewReason         String?  @db.Text
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  test         OmrTest       @relation(fields: [testId], references: [id], onDelete: Cascade)
+  submission   OmrSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  student      Student?      @relation(fields: [studentId], references: [id], onDelete: SetNull)
+
+  @@unique([testId, studentId])
+  @@index([organizationId, testId, score(sort: Desc)])
+  @@index([studentId, createdAt(sort: Desc)])
+  @@map("omr_results")
 }
 
 model WhiteboardSnapshot {

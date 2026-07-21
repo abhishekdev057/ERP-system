@@ -6,6 +6,7 @@ import {
     getObjectStorage,
     requirePublicObjectUrl,
 } from "@/lib/storage";
+import { scheduleKnowledgeIndexRefresh } from "@/lib/knowledge-index";
 
 export const dynamic = "force-dynamic";
 
@@ -64,6 +65,7 @@ export async function POST(request: NextRequest) {
             where: { id: orgId },
             data: { logo: logoPath },
         });
+        void scheduleKnowledgeIndexRefresh(orgId);
 
         return NextResponse.json({ success: true, logo: logoPath, object });
     } catch (error) {

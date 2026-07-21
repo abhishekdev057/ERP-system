@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/api-auth";
 import { normalizeOrganizationProfile } from "@/lib/organization-profile";
+import { scheduleKnowledgeIndexRefresh } from "@/lib/knowledge-index";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,7 @@ export async function POST(request: NextRequest) {
                     onboardingDone: true,
                 },
             });
+            void scheduleKnowledgeIndexRefresh(auth.organizationId);
         }
 
         // Mark the user as onboarded
