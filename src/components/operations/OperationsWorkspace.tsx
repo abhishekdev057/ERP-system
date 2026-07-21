@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { FormEvent, useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import toast from "react-hot-toast";
@@ -10,8 +9,6 @@ import {
     BookOpen,
     Bus,
     CalendarCheck2,
-    CheckCircle2,
-    ChevronRight,
     ClipboardCheck,
     Clock3,
     Download,
@@ -55,7 +52,6 @@ type OperationsModule = {
     label: string;
     shortLabel: string;
     description: string;
-    route: string;
     icon: LucideIcon;
     tone: string;
     actionLabel: string;
@@ -75,7 +71,6 @@ const MODULES: OperationsModule[] = [
         label: "Classes",
         shortLabel: "Classes",
         description: "Maintain class-level programs, academic ownership, rooms, and current status.",
-        route: "/operations/classes",
         icon: GraduationCap,
         tone: "blue",
         actionLabel: "Create class",
@@ -92,7 +87,6 @@ const MODULES: OperationsModule[] = [
         label: "Batches",
         shortLabel: "Batches",
         description: "Manage teaching groups separately from classes, with schedules, faculty, capacity, and admission state.",
-        route: "/operations/batches",
         icon: Users,
         tone: "indigo",
         actionLabel: "Create batch",
@@ -109,7 +103,6 @@ const MODULES: OperationsModule[] = [
         label: "Transport Management",
         shortLabel: "Transport",
         description: "Track routes, vehicles, drivers, pickup coverage, and today’s transport exceptions.",
-        route: "/operations/transport",
         icon: Bus,
         tone: "emerald",
         actionLabel: "Add route",
@@ -126,7 +119,6 @@ const MODULES: OperationsModule[] = [
         label: "OMR Evaluation",
         shortLabel: "OMR",
         description: "Run paper evaluations, review uncertain bubbles, publish scores, and export mark sheets.",
-        route: "/operations/omr",
         icon: ScanLine,
         tone: "violet",
         actionLabel: "New evaluation",
@@ -143,7 +135,6 @@ const MODULES: OperationsModule[] = [
         label: "Document Library",
         shortLabel: "Documents",
         description: "Organize books, PDFs, notes, policies, question sets, and AI-indexed institute knowledge.",
-        route: "/operations/documents",
         icon: Library,
         tone: "amber",
         actionLabel: "Add collection",
@@ -161,7 +152,6 @@ const MODULES: OperationsModule[] = [
         label: "Attendance Command",
         shortLabel: "Attendance",
         description: "See class and staff attendance, late arrivals, absences, and unresolved exceptions.",
-        route: "/operations/attendance",
         icon: CalendarCheck2,
         tone: "rose",
         actionLabel: "Open register",
@@ -178,7 +168,6 @@ const MODULES: OperationsModule[] = [
         label: "Timetable & Substitution",
         shortLabel: "Timetable",
         description: "Coordinate periods, rooms, faculty assignments, and same-day substitutions.",
-        route: "/operations/timetable",
         icon: Clock3,
         tone: "cyan",
         actionLabel: "Add schedule",
@@ -195,7 +184,6 @@ const MODULES: OperationsModule[] = [
         label: "Tasks & Follow-ups",
         shortLabel: "Tasks",
         description: "Assign operational work, track owners and due dates, and close institute follow-ups.",
-        route: "/operations/tasks",
         icon: ClipboardCheck,
         tone: "slate",
         actionLabel: "Create task",
@@ -227,9 +215,7 @@ function statusClass(status: string) {
 }
 
 export default function OperationsWorkspace({ initialModule = "classes" }: { initialModule?: OperationsModuleId }) {
-    const router = useRouter();
     const { data: session, status: sessionStatus } = useSession();
-    const [activeModuleId, setActiveModuleId] = useState<OperationsModuleId>(initialModule);
     const [rowsByModule, setRowsByModule] = useState(emptyRows);
     const [loadingRecords, setLoadingRecords] = useState(false);
     const [query, setQuery] = useState("");
@@ -253,7 +239,7 @@ export default function OperationsWorkspace({ initialModule = "classes" }: { ini
         [allowedSet, role]
     );
     const activeModule =
-        availableModules.find((module) => module.id === activeModuleId) ||
+        availableModules.find((module) => module.id === initialModule) ||
         availableModules[0] ||
         MODULES[0];
     const currentRows = useMemo(
@@ -331,11 +317,6 @@ export default function OperationsWorkspace({ initialModule = "classes" }: { ini
             { label: "Team members", value: String(uniqueOwners), note: "Unique owners" },
         ];
     }, [currentRows, activeModule.shortLabel, activeModule.statuses]);
-
-    const openModule = (module: OperationsModule) => {
-        setActiveModuleId(module.id);
-        router.push(module.route);
-    };
 
     const createRecord = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -467,42 +448,7 @@ export default function OperationsWorkspace({ initialModule = "classes" }: { ini
                 </div>
             </header>
 
-            <div className="operations-layout">
-                <aside className="operations-module-rail">
-                    <div className="operations-rail-heading">
-                        <span>Institute operations</span>
-                        <strong>{availableModules.length} tools</strong>
-                    </div>
-                    <nav aria-label="Operations modules">
-                        {availableModules.map((module) => {
-                            const Icon = module.icon;
-                            const active = module.id === activeModule.id;
-                            return (
-                                <button
-                                    key={module.id}
-                                    type="button"
-                                    className={active ? "is-active" : ""}
-                                    onClick={() => openModule(module)}
-                                >
-                                    <span className={`operations-nav-icon tone-${module.tone}`}>
-                                        <Icon className="h-4 w-4" />
-                                    </span>
-                                    <span>
-                                        <strong>{module.shortLabel}</strong>
-                                        <small>{rowsByModule[module.id].length || (module.id === activeModule.id && loadingRecords ? "…" : 0)} records</small>
-                                    </span>
-                                    <ChevronRight className="h-4 w-4" />
-                                </button>
-                            );
-                        })}
-                    </nav>
-                    <div className="operations-rail-note">
-                        <CheckCircle2 className="h-4 w-4" />
-                        Records are saved to your organization database.
-                    </div>
-                </aside>
-
-                <main className="operations-main">
+            <main className="operations-main">
                     <section className="operations-metric-grid" aria-label={`${activeModule.label} summary`}>
                         {computedMetrics.map((metric) => (
                             <article key={metric.label}>
@@ -678,8 +624,7 @@ export default function OperationsWorkspace({ initialModule = "classes" }: { ini
                             <ArrowRight className="h-3.5 w-3.5" />
                         </Link>
                     </section>
-                </main>
-            </div>
+            </main>
         </PageShell>
     );
 }
