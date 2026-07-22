@@ -10,6 +10,7 @@ const VALID_STATUSES = new Set([
   "EVALUATING",
   "REVIEW",
   "EVALUATED",
+  "EXTRACTED",
   "PUBLISHED",
 ]);
 

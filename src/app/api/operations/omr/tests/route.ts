@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { enforceToolAccess } from "@/lib/api-auth";
 import { listAcademicOptions } from "@/lib/academic-records";
 import { scheduleKnowledgeIndexRefresh } from "@/lib/knowledge-index";
+import { normalizeOmrFormat } from "@/lib/omr-format";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -46,18 +47,19 @@ export async function GET() {
           academicBatch: { select: { id: true, name: true } },
           submissions: {
             orderBy: { createdAt: "desc" },
-            take: 3,
+            take: 12,
             select: {
               id: true,
               sourceFileName: true,
               status: true,
               pageCount: true,
+              sizeBytes: true,
               errorMessage: true,
               createdAt: true,
             },
           },
           results: {
-            orderBy: { score: "desc" },
+            orderBy: [{ submissionId: "desc" }, { sourcePageNumber: "asc" }],
             include: {
               student: {
                 select: {
@@ -77,8 +79,6 @@ export async function GET() {
       prisma.student.findMany({
         where: {
           organizationId: auth.organizationId,
-          academicClassId: { not: null },
-          academicBatchId: { not: null },
         },
         select: {
           id: true,
@@ -119,7 +119,7 @@ export async function POST(request: NextRequest) {
     const academicClassId = clean(body.academicClassId, 80) || null;
     const academicBatchId = clean(body.academicBatchId, 80) || null;
     const answerKey = normalizeAnswerKey(body.answerKey);
-    const totalQuestions = Number(body.totalQuestions || answerKey.length);
+    const totalQuestions = Number(body.totalQuestions || answerKey.length || 0);
     const marksPerCorrect = Number(body.marksPerCorrect ?? 1);
     const negativeMarks = Number(body.negativeMarks ?? 0);
     const testDate = body.testDate ? new Date(String(body.testDate)) : null;
@@ -129,23 +129,17 @@ export async function POST(request: NextRequest) {
         { error: "Test name is required." },
         { status: 400 },
       );
-    if (!academicClassId && !academicBatchId) {
-      return NextResponse.json(
-        { error: "Select a class or batch for this test." },
-        { status: 400 },
-      );
-    }
     if (
       !Number.isInteger(totalQuestions) ||
-      totalQuestions < 1 ||
+      totalQuestions < 0 ||
       totalQuestions > 500
     ) {
       return NextResponse.json(
-        { error: "Question count must be between 1 and 500." },
+        { error: "Question count must be between 0 and 500." },
         { status: 400 },
       );
     }
-    if (answerKey.length !== totalQuestions) {
+    if (answerKey.length && answerKey.length !== totalQuestions) {
       return NextResponse.json(
         { error: `Answer key must contain exactly ${totalQuestions} answers.` },
         { status: 400 },
@@ -213,6 +207,7 @@ export async function POST(request: NextRequest) {
           testDate && !Number.isNaN(testDate.getTime()) ? testDate : null,
         totalQuestions,
         answerKey,
+        formatDefinition: normalizeOmrFormat(body.formatDefinition),
         marksPerCorrect,
         negativeMarks,
         status: "READY",

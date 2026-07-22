@@ -39,7 +39,9 @@ export async function PATCH(
         organizationId: auth.organizationId,
         ...(result.test.academicBatchId
           ? { academicBatchId: result.test.academicBatchId }
-          : { academicClassId: result.test.academicClassId }),
+          : result.test.academicClassId
+            ? { academicClassId: result.test.academicClassId }
+            : {}),
       },
       select: { id: true, name: true, studentCode: true, photoUrl: true },
     });
