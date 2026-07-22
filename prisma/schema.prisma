@@ -70,6 +70,7 @@ model Organization {
   omrTests               OmrTest[]
   omrSubmissions         OmrSubmission[]
   omrResults             OmrResult[]
+  watermarkJobs          WatermarkJob[]
 
   @@map("organizations")
 }
@@ -136,6 +137,7 @@ model User {
   storedAssets         StoredAsset[]
   buildProjects        BuildProject[]
   buildRevisions       BuildRevision[]
+  watermarkJobs        WatermarkJob[]
   createdAt            DateTime              @default(now())
   updatedAt            DateTime              @updatedAt
 
@@ -958,6 +960,47 @@ model StoredAsset {
   @@index([userId, fingerprint, status])
   @@index([storageKey])
   @@map("stored_assets")
+}
+
+// Durable Watermark Studio history. Each successful job keeps the original
+// upload, the exact logo/custom watermark used, and the processed output in
+// private object storage so users can preview or download them later.
+model WatermarkJob {
+  id                       String   @id @default(cuid())
+  organizationId           String
+  createdById              String?
+  sourceFileName           String
+  sourceMimeType           String
+  sourceSizeBytes          BigInt
+  sourcePageCount          Int?
+  sourceStorageProvider    String
+  sourceStorageBucket      String
+  sourceStorageKey         String
+  watermarkMode            String
+  watermarkFileName        String
+  watermarkMimeType        String
+  watermarkSizeBytes       BigInt
+  watermarkStorageProvider String
+  watermarkStorageBucket   String
+  watermarkStorageKey      String
+  outputFileName           String
+  outputMimeType           String
+  outputSizeBytes          BigInt
+  outputStorageProvider    String
+  outputStorageBucket      String
+  outputStorageKey         String
+  position                 String
+  opacity                  Float
+  scale                    Float
+  status                   String   @default("COMPLETED")
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt(sort: Desc)])
+  @@map("watermark_jobs")
 }
 
 // Durable, organization-scoped video compression work. The source remains
