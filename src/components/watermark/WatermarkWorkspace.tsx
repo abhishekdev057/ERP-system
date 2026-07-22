@@ -17,6 +17,7 @@ import {
   Stamp,
   UploadCloud,
 } from "lucide-react";
+import { fetchUploadWithRetry } from "@/lib/client-upload";
 
 type Position = "center" | "top-left" | "top-right" | "bottom-left" | "bottom-right";
 type ViewKind = "source" | "output";
@@ -289,7 +290,7 @@ export function WatermarkWorkspace() {
       formData.append("opacity", String(opacity / 100));
       formData.append("scale", String(scale / 100));
       formData.append("position", position);
-      const response = await fetch("/api/content-studio/watermark", { method: "POST", body: formData });
+      const response = await fetchUploadWithRetry("/api/content-studio/watermark", { method: "POST", body: formData });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Failed to apply watermark");
       const job: WatermarkJob = data.job;

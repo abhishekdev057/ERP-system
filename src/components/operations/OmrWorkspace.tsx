@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { PageShell } from "@/components/ui/PageShell";
+import { fetchUploadWithRetry } from "@/lib/client-upload";
 
 type AcademicClass = {
   id: string;
@@ -330,7 +331,7 @@ export function OmrWorkspace() {
     try {
       const formData = new FormData();
       formData.append("file", file);
-      const response = await fetch(`/api/operations/omr/tests/${selectedTest.id}/submissions`, {
+      const response = await fetchUploadWithRetry(`/api/operations/omr/tests/${selectedTest.id}/submissions`, {
         method: "POST",
         body: formData,
       });

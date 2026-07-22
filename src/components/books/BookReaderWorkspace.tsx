@@ -27,6 +27,7 @@ import {
     upsertBookReaderPageState,
 } from "@/lib/book-reader-state";
 import { Question } from "@/types/pdf";
+import { fetchUploadWithRetry } from "@/lib/client-upload";
 
 type BookReaderWorkspaceProps = {
     book: {
@@ -335,7 +336,7 @@ async function uploadSelectionSnippet(
     formData.append("filename", file.name);
     formData.append("documentId", scopeId);
 
-    const response = await fetch("/api/uploads/pdf-page", {
+    const response = await fetchUploadWithRetry("/api/uploads/pdf-page", {
         method: "POST",
         body: formData,
     });

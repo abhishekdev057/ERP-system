@@ -38,6 +38,7 @@ import {
     OrganizationAssetPicker,
     type OrganizationAsset,
 } from "@/components/media/OrganizationAssetPicker";
+import { fetchUploadWithRetry } from "@/lib/client-upload";
 
 /* ─────────────────────────────── Types ─────────────────────────────────── */
 
@@ -615,7 +616,7 @@ export function TelegramWorkspace() {
         try {
             const form = new FormData();
             form.append("file", file);
-            const res = await fetch("/api/uploads/telegram-media", { method: "POST", body: form });
+            const res = await fetchUploadWithRetry("/api/uploads/telegram-media", { method: "POST", body: form });
             const data = await res.json().catch(() => ({}));
             if (!res.ok) throw new Error(data.error || "Upload failed.");
             setMediaUrl(data.url);

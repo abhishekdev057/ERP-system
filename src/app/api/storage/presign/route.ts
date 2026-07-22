@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
         : "Local development uses existing proxy upload routes; direct uploads activate when OBJECT_STORAGE_PROVIDER=s3.",
     });
   } catch (error) {
-    if (error instanceof NextResponse) throw error;
+    if (error instanceof Response) return error;
     console.error("Storage presign error:", error);
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Could not create upload URL" },

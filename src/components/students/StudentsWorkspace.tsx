@@ -36,6 +36,7 @@ import { WorkflowBridge } from "@/components/ui/WorkflowBridge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { SafeImage } from "@/components/ui/SafeImage";
+import { fetchUploadWithRetry } from "@/lib/client-upload";
 
 type Student = {
   id: string;
@@ -682,7 +683,7 @@ export function StudentsWorkspace() {
       formData.append("kind", kind);
       Array.from(files).forEach((file) => formData.append("files", file));
 
-      const response = await fetch(
+      const response = await fetchUploadWithRetry(
         `/api/students/${selectedStudent.id}/assets`,
         {
           method: "POST",
@@ -1667,6 +1668,7 @@ export function StudentsWorkspace() {
                                 type="file"
                                 accept={accept}
                                 multiple={kind === "gallery"}
+                                disabled={uploadingAssetKind !== null}
                                 className="hidden"
                                 onChange={(event) => {
                                   void handleStudentAssetUpload(

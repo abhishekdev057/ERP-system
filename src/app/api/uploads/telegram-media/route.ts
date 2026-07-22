@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
 
         return NextResponse.json({ success: true, url, object });
     } catch (error) {
-        if (error instanceof NextResponse) throw error;
+        if (error instanceof Response) return error;
         console.error("Telegram media upload error:", error);
         return NextResponse.json({ error: "Failed to upload file." }, { status: 500 });
     }

@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { enforceToolAccess } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
+import { getObjectStorage } from "@/lib/storage";
+import { localPrivateFileResponse } from "@/lib/storage/local-file-response";
 import {
-  readWatermarkJobFile,
+  watermarkFileRef,
   watermarkJobFile,
   type WatermarkFileKind,
 } from "@/lib/watermark-storage";
@@ -31,16 +33,23 @@ export async function GET(
 
     const kind = params.kind as WatermarkFileKind;
     const file = watermarkJobFile(job, kind);
-    const bytes = await readWatermarkJobFile(job, kind);
     const download = request.nextUrl.searchParams.get("download") === "1";
-    return new NextResponse(new Uint8Array(bytes), {
-      headers: {
-        "Cache-Control": "private, no-store",
-        "Content-Disposition": `${download ? "attachment" : "inline"}; filename*=UTF-8''${encodeURIComponent(file.fileName)}`,
-        "Content-Length": String(bytes.length),
-        "Content-Type": file.mimeType,
-        "X-Content-Type-Options": "nosniff",
-      },
+    const disposition = download ? "attachment" : "inline";
+    if (file.provider === "s3") {
+      const url = await getObjectStorage().createPresignedDownload(
+        watermarkFileRef(job, kind),
+        900,
+        { disposition, fileName: file.fileName, contentType: file.mimeType },
+      );
+      if (!url) throw new Error("A temporary Watermark Studio URL could not be created.");
+      return NextResponse.redirect(url);
+    }
+    return localPrivateFileResponse({
+      request,
+      storageKey: file.key,
+      fileName: file.fileName,
+      contentType: file.mimeType,
+      disposition,
     });
   } catch (error) {
     if (error instanceof Response) return error;

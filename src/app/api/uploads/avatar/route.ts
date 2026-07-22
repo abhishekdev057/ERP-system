@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
 
         return NextResponse.json({ success: true, image: avatarPath, object });
     } catch (error) {
-        if (error instanceof NextResponse) throw error;
+        if (error instanceof Response) return error;
         console.error("Avatar upload error:", error);
         return NextResponse.json({ error: "Failed to upload photo" }, { status: 500 });
     }

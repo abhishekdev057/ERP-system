@@ -13,6 +13,7 @@ import {
   Search,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import { fetchUploadWithRetry } from "@/lib/client-upload";
 
 type Designation =
   | "TEACHER"
@@ -146,7 +147,7 @@ export default function MemberOnboardingWizard() {
       if (photoFile) {
         const fd = new FormData();
         fd.append("file", photoFile);
-        const uploadRes = await fetch("/api/uploads/avatar", {
+        const uploadRes = await fetchUploadWithRetry("/api/uploads/avatar", {
           method: "POST",
           body: fd,
         });

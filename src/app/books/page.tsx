@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { BookOpen, Upload, X } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { fetchUploadWithRetry } from "@/lib/client-upload";
 
 interface Book {
     id: string;
@@ -130,7 +131,7 @@ export default function BooksPage() {
             formData.append("category", uploadForm.category);
             if (uploadForm.classLevel) formData.append("classLevel", uploadForm.classLevel);
 
-            const response = await fetch("/api/books/upload", {
+            const response = await fetchUploadWithRetry("/api/books/upload", {
                 method: "POST",
                 body: formData,
             });

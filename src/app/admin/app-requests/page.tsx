@@ -7,6 +7,7 @@ import toast from "react-hot-toast";
 import { CheckCircle2, Clock3, Globe, Hammer, Loader2, Upload, XCircle } from "lucide-react";
 import { AppIcon } from "@/components/apps/AppIcon";
 import { TOOL_REGISTRY } from "@/lib/tool-registry";
+import { fetchUploadWithRetry } from "@/lib/client-upload";
 
 const TOOL_LABEL_BY_ID = new Map(TOOL_REGISTRY.map((tool) => [tool.id, tool.label]));
 
@@ -163,7 +164,7 @@ export default function AdminAppRequestsPage() {
         try {
             const formData = new FormData();
             formData.append("file", file);
-            const response = await fetch(`/api/admin/app-requests/${id}/upload`, { method: "POST", body: formData });
+            const response = await fetchUploadWithRetry(`/api/admin/app-requests/${id}/upload`, { method: "POST", body: formData });
             const json = await response.json().catch(() => ({}));
             if (!response.ok) {
                 toast.error(json?.error || "Upload failed.");

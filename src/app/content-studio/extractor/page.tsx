@@ -16,6 +16,7 @@ import { WorkflowBridge } from "@/components/ui/WorkflowBridge";
 import Modal from "@/components/ui/Modal";
 import { ExtractorWorkspaceHistory } from "@/components/pdf/ExtractorWorkspaceHistory";
 import { exportToDocx } from "@/lib/docx-export";
+import { fetchUploadWithRetry } from "@/lib/client-upload";
 import { isQuestionMeaningful } from "@/lib/question-utils";
 
 import {
@@ -2925,7 +2926,7 @@ function PdfToPdfContent() {
       uploadForm.append("documentId", workspaceId);
     }
 
-    const uploadRes = await fetch("/api/uploads/pdf-page", {
+    const uploadRes = await fetchUploadWithRetry("/api/uploads/pdf-page", {
       method: "POST",
       body: uploadForm,
     });
@@ -5072,7 +5073,7 @@ function PdfToPdfContent() {
           `question-${selectedQuestion.number || selectedQuestionIndex + 1}-diagram`,
       );
 
-      const response = await fetch("/api/uploads/diagram", {
+      const response = await fetchUploadWithRetry("/api/uploads/diagram", {
         method: "POST",
         body: formData,
       });

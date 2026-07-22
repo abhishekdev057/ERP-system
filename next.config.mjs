@@ -1,5 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+    // Deployments build into a versioned directory so the currently-running
+    // server never reads a partially replaced .next tree. PM2 hands the new
+    // directory to the replacement worker during a graceful cluster reload.
+    distDir: process.env.NEXT_DIST_DIR || ".next",
     experimental: {
         serverActions: {
             bodySizeLimit: "10mb",

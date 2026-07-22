@@ -13,6 +13,7 @@ import {
   Search,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import { fetchUploadWithRetry } from "@/lib/client-upload";
 
 type OrgType = "COACHING" | "SCHOOL" | "ACADEMY" | "UNIVERSITY" | "OTHER";
 
@@ -147,7 +148,7 @@ export default function OrgOnboardingWizard() {
       if (logoFile) {
         const fd = new FormData();
         fd.append("file", logoFile);
-        const uploadRes = await fetch("/api/uploads/logo", {
+        const uploadRes = await fetchUploadWithRetry("/api/uploads/logo", {
           method: "POST",
           body: fd,
         });

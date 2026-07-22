@@ -28,6 +28,7 @@ import {
     computeOrganizationProfileCompletion,
 } from "@/lib/organization-profile";
 import { TOOL_REGISTRY, normalizeToolIds } from "@/lib/tool-registry";
+import { fetchUploadWithRetry } from "@/lib/client-upload";
 
 type OrganizationProfilePageData = {
     id: string;
@@ -214,7 +215,7 @@ export default function OrganizationProfileClient({ organization }: Props) {
         try {
             const formData = new FormData();
             formData.append("file", file);
-            const response = await fetch("/api/uploads/logo", {
+            const response = await fetchUploadWithRetry("/api/uploads/logo", {
                 method: "POST",
                 body: formData,
             });

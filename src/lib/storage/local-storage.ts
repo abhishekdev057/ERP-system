@@ -1,4 +1,5 @@
-import { mkdir, rm, writeFile } from "fs/promises";
+import { randomUUID } from "node:crypto";
+import { mkdir, rename, rm, writeFile } from "fs/promises";
 import path from "path";
 import { getStorageBucket, storageConfig } from "@/lib/storage/config";
 import { normalizeObjectKey } from "@/lib/storage/keys";
@@ -26,8 +27,15 @@ export class LocalObjectStorage implements ObjectStorage {
   async putObject(input: PutObjectInput): Promise<StorageObjectRef> {
     const key = normalizeObjectKey(input.key);
     const filePath = localPathFor(key, input.visibility);
+    const temporaryPath = `${filePath}.uploading-${randomUUID()}`;
     await mkdir(path.dirname(filePath), { recursive: true });
-    await writeFile(filePath, input.body);
+    try {
+      await writeFile(temporaryPath, input.body);
+      await rename(temporaryPath, filePath);
+    } catch (error) {
+      await rm(temporaryPath, { force: true });
+      throw error;
+    }
 
     const publicUrl = input.visibility === "public"
       ? `${storageConfig.local.publicBaseUrl}/${key}`

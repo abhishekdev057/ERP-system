@@ -80,13 +80,14 @@ This script will:
 
 - install dependencies
 - sync the Prisma schema with `npm run db:push`
-- build the app
-- start or reload `PM2`
+- build into a versioned `.next-releases/` directory without touching the live bundle
+- gracefully reload the single PM2 cluster worker after the replacement is healthy
+- roll back to the previous bundle if the health check fails
 - verify `/api/health?deep=1`
 
 ## 5. Configure Nginx
 
-Copy the template:
+For a new host, copy the generic template:
 
 ```bash
 sudo cp nginx/nexora-4gb.conf /etc/nginx/sites-available/nexora
@@ -94,10 +95,17 @@ sudo ln -sf /etc/nginx/sites-available/nexora /etc/nginx/sites-enabled/nexora
 sudo rm -f /etc/nginx/sites-enabled/default
 ```
 
+The current production host uses `nginx/nexora-live.conf`; it includes
+`nginx/nexora-app-locations.conf` for both live domains so upload and private
+storage settings remain identical.
+
 Important:
 
 - update `server_name`
 - if your app path is not `/var/www/nexora`, update the `/uploads/` alias path
+- update the `/_protected_storage/` alias to the same app path
+- add `LOCAL_PRIVATE_STORAGE_ACCEL_PREFIX=/_protected_storage` to `.env` so authenticated private downloads are served with Nginx `X-Accel-Redirect`
+- the template streams request bodies to Next.js (`proxy_request_buffering off`) and accepts up to 1 GB at the proxy; each application route still enforces its own safer file limit
 
 Then validate and reload:
 

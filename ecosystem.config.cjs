@@ -31,6 +31,7 @@ try {
 
 const port = Number.parseInt(envConfig.PORT || process.env.PORT || "3000", 10) || 3000;
 const host = envConfig.HOSTNAME || process.env.HOSTNAME || "127.0.0.1";
+const distDir = envConfig.NEXT_DIST_DIR || process.env.NEXT_DIST_DIR || ".next";
 
 module.exports = {
     apps: [
@@ -39,7 +40,9 @@ module.exports = {
             cwd: appRoot,
             script: "node_modules/next/dist/bin/next",
             args: `start -p ${port} -H ${host}`,
-            exec_mode: "fork",
+            // Cluster mode allows PM2 to start the replacement worker, wait
+            // for it to listen, and only then retire the old worker.
+            exec_mode: "cluster",
             instances: 1,
             autorestart: true,
             min_uptime: "15s",
@@ -57,6 +60,7 @@ module.exports = {
                 NEXT_TELEMETRY_DISABLED: "1",
                 PORT: String(port),
                 HOSTNAME: host,
+                NEXT_DIST_DIR: distDir,
                 NODE_OPTIONS: envConfig.NODE_OPTIONS || process.env.NODE_OPTIONS || "--max-old-space-size=1536",
                 PDF_RENDER_MAX_CONCURRENCY: envConfig.PDF_RENDER_MAX_CONCURRENCY || process.env.PDF_RENDER_MAX_CONCURRENCY || "1",
                 SHARED_BROWSER_IDLE_CLOSE_MS: envConfig.SHARED_BROWSER_IDLE_CLOSE_MS || process.env.SHARED_BROWSER_IDLE_CLOSE_MS || "45000",

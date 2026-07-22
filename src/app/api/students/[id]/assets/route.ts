@@ -1,31 +1,43 @@
-import { mkdir, writeFile } from "fs/promises";
-import path from "path";
 import { NextRequest, NextResponse } from "next/server";
+import sharp from "sharp";
 import { prisma } from "@/lib/prisma";
 import { enforceToolAccess } from "@/lib/api-auth";
 import { scheduleKnowledgeIndexRefresh } from "@/lib/knowledge-index";
+import {
+    createStorageObjectKey,
+    getObjectStorage,
+    requirePublicObjectUrl,
+    type StorageObjectRef,
+} from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
 
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/jpg", "image/webp", "image/gif"];
 const ID_PROOF_TYPES = [...IMAGE_TYPES, "application/pdf"];
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
+const MAX_GALLERY_FILES = 12;
 
-function sanitizeExt(file: File) {
-    const ext = file.name.split(".").pop()?.toLowerCase();
-    if (ext && /^[a-z0-9]+$/i.test(ext)) return ext;
-    if (file.type === "application/pdf") return "pdf";
-    if (file.type === "image/png") return "png";
-    if (file.type === "image/webp") return "webp";
-    if (file.type === "image/gif") return "gif";
-    return "jpg";
-}
-
-function sanitizeName(value: string) {
-    return value.replace(/[^a-z0-9_-]+/gi, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").toLowerCase();
+async function prepareStudentAsset(file: File, kind: string) {
+    const original = Buffer.from(await file.arrayBuffer());
+    if (file.type === "application/pdf" || file.type === "image/gif") {
+        return { body: original, contentType: file.type };
+    }
+    const dimension = kind === "idProof" ? 3200 : 2400;
+    const body = await sharp(original)
+        .rotate()
+        .resize({
+            width: dimension,
+            height: dimension,
+            fit: "inside",
+            withoutEnlargement: true,
+        })
+        .webp({ quality: kind === "idProof" ? 90 : 86, effort: 4 })
+        .toBuffer();
+    return { body, contentType: "image/webp" };
 }
 
 export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
+    const storedObjects: StorageObjectRef[] = [];
     try {
         const auth = await enforceToolAccess("students");
         const student = await prisma.student.findUnique({
@@ -45,6 +57,10 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
         const kind = String(formData.get("kind") || "gallery");
         const files = formData.getAll("files").filter((item): item is File => item instanceof File);
 
+        if (!["photo", "idProof", "gallery"].includes(kind)) {
+            return NextResponse.json({ error: "Unknown student upload type." }, { status: 400 });
+        }
+
         if (!files.length) {
             return NextResponse.json({ error: "At least one file is required." }, { status: 400 });
         }
@@ -52,6 +68,12 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
         const allowMultiple = kind === "gallery";
         if (!allowMultiple && files.length > 1) {
             return NextResponse.json({ error: "Only one file is allowed for this upload type." }, { status: 400 });
+        }
+        if (allowMultiple && files.length > MAX_GALLERY_FILES) {
+            return NextResponse.json(
+                { error: `Upload up to ${MAX_GALLERY_FILES} gallery images at a time.` },
+                { status: 400 },
+            );
         }
 
         const allowedTypes = kind === "idProof" ? ID_PROOF_TYPES : IMAGE_TYPES;
@@ -64,19 +86,28 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
             }
         }
 
-        const uploadDir = path.join(process.cwd(), "public", "uploads", "students", student.id);
-        await mkdir(uploadDir, { recursive: true });
-
+        const storage = getObjectStorage();
         const uploadedUrls: string[] = [];
-        for (let index = 0; index < files.length; index += 1) {
-            const file = files[index];
-            const suffix = `${Date.now()}-${index}-${sanitizeName(kind)}`;
-            const ext = sanitizeExt(file);
-            const fileName = `${suffix}.${ext}`;
-            const filePath = path.join(uploadDir, fileName);
-            const buffer = Buffer.from(await file.arrayBuffer());
-            await writeFile(filePath, buffer);
-            uploadedUrls.push(`/uploads/students/${student.id}/${fileName}`);
+        for (const file of files) {
+            const prepared = await prepareStudentAsset(file, kind);
+            const object = await storage.putObject({
+                key: createStorageObjectKey({
+                    organizationId: auth.organizationId,
+                    userId: auth.userId,
+                    scope: `students/${student.id}/${kind}`,
+                    contentType: prepared.contentType,
+                    originalName: file.name,
+                }),
+                body: prepared.body,
+                contentType: prepared.contentType,
+                visibility: "public",
+                metadata: {
+                    "nexora-student-id": student.id,
+                    "nexora-student-asset-kind": kind,
+                },
+            });
+            storedObjects.push(object);
+            uploadedUrls.push(requirePublicObjectUrl(object));
         }
 
         const updated = await prisma.student.update({
@@ -107,6 +138,10 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
             student: updated,
         });
     } catch (error) {
+        if (storedObjects.length) {
+            const storage = getObjectStorage();
+            await Promise.allSettled(storedObjects.map((object) => storage.deleteObject(object)));
+        }
         if (error instanceof Response) return error;
         console.error("POST /api/students/[id]/assets error:", error);
         return NextResponse.json({ error: "Failed to upload student asset." }, { status: 500 });

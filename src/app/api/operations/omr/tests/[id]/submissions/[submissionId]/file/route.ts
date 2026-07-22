@@ -1,12 +1,14 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { enforceToolAccess } from "@/lib/api-auth";
-import { readOmrSubmissionPdf } from "@/lib/omr-storage";
+import { omrSubmissionStorageRef } from "@/lib/omr-storage";
 import { prisma } from "@/lib/prisma";
+import { getObjectStorage } from "@/lib/storage";
+import { localPrivateFileResponse } from "@/lib/storage/local-file-response";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(
-  _request: Request,
+  request: NextRequest,
   { params }: { params: { id: string; submissionId: string } },
 ) {
   try {
@@ -21,15 +23,22 @@ export async function GET(
     if (!submission) {
       return NextResponse.json({ error: "OMR PDF was not found." }, { status: 404 });
     }
-    const buffer = await readOmrSubmissionPdf(submission);
     const fileName = submission.sourceFileName.replace(/["\r\n]/g, "-");
-    return new NextResponse(buffer, {
-      headers: {
-        "Content-Type": "application/pdf",
-        "Content-Length": String(buffer.byteLength),
-        "Content-Disposition": `inline; filename="${fileName}"`,
-        "Cache-Control": "private, no-store",
-      },
+    if (submission.storageProvider === "s3") {
+      const url = await getObjectStorage().createPresignedDownload(
+        omrSubmissionStorageRef(submission),
+        900,
+        { disposition: "inline", fileName, contentType: "application/pdf" },
+      );
+      if (!url) throw new Error("A temporary OMR PDF URL could not be created.");
+      return NextResponse.redirect(url);
+    }
+    return localPrivateFileResponse({
+      request,
+      storageKey: submission.storageKey,
+      fileName,
+      contentType: "application/pdf",
+      disposition: "inline",
     });
   } catch (error: any) {
     if (error instanceof Response) return error;
