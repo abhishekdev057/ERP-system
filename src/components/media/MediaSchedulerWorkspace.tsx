@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { StudioWorkspaceHero } from "@/components/content-studio/StudioWorkspaceHero";
+import { OrganizationAssetPicker } from "@/components/media/OrganizationAssetPicker";
 
 type ScheduleStatus = "DRAFT" | "SCHEDULED" | "PUBLISHED" | "PAUSED";
 type SchedulePlatform =
@@ -50,6 +51,7 @@ type MediaScheduleItem = {
   metadata?: {
     campaign?: string;
     slotLabel?: string;
+    assetKeys?: string[];
   };
   createdAt: string;
   updatedAt: string;
@@ -74,6 +76,7 @@ type PlannerDraft = {
   generatedMediaId: string | null;
   campaign: string;
   slotLabel: string;
+  assetKeys: string[];
 };
 
 const WEEKDAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -162,6 +165,12 @@ function addDays(date: Date, diff: number) {
   return next;
 }
 
+function startOfWeek(date: Date) {
+  const start = new Date(date);
+  start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  return start;
+}
+
 function formatDateKey(date: Date) {
   const year = date.getFullYear();
   const month = `${date.getMonth() + 1}`.padStart(2, "0");
@@ -215,14 +224,15 @@ function createDraft(
       ? `${asset.prompt.slice(0, 64)}${asset.prompt.length > 64 ? "…" : ""}`
       : "",
     description: "",
-    platform: "instagram",
-    status: "SCHEDULED",
+    platform: "generic",
+    status: "DRAFT",
     scheduledFor: `${dateKey}T10:00`,
     timezone:
       Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata",
     generatedMediaId: asset?.id || null,
     campaign: "",
     slotLabel: "",
+    assetKeys: [],
   };
 }
 
@@ -294,15 +304,15 @@ export function MediaSchedulerWorkspace() {
   const [showGenerator, setShowGenerator] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [generationScope, setGenerationScope] = useState<
-    "day" | "selected" | "month"
+    "day" | "week" | "month" | "custom"
   >("day");
   const [generationDates, setGenerationDates] = useState<string[]>([
     formatDateKey(today),
   ]);
   const [generationBrief, setGenerationBrief] = useState("");
-  const [generationPlatform, setGenerationPlatform] =
-    useState<SchedulePlatform>("instagram");
   const [generationSlots, setGenerationSlots] = useState(1);
+  const [generationIdeas, setGenerationIdeas] = useState<Record<string, string[]>>({});
+  const [assetPickerOpen, setAssetPickerOpen] = useState(false);
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [plannerDraft, setPlannerDraft] = useState<PlannerDraft>(
     createDraft(formatDateKey(today)),
@@ -405,6 +415,7 @@ export function MediaSchedulerWorkspace() {
       generatedMediaId: selectedItem.generatedMediaId,
       campaign: selectedItem.metadata?.campaign || "",
       slotLabel: selectedItem.metadata?.slotLabel || "",
+      assetKeys: selectedItem.metadata?.assetKeys || [],
     });
   }, [selectedItem]);
 
@@ -436,6 +447,7 @@ export function MediaSchedulerWorkspace() {
         metadata: {
           campaign: plannerDraft.campaign,
           slotLabel: plannerDraft.slotLabel,
+          assetKeys: plannerDraft.assetKeys,
         },
       };
 
@@ -550,6 +562,12 @@ export function MediaSchedulerWorkspace() {
 
   const resolvedGenerationDates = useMemo(() => {
     if (generationScope === "day") return [selectedDateKey];
+    if (generationScope === "week") {
+      const start = startOfWeek(new Date(`${selectedDateKey}T12:00:00`));
+      return Array.from({ length: 7 }, (_, index) =>
+        formatDateKey(addDays(start, index)),
+      );
+    }
     if (generationScope === "month") {
       return calendarRange.days
         .filter((day) => day.getMonth() === activeMonth.getMonth())
@@ -572,6 +590,17 @@ export function MediaSchedulerWorkspace() {
     );
   };
 
+  const ideaFor = (dateKey: string, slot: number) =>
+    generationIdeas[dateKey]?.[slot] || "";
+
+  const updateIdea = (dateKey: string, slot: number, value: string) => {
+    setGenerationIdeas((current) => {
+      const next = [...(current[dateKey] || [])];
+      next[slot] = value;
+      return { ...current, [dateKey]: next };
+    });
+  };
+
   const generateCalendarPosts = async () => {
     if (!resolvedGenerationDates.length)
       return toast.error("Choose at least one date.");
@@ -585,8 +614,14 @@ export function MediaSchedulerWorkspace() {
           body: JSON.stringify({
             dates: resolvedGenerationDates,
             slotsPerDay: generationSlots,
-            platform: generationPlatform,
             brief: generationBrief,
+            ideas: resolvedGenerationDates.flatMap((date) =>
+              Array.from({ length: generationSlots }, (_, slot) => ({
+                date,
+                slot: slot + 1,
+                idea: ideaFor(date, slot),
+              })),
+            ),
             timezone:
               Intl.DateTimeFormat().resolvedOptions().timeZone ||
               "Asia/Kolkata",
@@ -603,7 +638,7 @@ export function MediaSchedulerWorkspace() {
       setShowGenerator(false);
       setSelectedDateKey(resolvedGenerationDates[0]);
       toast.success(
-        `${generatedItems.length} posts added without reloading the page.`,
+        `${generatedItems.length} content drafts added without reloading. Review them, then choose platforms and schedule.`,
       );
     } catch (error: any) {
       toast.error(error.message || "Failed to generate calendar posts.");
@@ -1168,6 +1203,10 @@ export function MediaSchedulerWorkspace() {
                       Clear link
                     </button>
                   ) : null}
+                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                    <p className="text-xs text-slate-500">{plannerDraft.assetKeys.length ? `${plannerDraft.assetKeys.length} institute asset${plannerDraft.assetKeys.length === 1 ? "" : "s"} selected` : "No institute gallery asset selected"}</p>
+                    <button type="button" onClick={() => setAssetPickerOpen(true)} className="rounded-full border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-600">Choose assets</button>
+                  </div>
                 </div>
 
                 {/* Action buttons */}
@@ -1263,7 +1302,7 @@ export function MediaSchedulerWorkspace() {
           onMouseDown={() => !generating && setShowGenerator(false)}
         >
           <div
-            className="w-full max-w-2xl rounded-[28px] border border-white/60 bg-white p-5 shadow-2xl"
+            className="max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-[28px] border border-white/60 bg-white p-5 shadow-2xl"
             onMouseDown={(event) => event.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4">
@@ -1272,11 +1311,11 @@ export function MediaSchedulerWorkspace() {
                   AI calendar builder
                 </p>
                 <h2 className="mt-1 text-xl font-bold text-slate-950">
-                  Generate one day, selected days, or the full month
+                  Choose the period, shape each day, then generate drafts
                 </h2>
                 <p className="mt-1 text-sm text-slate-500">
-                  Institute facts come from the live knowledge index. New slots
-                  appear instantly through AJAX.
+                  Review exact included dates and content ideas first. Platforms
+                  are selected later, after the drafts are ready.
                 </p>
               </div>
               <button
@@ -1290,12 +1329,13 @@ export function MediaSchedulerWorkspace() {
             </div>
             <div className="mt-4 grid gap-4 md:grid-cols-[1fr_240px]">
               <div className="space-y-3">
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
                   {(
                     [
                       { id: "day", label: "This day" },
-                      { id: "selected", label: "Choose dates" },
+                      { id: "week", label: "This week" },
                       { id: "month", label: "Full month" },
+                      { id: "custom", label: "Custom dates" },
                     ] as const
                   ).map((scope) => (
                     <button
@@ -1319,27 +1359,7 @@ export function MediaSchedulerWorkspace() {
                     placeholder="Admissions, result celebration, student tips, events… Leave blank for a balanced institute plan."
                   />
                 </label>
-                <div className="grid grid-cols-2 gap-3">
-                  <label>
-                    <span className="mb-1 block text-xs font-semibold text-slate-600">
-                      Platform
-                    </span>
-                    <select
-                      value={generationPlatform}
-                      onChange={(event) =>
-                        setGenerationPlatform(
-                          event.target.value as SchedulePlatform,
-                        )
-                      }
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
-                    >
-                      {Object.entries(PLATFORM_META).map(([key, value]) => (
-                        <option key={key} value={key}>
-                          {value.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                <div>
                   <label>
                     <span className="mb-1 block text-xs font-semibold text-slate-600">
                       Posts per day
@@ -1381,7 +1401,7 @@ export function MediaSchedulerWorkspace() {
                         key={key}
                         type="button"
                         disabled={
-                          generationScope !== "selected" ||
+                          generationScope !== "custom" ||
                           day.getMonth() !== activeMonth.getMonth()
                         }
                         onClick={() => toggleGenerationDate(key)}
@@ -1399,6 +1419,24 @@ export function MediaSchedulerWorkspace() {
                   posts across {resolvedGenerationDates.length} day
                   {resolvedGenerationDates.length === 1 ? "" : "s"}
                 </p>
+              </div>
+            </div>
+            <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-3">
+              <div className="flex items-center justify-between gap-3">
+                <div><p className="text-xs font-bold text-slate-800">Included days and content ideas</p><p className="mt-1 text-[11px] text-slate-500">Ideas are optional. Add a direction for any slot, or let AI propose one from institute knowledge.</p></div>
+                <span className="shrink-0 rounded-full bg-white px-3 py-1 text-xs font-bold text-slate-600">{resolvedGenerationDates.length} days</span>
+              </div>
+              <div className="mt-3 grid max-h-64 gap-2 overflow-y-auto md:grid-cols-2">
+                {resolvedGenerationDates.map((date) => (
+                  <div key={date} className="rounded-xl border border-slate-200 bg-white p-3">
+                    <p className="text-xs font-bold text-slate-800">{dateLabel(date)} <span className="font-normal text-slate-400">· {date}</span></p>
+                    <div className="mt-2 space-y-2">
+                      {Array.from({ length: generationSlots }, (_, slot) => (
+                        <input key={slot} value={ideaFor(date, slot)} onChange={(event) => updateIdea(date, slot, event.target.value)} placeholder={`Post ${slot + 1}: event, result, tip, student story…`} className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none focus:border-marigold-300" />
+                      ))}
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
             <div className="mt-5 flex justify-end gap-2">
@@ -1421,9 +1459,18 @@ export function MediaSchedulerWorkspace() {
                 ) : (
                   <Sparkles className="h-4 w-4" />
                 )}{" "}
-                {generating ? "Generating…" : "Generate & schedule"}
+                {generating ? "Generating drafts…" : "Generate content drafts"}
               </button>
             </div>
+          </div>
+        </div>
+      ) : null}
+      {assetPickerOpen ? (
+        <div className="fixed inset-0 z-[110] grid place-items-center bg-slate-950/45 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) setAssetPickerOpen(false); }}>
+          <div className="w-full max-w-2xl rounded-[26px] bg-white p-4 shadow-2xl">
+            <div className="mb-3 flex items-center justify-between"><div><h2 className="text-base font-bold text-slate-950">Select institute assets</h2><p className="mt-1 text-xs text-slate-500">Logo, students, staff, media gallery, documents, and uploads stay organization-scoped.</p></div><button type="button" onClick={() => setAssetPickerOpen(false)} className="rounded-full border border-slate-200 px-3 py-1 text-xs">Close</button></div>
+            <OrganizationAssetPicker value={plannerDraft.assetKeys.at(-1)} onSelect={(asset) => { if (!asset) return; setPlannerDraft((draft) => { const exists = draft.assetKeys.includes(asset.assetKey); return { ...draft, assetKeys: exists ? draft.assetKeys.filter((key) => key !== asset.assetKey) : [...draft.assetKeys, asset.assetKey].slice(-6) }; }); }} />
+            <div className="mt-3 flex justify-end"><button type="button" onClick={() => setAssetPickerOpen(false)} className="btn btn-primary text-xs">Use {plannerDraft.assetKeys.length || "no"} assets</button></div>
           </div>
         </div>
       ) : null}

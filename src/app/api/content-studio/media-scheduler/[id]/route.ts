@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { enforceToolAccess } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import { scheduleKnowledgeIndexRefresh } from "@/lib/knowledge-index";
+import { listOrganizationAssets } from "@/lib/organization-assets";
 
 export const dynamic = "force-dynamic";
 
@@ -158,6 +159,15 @@ export async function PATCH(
         { status: 400 },
       );
     }
+    if (
+      nextPlatform === "generic" &&
+      (nextStatus === "SCHEDULED" || nextStatus === "PUBLISHED")
+    ) {
+      return NextResponse.json(
+        { error: "Choose a publishing platform before scheduling this draft." },
+        { status: 400 },
+      );
+    }
 
     if (Number.isNaN(nextScheduledFor.getTime())) {
       return NextResponse.json(
@@ -171,10 +181,28 @@ export async function PATCH(
       auth.organizationId,
       auth.userId,
     );
+    const hasRequestedAssetKeys = Array.isArray(body?.metadata?.assetKeys);
+    const requestedAssetKeys: string[] = hasRequestedAssetKeys
+      ? Array.from(new Set<string>(body.metadata.assetKeys.map((item: unknown) => normalizeText(item, 180)).filter((item: string) => Boolean(item)))).slice(0, 6)
+      : [];
+    if (requestedAssetKeys.length) {
+      const allowedKeys = new Set((await listOrganizationAssets(auth)).map((asset) => asset.assetKey));
+      if (requestedAssetKeys.some((key) => !allowedKeys.has(key))) {
+        return NextResponse.json({ error: "One or more selected assets are unavailable for this organization." }, { status: 400 });
+      }
+    }
 
+    const existingMetadata =
+      existing.metadata &&
+      typeof existing.metadata === "object" &&
+      !Array.isArray(existing.metadata)
+        ? (existing.metadata as Record<string, unknown>)
+        : {};
     const metadata = {
+      ...existingMetadata,
       campaign: normalizeText(body?.metadata?.campaign, 120),
       slotLabel: normalizeText(body?.metadata?.slotLabel, 120),
+      assetKeys: hasRequestedAssetKeys ? requestedAssetKeys : existingMetadata.assetKeys,
     };
 
     const updated = await prisma.mediaScheduleItem.update({

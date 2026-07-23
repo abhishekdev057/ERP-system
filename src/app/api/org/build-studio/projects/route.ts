@@ -35,7 +35,8 @@ export async function POST(request: NextRequest) {
                 createdById: auth.userId,
                 name,
                 description: description || null,
-                projectType: ["WEB_APP", "INTERNAL_TOOL", "PORTAL"].includes(body?.projectType) ? body.projectType : "WEB_APP",
+                projectType: ["WEBSITE", "WEB_APP", "INTERNAL_TOOL"].includes(body?.projectType) ? body.projectType : "WEB_APP",
+                projectSubtype: typeof body?.projectSubtype === "string" ? body.projectSubtype.trim().slice(0, 60) || null : null,
                 dataSources: normalizeDataSources(body?.dataSources),
                 ...starter,
                 revisions: {

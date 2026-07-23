@@ -36,11 +36,16 @@ export async function POST(request: NextRequest, { params }: { params: { project
         });
         const updated = await prisma.buildProject.update({
             where: { id: project.id },
-            data: { html: generated.html, css: generated.css, javascript: generated.javascript, integrationRequirements: generated.integrationRequirements, lastPrompt: prompt, aiProvider: provider, aiModel: config?.model || null },
+            data: { html: generated.html, css: generated.css, javascript: generated.javascript, sourceFiles: generated.files, integrationRequirements: generated.integrationRequirements, lastPrompt: prompt, aiProvider: provider, aiModel: config?.model || null },
             include: { _count: { select: { revisions: true, syncFlows: true } } },
         });
-        await createRevision(project.id, auth.userId, { ...generated, prompt, label: generated.summary });
-        return NextResponse.json({ project: updated, summary: generated.summary, integrationRequirements: generated.integrationRequirements });
+        await createRevision(project.id, auth.userId, { ...generated, sourceFiles: generated.files, prompt, label: generated.summary });
+        return NextResponse.json({
+            project: updated,
+            summary: generated.summary,
+            integrationRequirements: generated.integrationRequirements,
+            completedStages: ["Requirements checked", "Project files planned", `${generated.files.length} files generated`, "Sandbox preview validated", "Version saved"],
+        });
     } catch (error) {
         if (error instanceof NextResponse) return error;
         console.error("[build-studio/generate]", error);

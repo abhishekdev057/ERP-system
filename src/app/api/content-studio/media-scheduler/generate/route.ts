@@ -16,15 +16,6 @@ import { prisma } from "@/lib/prisma";
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
-const VALID_PLATFORMS = new Set([
-  "instagram",
-  "facebook",
-  "youtube",
-  "whatsapp",
-  "telegram",
-  "generic",
-]);
-
 function clean(value: unknown, limit = 1200) {
   return String(value ?? "")
     .replace(/\s+/g, " ")
@@ -72,8 +63,8 @@ type GeneratedPost = {
   time?: string;
   title?: string;
   caption?: string;
-  platform?: string;
   campaign?: string;
+  contentType?: string;
 };
 
 export async function POST(request: NextRequest) {
@@ -93,7 +84,6 @@ export async function POST(request: NextRequest) {
       ),
     ) as string[];
     const slotsPerDay = Math.max(1, Math.min(4, Number(body.slotsPerDay) || 1));
-    const platform = clean(body.platform, 40).toLowerCase() || "instagram";
     const brief = clean(body.brief, 1200);
     const timezone = clean(body.timezone, 80) || "Asia/Kolkata";
     const requestedTimes = (Array.isArray(body.times) ? body.times : [])
@@ -104,6 +94,12 @@ export async function POST(request: NextRequest) {
       { length: slotsPerDay },
       (_, index) => requestedTimes[index] || defaultTimes[index],
     );
+    const ideaMap = new Map<string, string>(
+      (Array.isArray(body.ideas) ? body.ideas : []).map((entry: any) => [
+        `${validDateKey(entry?.date)}|${Math.max(1, Math.min(4, Number(entry?.slot) || 1))}`,
+        clean(entry?.idea, 300),
+      ]),
+    );
 
     if (!dates.length || dates.length > 31)
       return NextResponse.json(
@@ -113,11 +109,6 @@ export async function POST(request: NextRequest) {
     if (dates.length * slotsPerDay > 80)
       return NextResponse.json(
         { error: "Generate at most 80 posts in one batch." },
-        { status: 400 },
-      );
-    if (!VALID_PLATFORMS.has(platform))
-      return NextResponse.json(
-        { error: "Unsupported platform." },
         { status: 400 },
       );
     try {
@@ -142,7 +133,12 @@ export async function POST(request: NextRequest) {
       prompt: `${brief || "social media content calendar"} ${dates.join(" ")}`,
     });
     const requestedSlots = dates.flatMap((date) =>
-      times.map((time, index) => ({ date, time, slot: index + 1 })),
+      times.map((time, index) => ({
+        date,
+        time,
+        slot: index + 1,
+        idea: ideaMap.get(`${date}|${index + 1}`) || "",
+      })),
     );
     const context = [
       buildOrganizationCreativeContext(organization),
@@ -160,13 +156,13 @@ export async function POST(request: NextRequest) {
       role: "You are Nexora's institute social-media calendar planner.",
       context,
       rules: [
-        "Write publish-ready copy in the user's language and style.",
+        "Write a platform-neutral content draft in the user's language and style; platform variants are created only after human review.",
         "Use institute names, contacts, people, dates, achievements, and claims only when supported by context.",
         "Create a distinct post for every requested slot; do not omit or add slots.",
         "Do not include citation markers in public captions.",
         "Keep each caption below 900 characters and each title below 100 characters.",
       ],
-      outputContract: `Return strict JSON only: {"posts":[{"date":"YYYY-MM-DD","time":"HH:mm","title":"...","caption":"...","platform":"${platform}","campaign":"..."}]}`,
+      outputContract: `Return strict JSON only: {"posts":[{"date":"YYYY-MM-DD","time":"HH:mm","title":"...","caption":"...","contentType":"announcement|student_story|event|tip|result|admission|community|other","campaign":"..."}]}`,
       task: `Create ${requestedSlots.length} social posts for these exact slots:\n${JSON.stringify(requestedSlots)}\nCampaign brief: ${brief || "Build a useful, varied institute content calendar."}`,
     });
 
@@ -229,12 +225,8 @@ export async function POST(request: NextRequest) {
             userId: auth.userId,
             title: clean(post.title, 140) || `${organization.name} social post`,
             description: clean(post.caption, 1200),
-            platform: VALID_PLATFORMS.has(
-              clean(post.platform, 40).toLowerCase(),
-            )
-              ? clean(post.platform, 40).toLowerCase()
-              : platform,
-            status: "SCHEDULED",
+            platform: "generic",
+            status: "DRAFT",
             scheduledFor: zonedDate(slot.date, slot.time, timezone),
             timezone,
             metadata: {
@@ -242,6 +234,9 @@ export async function POST(request: NextRequest) {
               slotLabel: `AI slot ${slot.slot}`,
               generationBatchId: batchId,
               aiGenerated: true,
+              planningStage: "CONTENT_DRAFT",
+              contentIdea: slot.idea,
+              contentType: clean(post.contentType, 60) || "other",
             },
           },
         });

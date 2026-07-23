@@ -9,8 +9,9 @@ import {
 } from "@/lib/resumable-uploads";
 import { getPdfDocumentById } from "@/lib/services/pdf-document-service";
 import { getObjectStorage } from "@/lib/storage";
+import { fetchWithTimeout } from "@/lib/build-studio-network";
 
-export type OrganizationAssetSource = "uploads" | "generated" | "books";
+export type OrganizationAssetSource = "institute" | "students" | "staff" | "uploads" | "generated" | "books";
 export type OrganizationAssetKind = "document" | "image" | "video" | "audio" | "other";
 
 export type OrganizationAsset = {
@@ -96,7 +97,26 @@ function scopedWhere(auth: OrganizationAssetAuth, includeGlobal = false) {
 }
 
 export async function listOrganizationAssets(auth: OrganizationAssetAuth): Promise<OrganizationAsset[]> {
-    const [documents, books, generated, uploaded] = await Promise.all([
+    const [organization, students, staff, documents, books, generated, uploaded] = await Promise.all([
+        auth.organizationId
+            ? prisma.organization.findUnique({ where: { id: auth.organizationId }, select: { id: true, name: true, logo: true, updatedAt: true, createdAt: true } })
+            : null,
+        auth.organizationId
+            ? prisma.student.findMany({
+                where: { organizationId: auth.organizationId, OR: [{ photoUrl: { not: null } }, { galleryImageUrls: { isEmpty: false } }] },
+                orderBy: { updatedAt: "desc" },
+                take: 160,
+                select: { id: true, name: true, studentCode: true, photoUrl: true, galleryImageUrls: true, createdAt: true, updatedAt: true },
+            })
+            : [],
+        auth.organizationId
+            ? prisma.user.findMany({
+                where: { organizationId: auth.organizationId, image: { not: null } },
+                orderBy: { updatedAt: "desc" },
+                take: 120,
+                select: { id: true, name: true, designation: true, image: true, createdAt: true, updatedAt: true },
+            })
+            : [],
         prisma.pdfDocument.findMany({
             where: scopedWhere(auth),
             orderBy: { updatedAt: "desc" },
@@ -152,6 +172,74 @@ export async function listOrganizationAssets(auth: OrganizationAssetAuth): Promi
             take: 120,
         }),
     ]);
+
+    const instituteAssets: OrganizationAsset[] = organization?.logo ? [{
+        id: `organization:${organization.id}`,
+        assetKey: `organization:${organization.id}`,
+        sourceId: organization.id,
+        source: "institute",
+        kind: "image",
+        name: `${organization.name} logo`,
+        description: "Official institute logo",
+        extension: extensionFromValue(organization.logo, "png"),
+        mimeType: mimeTypeFromExtension(extensionFromValue(organization.logo, "png")),
+        previewUrl: organization.logo,
+        assetUrl: organization.logo,
+        downloadUrl: `/api/assets/${encodeURIComponent(`organization:${organization.id}`)}/content`,
+        shareable: true,
+        createdAt: organization.createdAt.toISOString(),
+        updatedAt: organization.updatedAt.toISOString(),
+    }] : [];
+
+    const studentAssets: OrganizationAsset[] = students.flatMap((student) => {
+        const urls = [student.photoUrl, ...student.galleryImageUrls].filter((url): url is string => Boolean(url));
+        return urls.map((url, index) => {
+            const extension = extensionFromValue(url, "webp");
+            const source = index === 0 && student.photoUrl ? "student-photo" : "student-gallery";
+            const sourceId = source === "student-photo" ? student.id : `${student.id}~${index - (student.photoUrl ? 1 : 0)}`;
+            return {
+                id: `${source}:${sourceId}`,
+                assetKey: `${source}:${sourceId}`,
+                sourceId,
+                source: "students" as const,
+                kind: "image" as const,
+                name: `${student.name}${source === "student-photo" ? " profile photo" : ` gallery ${index + 1}`}`,
+                description: student.studentCode || "Institute student",
+                extension,
+                mimeType: mimeTypeFromExtension(extension),
+                previewUrl: url,
+                assetUrl: url,
+                downloadUrl: `/api/assets/${encodeURIComponent(`${source}:${sourceId}`)}/content`,
+                shareable: true,
+                createdAt: student.createdAt.toISOString(),
+                updatedAt: student.updatedAt.toISOString(),
+                metadata: { studentId: student.id, studentCode: student.studentCode, identityAsset: true },
+            };
+        });
+    });
+
+    const staffAssets: OrganizationAsset[] = staff.flatMap((member) => {
+        if (!member.image) return [];
+        const extension = extensionFromValue(member.image, "webp");
+        return [{
+            id: `member:${member.id}`,
+            assetKey: `member:${member.id}`,
+            sourceId: member.id,
+            source: "staff" as const,
+            kind: "image" as const,
+            name: `${member.name || "Staff member"} profile photo`,
+            description: member.designation || "Institute staff",
+            extension,
+            mimeType: mimeTypeFromExtension(extension),
+            previewUrl: member.image,
+            assetUrl: member.image,
+            downloadUrl: `/api/assets/${encodeURIComponent(`member:${member.id}`)}/content`,
+            shareable: true,
+            createdAt: member.createdAt.toISOString(),
+            updatedAt: member.updatedAt.toISOString(),
+            metadata: { memberId: member.id, identityAsset: true },
+        }];
+    });
 
     const uploadedAssets: OrganizationAsset[] = uploaded.map((item) => ({
         id: `upload:${item.id}`,
@@ -248,7 +336,7 @@ export async function listOrganizationAssets(auth: OrganizationAssetAuth): Promi
         };
     });
 
-    return [...uploadedAssets, ...documentAssets, ...bookAssets, ...generatedAssets].sort(
+    return [...instituteAssets, ...studentAssets, ...staffAssets, ...uploadedAssets, ...documentAssets, ...bookAssets, ...generatedAssets].sort(
         (left, right) => new Date(right.updatedAt).getTime() - new Date(left.updatedAt).getTime()
     );
 }
@@ -258,7 +346,7 @@ export async function readPublicAsset(assetUrl: string): Promise<Buffer> {
     if (!normalized) throw new Error("Asset file is unavailable.");
 
     if (/^https?:\/\//i.test(normalized)) {
-        const response = await fetch(normalized, { cache: "no-store" });
+        const response = await fetchWithTimeout(normalized, { cache: "no-store" }, 20_000);
         if (!response.ok) throw new Error(`Asset download failed with ${response.status}.`);
         return Buffer.from(await response.arrayBuffer());
     }
@@ -278,6 +366,39 @@ export async function readOrganizationAssetContent(
 ): Promise<OrganizationAssetContent | null> {
     const [source, sourceId] = decodeURIComponent(String(assetKey || "")).split(":", 2);
     if (!source || !sourceId) return null;
+
+    if (source === "organization") {
+        const organization = await prisma.organization.findFirst({
+            where: { id: auth.organizationId === sourceId ? sourceId : "__unavailable__" },
+            select: { name: true, logo: true },
+        });
+        if (!organization?.logo) return null;
+        const extension = extensionFromValue(organization.logo, "png");
+        return { buffer: await readPublicAsset(organization.logo), fileName: `${sanitizeFileName(organization.name, "Institute")}-logo.${extension}`, mimeType: mimeTypeFromExtension(extension) };
+    }
+
+    if (source === "student-photo" || source === "student-gallery") {
+        const [studentId, rawIndex] = sourceId.split("~", 2);
+        const student = await prisma.student.findFirst({
+            where: { id: studentId, organizationId: auth.organizationId || "__unavailable__" },
+            select: { name: true, photoUrl: true, galleryImageUrls: true },
+        });
+        if (!student) return null;
+        const url = source === "student-photo" ? student.photoUrl : student.galleryImageUrls[Number(rawIndex)];
+        if (!url) return null;
+        const extension = extensionFromValue(url, "webp");
+        return { buffer: await readPublicAsset(url), fileName: `${sanitizeFileName(student.name, "Student")}.${extension}`, mimeType: mimeTypeFromExtension(extension) };
+    }
+
+    if (source === "member") {
+        const member = await prisma.user.findFirst({
+            where: { id: sourceId, organizationId: auth.organizationId || "__unavailable__" },
+            select: { name: true, image: true },
+        });
+        if (!member?.image) return null;
+        const extension = extensionFromValue(member.image, "webp");
+        return { buffer: await readPublicAsset(member.image), fileName: `${sanitizeFileName(member.name || "Staff", "Staff")}.${extension}`, mimeType: mimeTypeFromExtension(extension) };
+    }
 
     if (source === "document") {
         const document = await getPdfDocumentById(

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { enforceToolAccess } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import { scheduleKnowledgeIndexRefresh } from "@/lib/knowledge-index";
+import { listOrganizationAssets } from "@/lib/organization-assets";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,7 @@ const VALID_PLATFORMS = new Set([
 type SchedulerMetadata = {
   campaign?: string;
   slotLabel?: string;
+  assetKeys?: string[];
 };
 
 function normalizeText(value: unknown, limit = 500): string {
@@ -259,16 +261,35 @@ export async function POST(request: NextRequest) {
         { status: 400 },
       );
     }
+    if (
+      platform === "generic" &&
+      (status === "SCHEDULED" || status === "PUBLISHED")
+    ) {
+      return NextResponse.json(
+        { error: "Choose a publishing platform before scheduling this draft." },
+        { status: 400 },
+      );
+    }
 
     const linkedMediaId = await validateLinkedMedia(
       generatedMediaId,
       auth.organizationId,
       auth.userId,
     );
+    const requestedAssetKeys: string[] = Array.isArray(body?.metadata?.assetKeys)
+      ? Array.from(new Set<string>(body.metadata.assetKeys.map((item: unknown) => normalizeText(item, 180)).filter((item: string) => Boolean(item)))).slice(0, 6)
+      : [];
+    if (requestedAssetKeys.length) {
+      const allowedKeys = new Set((await listOrganizationAssets(auth)).map((asset) => asset.assetKey));
+      if (requestedAssetKeys.some((key) => !allowedKeys.has(key))) {
+        return NextResponse.json({ error: "One or more selected assets are unavailable for this organization." }, { status: 400 });
+      }
+    }
 
     const metadata: SchedulerMetadata = {
       campaign: normalizeText(body?.metadata?.campaign, 120),
       slotLabel: normalizeText(body?.metadata?.slotLabel, 120),
+      assetKeys: requestedAssetKeys,
     };
 
     const item = await prisma.mediaScheduleItem.create({

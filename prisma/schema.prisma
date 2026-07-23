@@ -1039,10 +1039,12 @@ model BuildProject {
   name                    String
   description             String?   @db.Text
   projectType             String    @default("WEB_APP")
+  projectSubtype          String?
   status                  String    @default("DRAFT")
   html                    String    @db.Text
   css                     String    @db.Text
   javascript              String    @db.Text
+  sourceFiles             Json?
   lastPrompt              String?   @db.Text
   aiProvider              String    @default("nexora-gemini")
   aiModel                 String?
@@ -1075,6 +1077,7 @@ model BuildRevision {
   html        String   @db.Text
   css         String   @db.Text
   javascript  String   @db.Text
+  sourceFiles Json?
   createdAt   DateTime @default(now())
 
   project   BuildProject @relation(fields: [projectId], references: [id], onDelete: Cascade)

@@ -7,7 +7,7 @@ import { buildPreviewDocument } from "@/lib/build-studio";
 
 type PublishedProject = {
     id: string; name: string; description: string | null; html: string; css: string;
-    javascript: string; dataSources: string[]; updatedAt: string;
+    javascript: string; sourceFiles?: unknown; dataSources: string[]; updatedAt: string;
     nativeRoute: string | null;
 };
 

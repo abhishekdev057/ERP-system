@@ -9,6 +9,9 @@ import {
     Loader2,
     Search,
     Sparkles,
+    Building2,
+    GraduationCap,
+    Users,
     Video,
 } from "lucide-react";
 import type {
@@ -29,12 +32,18 @@ type OrganizationAssetPickerProps = {
 
 const SOURCE_TABS: Array<{ id: AssetSourceFilter; label: string }> = [
     { id: "all", label: "All" },
+    { id: "institute", label: "Institute" },
+    { id: "students", label: "Students" },
+    { id: "staff", label: "Staff" },
     { id: "uploads", label: "Uploads" },
     { id: "generated", label: "Generated" },
     { id: "books", label: "Books" },
 ];
 
 function AssetIcon({ asset }: { asset: OrganizationAsset }) {
+    if (asset.source === "institute") return <Building2 className="h-4 w-4" />;
+    if (asset.source === "students") return <GraduationCap className="h-4 w-4" />;
+    if (asset.source === "staff") return <Users className="h-4 w-4" />;
     if (asset.source === "books") return <BookOpen className="h-4 w-4" />;
     if (asset.kind === "video") return <Video className="h-4 w-4" />;
     if (asset.kind === "image") return <ImageIcon className="h-4 w-4" />;

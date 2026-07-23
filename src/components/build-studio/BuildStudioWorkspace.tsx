@@ -15,6 +15,8 @@ import {
     ExternalLink,
     Eye,
     FileCode2,
+    FileText,
+    Folder,
     Globe2,
     KeyRound,
     Loader2,
@@ -33,11 +35,12 @@ import {
     X,
     Zap,
 } from "lucide-react";
-import { buildPreviewDocument } from "@/lib/build-studio";
+import { buildPreviewDocument, getBuildSourceFiles, type BuildSourceFile } from "@/lib/build-studio";
 
 type Project = {
-    id: string; name: string; description: string | null; projectType: string; status: string;
+    id: string; name: string; description: string | null; projectType: string; projectSubtype: string | null; status: string;
     html: string; css: string; javascript: string; lastPrompt: string | null; aiProvider: string; aiModel: string | null;
+    sourceFiles?: BuildSourceFile[] | null;
     dataSources: string[]; connectionIds: string[]; externalData?: unknown; updatedAt: string; publishedAt: string | null;
     integrationRequirements: string[];
     nativeRoute: string | null; nativeSourcePaths: string[];
@@ -54,7 +57,6 @@ type Flow = {
     project: { id: string; name: string }; connection: { id: string; name: string; provider: string; status: string };
 };
 type MainView = "builder" | "connections" | "sync";
-type CodeTab = "html" | "css" | "javascript";
 type NativeSourceFile = { path: string; name: string; language: string; content: string };
 
 const DATA_SOURCES = [
@@ -63,6 +65,11 @@ const DATA_SOURCES = [
     { id: "operations", label: "Operations", detail: "Classes, tasks, attendance and more" },
     { id: "assets", label: "Documents & media", detail: "Completed organization assets" },
 ];
+
+function projectKindLabel(project: Project) {
+    const raw = project.projectSubtype || (project.projectType === "PORTAL" ? "INSTITUTE_PORTAL" : project.projectType);
+    return raw.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
 
 const PROVIDERS = [
     { id: "gemini", label: "Google Gemini", category: "AI", model: "gemini-2.5-flash", baseUrl: "" },
@@ -172,7 +179,7 @@ function ProjectRail({ projects, selectedId, onSelect, onCreate }: { projects: P
         <div className="mb-3 flex items-center justify-between px-1"><p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-slate-400">Your builds</p><button onClick={onCreate} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-900"><Plus className="h-4 w-4" /></button></div>
         <div className="flex gap-2 overflow-x-auto xl:block xl:space-y-2 xl:overflow-visible">
             {projects.map((project) => <button key={project.id} onClick={() => onSelect(project.id)} className={`min-w-[210px] rounded-2xl border p-3 text-left transition xl:min-w-0 xl:w-full ${selectedId === project.id ? "border-marigold-300 bg-marigold-50 shadow-sm" : "border-slate-200 bg-white hover:border-slate-300"}`}>
-                <div className="flex items-start gap-3"><span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${selectedId === project.id ? "bg-marigold-500 text-slate-950" : "bg-slate-100 text-slate-500"}`}><FileCode2 className="h-4 w-4" /></span><div className="min-w-0 flex-1"><p className="truncate text-xs font-extrabold text-slate-900">{project.name}</p><p className="mt-1 text-[10px] text-slate-400">{project.status === "PUBLISHED" ? "Published" : "Draft"} · {new Date(project.updatedAt).toLocaleDateString()}</p></div><ChevronRight className="mt-2 h-3.5 w-3.5 text-slate-300" /></div>
+                <div className="flex items-start gap-3"><span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${selectedId === project.id ? "bg-marigold-500 text-slate-950" : "bg-slate-100 text-slate-500"}`}><FileCode2 className="h-4 w-4" /></span><div className="min-w-0 flex-1"><p className="truncate text-xs font-extrabold text-slate-900">{project.name}</p><p className="mt-1 truncate text-[10px] text-slate-400">{projectKindLabel(project)} · {project.status === "PUBLISHED" ? "Published" : "Draft"} · {new Date(project.updatedAt).toLocaleDateString()}</p></div><ChevronRight className="mt-2 h-3.5 w-3.5 text-slate-300" /></div>
             </button>)}
         </div>
         <div className="mt-5 hidden rounded-2xl border border-slate-200 bg-slate-50 p-3 xl:block"><ShieldCheck className="h-4 w-4 text-emerald-600" /><p className="mt-2 text-[11px] font-bold text-slate-700">Safe preview</p><p className="mt-1 text-[10px] leading-4 text-slate-500">App code runs in an isolated browser sandbox. Credentials stay server-side.</p></div>
@@ -180,16 +187,16 @@ function ProjectRail({ projects, selectedId, onSelect, onCreate }: { projects: P
 }
 
 function EmptyProjects({ onCreate }: { onCreate: () => void }) {
-    return <div className="grid min-h-[620px] place-items-center p-6"><div className="max-w-md text-center"><span className="mx-auto grid h-16 w-16 place-items-center rounded-[22px] bg-marigold-100 text-marigold-700"><Sparkles className="h-7 w-7" /></span><h2 className="mt-5 text-2xl font-black text-slate-950">Your first idea starts here</h2><p className="mt-2 text-sm leading-6 text-slate-500">Create an app, internal tool, or portal. Then describe changes to AI and see them live.</p><button onClick={onCreate} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-slate-950 px-5 py-3 text-xs font-extrabold text-white"><Plus className="h-4 w-4" />Create a workspace</button></div></div>;
+    return <div className="grid min-h-[620px] place-items-center p-6"><div className="max-w-md text-center"><span className="mx-auto grid h-16 w-16 place-items-center rounded-[22px] bg-marigold-100 text-marigold-700"><Sparkles className="h-7 w-7" /></span><h2 className="mt-5 text-2xl font-black text-slate-950">Your first idea starts here</h2><p className="mt-2 text-sm leading-6 text-slate-500">Create a website, web app, or internal tool. Then describe changes to AI and see them live.</p><button onClick={onCreate} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-slate-950 px-5 py-3 text-xs font-extrabold text-white"><Plus className="h-4 w-4" />Create a workspace</button></div></div>;
 }
 
 function Builder({ project, connections, onProject, onDeleted }: { project: Project; connections: Connection[]; onProject: (project: Project) => void; onDeleted: (id: string) => void }) {
     const [draft, setDraft] = useState(project);
-    const [codeTab, setCodeTab] = useState<CodeTab>("html");
     const [panel, setPanel] = useState<"preview" | "code" | "data">(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("panel") === "code" ? "code" : "preview");
     const [prompt, setPrompt] = useState("");
     const [aiConnection, setAiConnection] = useState("");
     const [working, setWorking] = useState<"save" | "ai" | "publish" | null>(null);
+    const [buildStatus, setBuildStatus] = useState<string[]>([]);
     const [previewKey, setPreviewKey] = useState(0);
     useEffect(() => setDraft(project), [project]);
 
@@ -212,7 +219,7 @@ function Builder({ project, connections, onProject, onDeleted }: { project: Proj
     async function save(extra?: Record<string, unknown>, success = "Version saved.") {
         setWorking("save");
         try {
-            const json = await fetch(`/api/org/build-studio/projects/${project.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ html: draft.html, css: draft.css, javascript: draft.javascript, dataSources: draft.dataSources, ...extra }) }).then(readJson);
+            const json = await fetch(`/api/org/build-studio/projects/${project.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sourceFiles: getBuildSourceFiles(draft), dataSources: draft.dataSources, ...extra }) }).then(readJson);
             onProject(json.project); setDraft(json.project); toast.success(success);
         } catch (error) { toast.error(error instanceof Error ? error.message : "Could not save."); } finally { setWorking(null); }
     }
@@ -220,17 +227,18 @@ function Builder({ project, connections, onProject, onDeleted }: { project: Proj
     async function generate() {
         if (!prompt.trim()) return;
         setWorking("ai");
+        setBuildStatus(["Requirements sent securely", "Waiting for the selected AI provider to return project files"]);
         try {
             const json = await fetch(`/api/org/build-studio/projects/${project.id}/generate`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt, connectionId: aiConnection || undefined }) }).then(readJson);
-            onProject(json.project); setDraft(json.project); setPrompt(""); setPanel("preview"); toast.success(json.summary || "Build updated.");
-        } catch (error) { toast.error(error instanceof Error ? error.message : "AI could not update the app."); } finally { setWorking(null); }
+            onProject(json.project); setDraft(json.project); setPrompt(""); setPanel("preview"); setBuildStatus(Array.isArray(json.completedStages) ? json.completedStages : ["Project files validated and saved"]); toast.success(json.summary || "Build updated.");
+        } catch (error) { setBuildStatus([]); toast.error(error instanceof Error ? error.message : "AI could not update the app."); } finally { setWorking(null); }
     }
 
     async function togglePublish() {
         setWorking("publish");
         const next = draft.status === "PUBLISHED" ? "DRAFT" : "PUBLISHED";
         try {
-            const json = await fetch(`/api/org/build-studio/projects/${project.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ html: draft.html, css: draft.css, javascript: draft.javascript, dataSources: draft.dataSources, status: next, revisionLabel: next === "PUBLISHED" ? "Published version" : "Returned to draft" }) }).then(readJson);
+            const json = await fetch(`/api/org/build-studio/projects/${project.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sourceFiles: getBuildSourceFiles(draft), dataSources: draft.dataSources, status: next, revisionLabel: next === "PUBLISHED" ? "Published version" : "Returned to draft" }) }).then(readJson);
             onProject(json.project); setDraft(json.project); toast.success(next === "PUBLISHED" ? "App marked published." : "App returned to draft.");
         } catch (error) { toast.error(error instanceof Error ? error.message : "Could not update status."); } finally { setWorking(null); }
     }
@@ -257,7 +265,7 @@ function Builder({ project, connections, onProject, onDeleted }: { project: Proj
         <div className="grid min-h-[610px] 2xl:grid-cols-[minmax(0,1fr)_340px]">
             <section className="min-w-0 p-3 md:p-5">
                 {panel === "preview" ? <div className="overflow-hidden rounded-[22px] border border-slate-200 bg-white shadow-[0_24px_70px_-48px_rgba(15,23,42,.7)]"><div className="flex h-11 items-center justify-between border-b border-slate-200 bg-slate-50 px-4"><div className="flex gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-red-300" /><span className="h-2.5 w-2.5 rounded-full bg-amber-300" /><span className="h-2.5 w-2.5 rounded-full bg-emerald-300" /></div><div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1 text-[10px] text-slate-400"><ShieldCheck className="h-3 w-3 text-emerald-500" />Sandbox preview</div><button onClick={() => setPreviewKey((key) => key + 1)} className="text-slate-400 hover:text-slate-900"><RefreshCw className="h-3.5 w-3.5" /></button></div><iframe key={previewKey} title={`${draft.name} live preview`} sandbox="allow-scripts" srcDoc={preview} className="h-[590px] w-full bg-white" /></div> : null}
-                {panel === "code" ? <CodePanel project={draft} codeTab={codeTab} onCodeTab={setCodeTab} onChange={setDraft} /> : null}
+                {panel === "code" ? <CodePanel project={draft} onChange={setDraft} /> : null}
                 {panel === "data" ? <DataPanel project={draft} onChange={setDraft} onSave={() => void save({ revisionLabel: "Data sources updated" }, "Linked data updated.")} /> : null}
             </section>
             <aside className="border-t border-slate-200 bg-white p-4 2xl:border-l 2xl:border-t-0">
@@ -265,6 +273,7 @@ function Builder({ project, connections, onProject, onDeleted }: { project: Proj
                 <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-3"><label className="text-[9px] font-extrabold uppercase tracking-[.16em] text-slate-400">AI engine</label><select value={aiConnection} onChange={(event) => setAiConnection(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-700 outline-none"><option value="">Nexora AI · Gemini</option>{connections.map((connection) => <option key={connection.id} value={connection.id}>{connection.name} · {connection.provider}</option>)}</select></div>
                 <textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder="Example: Turn this into a student admission dashboard with a searchable lead table, status filters, and a warm premium design." className="mt-3 h-44 w-full resize-none rounded-2xl border border-slate-200 bg-white p-3.5 text-xs leading-5 text-slate-800 outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-marigold-50" />
                 <button onClick={generate} disabled={working === "ai" || !prompt.trim()} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-marigold-500 px-4 py-3 text-xs font-extrabold text-slate-950 disabled:opacity-50">{working === "ai" ? <Loader2 className="h-4 w-4 animate-spin" /> : <WandSparkles className="h-4 w-4" />}{working === "ai" ? "AI is building…" : "Build this change"}</button>
+                {buildStatus.length ? <div className="mt-3 rounded-2xl border border-slate-200 bg-slate-50 p-3"><p className="text-[9px] font-extrabold uppercase tracking-[.14em] text-slate-400">{working === "ai" ? "Current status" : "Completed build stages"}</p><div className="mt-2 space-y-1.5">{buildStatus.map((stage, index) => <p key={`${stage}-${index}`} className="flex items-center gap-2 text-[10px] text-slate-600">{working === "ai" && index === buildStatus.length - 1 ? <Loader2 className="h-3 w-3 animate-spin text-marigold-600" /> : <Check className="h-3 w-3 text-emerald-600" />}{stage}</p>)}</div></div> : null}
                 {draft.integrationRequirements?.length ? <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-3.5"><p className="text-[10px] font-extrabold uppercase tracking-[.14em] text-amber-800">Native integration required</p><ul className="mt-2 space-y-1.5 text-[10px] leading-4 text-amber-900">{draft.integrationRequirements.map((item) => <li key={item}>• {item}</li>)}</ul><p className="mt-2 text-[9px] leading-4 text-amber-700">The preview will not fake these operations.</p></div> : null}
                 <div className="mt-5 border-t border-slate-100 pt-4"><p className="text-[9px] font-extrabold uppercase tracking-[.16em] text-slate-400">Try asking</p><div className="mt-2 space-y-2">{["Add a mobile navigation and dashboard", "Use linked student data in a table", "Polish the UI and make every button work"].map((suggestion) => <button key={suggestion} onClick={() => setPrompt(suggestion)} className="flex w-full items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 text-left text-[10px] font-semibold text-slate-600 hover:border-marigold-200 hover:bg-marigold-50">{suggestion}<ChevronRight className="h-3 w-3" /></button>)}</div></div>
                 <div className="mt-5 rounded-2xl bg-slate-950 p-3.5 text-white"><div className="flex items-center gap-2 text-[10px] font-extrabold"><ShieldCheck className="h-4 w-4 text-emerald-400" />Credentials never enter app code</div><p className="mt-1.5 text-[10px] leading-4 text-slate-400">AI keys and connected-app secrets remain encrypted on the server.</p></div>
@@ -273,17 +282,19 @@ function Builder({ project, connections, onProject, onDeleted }: { project: Proj
     </main>;
 }
 
-function CodePanel({ project, codeTab, onCodeTab, onChange }: { project: Project; codeTab: CodeTab; onCodeTab: (tab: CodeTab) => void; onChange: (project: Project) => void }) {
+function CodePanel({ project, onChange }: { project: Project; onChange: (project: Project) => void }) {
     const hasNativeSource = Boolean(project.nativeRoute && project.nativeSourcePaths?.length);
     const [mode, setMode] = useState<"generated" | "native">(hasNativeSource ? "native" : "generated");
     const [files, setFiles] = useState<NativeSourceFile[]>([]);
     const [selectedPath, setSelectedPath] = useState("");
+    const generatedFiles = getBuildSourceFiles(project);
+    const [generatedPath, setGeneratedPath] = useState(generatedFiles[0]?.path || "");
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
 
     useEffect(() => {
         setMode(project.nativeRoute && project.nativeSourcePaths?.length ? "native" : "generated");
-        setFiles([]); setSelectedPath(""); setError("");
+        setFiles([]); setSelectedPath(""); setGeneratedPath("index.html"); setError("");
     }, [project.id, project.nativeRoute, project.nativeSourcePaths]);
 
     useEffect(() => {
@@ -300,6 +311,11 @@ function CodePanel({ project, codeTab, onCodeTab, onChange }: { project: Project
     }, [files.length, hasNativeSource, loading, mode, project.id]);
 
     const selectedFile = files.find((file) => file.path === selectedPath) || files[0] || null;
+    const selectedGeneratedFile = generatedFiles.find((file) => file.path === generatedPath) || generatedFiles[0];
+    function updateGeneratedFile(content: string) {
+        const sourceFiles = generatedFiles.map((file) => file.path === selectedGeneratedFile.path ? { ...file, content } : file);
+        onChange({ ...project, sourceFiles });
+    }
     return <div className="overflow-hidden rounded-[22px] border border-slate-800 bg-[#101722] shadow-xl">
         <div className="flex flex-col gap-2 border-b border-white/10 bg-[#151e2c] p-2 md:flex-row md:items-center md:justify-between">
             <div className="flex flex-wrap gap-1">
@@ -309,8 +325,10 @@ function CodePanel({ project, codeTab, onCodeTab, onChange }: { project: Project
             {project.nativeRoute ? <a href={project.nativeRoute} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 self-start rounded-lg border border-white/10 px-3 py-2 text-[9px] font-extrabold text-emerald-300"><ExternalLink className="h-3.5 w-3.5" />Open running workspace</a> : null}
         </div>
         {mode === "generated" ? <>
-            <div className="flex border-b border-white/10 bg-[#151e2c] px-2 pt-2">{(["html", "css", "javascript"] as CodeTab[]).map((tab) => <button key={tab} onClick={() => onCodeTab(tab)} className={`rounded-t-lg px-4 py-2.5 text-[10px] font-extrabold uppercase tracking-[.14em] ${codeTab === tab ? "bg-[#101722] text-marigold-300" : "text-slate-500"}`}>{tab === "javascript" ? "JS" : tab}</button>)}</div>
-            <textarea spellCheck={false} value={project[codeTab]} onChange={(event) => onChange({ ...project, [codeTab]: event.target.value })} className="h-[590px] w-full resize-none bg-transparent p-5 font-mono text-[12px] leading-6 text-slate-200 outline-none" />
+            <div className="grid min-h-[590px] md:grid-cols-[230px_minmax(0,1fr)]">
+                <aside className="border-b border-white/10 bg-[#0d1420] p-3 md:border-b-0 md:border-r"><p className="flex items-center gap-2 px-2 text-[9px] font-extrabold uppercase tracking-[.16em] text-slate-500"><Folder className="h-3.5 w-3.5" />Saved project files</p><div className="mt-3 flex gap-2 overflow-x-auto md:block md:space-y-1 md:overflow-visible">{generatedFiles.map((file) => <button key={file.path} onClick={() => setGeneratedPath(file.path)} title={file.path} className={`min-w-[190px] rounded-lg px-3 py-2.5 text-left font-mono text-[9px] md:min-w-0 md:w-full ${selectedGeneratedFile?.path === file.path ? "bg-marigold-400 text-slate-950" : "text-slate-400 hover:bg-white/5 hover:text-white"}`}><span className="flex items-center gap-2 truncate"><FileText className="h-3 w-3 shrink-0" />{file.path}</span><span className={`mt-1 block text-[8px] uppercase ${selectedGeneratedFile?.path === file.path ? "text-slate-700" : "text-slate-600"}`}>{file.language}</span></button>)}</div></aside>
+                <div className="min-w-0"><div className="flex h-10 items-center justify-between border-b border-white/10 px-4"><span className="truncate font-mono text-[9px] text-slate-400">{selectedGeneratedFile?.path}</span><span className="rounded bg-emerald-400/10 px-2 py-1 text-[8px] font-bold uppercase text-emerald-300">Saved on version</span></div><textarea spellCheck={false} value={selectedGeneratedFile?.content || ""} onChange={(event) => updateGeneratedFile(event.target.value)} className="h-[550px] w-full resize-none bg-transparent p-5 font-mono text-[11px] leading-5 text-slate-200 outline-none" /></div>
+            </div>
         </> : <div className="grid min-h-[590px] md:grid-cols-[230px_minmax(0,1fr)]">
             <aside className="border-b border-white/10 bg-[#0d1420] p-3 md:border-b-0 md:border-r"><p className="px-2 text-[9px] font-extrabold uppercase tracking-[.16em] text-slate-500">Server-linked source</p><div className="mt-3 flex gap-2 overflow-x-auto md:block md:space-y-1 md:overflow-visible">{files.map((file) => <button key={file.path} onClick={() => setSelectedPath(file.path)} title={file.path} className={`min-w-[190px] rounded-lg px-3 py-2.5 text-left font-mono text-[9px] md:min-w-0 md:w-full ${selectedFile?.path === file.path ? "bg-marigold-400 text-slate-950" : "text-slate-400 hover:bg-white/5 hover:text-white"}`}><span className="block truncate">{file.name}</span><span className={`mt-1 block truncate text-[8px] ${selectedFile?.path === file.path ? "text-slate-700" : "text-slate-600"}`}>{file.path}</span></button>)}</div></aside>
             <div className="min-w-0">{loading ? <div className="grid h-[590px] place-items-center"><div className="text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin text-marigold-300" /><p className="mt-2 text-[10px] text-slate-500">Loading actual project files…</p></div></div> : error ? <div className="p-6 text-xs text-red-300">{error}</div> : selectedFile ? <><div className="flex h-10 items-center justify-between border-b border-white/10 px-4"><span className="truncate font-mono text-[9px] text-slate-400">{selectedFile.path}</span><span className="rounded bg-white/5 px-2 py-1 text-[8px] font-bold uppercase text-slate-500">Read only</span></div><textarea readOnly spellCheck={false} value={selectedFile.content} className="h-[550px] w-full resize-none bg-transparent p-5 font-mono text-[11px] leading-5 text-slate-200 outline-none" /></> : <div className="grid h-[590px] place-items-center text-xs text-slate-500">No native source files linked.</div>}</div>
@@ -323,9 +341,9 @@ function DataPanel({ project, onChange, onSave }: { project: Project; onChange: 
 }
 
 function CreateProject({ onClose, onCreated }: { onClose: () => void; onCreated: (project: Project) => void }) {
-    const [name, setName] = useState(""); const [description, setDescription] = useState(""); const [type, setType] = useState("WEB_APP"); const [saving, setSaving] = useState(false);
-    async function create() { if (!name.trim()) return; setSaving(true); try { const json = await fetch("/api/org/build-studio/projects", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, description, projectType: type }) }).then(readJson); onCreated(json.project); toast.success("Workspace created."); } catch (error) { toast.error(error instanceof Error ? error.message : "Could not create project."); } finally { setSaving(false); } }
-    return <Modal title="Create a build workspace" subtitle="Start with a working app, then shape it with AI or code." onClose={onClose}><div className="space-y-4"><label className="block text-xs font-bold text-slate-700">App name<input autoFocus value={name} onChange={(event) => setName(event.target.value)} placeholder="Admissions command desk" className="mt-2 w-full rounded-xl border border-slate-200 px-3.5 py-3 text-sm outline-none focus:border-marigold-300" /></label><label className="block text-xs font-bold text-slate-700">What should it do?<textarea value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Track admission leads, follow-ups, and counselor workload." className="mt-2 h-24 w-full resize-none rounded-xl border border-slate-200 px-3.5 py-3 text-sm outline-none focus:border-marigold-300" /></label><div className="grid grid-cols-3 gap-2">{[["WEB_APP", "Web app", Globe2], ["INTERNAL_TOOL", "Internal tool", Settings2], ["PORTAL", "Portal", Monitor]].map(([id, label, Icon]) => <button key={id as string} onClick={() => setType(id as string)} className={`rounded-xl border p-3 text-center text-[10px] font-extrabold ${type === id ? "border-marigold-300 bg-marigold-50 text-slate-950" : "border-slate-200 text-slate-500"}`}><Icon className="mx-auto mb-2 h-4 w-4" />{label as string}</button>)}</div><button onClick={create} disabled={saving || !name.trim()} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-3 text-xs font-extrabold text-white disabled:opacity-50">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}Create workspace</button></div></Modal>;
+    const [name, setName] = useState(""); const [description, setDescription] = useState(""); const [type, setType] = useState("WEB_APP"); const [subtype, setSubtype] = useState(""); const [saving, setSaving] = useState(false);
+    async function create() { if (!name.trim()) return; setSaving(true); try { const json = await fetch("/api/org/build-studio/projects", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, description, projectType: type, projectSubtype: subtype || undefined }) }).then(readJson); onCreated(json.project); toast.success("Workspace created."); } catch (error) { toast.error(error instanceof Error ? error.message : "Could not create project."); } finally { setSaving(false); } }
+    return <Modal title="Create a build workspace" subtitle="Choose the product shape first; portals are available as focused templates." onClose={onClose}><div className="space-y-4"><label className="block text-xs font-bold text-slate-700">App name<input autoFocus value={name} onChange={(event) => setName(event.target.value)} placeholder="Admissions command desk" className="mt-2 w-full rounded-xl border border-slate-200 px-3.5 py-3 text-sm outline-none focus:border-marigold-300" /></label><label className="block text-xs font-bold text-slate-700">What should it do?<textarea value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Track admission leads, follow-ups, and counselor workload." className="mt-2 h-24 w-full resize-none rounded-xl border border-slate-200 px-3.5 py-3 text-sm outline-none focus:border-marigold-300" /></label><div><p className="text-xs font-bold text-slate-700">Product type</p><div className="mt-2 grid grid-cols-3 gap-2">{[["WEBSITE", "Website", Globe2], ["WEB_APP", "Web app", Monitor], ["INTERNAL_TOOL", "Internal tool", Settings2]].map(([id, label, Icon]) => <button key={id as string} onClick={() => setType(id as string)} className={`rounded-xl border p-3 text-center text-[10px] font-extrabold ${type === id ? "border-marigold-300 bg-marigold-50 text-slate-950" : "border-slate-200 text-slate-500"}`}><Icon className="mx-auto mb-2 h-4 w-4" />{label as string}</button>)}</div></div><label className="block text-xs font-bold text-slate-700">Start from a portal template <span className="font-normal text-slate-400">(optional)</span><select value={subtype} onChange={(event) => setSubtype(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm"><option value="">No portal template</option>{["Student portal", "Staff portal", "Parent portal", "Institute portal", "Admin portal", "Customer portal"].map((option) => <option key={option} value={option.toUpperCase().replaceAll(" ", "_")}>{option}</option>)}</select></label><button onClick={create} disabled={saving || !name.trim()} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-3 text-xs font-extrabold text-white disabled:opacity-50">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}Create workspace</button></div></Modal>;
 }
 
 function Connections({ connections, onChange }: { connections: Connection[]; onChange: (items: Connection[]) => void }) {

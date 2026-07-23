@@ -37,6 +37,10 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { fetchUploadWithRetry } from "@/lib/client-upload";
+import {
+  OrganizationAssetPicker,
+  type OrganizationAsset,
+} from "@/components/media/OrganizationAssetPicker";
 
 type Student = {
   id: string;
@@ -326,6 +330,9 @@ export function StudentsWorkspace() {
   const [sendingRemark, setSendingRemark] = useState(false);
   const [isAddLeadModalOpen, setIsAddLeadModalOpen] = useState(false);
   const [leadForm, setLeadForm] = useState<LeadForm>(createEmptyLeadForm());
+  const [leadPhotoFile, setLeadPhotoFile] = useState<File | null>(null);
+  const [leadIdProofFile, setLeadIdProofFile] = useState<File | null>(null);
+  const [leadPhotoPreview, setLeadPhotoPreview] = useState("");
   const [creatingLead, setCreatingLead] = useState(false);
   const [feeAuditDraft, setFeeAuditDraft] = useState<FeeAuditDraft>(
     createEmptyFeeAuditDraft(),
@@ -343,6 +350,9 @@ export function StudentsWorkspace() {
   const [uploadingAssetKind, setUploadingAssetKind] = useState<
     "photo" | "idProof" | "gallery" | null
   >(null);
+  const [assetLibraryKind, setAssetLibraryKind] = useState<
+    "photo" | "idProof" | "gallery" | null
+  >(null);
   const [profileTab, setProfileTab] = useState<
     "profile" | "fees" | "conversations" | "media"
   >("profile");
@@ -350,6 +360,16 @@ export function StudentsWorkspace() {
   useEffect(() => {
     void Promise.all([fetchStudents(), fetchAcademicOptions()]);
   }, []);
+
+  useEffect(() => {
+    if (!leadPhotoFile) {
+      setLeadPhotoPreview("");
+      return;
+    }
+    const objectUrl = URL.createObjectURL(leadPhotoFile);
+    setLeadPhotoPreview(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [leadPhotoFile]);
 
   const syncStudentIntoState = (student: Student) => {
     const mergedStudent = {
@@ -475,13 +495,36 @@ export function StudentsWorkspace() {
         setIsAddLeadModalOpen(false);
         setCreateModalTab("identity");
         setLeadForm(createEmptyLeadForm());
+        setLeadPhotoFile(null);
+        setLeadIdProofFile(null);
         setLeadLocationSuggestion(null);
         await Promise.all([fetchStudents(), fetchStudentDetails(student.id)]);
         return;
       }
 
-      toast.success("Lead registered!");
+      const uploadWarnings: string[] = [];
+      if (student?.id && (leadPhotoFile || leadIdProofFile)) {
+        for (const [kind, file] of [["photo", leadPhotoFile], ["idProof", leadIdProofFile]] as const) {
+          if (!file) continue;
+          const uploadBody = new FormData();
+          uploadBody.append("kind", kind);
+          uploadBody.append("files", file);
+          const uploadResponse = await fetchUploadWithRetry(`/api/students/${student.id}/assets`, { method: "POST", body: uploadBody });
+          const uploadData = await uploadResponse.json().catch(() => ({}));
+          if (!uploadResponse.ok) {
+            uploadWarnings.push(uploadData.error || `${kind === "photo" ? "Photo" : "ID proof"} upload failed`);
+          }
+        }
+      }
+
+      if (uploadWarnings.length) {
+        toast.error(`Student saved. ${uploadWarnings.join(" ")}`);
+      } else {
+        toast.success("Lead registered!");
+      }
       setLeadForm(createEmptyLeadForm());
+      setLeadPhotoFile(null);
+      setLeadIdProofFile(null);
       setLeadLocationSuggestion(null);
       setCreateModalTab("identity");
       setIsAddLeadModalOpen(false);
@@ -708,6 +751,53 @@ export function StudentsWorkspace() {
       toast.error(
         error instanceof Error ? error.message : "Could not upload file.",
       );
+    } finally {
+      setUploadingAssetKind(null);
+    }
+  };
+
+  const handleStudentLibraryAsset = async (asset: OrganizationAsset) => {
+    if (!selectedStudent || !assetLibraryKind) return;
+    const kind = assetLibraryKind;
+    try {
+      setUploadingAssetKind(kind);
+      const formData = new FormData();
+      formData.append("kind", kind);
+      formData.append("assetKey", asset.assetKey);
+      const response = await fetchUploadWithRetry(
+        `/api/students/${selectedStudent.id}/assets`,
+        { method: "POST", body: formData },
+      );
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Asset could not be attached.");
+      if (data?.student) syncStudentIntoState(data.student as Student);
+      setAssetLibraryKind(null);
+      toast.success(kind === "gallery" ? "Library image added." : kind === "photo" ? "Student photo updated." : "ID proof updated.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Asset could not be attached.");
+    } finally {
+      setUploadingAssetKind(null);
+    }
+  };
+
+  const removeStudentAsset = async (
+    kind: "photo" | "idProof" | "gallery",
+    assetUrl?: string,
+  ) => {
+    if (!selectedStudent) return;
+    try {
+      setUploadingAssetKind(kind);
+      const response = await fetch(`/api/students/${selectedStudent.id}/assets`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind, assetUrl }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Asset could not be removed.");
+      if (data?.student) syncStudentIntoState(data.student as Student);
+      toast.success("Student asset removed.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Asset could not be removed.");
     } finally {
       setUploadingAssetKind(null);
     }
@@ -1659,31 +1749,31 @@ export function StudentsWorkspace() {
                               kind: "gallery" as const,
                             },
                           ].map(({ label, accept, kind }) => (
-                            <label
-                              key={kind}
-                              className="flex cursor-pointer items-center justify-between rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-violet-200 hover:bg-violet-50/50"
-                            >
-                              <span>{label}</span>
-                              <input
-                                type="file"
-                                accept={accept}
-                                multiple={kind === "gallery"}
-                                disabled={uploadingAssetKind !== null}
-                                className="hidden"
-                                onChange={(event) => {
-                                  void handleStudentAssetUpload(
-                                    kind,
-                                    event.target.files,
-                                  );
-                                  event.currentTarget.value = "";
+                            <div key={kind} className="flex items-stretch gap-2">
+                              <label
+                                onDragOver={(event) => event.preventDefault()}
+                                onDrop={(event) => {
+                                  event.preventDefault();
+                                  void handleStudentAssetUpload(kind, event.dataTransfer.files);
                                 }}
-                              />
-                              <span className="text-xs text-violet-600">
-                                {uploadingAssetKind === kind
-                                  ? "Uploading..."
-                                  : "Choose"}
-                              </span>
-                            </label>
+                                className="flex flex-1 cursor-pointer items-center justify-between rounded-2xl border border-dashed border-slate-200 bg-slate-50/80 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-violet-200 hover:bg-violet-50/50"
+                              >
+                                <span><span className="block">{label}</span><span className="mt-0.5 block text-[10px] font-normal text-slate-400">Choose or drop files here</span></span>
+                                <input
+                                  type="file"
+                                  accept={accept}
+                                  multiple={kind === "gallery"}
+                                  disabled={uploadingAssetKind !== null}
+                                  className="hidden"
+                                  onChange={(event) => {
+                                    void handleStudentAssetUpload(kind, event.target.files);
+                                    event.currentTarget.value = "";
+                                  }}
+                                />
+                                <span className="text-xs text-violet-600">{uploadingAssetKind === kind ? "Uploading..." : "Device"}</span>
+                              </label>
+                              <button type="button" disabled={uploadingAssetKind !== null} onClick={() => setAssetLibraryKind(kind)} className="rounded-2xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 hover:border-violet-200 hover:text-violet-700">Library</button>
+                            </div>
                           ))}
                         </div>
                         {selectedStudent.photoUrl ? (
@@ -1691,16 +1781,10 @@ export function StudentsWorkspace() {
                             <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">
                               Primary Photo
                             </p>
-                            <SafeImage
-                              src={selectedStudent.photoUrl}
-                              alt={selectedStudent.name}
-                              className="mt-3 h-40 w-full rounded-2xl object-cover"
-                              fallback={
-                                <div className="mt-3 flex h-40 w-full items-center justify-center rounded-2xl bg-slate-100 text-xs font-semibold text-slate-400">
-                                  Photo unavailable
-                                </div>
-                              }
-                            />
+                            <div className="relative mt-3">
+                              <SafeImage src={selectedStudent.photoUrl} alt={selectedStudent.name} className="h-40 w-full rounded-2xl object-cover" fallback={<div className="flex h-40 w-full items-center justify-center rounded-2xl bg-slate-100 text-xs font-semibold text-slate-400">Photo unavailable</div>} />
+                              <button type="button" disabled={uploadingAssetKind !== null} onClick={() => void removeStudentAsset("photo")} className="absolute right-2 top-2 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-rose-600 shadow">Remove</button>
+                            </div>
                           </div>
                         ) : null}
                         {selectedStudent.galleryImageUrls?.length ? (
@@ -1711,15 +1795,10 @@ export function StudentsWorkspace() {
                             <div className="mt-3 grid grid-cols-2 gap-3">
                               {selectedStudent.galleryImageUrls.map(
                                 (imageUrl) => (
-                                  <SafeImage
-                                    key={imageUrl}
-                                    src={imageUrl}
-                                    alt="Student reference"
-                                    className="h-28 w-full rounded-2xl object-cover"
-                                    fallback={
-                                      <div className="h-28 w-full rounded-2xl bg-slate-100" />
-                                    }
-                                  />
+                                  <div key={imageUrl} className="relative">
+                                    <SafeImage src={imageUrl} alt="Student reference" className="h-28 w-full rounded-2xl object-cover" fallback={<div className="h-28 w-full rounded-2xl bg-slate-100" />} />
+                                    <button type="button" disabled={uploadingAssetKind !== null} onClick={() => void removeStudentAsset("gallery", imageUrl)} className="absolute right-2 top-2 rounded-full bg-white/95 px-2 py-1 text-[9px] font-bold text-rose-600 shadow">Remove</button>
+                                  </div>
                                 ),
                               )}
                             </div>
@@ -1736,6 +1815,7 @@ export function StudentsWorkspace() {
                             Open uploaded ID proof
                           </a>
                         ) : null}
+                        {selectedStudent.idProofUrl ? <button type="button" disabled={uploadingAssetKind !== null} onClick={() => void removeStudentAsset("idProof")} className="ml-2 rounded-full border border-rose-200 bg-white px-4 py-2 text-sm font-semibold text-rose-600">Remove proof</button> : null}
                       </div>
                     </div>
                   )}
@@ -2385,37 +2465,30 @@ export function StudentsWorkspace() {
                 {createModalTab === "proofs" && (
                   <div className="space-y-4">
                     <div className="grid gap-4 md:grid-cols-2">
-                      <label className="space-y-1.5">
+                      <label onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); setLeadPhotoFile(event.dataTransfer.files?.[0] || null); }} className="space-y-1.5 rounded-[20px] border border-dashed border-slate-300 bg-white p-4">
                         <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">
-                          Photo URL
+                          Student photo
                         </span>
                         <input
-                          value={leadForm.photoUrl}
-                          onChange={(event) =>
-                            setLeadForm((current) => ({
-                              ...current,
-                              photoUrl: event.target.value,
-                            }))
-                          }
-                          placeholder="https://... or /uploads/..."
-                          className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/gif"
+                          onChange={(event) => setLeadPhotoFile(event.target.files?.[0] || null)}
+                          className="mt-2 block w-full text-xs text-slate-500 file:mr-3 file:rounded-xl file:border-0 file:bg-violet-50 file:px-3 file:py-2 file:font-semibold file:text-violet-700"
                         />
+                        {leadPhotoPreview ? <SafeImage src={leadPhotoPreview} alt="Selected student preview" className="mt-2 h-28 w-full rounded-xl object-cover" fallback={null} /> : null}
+                        <span className="block truncate text-xs text-slate-500">{leadPhotoFile?.name || "Choose a clear identity photo from this device."}</span>
                       </label>
-                      <label className="space-y-1.5">
+                      <label onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); setLeadIdProofFile(event.dataTransfer.files?.[0] || null); }} className="space-y-1.5 rounded-[20px] border border-dashed border-slate-300 bg-white p-4">
                         <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">
-                          ID Proof URL
+                          ID proof
                         </span>
                         <input
-                          value={leadForm.idProofUrl}
-                          onChange={(event) =>
-                            setLeadForm((current) => ({
-                              ...current,
-                              idProofUrl: event.target.value,
-                            }))
-                          }
-                          placeholder="https://... or /uploads/..."
-                          className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/gif,application/pdf"
+                          onChange={(event) => setLeadIdProofFile(event.target.files?.[0] || null)}
+                          className="mt-2 block w-full text-xs text-slate-500 file:mr-3 file:rounded-xl file:border-0 file:bg-violet-50 file:px-3 file:py-2 file:font-semibold file:text-violet-700"
                         />
+                        <span className="block truncate text-xs text-slate-500">{leadIdProofFile?.name || "Choose an image or PDF. It uploads after the student record is created."}</span>
                       </label>
                     </div>
                     <div className="rounded-[20px] border border-violet-100 bg-violet-50/40 p-4">
@@ -2511,6 +2584,17 @@ export function StudentsWorkspace() {
                 </div>
               </div>
             </form>
+          </div>
+        </div>
+      ) : null}
+      {assetLibraryKind ? (
+        <div className="fixed inset-0 z-[120] grid place-items-center bg-slate-950/50 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) setAssetLibraryKind(null); }}>
+          <div className="w-full max-w-2xl rounded-[28px] bg-white p-4 shadow-2xl">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <div><h2 className="text-base font-bold text-slate-950">Choose from institute library</h2><p className="mt-1 text-xs text-slate-500">Only assets available to this institute are shown.</p></div>
+              <button type="button" onClick={() => setAssetLibraryKind(null)} className="rounded-full border border-slate-200 px-3 py-1 text-xs">Close</button>
+            </div>
+            <OrganizationAssetPicker allowedKinds={assetLibraryKind === "idProof" ? ["image", "document"] : ["image"]} onSelect={(asset) => { if (asset) void handleStudentLibraryAsset(asset); }} />
           </div>
         </div>
       ) : null}

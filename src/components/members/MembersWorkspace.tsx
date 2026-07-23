@@ -17,6 +17,7 @@ import {
     Settings,
     Sparkles,
     Trash2,
+    Upload,
     UserCircle2,
     Users,
     X,
@@ -27,6 +28,9 @@ import { WorkflowBridge } from "@/components/ui/WorkflowBridge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { TOOL_REGISTRY, getToolLabel } from "@/lib/tool-registry";
+import { fetchUploadWithRetry } from "@/lib/client-upload";
+import { SafeImage } from "@/components/ui/SafeImage";
+import { OrganizationAssetPicker, type OrganizationAsset } from "@/components/media/OrganizationAssetPicker";
 
 type Member = {
     id: string;
@@ -146,6 +150,8 @@ export function MembersWorkspace() {
     const [onboardingFilter, setOnboardingFilter] = useState<"ALL" | "ONBOARDED" | "PENDING">("ALL");
     const [locationSuggestion, setLocationSuggestion] = useState<AddressSuggestion | null>(null);
     const [memberTab, setMemberTab] = useState<"profile" | "access">("profile");
+    const [uploadingImage, setUploadingImage] = useState(false);
+    const [memberAssetPickerOpen, setMemberAssetPickerOpen] = useState(false);
 
     const [orgAllowedTools, setOrgAllowedTools] = useState<string[]>([]);
     const [showAddModal, setShowAddModal] = useState(false);
@@ -222,6 +228,34 @@ export function MembersWorkspace() {
             toast.error("Failed to update profile.");
         } finally {
             setSaving(false);
+        }
+    };
+
+    const updateMemberImage = async (file?: File, asset?: OrganizationAsset) => {
+        if (!selectedMember || uploadingImage) return;
+        try {
+            setUploadingImage(true);
+            const response = file || asset
+                ? await fetchUploadWithRetry(`/api/members/${selectedMember.id}/assets`, {
+                    method: "POST",
+                    body: (() => {
+                        const body = new FormData();
+                        if (file) body.append("file", file);
+                        if (asset) body.append("assetKey", asset.assetKey);
+                        return body;
+                    })(),
+                })
+                : await fetch(`/api/members/${selectedMember.id}/assets`, { method: "DELETE" });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.error || "Staff photo could not be updated.");
+            setSelectedMember(data.member);
+            setMembers((items) => items.map((item) => item.id === data.member.id ? { ...item, ...data.member } : item));
+            if (asset) setMemberAssetPickerOpen(false);
+            toast.success(file || asset ? "Staff photo uploaded." : "Staff photo removed.");
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : "Staff photo could not be updated.");
+        } finally {
+            setUploadingImage(false);
         }
     };
 
@@ -420,8 +454,8 @@ export function MembersWorkspace() {
                                             }`}
                                         >
                                             <div className="flex items-start gap-2.5">
-                                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[linear-gradient(135deg,#d3a94a,#a66f16)] text-sm font-semibold text-white">
-                                                    {(member.name || "U").charAt(0)}
+                                                <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[linear-gradient(135deg,#d3a94a,#a66f16)] text-sm font-semibold text-white">
+                                                    <SafeImage src={member.image} alt="" className="h-full w-full object-cover" fallback={(member.name || "U").charAt(0)} />
                                                 </div>
                                                 <div className="min-w-0 flex-1">
                                                     <p className="truncate text-sm font-semibold text-slate-900">{member.name || "Unnamed"}</p>
@@ -481,8 +515,8 @@ export function MembersWorkspace() {
                             <>
                                 {/* Profile hero */}
                                 <div className="flex shrink-0 items-center gap-4 border-b border-slate-100 px-5 py-3">
-                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[linear-gradient(135deg,#c1861f,#8a5a11)] text-base font-semibold text-white shadow">
-                                        {(selectedMember.name || "U").charAt(0)}
+                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[linear-gradient(135deg,#c1861f,#8a5a11)] text-base font-semibold text-white shadow">
+                                        <SafeImage src={selectedMember.image} alt="" className="h-full w-full object-cover" fallback={(selectedMember.name || "U").charAt(0)} />
                                     </div>
                                     <div className="min-w-0 flex-1">
                                         <p className="truncate text-base font-bold text-slate-950">{selectedMember.name || "Unnamed"}</p>
@@ -545,6 +579,13 @@ export function MembersWorkspace() {
                                 <div className="flex-1 overflow-y-auto p-5">
                                     {memberTab === "profile" ? (
                                         <div className="space-y-5">
+                                            <div onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); const file = event.dataTransfer.files?.[0]; if (file) void updateMemberImage(file); }} className="flex flex-wrap items-center gap-4 rounded-[24px] border border-dashed border-slate-200 bg-white p-4">
+                                                <div className="grid h-20 w-20 place-items-center overflow-hidden rounded-2xl bg-slate-100 text-2xl font-bold text-slate-500"><SafeImage src={selectedMember.image} alt={`${selectedMember.name || "Staff"} profile`} className="h-full w-full object-cover" fallback={(selectedMember.name || "U").charAt(0)} /></div>
+                                                <div className="min-w-0 flex-1"><p className="text-sm font-bold text-slate-900">Staff identity photo</p><p className="mt-1 text-xs text-slate-500">Upload, drop, or select an institute library image. The saved photo becomes available to Media Studio and RAG.</p></div>
+                                                <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-slate-950 px-3.5 py-2.5 text-xs font-bold text-white"><Upload className="h-4 w-4" />{uploadingImage ? "Uploading…" : selectedMember.image ? "Replace" : "Upload"}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled={uploadingImage} onChange={(event) => { const file = event.target.files?.[0]; if (file) void updateMemberImage(file); event.currentTarget.value = ""; }} className="hidden" /></label>
+                                                <button type="button" disabled={uploadingImage} onClick={() => setMemberAssetPickerOpen(true)} className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs font-bold text-slate-600">Library</button>
+                                                {selectedMember.image ? <button type="button" disabled={uploadingImage} onClick={() => void updateMemberImage()} className="rounded-xl border border-rose-200 px-3.5 py-2.5 text-xs font-bold text-rose-600">Remove</button> : null}
+                                            </div>
                                             <div className="grid gap-3 md:grid-cols-3">
                                                 <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
                                                     <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Designation</p>
@@ -897,6 +938,17 @@ export function MembersWorkspace() {
                                 Add member
                             </button>
                         </div>
+                    </div>
+                </div>
+            ) : null}
+            {memberAssetPickerOpen ? (
+                <div className="fixed inset-0 z-[120] grid place-items-center bg-slate-950/50 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) setMemberAssetPickerOpen(false); }}>
+                    <div className="w-full max-w-2xl rounded-[28px] bg-white p-4 shadow-2xl">
+                        <div className="mb-3 flex items-center justify-between gap-3">
+                            <div><h2 className="text-base font-bold text-slate-950">Choose staff photo</h2><p className="mt-1 text-xs text-slate-500">Select an image already owned by this institute.</p></div>
+                            <button type="button" onClick={() => setMemberAssetPickerOpen(false)} className="rounded-full border border-slate-200 px-3 py-1 text-xs">Close</button>
+                        </div>
+                        <OrganizationAssetPicker allowedKinds={["image"]} onSelect={(asset) => { if (asset) void updateMemberImage(undefined, asset); }} />
                     </div>
                 </div>
             ) : null}

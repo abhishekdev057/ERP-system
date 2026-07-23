@@ -29,6 +29,8 @@ import {
   GEMINI_TEXT_MODEL,
   GEMINI_VIDEO_MODEL,
 } from "@/lib/gemini-policy";
+import { readOrganizationAssetContent } from "@/lib/organization-assets";
+import { fetchWithTimeout } from "@/lib/build-studio-network";
 
 export const dynamic = "force-dynamic";
 
@@ -1467,6 +1469,8 @@ async function parseMediaRequest(request: NextRequest): Promise<{
   body: RequestBody;
   referenceFile: File | null;
   attachmentFiles: File[];
+  referenceAssetKey: string;
+  selectedAssetKeys: string[];
 }> {
   const contentType = request.headers.get("content-type") || "";
   if (!contentType.includes("multipart/form-data")) {
@@ -1474,6 +1478,8 @@ async function parseMediaRequest(request: NextRequest): Promise<{
       body: (await request.json()) as RequestBody,
       referenceFile: null,
       attachmentFiles: [],
+      referenceAssetKey: "",
+      selectedAssetKeys: [],
     };
   }
 
@@ -1497,6 +1503,12 @@ async function parseMediaRequest(request: NextRequest): Promise<{
     },
     referenceFile: referenceEntry instanceof File ? referenceEntry : null,
     attachmentFiles: attachmentEntries,
+    referenceAssetKey: String(formData.get("referenceAssetKey") || "").trim(),
+    selectedAssetKeys: formData
+      .getAll("selectedAssetKeys")
+      .map((entry) => String(entry || "").trim())
+      .filter(Boolean)
+      .slice(0, 4),
   };
 }
 
@@ -1626,7 +1638,7 @@ async function loadReferenceAssetFromUrl(
     buffer = await readFile(localPath);
     mimeType = mimeTypeFromFilePath(localPath);
   } else if (/^https?:\/\//i.test(normalized)) {
-    const response = await fetch(normalized, { cache: "force-cache" });
+    const response = await fetchWithTimeout(normalized, { cache: "force-cache" }, 20_000);
     if (!response.ok) {
       writeTimedCache(
         mediaReferenceAssetCache,
@@ -2775,8 +2787,28 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { body, referenceFile, attachmentFiles } =
-      await parseMediaRequest(request);
+    const parsedRequest = await parseMediaRequest(request);
+    const { body } = parsedRequest;
+    let { referenceFile, attachmentFiles } = parsedRequest;
+    const assetAuth = {
+      userId: auth.userId,
+      organizationId: auth.organizationId,
+      role: auth.role,
+    };
+    const resolveSelectedAsset = async (assetKey: string) => {
+      const asset = await readOrganizationAssetContent(assetKey, assetAuth);
+      if (!asset) throw new Error("A selected institute asset is unavailable or outside this organization.");
+      if (asset.buffer.length > MAX_INLINE_REFERENCE_BYTES) throw new Error(`${asset.fileName} is too large for visual generation.`);
+      if (!asset.mimeType.startsWith("image/")) throw new Error(`${asset.fileName} is not a supported visual reference.`);
+      return new File([new Uint8Array(asset.buffer)], asset.fileName, { type: asset.mimeType });
+    };
+    if (!referenceFile && parsedRequest.referenceAssetKey) {
+      referenceFile = await resolveSelectedAsset(parsedRequest.referenceAssetKey);
+    }
+    if (parsedRequest.selectedAssetKeys.length) {
+      const selectedFiles = await Promise.all(parsedRequest.selectedAssetKeys.map(resolveSelectedAsset));
+      attachmentFiles = [...attachmentFiles, ...selectedFiles].slice(0, 4);
+    }
     const requestedMode = body.mode || "text_to_image";
     const prompt = sanitizePrompt(String(body.prompt || ""));
     const modeResolution = resolveRequestedMediaMode({

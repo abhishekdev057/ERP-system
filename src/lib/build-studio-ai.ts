@@ -1,8 +1,10 @@
 import { GEMINI_TEXT_MODEL, parseGeminiJson } from "@/lib/gemini-policy";
 import { assertSafeExternalUrl, fetchWithTimeout } from "@/lib/build-studio-network";
 import type { ConnectionSecretConfig } from "@/lib/build-studio-vault";
+import { compileBuildSourceFiles, getBuildSourceFiles, normalizeBuildSourceFiles, type BuildSourceFile } from "@/lib/build-studio";
 
 export type GeneratedBuild = {
+    files: BuildSourceFile[];
     html: string;
     css: string;
     javascript: string;
@@ -12,16 +14,17 @@ export type GeneratedBuild = {
 
 type GenerateInput = {
     prompt: string;
-    project: { name: string; description: string | null; html: string; css: string; javascript: string; dataSources: string[] };
+    project: { name: string; description: string | null; html: string; css: string; javascript: string; sourceFiles?: unknown; dataSources: string[] };
     organizationContext: string;
     provider: string;
     config?: ConnectionSecretConfig;
 };
 
 function systemPrompt(input: GenerateInput) {
-    return `You are the senior product engineer inside Nexora Build Studio. Return ONLY valid JSON with this exact shape: {"html":"...","css":"...","javascript":"...","summary":"...","integrationRequirements":["..."]}.
+    const currentFiles = getBuildSourceFiles(input.project);
+    return `You are the senior product engineer inside Nexora Build Studio. Return ONLY valid JSON with this exact shape: {"files":[{"path":"index.html","language":"html","content":"..."},{"path":"src/styles.css","language":"css","content":"..."},{"path":"src/app.js","language":"javascript","content":"..."},{"path":"README.md","language":"markdown","content":"..."}],"summary":"...","integrationRequirements":["..."]}.
 
-Think in this order before generating: user workflow, real data source, tenant/role scope, integration boundary, empty/error/loading states, then interface. Build a polished, responsive browser app using plain HTML, CSS, and JavaScript. Do not include html/head/body/style/script tags. Do not use npm packages, imports, external scripts, inline event-handler attributes, eval, Function, document.cookie, localStorage secrets, or network requests. Use the provided window.Nexora.getData(resource) bridge when linked data is useful. Allowed resources: organization, students, operations, assets. Preserve useful existing behavior unless the user asks to replace it. Make the result accessible and mobile-friendly.
+Think in this order before generating: user workflow, real data source, tenant/role scope, integration boundary, file plan, empty/error/loading states, then interface. Build a polished, responsive browser app using plain HTML, CSS, and JavaScript. Every file must be a real, coherent part of this project; do not add filler files. index.html is the preview entry and must not include html/head/body/style/script tags. JavaScript files are concatenated in path order, so do not use imports or exports. Do not use npm packages, external scripts, inline event-handler attributes, eval, Function, document.cookie, localStorage secrets, or network requests. You may add JSON, Markdown, and additional HTML/CSS/JS files only when the requested scope needs them. Use the provided window.Nexora.getData(resource) bridge when linked data is useful. Allowed resources: organization, students, operations, assets. Preserve useful existing files and behavior unless the user asks to replace them. Make the result accessible and mobile-friendly.
 
 REAL-DATA CONTRACT (mandatory):
 - Never invent sample records, counts, upload history, API responses, progress, logs, IDs, courses, subjects, or success states.
@@ -46,34 +49,31 @@ Project: ${input.project.name}
 Description: ${input.project.description || "No description"}
 Linked data: ${input.project.dataSources.join(", ") || "none"}
 
-Current HTML:
-${input.project.html}
-
-Current CSS:
-${input.project.css}
-
-Current JavaScript:
-${input.project.javascript}
+Current saved project files:
+${JSON.stringify(currentFiles)}
 
 User request:
 ${input.prompt}`;
 }
 
 function validateGenerated(value: GeneratedBuild) {
-    if (!value || typeof value.html !== "string" || typeof value.css !== "string" || typeof value.javascript !== "string") {
+    if (!value || !Array.isArray(value.files)) {
         throw new Error("AI returned an incomplete build.");
     }
-    const combined = `${value.html}\n${value.javascript}`;
-    if (/<script\b/i.test(value.html) || /\beval\s*\(|\bnew\s+Function\b|document\.cookie/i.test(combined)) {
+    const files = normalizeBuildSourceFiles(value.files);
+    const compiled = compileBuildSourceFiles(files);
+    const combined = `${compiled.html}\n${compiled.javascript}`;
+    if (/<script\b/i.test(compiled.html) || /\beval\s*\(|\bnew\s+Function\b|document\.cookie/i.test(combined)) {
         throw new Error("AI output contained code that is not allowed in the preview sandbox.");
     }
-    if (/\bsetTimeout\s*\(|\bsetInterval\s*\(|\bMath\.random\s*\(/i.test(value.javascript)) {
+    if (/\bsetTimeout\s*\(|\bsetInterval\s*\(|\bMath\.random\s*\(/i.test(compiled.javascript)) {
         throw new Error("AI output tried to simulate runtime data or server work. Build Studio requires real linked data and explicit integration requirements.");
     }
     return {
-        html: value.html.slice(0, 250_000),
-        css: value.css.slice(0, 250_000),
-        javascript: value.javascript.slice(0, 250_000),
+        files,
+        html: compiled.html,
+        css: compiled.css,
+        javascript: compiled.javascript,
         summary: String(value.summary || "Build updated").slice(0, 500),
         integrationRequirements: Array.isArray(value.integrationRequirements)
             ? value.integrationRequirements.map((item) => String(item).trim()).filter(Boolean).slice(0, 12)

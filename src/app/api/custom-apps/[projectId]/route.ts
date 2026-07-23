@@ -12,7 +12,7 @@ export async function GET(_request: Request, { params }: { params: { projectId: 
                 organizationId: auth.organizationId,
                 OR: [{ status: "PUBLISHED" }, { nativeRoute: { not: null } }],
             },
-            select: { id: true, name: true, description: true, html: true, css: true, javascript: true, dataSources: true, nativeRoute: true, updatedAt: true },
+            select: { id: true, name: true, description: true, html: true, css: true, javascript: true, sourceFiles: true, dataSources: true, nativeRoute: true, updatedAt: true },
         });
         if (!project) return NextResponse.json({ error: "Published app not found." }, { status: 404 });
         return NextResponse.json({ project });

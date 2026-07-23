@@ -3,6 +3,100 @@ import { prisma } from "@/lib/prisma";
 
 export const BUILD_DATA_SOURCES = ["organization", "students", "operations", "assets"] as const;
 export type BuildDataSource = (typeof BUILD_DATA_SOURCES)[number];
+export type BuildSourceFile = {
+    path: string;
+    language: "html" | "css" | "javascript" | "json" | "markdown" | "text";
+    content: string;
+};
+
+const SOURCE_LIMITS = {
+    files: 40,
+    fileBytes: 250_000,
+    totalBytes: 750_000,
+};
+
+const SOURCE_LANGUAGES = new Set<BuildSourceFile["language"]>(["html", "css", "javascript", "json", "markdown", "text"]);
+const SOURCE_EXTENSIONS = new Set(["html", "css", "js", "mjs", "json", "md", "txt"]);
+
+function languageFromPath(path: string): BuildSourceFile["language"] {
+    const extension = path.split(".").pop()?.toLowerCase();
+    if (extension === "html") return "html";
+    if (extension === "css") return "css";
+    if (extension === "js" || extension === "mjs") return "javascript";
+    if (extension === "json") return "json";
+    if (extension === "md") return "markdown";
+    return "text";
+}
+
+function normalizeSourcePath(value: unknown) {
+    const path = String(value || "").trim().replaceAll("\\", "/").replace(/^\.\/+/, "");
+    if (!path || path.startsWith("/") || path.includes("\0") || path.split("/").some((part) => !part || part === "." || part === "..")) {
+        throw new Error("Build files must use safe relative paths.");
+    }
+    const extension = path.split(".").pop()?.toLowerCase() || "";
+    if (!SOURCE_EXTENSIONS.has(extension)) throw new Error(`File type .${extension || "unknown"} is not allowed in Build Studio.`);
+    return path.slice(0, 180);
+}
+
+export function normalizeBuildSourceFiles(value: unknown): BuildSourceFile[] {
+    if (!Array.isArray(value)) throw new Error("Build source files are invalid.");
+    if (!value.length || value.length > SOURCE_LIMITS.files) throw new Error(`A build must contain 1 to ${SOURCE_LIMITS.files} files.`);
+    const seen = new Set<string>();
+    let totalBytes = 0;
+    const files = value.map((entry) => {
+        if (!entry || typeof entry !== "object") throw new Error("Build source files are invalid.");
+        const record = entry as Record<string, unknown>;
+        const path = normalizeSourcePath(record.path);
+        if (seen.has(path)) throw new Error(`Duplicate build file: ${path}`);
+        seen.add(path);
+        const content = String(record.content ?? "");
+        const bytes = new TextEncoder().encode(content).byteLength;
+        if (bytes > SOURCE_LIMITS.fileBytes) throw new Error(`${path} is too large.`);
+        totalBytes += bytes;
+        const requestedLanguage = String(record.language || "") as BuildSourceFile["language"];
+        return {
+            path,
+            language: SOURCE_LANGUAGES.has(requestedLanguage) ? requestedLanguage : languageFromPath(path),
+            content,
+        };
+    });
+    if (totalBytes > SOURCE_LIMITS.totalBytes) throw new Error("The build source is too large.");
+    if (!files.some((file) => file.language === "html")) throw new Error("A build must contain an HTML entry file.");
+    return files;
+}
+
+export function sourceFilesFromLegacy(project: { html: string; css: string; javascript: string; name?: string; description?: string | null }): BuildSourceFile[] {
+    return [
+        { path: "index.html", language: "html", content: project.html },
+        { path: "src/styles.css", language: "css", content: project.css },
+        { path: "src/app.js", language: "javascript", content: project.javascript },
+        {
+            path: "README.md",
+            language: "markdown",
+            content: `# ${project.name || "Nexora build"}\n\n${project.description || "A sandboxed Nexora Build Studio app."}\n\nThe preview is rendered from index.html, src/styles.css, and src/app.js. Linked institute data is available only through window.Nexora.getData().`,
+        },
+    ];
+}
+
+export function getBuildSourceFiles(project: { sourceFiles?: unknown; html: string; css: string; javascript: string; name?: string; description?: string | null }) {
+    try {
+        return project.sourceFiles ? normalizeBuildSourceFiles(project.sourceFiles) : sourceFilesFromLegacy(project);
+    } catch {
+        return sourceFilesFromLegacy(project);
+    }
+}
+
+export function compileBuildSourceFiles(filesValue: unknown) {
+    const files = normalizeBuildSourceFiles(filesValue);
+    const htmlFiles = files.filter((file) => file.language === "html");
+    const entry = htmlFiles.find((file) => file.path === "index.html") || htmlFiles[0];
+    return {
+        files,
+        html: entry.content,
+        css: files.filter((file) => file.language === "css").map((file) => `/* ${file.path} */\n${file.content}`).join("\n\n"),
+        javascript: files.filter((file) => file.language === "javascript").map((file) => `// ${file.path}\n${file.content}`).join("\n\n"),
+    };
+}
 
 export function normalizeDataSources(value: unknown): BuildDataSource[] {
     if (!Array.isArray(value)) return [];
@@ -14,7 +108,7 @@ export function normalizeDataSources(value: unknown): BuildDataSource[] {
 export function createStarterProject(name: string, description = "") {
     const safeName = name.trim() || "Untitled app";
     const safeDescription = description.trim() || "A focused workspace built with Nexora.";
-    return {
+    const starter = {
         html: `<main class="app-shell">
   <nav><span class="brand-mark">N</span><strong>${escapeHtml(safeName)}</strong><button id="refresh">Refresh</button></nav>
   <section class="hero">
@@ -38,6 +132,7 @@ document.querySelector('#refresh')?.addEventListener('click', () => {
   status.textContent = 'Synced just now';
 });`,
     };
+    return { ...starter, sourceFiles: sourceFilesFromLegacy({ ...starter, name: safeName, description: safeDescription }) };
 }
 
 function escapeHtml(value: string) {
@@ -50,15 +145,17 @@ function escapeHtml(value: string) {
     }[character] || character));
 }
 
-export function buildPreviewDocument(project: { html: string; css: string; javascript: string }) {
-    const safeScript = project.javascript.replace(/<\/script/gi, "<\\/script");
-    return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; media-src blob: data:; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'"><style>${project.css}</style></head><body>${project.html}<script>window.Nexora={getData:(resource)=>new Promise((resolve)=>{const id=Math.random().toString(36).slice(2);const listener=(event)=>{if(event.data?.type==='nexora:data:response'&&event.data.id===id){window.removeEventListener('message',listener);resolve(event.data.payload)}};window.addEventListener('message',listener);window.parent.postMessage({type:'nexora:data:request',id,resource},'*')})};${safeScript}\n<\/script></body></html>`;
+export function buildPreviewDocument(project: { sourceFiles?: unknown; html: string; css: string; javascript: string }) {
+    const compiled = project.sourceFiles ? compileBuildSourceFiles(project.sourceFiles) : project;
+    const safeScript = compiled.javascript.replace(/<\/script/gi, "<\\/script");
+    return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; media-src blob: data:; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'"><style>${compiled.css}</style></head><body>${compiled.html}<script>window.Nexora={getData:(resource)=>new Promise((resolve)=>{const id=Math.random().toString(36).slice(2);const listener=(event)=>{if(event.data?.type==='nexora:data:response'&&event.data.id===id){window.removeEventListener('message',listener);resolve(event.data.payload)}};window.addEventListener('message',listener);window.parent.postMessage({type:'nexora:data:request',id,resource},'*')})};${safeScript}\n<\/script></body></html>`;
 }
 
 export async function createRevision(projectId: string, userId: string, input: {
     html: string;
     css: string;
     javascript: string;
+    sourceFiles?: unknown;
     label?: string | null;
     prompt?: string | null;
 }) {
@@ -77,6 +174,7 @@ export async function createRevision(projectId: string, userId: string, input: {
                 html: input.html,
                 css: input.css,
                 javascript: input.javascript,
+                sourceFiles: input.sourceFiles ? normalizeBuildSourceFiles(input.sourceFiles) as unknown as Prisma.InputJsonValue : undefined,
             },
         });
     });

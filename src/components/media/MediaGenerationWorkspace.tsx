@@ -43,6 +43,7 @@ import {
   type MediaInteractionMode,
 } from "@/lib/media-prompt-router";
 import { SocialPublishModal, type PublishConfig } from "./SocialPublishModal";
+import { OrganizationAssetPicker, type OrganizationAsset } from "./OrganizationAssetPicker";
 
 type MediaMode =
   | "text_to_image"
@@ -668,6 +669,8 @@ export function MediaGenerationWorkspace() {
   const [durationSec, setDurationSec] = useState(12);
   const [referenceFile, setReferenceFile] = useState<File | null>(null);
   const [attachmentFiles, setAttachmentFiles] = useState<File[]>([]);
+  const [selectedAssets, setSelectedAssets] = useState<OrganizationAsset[]>([]);
+  const [assetPickerOpen, setAssetPickerOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [activeAction, setActiveAction] = useState<ActionKind | null>(null);
   const [stageIndex, setStageIndex] = useState(0);
@@ -1418,8 +1421,8 @@ export function MediaGenerationWorkspace() {
       toast.error("Generation brief is required.");
       return;
     }
-    if (nextNeedsReference && !referenceFile) {
-      toast.error("Reference file is required for this mode.");
+    if (nextNeedsReference && !referenceFile && !selectedAssets.some((asset) => asset.kind === "image")) {
+      toast.error("Select or upload an institute image for this reference mode.");
       return;
     }
     if (quotaBlocked) {
@@ -1458,6 +1461,9 @@ export function MediaGenerationWorkspace() {
         formData.append("referenceFile", referenceFile);
         formData.append("referenceName", referenceFile.name);
       }
+      selectedAssets.forEach((asset, index) => {
+        formData.append(nextNeedsReference && !referenceFile && index === 0 ? "referenceAssetKey" : "selectedAssetKeys", asset.assetKey);
+      });
       attachmentFiles.forEach((file) => {
         formData.append("attachmentFiles", file);
       });
@@ -1522,6 +1528,7 @@ export function MediaGenerationWorkspace() {
       setLiveKnowledgeReferences(next.knowledgeReferences || []);
       setAttachmentFiles([]);
       setReferenceFile(null);
+      setSelectedAssets([]);
       setMediaContext((current) =>
         current
           ? {
@@ -1690,6 +1697,18 @@ export function MediaGenerationWorkspace() {
           onClose={() => setPublishConfig(null)}
         />
       )}
+      {assetPickerOpen ? (
+        <div className="fixed inset-0 z-[420] grid place-items-center bg-slate-950/55 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) setAssetPickerOpen(false); }}>
+          <div className="w-full max-w-2xl rounded-[26px] bg-white p-4 shadow-2xl">
+            <div className="mb-3 flex items-center justify-between">
+              <div><h2 className="text-base font-extrabold text-slate-950">Choose institute-owned visuals</h2><p className="mt-1 text-xs text-slate-500">Use the official logo, saved uploads, student photos, or staff photos.</p></div>
+              <button type="button" onClick={() => setAssetPickerOpen(false)} className="rounded-xl p-2 text-slate-400 hover:bg-slate-100"><X className="h-4 w-4" /></button>
+            </div>
+            <OrganizationAssetPicker value={selectedAssets.at(-1)?.assetKey} allowedKinds={["image"]} onSelect={(asset) => { if (!asset) return; setSelectedAssets((items) => items.some((item) => item.assetKey === asset.assetKey) ? items.filter((item) => item.assetKey !== asset.assetKey) : [...items, asset].slice(-4)); }} />
+            <div className="mt-3 flex items-center justify-between"><p className="text-xs text-slate-500">{selectedAssets.length}/4 visuals selected</p><button type="button" onClick={() => setAssetPickerOpen(false)} className="rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-bold text-white">Use selected visuals</button></div>
+          </div>
+        </div>
+      ) : null}
 
       {/* ─── MINIMIZED: centred composer ─── */}
       <div
@@ -2498,6 +2517,7 @@ export function MediaGenerationWorkspace() {
 
                   {/* Attachments row — only when present */}
                   {(attachmentFiles.length > 0 ||
+                    selectedAssets.length > 0 ||
                     referenceFile ||
                     needsReference) && (
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -2539,6 +2559,12 @@ export function MediaGenerationWorkspace() {
                           >
                             <X className="h-3 w-3" />
                           </button>
+                        </span>
+                      ))}
+                      {selectedAssets.map((asset) => (
+                        <span key={asset.assetKey} className="inline-flex items-center gap-1 rounded-full border border-marigold-200 bg-marigold-50 px-2 py-1 text-[10px] font-medium text-marigold-700">
+                          <ImageIcon className="h-3 w-3" /><span className="max-w-[150px] truncate">{asset.name}</span>
+                          <button type="button" onClick={() => setSelectedAssets((items) => items.filter((item) => item.assetKey !== asset.assetKey))} className="text-marigold-500 hover:text-red-500"><X className="h-3 w-3" /></button>
                         </span>
                       ))}
                     </div>
@@ -2595,7 +2621,7 @@ export function MediaGenerationWorkspace() {
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <label className="flex cursor-pointer items-center gap-1 rounded-full border border-marigold-100 bg-marigold-50 px-2.5 py-1 text-[10px] font-semibold text-marigold-600 transition hover:bg-marigold-100">
-                        <ImageIcon className="h-3 w-3" /> Photos
+                        <Upload className="h-3 w-3" /> Device
                         <input
                           type="file"
                           accept="image/*"
@@ -2607,6 +2633,9 @@ export function MediaGenerationWorkspace() {
                           }}
                         />
                       </label>
+                      <button type="button" onClick={() => setAssetPickerOpen(true)} className="flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-600 transition hover:border-marigold-200 hover:text-marigold-700">
+                        <Building2 className="h-3 w-3" /> Institute assets
+                      </button>
                       {effectiveAction === "generate" &&
                       (effectiveMode === "text_to_image" ||
                         effectiveMode === "image_from_reference") ? (
