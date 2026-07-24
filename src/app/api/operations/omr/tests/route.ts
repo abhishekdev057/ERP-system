@@ -118,6 +118,7 @@ export async function POST(request: NextRequest) {
     const subject = clean(body.subject, 120) || null;
     const academicClassId = clean(body.academicClassId, 80) || null;
     const academicBatchId = clean(body.academicBatchId, 80) || null;
+    const templateId = clean(body.templateId, 80) || null;
     const answerKey = normalizeAnswerKey(body.answerKey);
     const totalQuestions = Number(body.totalQuestions || answerKey.length || 0);
     const marksPerCorrect = Number(body.marksPerCorrect ?? 1);
@@ -196,11 +197,24 @@ export async function POST(request: NextRequest) {
         );
     }
 
+    let resolvedTemplateId: string | null = null;
+    if (templateId) {
+      const template = await prisma.omrTemplate.findFirst({
+        where: { id: templateId, organizationId: auth.organizationId },
+        select: { id: true },
+      });
+      if (!template) {
+        return NextResponse.json({ error: "Selected OMR template was not found." }, { status: 404 });
+      }
+      resolvedTemplateId = template.id;
+    }
+
     const test = await prisma.omrTest.create({
       data: {
         organizationId: auth.organizationId,
         academicClassId: resolvedClassId,
         academicBatchId,
+        templateId: resolvedTemplateId,
         name,
         subject,
         testDate:

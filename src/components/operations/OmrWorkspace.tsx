@@ -8,6 +8,7 @@ import {
   ClipboardList,
   FileText,
   FileUp,
+  ImagePlus,
   Layers3,
   Loader2,
   Plus,
@@ -19,6 +20,7 @@ import {
 import toast from "react-hot-toast";
 import { PageShell } from "@/components/ui/PageShell";
 import { fetchUploadWithRetry } from "@/lib/client-upload";
+import { OmrTemplateEditor } from "./OmrTemplateEditor";
 
 type AcademicClass = {
   id: string;
@@ -126,6 +128,7 @@ const initialDraft = {
   testDate: "",
   academicClassId: "",
   academicBatchId: "",
+  templateId: "",
   totalQuestions: "",
   answerKey: "",
   marksPerCorrect: "1",
@@ -146,6 +149,8 @@ function formatBytes(value?: number | null) {
 }
 
 export function OmrWorkspace() {
+  const [view, setView] = useState<"tests" | "templates">("tests");
+  const [pickerTemplates, setPickerTemplates] = useState<Array<{ id: string; name: string; status: string }>>([]);
   const [tests, setTests] = useState<OmrTest[]>([]);
   const [classes, setClasses] = useState<AcademicClass[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
@@ -189,6 +194,10 @@ export function OmrWorkspace() {
 
   useEffect(() => {
     void load(false);
+    fetch("/api/operations/omr/templates")
+      .then((response) => response.json())
+      .then((data) => setPickerTemplates(Array.isArray(data.templates) ? data.templates : []))
+      .catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -347,6 +356,39 @@ export function OmrWorkspace() {
     }
   };
 
+  const uploadImages = async (files: File[]) => {
+    if (!selectedTest || !files.length) return;
+    const validFiles = files.filter((file) =>
+      ["image/jpeg", "image/png", "image/webp"].includes(file.type),
+    );
+    if (!validFiles.length) return toast.error("Choose JPG, PNG, or WEBP photos");
+    setUploading(true);
+    let lastSubmissionId: string | null = null;
+    let uploadedCount = 0;
+    try {
+      for (const file of validFiles) {
+        const formData = new FormData();
+        formData.append("file", file);
+        const response = await fetchUploadWithRetry(
+          `/api/operations/omr/tests/${selectedTest.id}/submissions`,
+          { method: "POST", body: formData },
+        );
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          toast.error(`${file.name}: ${data.error || "Upload failed"}`);
+          continue;
+        }
+        lastSubmissionId = data.submission.id;
+        uploadedCount += 1;
+      }
+      if (lastSubmissionId) setActiveSubmissionId(lastSubmissionId);
+      await load(true);
+      if (uploadedCount) toast.success(`${uploadedCount} photo${uploadedCount === 1 ? "" : "s"} ready`);
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const extractPages = async (pageNumbers: number[]) => {
     if (!selectedTest || !activeSubmissionId || !pageNumbers.length) return toast.error("Select at least one page");
     setExtracting(true);
@@ -399,6 +441,14 @@ export function OmrWorkspace() {
     return <PageShell width="editor"><div className="flex min-h-[60vh] items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-violet-600" /></div></PageShell>;
   }
 
+  if (view === "templates") {
+    return (
+      <PageShell width="editor" className="py-5">
+        <OmrTemplateEditor onBack={() => setView("tests")} />
+      </PageShell>
+    );
+  }
+
   return (
     <PageShell width="editor" className="py-5">
       <header className="rounded-[28px] border border-violet-100 bg-gradient-to-r from-white via-violet-50/60 to-amber-50/60 p-5 shadow-sm">
@@ -411,7 +461,10 @@ export function OmrWorkspace() {
               <p className="text-sm text-slate-500">Upload once, inspect every page, extract selectively, and map students whenever records are available.</p>
             </div>
           </div>
-          <button type="button" className="btn btn-primary" onClick={() => setShowCreate((value) => !value)}><Plus className="h-4 w-4" /> New workflow</button>
+          <div className="flex items-center gap-2">
+            <button type="button" className="btn btn-secondary" onClick={() => setView("templates")}><ScanLine className="h-4 w-4" /> Sheet templates</button>
+            <button type="button" className="btn btn-primary" onClick={() => setShowCreate((value) => !value)}><Plus className="h-4 w-4" /> New workflow</button>
+          </div>
         </div>
         <div className="mt-5 grid gap-2 sm:grid-cols-3">
           {[
@@ -436,6 +489,7 @@ export function OmrWorkspace() {
             <label><span className="mb-1 block text-xs font-semibold text-slate-600">Test date</span><input type="date" className="input w-full" value={draft.testDate} onChange={(event) => setDraft({ ...draft, testDate: event.target.value })} /></label>
             <label><span className="mb-1 block text-xs font-semibold text-slate-600">Class for mapping</span><select className="input w-full" value={draft.academicClassId} onChange={(event) => setDraft({ ...draft, academicClassId: event.target.value, academicBatchId: "" })}><option value="">No restriction</option>{classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
             <label><span className="mb-1 block text-xs font-semibold text-slate-600">Batch for mapping</span><select className="input w-full" value={draft.academicBatchId} onChange={(event) => setDraft({ ...draft, academicBatchId: event.target.value })}><option value="">No restriction</option>{draftBatches.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+            <label className="md:col-span-2"><span className="mb-1 block text-xs font-semibold text-slate-600">Sheet template</span><select className="input w-full" value={draft.templateId} onChange={(event) => setDraft({ ...draft, templateId: event.target.value })}><option value="">AI reading only (no calibrated template)</option>{pickerTemplates.filter((item) => item.status === "READY").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
             <label><span className="mb-1 block text-xs font-semibold text-slate-600">Questions</span><input min="0" max="500" type="number" className="input w-full" value={draft.totalQuestions} onChange={(event) => setDraft({ ...draft, totalQuestions: event.target.value })} placeholder="Auto-detect" /></label>
             <label><span className="mb-1 block text-xs font-semibold text-slate-600">Answer options</span><input className="input w-full" value={draft.answerOptions} onChange={(event) => setDraft({ ...draft, answerOptions: event.target.value })} /></label>
           </div>
@@ -471,6 +525,7 @@ export function OmrWorkspace() {
 
             <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_280px]">
               <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-violet-300 bg-violet-50/60 p-4 hover:bg-violet-50"><span className="grid h-10 w-10 place-items-center rounded-xl bg-white text-violet-600 shadow-sm">{uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <FileUp className="h-5 w-5" />}</span><span className="min-w-0 flex-1"><strong className="block text-sm text-slate-800">Upload a multi-page PDF</strong><small className="text-xs text-slate-500">Up to 500 pages · 50 MB · preview starts immediately</small></span><input type="file" accept="application/pdf" className="hidden" disabled={uploading} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadPdf(file); event.currentTarget.value = ""; }} /></label>
+              <label className="mt-2 flex cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-marigold-300 bg-marigold-50/60 p-4 hover:bg-marigold-50"><span className="grid h-10 w-10 place-items-center rounded-xl bg-white text-marigold-600 shadow-sm">{uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <ImagePlus className="h-5 w-5" />}</span><span className="min-w-0 flex-1"><strong className="block text-sm text-slate-800">Upload photographed sheets</strong><small className="text-xs text-slate-500">JPG / PNG / WEBP · pick multiple at once</small></span><input type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden" disabled={uploading} onChange={(event) => { const files = Array.from(event.target.files || []); if (files.length) void uploadImages(files); event.currentTarget.value = ""; }} /></label>
               <div className="rounded-2xl border border-slate-200 p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Saved PDFs</p><select className="input mt-1 w-full text-xs" value={activeSubmissionId || ""} onChange={(event) => { const submission = selectedTest.submissions.find((item) => item.id === event.target.value); if (submission) void openSubmission(submission); }}><option value="">Choose PDF…</option>{selectedTest.submissions.map((submission) => <option key={submission.id} value={submission.id}>{submission.sourceFileName} · {submission.pageCount || 0}p</option>)}</select></div>
             </div>
 

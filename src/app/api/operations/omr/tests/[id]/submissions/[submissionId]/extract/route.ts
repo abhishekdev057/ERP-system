@@ -12,6 +12,11 @@ import { scheduleKnowledgeIndexRefresh } from "@/lib/knowledge-index";
 import { normalizeOmrFormat, omrFormatPrompt } from "@/lib/omr-format";
 import { readOmrSubmissionPdf } from "@/lib/omr-storage";
 import { prisma } from "@/lib/prisma";
+import { alignToTemplate } from "@/lib/omr-align";
+import { decodeGreyscale, readAnswerGrid, readDigitGrid } from "@/lib/omr-bubbles";
+import { renderSourceToImage } from "@/lib/omr-render";
+import { readTextFields } from "@/lib/omr-textfields";
+import { normalizeOmrTemplate, type NormalizedOmrTemplate } from "@/lib/omr-template";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 180;
@@ -180,6 +185,104 @@ Rules:
   throw lastError instanceof Error ? lastError : new Error("OMR page extraction failed.");
 }
 
+/**
+ * Template-based extraction: rasterize -> align -> read every region
+ * (roll number, test ID, answer grid, text fields) independently and
+ * concurrently, then assemble the same ExtractedPage shape the legacy
+ * whole-page-AI path produces so everything downstream (scoring, student
+ * matching, OmrResult upsert) works unchanged. Bubble grids are read via
+ * deterministic pixel math (never AI) -- only corner detection and the
+ * small handwritten text-field crops use a Gemini call.
+ */
+async function extractSelectedPagesWithTemplate(
+  sourceBytes: Buffer,
+  mimeType: string,
+  sourcePages: number[],
+  template: NormalizedOmrTemplate,
+): Promise<ExtractedPage[]> {
+  const pages = await Promise.all(
+    sourcePages.map(async (sourcePageNumber): Promise<ExtractedPage> => {
+      try {
+        const rendered = await renderSourceToImage({
+          bytes: sourceBytes,
+          mimeType,
+          pageNumber: sourcePageNumber,
+          targetLongEdge: Math.max(template.geometry.canvasWidth, template.geometry.canvasHeight),
+        });
+        const { aligned, alignmentConfidence } = await alignToTemplate(rendered, template.geometry);
+        const raw = await decodeGreyscale(aligned);
+
+        const [rollNumber, testId, answerGrid, textFields] = await Promise.all([
+          Promise.resolve(readDigitGrid(raw, template.rollNumberRegion)),
+          template.testIdRegion
+            ? Promise.resolve(readDigitGrid(raw, template.testIdRegion))
+            : Promise.resolve(null),
+          Promise.resolve(readAnswerGrid(raw, template.answersRegion)),
+          readTextFields(aligned, template.textFields),
+        ]);
+
+        const fields: Record<string, unknown> = {
+          rollNumber: { value: rollNumber.value, confidence: rollNumber.confidence },
+        };
+        if (testId) fields.testId = { value: testId.value, confidence: testId.confidence };
+        Object.entries(textFields).forEach(([key, readout]) => {
+          fields[key] = { value: readout.value, confidence: readout.confidence };
+        });
+
+        const answers = answerGrid.flatAnswers.map((answer) => ({
+          question: answer.question,
+          value: answer.value,
+          status: answer.status,
+          rawMark: null,
+        }));
+
+        const textFieldConfidences = Object.values(textFields).map((entry) => entry.confidence);
+        const overallConfidence = [
+          alignmentConfidence,
+          rollNumber.confidence,
+          answerGrid.confidence,
+          ...(textFieldConfidences.length ? textFieldConfidences : []),
+        ].reduce((sum, value, _index, array) => sum + value / array.length, 0);
+
+        const flaggedAnswers = answerGrid.flatAnswers.filter(
+          (answer) => answer.status === "multiple" || answer.status === "ambiguous",
+        );
+        const notesParts = [
+          alignmentConfidence < 0.5 ? "Low-confidence sheet alignment; verify manually." : "",
+          rollNumber.confidence < 1 ? "One or more roll number bubbles were blank or unclear." : "",
+          flaggedAnswers.length
+            ? `${flaggedAnswers.length} answer(s) need review (multiple/ambiguous marks): ${flaggedAnswers
+                .slice(0, 10)
+                .map((answer) => answer.question)
+                .join(", ")}${flaggedAnswers.length > 10 ? "…" : ""}.`
+            : "",
+        ].filter(Boolean);
+
+        return {
+          sourcePageNumber,
+          pageType: "omr",
+          fields,
+          rawText: `Roll number ${rollNumber.value} (confidence ${rollNumber.confidence.toFixed(2)}); answer grid confidence ${answerGrid.confidence.toFixed(2)}; alignment confidence ${alignmentConfidence.toFixed(2)}.`,
+          answers,
+          confidence: Math.round(overallConfidence * 100) / 100,
+          notes: notesParts.join(" ") || null,
+        };
+      } catch (error) {
+        return {
+          sourcePageNumber,
+          pageType: "other",
+          fields: {},
+          rawText: "",
+          answers: [],
+          confidence: 0,
+          notes: error instanceof Error ? error.message : "Template-based extraction failed for this page.",
+        };
+      }
+    }),
+  );
+  return pages;
+}
+
 export async function POST(
   request: NextRequest,
   { params }: { params: { id: string; submissionId: string } },
@@ -189,7 +292,7 @@ export async function POST(
     if (!auth.organizationId) return NextResponse.json({ error: "No organization assigned." }, { status: 400 });
     const submission = await prisma.omrSubmission.findFirst({
       where: { id: params.submissionId, testId: params.id, organizationId: auth.organizationId },
-      include: { test: true },
+      include: { test: { include: { template: true } } },
     });
     if (!submission) return NextResponse.json({ error: "OMR PDF submission was not found." }, { status: 404 });
     const body = await request.json().catch(() => ({}));
@@ -208,9 +311,18 @@ export async function POST(
       prisma.omrTest.update({ where: { id: submission.test.id }, data: { status: "EVALUATING" } }),
     ]);
 
-    const format = normalizeOmrFormat(submission.test.formatDefinition);
     const pdf = await readOmrSubmissionPdf(submission);
-    const extracted = await extractSelectedPages(pdf, pages, omrFormatPrompt(format), submission.test.totalQuestions);
+    const normalizedTemplate = submission.test.template
+      ? normalizeOmrTemplate(submission.test.template)
+      : null;
+    const extracted = normalizedTemplate
+      ? await extractSelectedPagesWithTemplate(pdf, submission.mimeType, pages, normalizedTemplate)
+      : await extractSelectedPages(
+          pdf,
+          pages,
+          omrFormatPrompt(normalizeOmrFormat(submission.test.formatDefinition)),
+          submission.test.totalQuestions,
+        );
     const extractedByPage = new Map(extracted.map((page, index) => [
       Number(page.sourcePageNumber) || pages[index],
       page,

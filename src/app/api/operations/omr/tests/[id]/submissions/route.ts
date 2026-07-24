@@ -8,7 +8,9 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
 const MAX_PDF_BYTES = 50 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
 const MAX_PAGES = 500;
+const IMAGE_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 function clean(value: unknown, limit = 240) {
   return String(value ?? "").replace(/\s+/g, " ").trim().slice(0, limit);
@@ -31,41 +33,54 @@ export async function POST(
 
     const formData = await request.formData();
     const file = formData.get("file");
-    if (!(file instanceof File) || file.type !== "application/pdf") {
-      return NextResponse.json({ error: "Upload a valid PDF file." }, { status: 400 });
+    const isPdf = file instanceof File && file.type === "application/pdf";
+    const isImage = file instanceof File && IMAGE_MIME_TYPES.has(file.type);
+    if (!(file instanceof File) || (!isPdf && !isImage)) {
+      return NextResponse.json(
+        { error: "Upload a valid PDF, JPG, PNG, or WEBP file." },
+        { status: 400 },
+      );
     }
-    if (file.size < 1 || file.size > MAX_PDF_BYTES) {
-      return NextResponse.json({ error: "OMR PDF must be smaller than 50MB." }, { status: 413 });
+
+    let pageCount = 1;
+    if (isPdf) {
+      if (file.size < 1 || file.size > MAX_PDF_BYTES) {
+        return NextResponse.json({ error: "OMR PDF must be smaller than 50MB." }, { status: 413 });
+      }
+    } else if (file.size < 1 || file.size > MAX_IMAGE_BYTES) {
+      return NextResponse.json({ error: "OMR photo must be smaller than 25MB." }, { status: 413 });
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
-    let pageCount = 0;
-    try {
-      const pdf = await PDFDocument.load(buffer, { ignoreEncryption: false });
-      pageCount = pdf.getPageCount();
-    } catch {
-      return NextResponse.json(
-        { error: "This PDF is encrypted, damaged, or cannot be parsed." },
-        { status: 400 },
-      );
-    }
-    if (!pageCount || pageCount > MAX_PAGES) {
-      return NextResponse.json(
-        { error: `PDF must contain between 1 and ${MAX_PAGES} pages.` },
-        { status: 400 },
-      );
+    if (isPdf) {
+      try {
+        const pdf = await PDFDocument.load(buffer, { ignoreEncryption: false });
+        pageCount = pdf.getPageCount();
+      } catch {
+        return NextResponse.json(
+          { error: "This PDF is encrypted, damaged, or cannot be parsed." },
+          { status: 400 },
+        );
+      }
+      if (!pageCount || pageCount > MAX_PAGES) {
+        return NextResponse.json(
+          { error: `PDF must contain between 1 and ${MAX_PAGES} pages.` },
+          { status: 400 },
+        );
+      }
     }
 
+    const contentType = isPdf ? "application/pdf" : file.type;
     const stored = await getObjectStorage().putObject({
       key: createStorageObjectKey({
         organizationId: auth.organizationId,
         userId: auth.userId,
         scope: `omr-${test.id}`,
-        contentType: "application/pdf",
+        contentType,
         originalName: file.name,
       }),
       body: buffer,
-      contentType: "application/pdf",
+      contentType,
       visibility: "private",
       metadata: { testId: test.id, organizationId: auth.organizationId },
     });
@@ -73,8 +88,8 @@ export async function POST(
       data: {
         organizationId: auth.organizationId,
         testId: test.id,
-        sourceFileName: clean(file.name) || "omr-sheets.pdf",
-        mimeType: "application/pdf",
+        sourceFileName: clean(file.name) || (isPdf ? "omr-sheets.pdf" : "omr-sheet.jpg"),
+        mimeType: contentType,
         storageProvider: stored.provider,
         storageBucket: stored.bucket,
         storageKey: stored.key,
@@ -87,9 +102,9 @@ export async function POST(
     return NextResponse.json({ submission }, { status: 201 });
   } catch (error: any) {
     if (error instanceof Response) return error;
-    console.error("OMR PDF upload error:", error);
+    console.error("OMR upload error:", error);
     return NextResponse.json(
-      { error: error?.message || "Failed to upload OMR PDF." },
+      { error: error?.message || "Failed to upload the OMR file." },
       { status: 500 },
     );
   }

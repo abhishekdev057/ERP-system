@@ -68,6 +68,7 @@ model Organization {
   academicClasses        AcademicClass[]
   academicBatches        AcademicBatch[]
   omrTests               OmrTest[]
+  omrTemplates           OmrTemplate[]
   omrSubmissions         OmrSubmission[]
   omrResults             OmrResult[]
   watermarkJobs          WatermarkJob[]
@@ -777,6 +778,7 @@ model OmrTest {
   organizationId   String
   academicClassId  String?
   academicBatchId  String?
+  templateId       String?
   name             String
   subject          String?
   testDate         DateTime?
@@ -793,12 +795,38 @@ model OmrTest {
   organization  Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   academicClass AcademicClass?  @relation(fields: [academicClassId], references: [id], onDelete: SetNull)
   academicBatch AcademicBatch?  @relation(fields: [academicBatchId], references: [id], onDelete: SetNull)
+  template      OmrTemplate?    @relation(fields: [templateId], references: [id], onDelete: SetNull)
   submissions   OmrSubmission[]
   results       OmrResult[]
 
   @@index([organizationId, updatedAt(sort: Desc)])
   @@index([organizationId, academicClassId, academicBatchId])
+  @@index([organizationId, templateId])
   @@map("omr_tests")
+}
+
+model OmrTemplate {
+  id               String   @id @default(cuid())
+  organizationId   String
+  name             String
+  status           String   @default("DRAFT")
+  sampleImageUrl   String
+  canvasWidth      Int
+  canvasHeight     Int
+  corners          Json
+  rollNumberRegion Json
+  testIdRegion     Json?
+  textFields       Json
+  answersRegion    Json
+  createdById      String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  tests        OmrTest[]
+
+  @@index([organizationId, updatedAt(sort: Desc)])
+  @@map("omr_templates")
 }
 
 model OmrSubmission {
