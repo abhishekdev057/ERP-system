@@ -22,6 +22,7 @@ import {
   History,
   ImageIcon,
   Instagram,
+  ListChecks,
   LoaderCircle,
   MessageCircle,
   MessagesSquare,
@@ -186,7 +187,13 @@ type AssistantMessage = {
   linkedResultId?: string;
   answerMode?: "answer" | "clarify";
   clarificationQuestions?: string[];
+  clarificationOptions?: ClarificationOptionGroup[];
   sections?: AssistantSection[];
+};
+
+type ClarificationOptionGroup = {
+  question: string;
+  options: string[];
 };
 
 type ConversationTurn = {
@@ -1324,6 +1331,21 @@ export function MediaGenerationWorkspace() {
               .map((item: unknown) => String(item || "").trim())
               .filter(Boolean)
           : [],
+        clarificationOptions: Array.isArray(data.clarificationOptions)
+          ? data.clarificationOptions
+              .map((entry: any) => ({
+                question: String(entry?.question || "").trim(),
+                options: Array.isArray(entry?.options)
+                  ? entry.options
+                      .map((option: unknown) => String(option || "").trim())
+                      .filter(Boolean)
+                  : [],
+              }))
+              .filter(
+                (entry: ClarificationOptionGroup) =>
+                  entry.question && entry.options.length >= 2,
+              )
+          : [],
         sections: Array.isArray(data.sections)
           ? data.sections
               .map((section: any) => ({
@@ -2308,6 +2330,53 @@ export function MediaGenerationWorkspace() {
                                       </p>
                                     </div>
                                   ))}
+                                </div>
+                              ) : null}
+                              {message.clarificationOptions?.length ? (
+                                <div className="mt-4 space-y-3">
+                                  {message.clarificationOptions.map(
+                                    (group) => (
+                                      <div
+                                        key={`${message.id}_${group.question}`}
+                                        className="rounded-[18px] border border-amber-100 bg-amber-50/75 p-3"
+                                      >
+                                        <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-amber-700">
+                                          <ListChecks className="h-3.5 w-3.5" />
+                                          Not sure yet — pick one
+                                        </div>
+                                        <p className="mt-2 text-[12.5px] font-semibold leading-relaxed text-amber-900">
+                                          {group.question}
+                                        </p>
+                                        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                                          {group.options.map((option) => (
+                                            <button
+                                              key={`${message.id}_${group.question}_${option}`}
+                                              type="button"
+                                              disabled={loading}
+                                              onClick={() =>
+                                                void handleAskAssistant(
+                                                  `For "${group.question}" use: ${option}`,
+                                                )
+                                              }
+                                              className="flex items-center gap-2 rounded-[14px] border border-amber-200 bg-white px-3 py-2 text-left text-[12px] font-semibold text-amber-800 shadow-sm transition hover:border-amber-300 hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-60"
+                                            >
+                                              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+                                              <span>{option}</span>
+                                            </button>
+                                          ))}
+                                        </div>
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setComposer(`${group.question}: `)
+                                          }
+                                          className="mt-2 text-[11px] font-semibold text-amber-700 underline decoration-dotted underline-offset-2 hover:text-amber-900"
+                                        >
+                                          Type a different answer
+                                        </button>
+                                      </div>
+                                    ),
+                                  )}
                                 </div>
                               ) : null}
                               {message.clarificationQuestions?.length ? (

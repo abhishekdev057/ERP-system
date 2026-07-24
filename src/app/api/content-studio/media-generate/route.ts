@@ -22,6 +22,7 @@ import { classifyMediaPromptRoute } from "@/lib/media-prompt-router";
 import {
   buildOrganizationCreativeContext,
   buildOrganizationCreativeSummary,
+  buildOrganizationFactualLock,
 } from "@/lib/organization-profile";
 import {
   GEMINI_IMAGE_FALLBACK_MODEL,
@@ -80,6 +81,7 @@ type MediaOrganizationContextState = {
   organizationSummary: string;
   organizationContext: string;
   organizationContextApplied: boolean;
+  factualLockInstruction: string;
 };
 
 type MediaKnowledgeContextState = {
@@ -965,6 +967,7 @@ function buildImagePromptCandidates(input: {
   organizationName?: string | null;
   organizationSummary: string;
   organizationLogoUrl?: string | null;
+  factualLockInstruction: string;
   logoInstruction: string;
   brandIntegrityInstruction: string;
   minimalCopyInstruction: string;
@@ -992,6 +995,7 @@ function buildImagePromptCandidates(input: {
     sanitizePromptFragment(
       [
         instituteLock,
+        input.factualLockInstruction,
         fidelityInstruction,
         `Requested output: ${input.prompt}.`,
         `Deliverable: ${modeInstruction}`,
@@ -1914,6 +1918,7 @@ function buildVideoPromptCandidates(input: {
   organizationName?: string | null;
   organizationSummary: string;
   organizationLogoUrl?: string | null;
+  factualLockInstruction: string;
   logoInstruction: string;
   brandIntegrityInstruction: string;
   minimalCopyInstruction: string;
@@ -1939,6 +1944,7 @@ function buildVideoPromptCandidates(input: {
         input.effectivePrompt,
         sanitizePromptFragment(
           [
+            input.factualLockInstruction,
             fidelityInstruction,
             `Requested output: ${input.prompt}.`,
             `Deliverable: ${modeInstruction}`,
@@ -2455,6 +2461,7 @@ async function loadMediaOrganizationContext(organizationId: string | null) {
       organizationSummary: "",
       organizationContext: "",
       organizationContextApplied: false,
+      factualLockInstruction: "",
     } satisfies MediaOrganizationContextState;
   }
 
@@ -2473,6 +2480,7 @@ async function loadMediaOrganizationContext(organizationId: string | null) {
       organizationSummary: "",
       organizationContext: "",
       organizationContextApplied: false,
+      factualLockInstruction: "",
     } satisfies MediaOrganizationContextState;
     writeTimedCache(
       mediaOrganizationContextCache,
@@ -2491,6 +2499,10 @@ async function loadMediaOrganizationContext(organizationId: string | null) {
     buildOrganizationCreativeSummary(organization),
     480,
   );
+  const factualLockInstruction = sanitizePromptFragment(
+    buildOrganizationFactualLock(organization),
+    600,
+  );
 
   const result = {
     organizationLogoUrl: organization.logo || null,
@@ -2498,6 +2510,7 @@ async function loadMediaOrganizationContext(organizationId: string | null) {
     organizationSummary,
     organizationContext,
     organizationContextApplied: Boolean(organizationContext),
+    factualLockInstruction,
   } satisfies MediaOrganizationContextState;
   writeTimedCache(
     mediaOrganizationContextCache,
@@ -2515,6 +2528,7 @@ function buildEmptyMediaOrganizationContext(): MediaOrganizationContextState {
     organizationSummary: "",
     organizationContext: "",
     organizationContextApplied: false,
+    factualLockInstruction: "",
   };
 }
 
@@ -2567,6 +2581,7 @@ function buildMediaPromptPack(input: {
   organizationName?: string | null;
   organizationContext: string;
   organizationSummary: string;
+  factualLockInstruction: string;
   knowledgeContext: string;
   structuredFacts: string;
   logoInstruction: string;
@@ -2592,6 +2607,7 @@ function buildMediaPromptPack(input: {
 
   const promptSegments = [
     instituteLock,
+    input.factualLockInstruction,
     fidelityInstruction,
     `User brief: ${input.prompt}`,
     `Generation mode: ${modeInstruction}`,
@@ -2950,6 +2966,7 @@ export async function POST(request: NextRequest) {
       organizationLogoUrl: scopedOrganizationContext.organizationLogoUrl,
       organizationContext: scopedOrganizationContext.organizationContext,
       organizationSummary: scopedOrganizationContext.organizationSummary,
+      factualLockInstruction: scopedOrganizationContext.factualLockInstruction,
       knowledgeContext: knowledgeContext.knowledgeContext,
       structuredFacts,
       logoInstruction,
@@ -2976,6 +2993,7 @@ export async function POST(request: NextRequest) {
           organizationName: scopedOrganizationContext.organizationName,
           organizationSummary: scopedOrganizationContext.organizationSummary,
           organizationLogoUrl: scopedOrganizationContext.organizationLogoUrl,
+          factualLockInstruction: scopedOrganizationContext.factualLockInstruction,
           logoInstruction,
           brandIntegrityInstruction,
           minimalCopyInstruction,
@@ -3082,6 +3100,7 @@ export async function POST(request: NextRequest) {
       organizationName: scopedOrganizationContext.organizationName,
       organizationSummary: scopedOrganizationContext.organizationSummary,
       organizationLogoUrl: scopedOrganizationContext.organizationLogoUrl,
+      factualLockInstruction: scopedOrganizationContext.factualLockInstruction,
       logoInstruction,
       brandIntegrityInstruction,
       minimalCopyInstruction,

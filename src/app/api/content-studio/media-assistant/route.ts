@@ -35,6 +35,16 @@ type AssistantResponseSection = {
     tone?: "neutral" | "info" | "warning" | "success";
 };
 
+type AssistantClarificationOption = {
+    question?: string;
+    options?: string[];
+};
+
+type NormalizedClarificationOption = {
+    question: string;
+    options: string[];
+};
+
 function messageNeedsKnowledgeContext(message: string): boolean {
     const normalized = String(message || "").toLowerCase();
     return Boolean(normalized.trim());
@@ -131,6 +141,21 @@ function normalizeSection(section: AssistantResponseSection) {
 
     if (!title || !body) return null;
     return { title, body, tone };
+}
+
+function normalizeClarificationOption(
+    entry: AssistantClarificationOption,
+): NormalizedClarificationOption | null {
+    const question = sanitizeInlineText(entry?.question, 140);
+    const options = Array.isArray(entry?.options)
+        ? entry.options
+              .map((option) => sanitizeInlineText(option, 70))
+              .filter(Boolean)
+              .slice(0, 5)
+        : [];
+
+    if (!question || options.length < 2) return null;
+    return { question, options };
 }
 
 function extractJsonObject(input: string): string {
@@ -283,9 +308,12 @@ export async function POST(request: NextRequest) {
                 "Do not claim that a book, PDF, document, whiteboard, person record, or media item contains something unless a retrieved [S#] source supports it.",
                 "For a creative request, suggestions may be imaginative but organization facts must remain grounded.",
                 "If the request is ambiguous or one critical detail is missing, ask one to three focused clarification questions.",
+                "Whenever a missing detail has a natural small set of concrete choices — especially ones you can ground in the institute profile above (which board, which class level, which language, the brand tone, whether to show the logo, aspect ratio/orientation, a color mood) — put it in clarificationOptions as 2 to 5 short concrete labels the user can tap instead of typing, rather than only asking an open question.",
+                "Use plain clarificationQuestions only for details you genuinely cannot offer discrete choices for, such as an exact date, time, amount, or name.",
+                "Never invent a specific date, time, venue, phone number, price, or other fact that was not given to you — ask for it instead of guessing.",
                 "Keep the answer concise, practical, and cleanly structured.",
             ],
-            outputContract: `Return one strict JSON object only:\n{\n  "reply": "short top-level answer with [S#] citations where applicable",\n  "suggestedPrompt": "creative prompt or empty string",\n  "answerMode": "answer or clarify",\n  "clarificationQuestions": ["question 1"],\n  "sections": [{"title":"What I found","body":"grounded answer","tone":"neutral"}]\n}`,
+            outputContract: `Return one strict JSON object only:\n{\n  "reply": "short top-level answer with [S#] citations where applicable",\n  "suggestedPrompt": "creative prompt or empty string",\n  "answerMode": "answer or clarify",\n  "clarificationQuestions": ["open-ended question needing free text, e.g. exact date"],\n  "clarificationOptions": [{"question":"short question","options":["option A","option B","option C"]}],\n  "sections": [{"title":"What I found","body":"grounded answer","tone":"neutral"}]\n}`,
             task: `Respond to the latest user message:\n${message}`,
         });
 
@@ -299,6 +327,7 @@ export async function POST(request: NextRequest) {
             suggestedPrompt?: string;
             answerMode?: "answer" | "clarify";
             clarificationQuestions?: string[];
+            clarificationOptions?: AssistantClarificationOption[];
             sections?: AssistantResponseSection[];
         }>(response.text());
 
@@ -309,6 +338,12 @@ export async function POST(request: NextRequest) {
             ? parsed.clarificationQuestions
                   .map((question) => sanitizeInlineText(question, 180))
                   .filter(Boolean)
+                  .slice(0, 3)
+            : [];
+        const clarificationOptions = Array.isArray(parsed.clarificationOptions)
+            ? parsed.clarificationOptions
+                  .map(normalizeClarificationOption)
+                  .filter((entry): entry is NormalizedClarificationOption => Boolean(entry))
                   .slice(0, 3)
             : [];
         const sections = Array.isArray(parsed.sections)
@@ -325,6 +360,7 @@ export async function POST(request: NextRequest) {
             suggestedPrompt,
             answerMode,
             clarificationQuestions,
+            clarificationOptions,
             sections,
             knowledgeReferences: knowledge.references,
             recommendedAction: routing.action,

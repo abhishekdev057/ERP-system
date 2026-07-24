@@ -300,6 +300,35 @@ export function buildOrganizationCreativeContext(profile: {
   return sections.join("\n");
 }
 
+export function buildOrganizationFactualLock(profile: {
+  name: string;
+  location?: string | null;
+  website?: string | null;
+  contactEmail?: string | null;
+  contactPhone?: string | null;
+  primaryContactName?: string | null;
+}): string {
+  const confirmedFacts = [
+    `institute name "${profile.name}"`,
+    profile.location ? `address/location "${profile.location}"` : "",
+    profile.website ? `website "${profile.website}"` : "",
+    profile.contactEmail ? `email "${profile.contactEmail}"` : "",
+    profile.contactPhone ? `phone "${profile.contactPhone}"` : "",
+    profile.primaryContactName
+      ? `contact person "${profile.primaryContactName}"`
+      : "",
+  ].filter(Boolean);
+
+  return [
+    "FACTUAL INTEGRITY LOCK:",
+    confirmedFacts.length
+      ? `Only these institute facts are confirmed and may be shown as visible text when the brief calls for them: ${confirmedFacts.join("; ")}.`
+      : "No confirmed institute contact or address facts are on file.",
+    "Never invent, guess, or approximate any phone number, email, address, website, date, time, venue, fee amount, or statistic that is not explicitly present in the confirmed facts above or in the user's brief.",
+    "If the requested creative needs a specific fact that is missing from both, omit that line of visible text entirely instead of fabricating a plausible-looking placeholder value.",
+  ].join(" ");
+}
+
 export function buildOrganizationCreativeSummary(profile: {
   name: string;
   orgType?: string | null;
