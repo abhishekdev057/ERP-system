@@ -957,6 +957,32 @@ function buildPromptFidelityInstruction(
   return instructions.join(" ");
 }
 
+function promptRequestsPhysicalObjectRender(prompt: string): boolean {
+  const normalized = String(prompt || "").toLowerCase();
+  return /\b(photo of|photograph of|realistic photo|real photo|mockup|plaque|signboard|sign board|engraved|3d render|3d mockup|wall[\s-]?mounted|nameplate|name plate|physical sign|hoarding photo|billboard photo)\b/.test(
+    normalized,
+  );
+}
+
+function buildCreativeFormatInstruction(
+  mode: MediaMode,
+  prompt: string,
+  style: string,
+): string {
+  if (mode !== "text_to_image" && mode !== "image_from_reference") return "";
+  if (style) return "";
+  if (promptRequestsPhysicalObjectRender(prompt)) return "";
+
+  const normalized = String(prompt || "").toLowerCase();
+  const isPosterLikeRequest =
+    /\b(poster|flyer|banner|brochure|admission|admissions|campaign|pamphlet|social post|instagram post|facebook post|creative|announcement)\b/.test(
+      normalized,
+    );
+  if (!isPosterLikeRequest) return "";
+
+  return "DEFAULT FORMAT: Unless the brief explicitly asks otherwise, design this as a flat 2D graphic-design poster artwork — the kind a professional designer builds in Canva or Photoshop — not a photograph of a physical object. Do not depict the poster as an engraved plaque, signboard, nameplate, or any 3D object mounted on a wall, pillar, gate, or outdoor scene, and do not stage it as a real-world photograph. A photo or illustration may be used only as the poster's flat background layer; the logo, headline, and contact details must sit on top as clean flat graphic/typography layers, not as a physically inscribed or embossed surface.";
+}
+
 function buildImagePromptCandidates(input: {
   effectivePrompt: string;
   mode: MediaMode;
@@ -989,6 +1015,11 @@ function buildImagePromptCandidates(input: {
   const instituteLock = input.organizationName
     ? `STRICT INSTITUTE LOCK: Output must represent only "${input.organizationName}". Never use any other institute name or brand. Any visible institution name must say exactly "${input.organizationName}".`
     : "";
+  const creativeFormatInstruction = buildCreativeFormatInstruction(
+    input.mode,
+    input.prompt,
+    input.style,
+  );
 
   const candidates = [
     input.effectivePrompt,
@@ -996,6 +1027,7 @@ function buildImagePromptCandidates(input: {
       [
         instituteLock,
         input.factualLockInstruction,
+        creativeFormatInstruction,
         fidelityInstruction,
         `Requested output: ${input.prompt}.`,
         `Deliverable: ${modeInstruction}`,
@@ -1024,6 +1056,7 @@ function buildImagePromptCandidates(input: {
     ),
     sanitizePromptFragment(
       [
+        creativeFormatInstruction,
         fidelityInstruction,
         `Requested output: ${input.prompt}.`,
         `Deliverable: ${modeInstruction}`,
@@ -2599,6 +2632,11 @@ function buildMediaPromptPack(input: {
     input.mode,
     input.prompt,
   );
+  const creativeFormatInstruction = buildCreativeFormatInstruction(
+    input.mode,
+    input.prompt,
+    input.style,
+  );
 
   // Hard institute lock — must appear first so the model cannot ignore it
   const instituteLock = input.organizationName
@@ -2608,6 +2646,7 @@ function buildMediaPromptPack(input: {
   const promptSegments = [
     instituteLock,
     input.factualLockInstruction,
+    creativeFormatInstruction,
     fidelityInstruction,
     `User brief: ${input.prompt}`,
     `Generation mode: ${modeInstruction}`,
