@@ -360,6 +360,135 @@ export async function readPublicAsset(assetUrl: string): Promise<Buffer> {
     return readFile(filePath);
 }
 
+function localPublicAssetPath(assetUrl: string): string | null {
+    const normalized = String(assetUrl || "").trim();
+    if (!normalized || /^https?:\/\//i.test(normalized)) return null;
+
+    const relativePath = normalized.split(/[?#]/)[0].replace(/^\/+/, "");
+    const publicRoot = path.resolve(process.cwd(), "public");
+    const filePath = path.resolve(publicRoot, relativePath);
+    if (!filePath.startsWith(`${publicRoot}${path.sep}`)) return null;
+    return filePath;
+}
+
+export type OrganizationAssetLocalFile = {
+    filePath: string;
+    fileName: string;
+    mimeType: string;
+};
+
+/**
+ * Resolves an asset key directly to a local file path (for organization
+ * logo / student / member / book / generated-media sources backed by local
+ * public storage) so the caller can stream it from disk with Range support
+ * instead of buffering the whole file in memory — critical for large
+ * generated videos, which would otherwise be read fully into a Buffer
+ * before a single byte reaches the client. Returns null for sources that
+ * are dynamically generated (`document`), size-guarded uploads (`upload`),
+ * or remote (http/https) asset URLs, which the caller should fall back to
+ * `readOrganizationAssetContent` for.
+ */
+export async function resolveOrganizationAssetLocalFile(
+    assetKey: string,
+    auth: OrganizationAssetAuth
+): Promise<OrganizationAssetLocalFile | null> {
+    const [source, sourceId] = decodeURIComponent(String(assetKey || "")).split(":", 2);
+    if (!source || !sourceId) return null;
+
+    if (source === "organization") {
+        const organization = await prisma.organization.findFirst({
+            where: { id: auth.organizationId === sourceId ? sourceId : "__unavailable__" },
+            select: { name: true, logo: true },
+        });
+        if (!organization?.logo) return null;
+        const filePath = localPublicAssetPath(organization.logo);
+        if (!filePath) return null;
+        const extension = extensionFromValue(organization.logo, "png");
+        return {
+            filePath,
+            fileName: `${sanitizeFileName(organization.name, "Institute")}-logo.${extension}`,
+            mimeType: mimeTypeFromExtension(extension),
+        };
+    }
+
+    if (source === "student-photo" || source === "student-gallery") {
+        const [studentId, rawIndex] = sourceId.split("~", 2);
+        const student = await prisma.student.findFirst({
+            where: { id: studentId, organizationId: auth.organizationId || "__unavailable__" },
+            select: { name: true, photoUrl: true, galleryImageUrls: true },
+        });
+        if (!student) return null;
+        const url = source === "student-photo" ? student.photoUrl : student.galleryImageUrls[Number(rawIndex)];
+        if (!url) return null;
+        const filePath = localPublicAssetPath(url);
+        if (!filePath) return null;
+        const extension = extensionFromValue(url, "webp");
+        return {
+            filePath,
+            fileName: `${sanitizeFileName(student.name, "Student")}.${extension}`,
+            mimeType: mimeTypeFromExtension(extension),
+        };
+    }
+
+    if (source === "member") {
+        const member = await prisma.user.findFirst({
+            where: { id: sourceId, organizationId: auth.organizationId || "__unavailable__" },
+            select: { name: true, image: true },
+        });
+        if (!member?.image) return null;
+        const filePath = localPublicAssetPath(member.image);
+        if (!filePath) return null;
+        const extension = extensionFromValue(member.image, "webp");
+        return {
+            filePath,
+            fileName: `${sanitizeFileName(member.name || "Staff", "Staff")}.${extension}`,
+            mimeType: mimeTypeFromExtension(extension),
+        };
+    }
+
+    if (source === "book") {
+        const book = await prisma.book.findFirst({
+            where: {
+                id: sourceId,
+                ...(auth.organizationId
+                    ? { OR: [{ organizationId: auth.organizationId }, { organizationId: null }] }
+                    : { organizationId: null }),
+            },
+            select: { fileName: true, filePath: true },
+        });
+        if (!book?.filePath) return null;
+        const filePath = localPublicAssetPath(book.filePath);
+        if (!filePath) return null;
+        const extension = extensionFromValue(book.fileName, "pdf");
+        return {
+            filePath,
+            fileName: sanitizeFileName(book.fileName, `Nexora book.${extension}`),
+            mimeType: mimeTypeFromExtension(extension),
+        };
+    }
+
+    if (source === "media") {
+        const media = await prisma.generatedMedia.findFirst({
+            where: { id: sourceId, ...scopedWhere(auth) },
+            select: { assetUrl: true, prompt: true, type: true },
+        });
+        if (!media?.assetUrl) return null;
+        const filePath = localPublicAssetPath(media.assetUrl);
+        if (!filePath) return null;
+        const extension = extensionFromValue(
+            media.assetUrl,
+            media.type === "video" ? "mp4" : "png"
+        );
+        return {
+            filePath,
+            fileName: `${sanitizeFileName(media.prompt, `Generated ${media.type}`).slice(0, 80)}.${extension}`,
+            mimeType: mimeTypeFromExtension(extension),
+        };
+    }
+
+    return null;
+}
+
 export async function readOrganizationAssetContent(
     assetKey: string,
     auth: OrganizationAssetAuth

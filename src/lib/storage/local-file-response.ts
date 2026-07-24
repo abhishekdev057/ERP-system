@@ -16,7 +16,7 @@ type LocalFileResponseInput = {
   disposition?: "attachment" | "inline";
 };
 
-function requestedRange(value: string | null, size: number) {
+export function requestedRange(value: string | null, size: number) {
   const match = value?.match(/^bytes=(\d*)-(\d*)$/);
   if (!match || (!match[1] && !match[2])) return null;
   const start = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]));
