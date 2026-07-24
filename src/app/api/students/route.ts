@@ -323,25 +323,26 @@ export async function POST(request: NextRequest) {
 
     const duplicateClauses: Record<string, unknown>[] = [];
     const organizationId = auth.organizationId as string;
-    const placement = await validateAcademicPlacement(
-      organizationId,
-      {
-        academicClassId: normalized.academicClassId,
-        academicBatchId: normalized.academicBatchId,
-      },
-      { required: true },
-    ).catch(
-      (error) =>
-        null as null | Awaited<ReturnType<typeof validateAcademicPlacement>>,
-    );
-    if (!placement) {
+    let placement: Awaited<ReturnType<typeof validateAcademicPlacement>>;
+    try {
+      placement = await validateAcademicPlacement(
+        organizationId,
+        {
+          academicClassId: normalized.academicClassId,
+          academicBatchId: normalized.academicBatchId,
+        },
+        { required: false },
+      );
+    } catch (error) {
       return NextResponse.json(
         {
           error:
-            "Create/select both a valid class and batch before adding a student.",
+            error instanceof Error
+              ? error.message
+              : "Invalid class or batch.",
           fieldErrors: {
-            academicClassId: "Required",
-            academicBatchId: "Required",
+            academicClassId: "Invalid",
+            academicBatchId: "Invalid",
           },
         },
         { status: 400 },

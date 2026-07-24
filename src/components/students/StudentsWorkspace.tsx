@@ -445,9 +445,9 @@ export function StudentsWorkspace() {
       toast.error("Student name must contain at least 2 characters.");
       return;
     }
-    if (!leadForm.academicClassId || !leadForm.academicBatchId) {
+    if (Boolean(leadForm.academicClassId) !== Boolean(leadForm.academicBatchId)) {
       setCreateModalTab("identity");
-      toast.error("Select both a saved class and batch.");
+      toast.error("Select both a class and batch, or leave both unassigned.");
       return;
     }
     try {
@@ -861,13 +861,6 @@ export function StudentsWorkspace() {
   );
 
   const openCreateStudent = () => {
-    const hasBatch = academicOptions.some((item) => item.batches.length > 0);
-    if (!hasBatch) {
-      toast.error(
-        "Create a class and at least one batch before adding students.",
-      );
-      return;
-    }
     setIsAddLeadModalOpen(true);
   };
 
@@ -2176,10 +2169,9 @@ export function StudentsWorkspace() {
                     </label>
                     <label className="space-y-1.5">
                       <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">
-                        Class <span className="text-rose-500">*</span>
+                        Class <span className="text-slate-400">(optional)</span>
                       </span>
                       <select
-                        required
                         value={leadForm.academicClassId}
                         onChange={(event) =>
                           setLeadForm((current) => ({
@@ -2206,10 +2198,9 @@ export function StudentsWorkspace() {
                     </label>
                     <label className="space-y-1.5">
                       <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">
-                        Batch <span className="text-rose-500">*</span>
+                        Batch <span className="text-slate-400">(optional)</span>
                       </span>
                       <select
-                        required
                         disabled={!leadForm.academicClassId}
                         value={leadForm.academicBatchId}
                         onChange={(event) =>

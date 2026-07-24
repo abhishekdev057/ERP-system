@@ -12,19 +12,44 @@ export type GeneratedBuild = {
     integrationRequirements: string[];
 };
 
+export type GenerateSyncFlow = {
+    name: string;
+    direction: "PULL" | "PUSH";
+    resource: string;
+    connectionName: string;
+    connectionProvider: string;
+    enabled: boolean;
+};
+
 type GenerateInput = {
     prompt: string;
     project: { name: string; description: string | null; html: string; css: string; javascript: string; sourceFiles?: unknown; dataSources: string[] };
     organizationContext: string;
     provider: string;
     config?: ConnectionSecretConfig;
+    syncFlows?: GenerateSyncFlow[];
+    hasSyncedData?: boolean;
 };
+
+function describeConnectedIntegrations(input: GenerateInput) {
+    const flows = (input.syncFlows || []).filter((flow) => flow.enabled);
+    if (!flows.length) {
+        return "No external service (WhatsApp, SMS, email, payment, CRM, or any other outside channel) is connected to this project. Nexora has no built-in SMS or generic messaging gateway of its own.";
+    }
+    const lines = flows.map((flow) => {
+        const direction = flow.direction === "PULL"
+            ? `pulls data FROM "${flow.connectionName}" (${flow.connectionProvider}) into the synced resource`
+            : `pushes "${flow.resource}" TO "${flow.connectionName}" (${flow.connectionProvider})`;
+        return `- "${flow.name}": ${direction}.`;
+    });
+    return `The following real, already-configured Sync Flows connect this project to external services:\n${lines.join("\n")}\nA PULL flow's latest data is readable via window.Nexora.getData("synced") once it has run at least once (already reflected in "synced data available" below). A PUSH flow only runs from the Build Studio admin Connections panel, not from generated browser code — do not fabricate a client-side "Send" button that actually calls it; instead, if the UI needs to trigger a push, disable the action and explain it runs from Connections.`;
+}
 
 function systemPrompt(input: GenerateInput) {
     const currentFiles = getBuildSourceFiles(input.project);
     return `You are the senior product engineer inside Nexora Build Studio. Return ONLY valid JSON with this exact shape: {"files":[{"path":"index.html","language":"html","content":"..."},{"path":"src/styles.css","language":"css","content":"..."},{"path":"src/app.js","language":"javascript","content":"..."},{"path":"README.md","language":"markdown","content":"..."}],"summary":"...","integrationRequirements":["..."]}.
 
-Think in this order before generating: user workflow, real data source, tenant/role scope, integration boundary, file plan, empty/error/loading states, then interface. Build a polished, responsive browser app using plain HTML, CSS, and JavaScript. Every file must be a real, coherent part of this project; do not add filler files. index.html is the preview entry and must not include html/head/body/style/script tags. JavaScript files are concatenated in path order, so do not use imports or exports. Do not use npm packages, external scripts, inline event-handler attributes, eval, Function, document.cookie, localStorage secrets, or network requests. You may add JSON, Markdown, and additional HTML/CSS/JS files only when the requested scope needs them. Use the provided window.Nexora.getData(resource) bridge when linked data is useful. Allowed resources: organization, students, operations, assets. Preserve useful existing files and behavior unless the user asks to replace them. Make the result accessible and mobile-friendly.
+Think in this order before generating: user workflow, real data source, tenant/role scope, integration boundary, file plan, empty/error/loading states, then interface. Build a polished, responsive browser app using plain HTML, CSS, and JavaScript. Every file must be a real, coherent part of this project; do not add filler files. index.html is the preview entry and must not include html/head/body/style/script tags. JavaScript files are concatenated in path order, so do not use imports or exports. Do not use npm packages, external scripts, inline event-handler attributes, eval, Function, document.cookie, localStorage secrets, or network requests. You may add JSON, Markdown, and additional HTML/CSS/JS files only when the requested scope needs them. Use the provided window.Nexora.getData(resource) bridge when linked data is useful. Allowed resources: organization, students, operations, assets, members, books, media, and synced (synced only when a PULL Sync Flow is connected — see Connected integrations below). Preserve useful existing files and behavior unless the user asks to replace them. Make the result accessible and mobile-friendly.
 
 REAL-DATA CONTRACT (mandatory):
 - Never invent sample records, counts, upload history, API responses, progress, logs, IDs, courses, subjects, or success states.
@@ -34,11 +59,16 @@ REAL-DATA CONTRACT (mandatory):
 - Browser-only buttons may filter, sort, navigate, open dialogs, and edit local drafts. Do not claim that a publish/upload/sync/database action succeeded when no server capability exists.
 - If the request requires cookies, credentials, file transfer, external APIs, database writes, background jobs, privileged operations, or an unlinked resource, put each missing server capability in integrationRequirements and render that action disabled with a clear "Connection required" explanation.
 - When integrationRequirements is non-empty, the summary must state that the preview is blocked from performing those operations. Do not disguise the limitation.
+- SCOPE HONESTY: Keep the app's assumed capabilities limited to what this project actually has — the resources listed as Linked data, plus whatever appears in Connected integrations below. Never assume, invent, or take for granted an external channel (SMS, WhatsApp, email, payment, CRM, or any other outside service) is available unless it is explicitly listed there; Nexora itself has no built-in SMS or generic messaging gateway. If the user's request needs something outside this real scope, put it in integrationRequirements and explain plainly that it needs a new Connection + Sync Flow added in Build Studio, rather than building a fake working version of it.
+
+Connected integrations (real, grounded — treat as the only external services this project can reference):
+${describeConnectedIntegrations(input)}
 
 DATA USAGE:
-- Call window.Nexora.getData only for resources present in Linked data below.
+- Call window.Nexora.getData only for resources present in Linked data below (plus "synced" when Connected integrations above lists an enabled PULL flow).
 - Derive UI totals, filters, and status labels from returned data at runtime.
 - The assets resource contains only completed organization uploads and may include classLevel and subject. Treat missing values as genuinely unclassified; never infer or invent them.
+- The members resource is the organization's staff directory (name, role, designation) — never expose salary or personal contact fields, they are not provided.
 - Keep organization data inside the current organization scope; never add tenant or user selectors that imply cross-organization access.
 - Every visible control must either perform a real browser interaction or be explicitly disabled with its requirement explained.
 
@@ -48,6 +78,7 @@ ${input.organizationContext}
 Project: ${input.project.name}
 Description: ${input.project.description || "No description"}
 Linked data: ${input.project.dataSources.join(", ") || "none"}
+Synced data available: ${input.hasSyncedData ? "yes — call window.Nexora.getData(\"synced\") for the latest pulled payload" : "no PULL flow has synced data yet"}
 
 Current saved project files:
 ${JSON.stringify(currentFiles)}

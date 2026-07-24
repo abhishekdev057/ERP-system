@@ -27,12 +27,31 @@ export async function POST(request: NextRequest, { params }: { params: { project
             where: { id: auth.organizationId },
             select: { name: true, orgType: true, tagline: true, description: true, location: true, boards: true, classLevels: true, subjects: true, brandTone: true, notesForAI: true },
         });
+        const projectFlows = await prisma.syncFlow.findMany({
+            where: { projectId: project.id },
+            select: { name: true, direction: true, resource: true, enabled: true, connection: { select: { name: true, provider: true } } },
+        });
+        const hasSyncedData = Boolean(
+            project.externalData &&
+            typeof project.externalData === "object" &&
+            !Array.isArray(project.externalData) &&
+            Object.keys(project.externalData as Record<string, unknown>).length > 0,
+        );
         const generated = await generateBuild({
             prompt,
             project,
             provider,
             config,
             organizationContext: JSON.stringify(organization || {}),
+            syncFlows: projectFlows.map((flow) => ({
+                name: flow.name,
+                direction: flow.direction as "PULL" | "PUSH",
+                resource: flow.resource,
+                connectionName: flow.connection.name,
+                connectionProvider: flow.connection.provider,
+                enabled: flow.enabled,
+            })),
+            hasSyncedData,
         });
         const updated = await prisma.buildProject.update({
             where: { id: project.id },

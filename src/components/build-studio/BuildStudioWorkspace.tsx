@@ -64,6 +64,9 @@ const DATA_SOURCES = [
     { id: "students", label: "Students", detail: "Scoped student directory and status" },
     { id: "operations", label: "Operations", detail: "Classes, tasks, attendance and more" },
     { id: "assets", label: "Documents & media", detail: "Completed organization assets" },
+    { id: "members", label: "Staff & members", detail: "Staff directory, roles and designations" },
+    { id: "books", label: "Books", detail: "Library catalog, categories and class levels" },
+    { id: "media", label: "Generated media", detail: "AI-generated images and videos from Media Studio" },
 ];
 
 function projectKindLabel(project: Project) {

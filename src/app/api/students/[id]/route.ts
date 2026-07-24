@@ -68,7 +68,7 @@ export async function PATCH(
               ? body.academicBatchId
               : student.academicBatchId,
           },
-          { required: true },
+          { required: false },
         );
         data.academicClassId = placement.academicClassId;
         data.academicBatchId = placement.academicBatchId;

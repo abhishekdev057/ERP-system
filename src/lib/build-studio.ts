@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
-export const BUILD_DATA_SOURCES = ["organization", "students", "operations", "assets"] as const;
+export const BUILD_DATA_SOURCES = ["organization", "students", "operations", "assets", "members", "books", "media"] as const;
 export type BuildDataSource = (typeof BUILD_DATA_SOURCES)[number];
 export type BuildSourceFile = {
     path: string;
@@ -206,6 +206,30 @@ export async function loadOrganizationResource(organizationId: string, resource:
             take: 300,
             orderBy: { updatedAt: "desc" },
             select: { id: true, moduleId: true, title: true, secondary: true, owner: true, status: true, meta: true, metadata: true, updatedAt: true },
+        }) as Prisma.InputJsonValue;
+    }
+    if (resource === "members") {
+        return await prisma.user.findMany({
+            where: { organizationId, role: { not: "SYSTEM_ADMIN" } },
+            take: 250,
+            orderBy: { name: "asc" },
+            select: { id: true, name: true, email: true, image: true, role: true, designation: true, staffRole: true },
+        }) as Prisma.InputJsonValue;
+    }
+    if (resource === "books") {
+        return await prisma.book.findMany({
+            where: { organizationId },
+            take: 250,
+            orderBy: { updatedAt: "desc" },
+            select: { id: true, title: true, description: true, category: true, classLevel: true, pageCount: true, uploadedAt: true },
+        }) as Prisma.InputJsonValue;
+    }
+    if (resource === "media") {
+        return await prisma.generatedMedia.findMany({
+            where: { organizationId, status: "generated" },
+            take: 250,
+            orderBy: { createdAt: "desc" },
+            select: { id: true, prompt: true, type: true, assetUrl: true, aspectRatio: true, createdAt: true },
         }) as Prisma.InputJsonValue;
     }
     return (await prisma.storedAsset.findMany({
