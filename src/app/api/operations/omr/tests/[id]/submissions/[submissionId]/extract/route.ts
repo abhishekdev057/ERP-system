@@ -17,6 +17,7 @@ import { decodeGreyscale, readAnswerGrid, readDigitGrid } from "@/lib/omr-bubble
 import { renderSourceToImage } from "@/lib/omr-render";
 import { readTextFields } from "@/lib/omr-textfields";
 import { normalizeOmrTemplate, type NormalizedOmrTemplate } from "@/lib/omr-template";
+import { scoreAnswers } from "@/lib/omr-scoring";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 180;
@@ -89,34 +90,6 @@ function normalizeAnswers(value: unknown) {
     })
     .filter((answer): answer is NonNullable<typeof answer> => Boolean(answer))
     .sort((a, b) => a.question - b.question);
-}
-
-function scoreAnswers(
-  answers: ReturnType<typeof normalizeAnswers>,
-  answerKey: string[],
-  marksPerCorrect: number,
-  negativeMarks: number,
-) {
-  if (!answerKey.length) {
-    return { correctCount: 0, incorrectCount: 0, blankCount: answers.filter((a) => !a.value).length, score: 0, maxScore: 0 };
-  }
-  const answerMap = new Map(answers.map((answer) => [answer.question, answer]));
-  let correctCount = 0;
-  let incorrectCount = 0;
-  let blankCount = 0;
-  answerKey.forEach((key, index) => {
-    const answer = answerMap.get(index + 1);
-    if (!answer?.value || answer.status !== "single") blankCount += 1;
-    else if (answer.value === key.toUpperCase()) correctCount += 1;
-    else incorrectCount += 1;
-  });
-  return {
-    correctCount,
-    incorrectCount,
-    blankCount,
-    score: Math.round((correctCount * marksPerCorrect - incorrectCount * negativeMarks) * 100) / 100,
-    maxScore: Math.round(answerKey.length * marksPerCorrect * 100) / 100,
-  };
 }
 
 async function extractSelectedPages(

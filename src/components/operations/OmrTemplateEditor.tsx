@@ -356,30 +356,29 @@ export function OmrTemplateEditor({ onBack }: { onBack: () => void }) {
 
       <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
         <aside className="rounded-[20px] border border-slate-200 bg-white p-4">
-          <label className="flex cursor-pointer flex-col gap-2 rounded-2xl border border-dashed border-violet-300 bg-violet-50/60 p-3 hover:bg-violet-50">
-            <span className="flex items-center gap-2 text-xs font-bold text-violet-700">
-              {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} Upload sample sheet
-            </span>
+          <div className="flex flex-col gap-2 rounded-2xl border border-dashed border-violet-300 bg-violet-50/60 p-3">
             <input
               type="text"
               placeholder="Template name (optional)"
               value={newName}
               onChange={(event) => setNewName(event.target.value)}
               className="input w-full text-xs"
-              onClick={(event) => event.preventDefault()}
             />
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              className="hidden"
-              disabled={creating}
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file) void uploadSample(file);
-                event.currentTarget.value = "";
-              }}
-            />
-          </label>
+            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-violet-200 bg-white py-2 text-xs font-bold text-violet-700 hover:bg-violet-50">
+              {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} Upload sample sheet
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                disabled={creating}
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) void uploadSample(file);
+                  event.currentTarget.value = "";
+                }}
+              />
+            </label>
+          </div>
 
           <div className="mt-4 space-y-2">
             {loadingList ? <Loader2 className="mx-auto h-5 w-5 animate-spin text-slate-300" /> : null}

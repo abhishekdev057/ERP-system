@@ -14,6 +14,7 @@ import {
   Plus,
   ScanLine,
   Sparkles,
+  Trash2,
   UserRoundCheck,
   Users,
 } from "lucide-react";
@@ -204,6 +205,42 @@ export function OmrWorkspace() {
   useEffect(() => () => previewUrls.current.forEach((url) => URL.revokeObjectURL(url)), []);
 
   const selectedTest = tests.find((test) => test.id === selectedTestId) || null;
+
+  const [keyDraft, setKeyDraft] = useState({ answerKey: "", marksPerCorrect: "1", negativeMarks: "0" });
+  const [savingKey, setSavingKey] = useState(false);
+  useEffect(() => {
+    setKeyDraft({
+      answerKey: (selectedTest?.answerKey || []).join(", "),
+      marksPerCorrect: String(selectedTest?.marksPerCorrect ?? 1),
+      negativeMarks: String(selectedTest?.negativeMarks ?? 0),
+    });
+  }, [selectedTest?.id, selectedTest?.answerKey, selectedTest?.marksPerCorrect, selectedTest?.negativeMarks]);
+
+  const saveAnswerKey = async () => {
+    if (!selectedTest) return;
+    setSavingKey(true);
+    try {
+      const response = await fetch(`/api/operations/omr/tests/${selectedTest.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          answerKey: keyDraft.answerKey,
+          marksPerCorrect: Number(keyDraft.marksPerCorrect),
+          negativeMarks: Number(keyDraft.negativeMarks),
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Failed to save answer key");
+      setTests((current) => current.map((test) => (test.id === selectedTest.id ? { ...test, ...data.test } : test)));
+      await load(true);
+      toast.success(data.rescored ? "Answer key saved — results re-scored" : "Answer key saved");
+    } catch (error: any) {
+      toast.error(error.message || "Failed to save answer key");
+    } finally {
+      setSavingKey(false);
+    }
+  };
+
   const activeSubmission = selectedTest?.submissions.find((item) => item.id === activeSubmissionId) || null;
   const activeResults = useMemo(
     () => (selectedTest?.results || []).filter((result) => result.submissionId === activeSubmissionId),
@@ -329,6 +366,20 @@ export function OmrWorkspace() {
       toast.error(error.message || "Failed to create workflow");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const deleteTest = async (testId: string) => {
+    if (!confirm("Delete this OMR workflow? Its uploaded PDFs and extracted results will be removed too.")) return;
+    try {
+      const response = await fetch(`/api/operations/omr/tests/${testId}`, { method: "DELETE" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Failed to delete workflow");
+      setTests((current) => current.filter((test) => test.id !== testId));
+      if (selectedTestId === testId) setSelectedTestId(null);
+      toast.success("OMR workflow deleted");
+    } catch (error: any) {
+      toast.error(error.message || "Failed to delete workflow");
     }
   };
 
@@ -511,7 +562,7 @@ export function OmrWorkspace() {
         <aside className="rounded-[24px] border border-slate-200 bg-white p-3">
           <p className="px-2 pb-2 text-xs font-bold uppercase tracking-widest text-slate-400">OMR workflows</p>
           <div className="space-y-2">
-            {tests.map((test) => <button key={test.id} type="button" onClick={() => setSelectedTestId(test.id)} className={`w-full rounded-2xl border p-3 text-left transition ${test.id === selectedTestId ? "border-violet-300 bg-violet-50" : "border-slate-100 hover:bg-slate-50"}`}><div className="flex justify-between gap-2"><strong className="line-clamp-2 text-sm text-slate-900">{test.name}</strong><ChevronRight className="h-4 w-4 shrink-0 text-slate-300" /></div><p className="mt-1 text-xs text-slate-500">{test.academicClass?.name || "Independent extraction"}{test.academicBatch ? ` · ${test.academicBatch.name}` : ""}</p><p className="mt-2 text-[11px] text-slate-400">{test.submissions.length} PDFs · {test.results.length} pages extracted</p></button>)}
+            {tests.map((test) => <div key={test.id} className={`group w-full rounded-2xl border p-3 transition ${test.id === selectedTestId ? "border-violet-300 bg-violet-50" : "border-slate-100 hover:bg-slate-50"}`}><div className="flex items-start gap-2"><button type="button" onClick={() => setSelectedTestId(test.id)} className="min-w-0 flex-1 text-left"><div className="flex justify-between gap-2"><strong className="line-clamp-2 text-sm text-slate-900">{test.name}</strong><ChevronRight className="h-4 w-4 shrink-0 text-slate-300" /></div><p className="mt-1 text-xs text-slate-500">{test.academicClass?.name || "Independent extraction"}{test.academicBatch ? ` · ${test.academicBatch.name}` : ""}</p><p className="mt-2 text-[11px] text-slate-400">{test.submissions.length} PDFs · {test.results.length} pages extracted</p></button><button type="button" onClick={() => void deleteTest(test.id)} title="Delete workflow" className="shrink-0 rounded-lg p-1.5 text-slate-300 opacity-70 transition hover:bg-rose-50 hover:text-rose-500 sm:opacity-0 sm:group-hover:opacity-100"><Trash2 className="h-3.5 w-3.5" /></button></div></div>)}
           </div>
           {!tests.length ? <div className="p-6 text-center text-sm text-slate-400">Create your first PDF workflow.</div> : null}
         </aside>
@@ -521,6 +572,16 @@ export function OmrWorkspace() {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-violet-600">{selectedTest.status}</p><h2 className="mt-1 text-xl font-bold text-slate-950">{selectedTest.name}</h2><p className="text-sm text-slate-500">{selectedTest.subject || "General OMR"} · {selectedTest.totalQuestions ? `${selectedTest.totalQuestions} questions` : "questions auto-detected"}</p></div>
               <div className="flex flex-wrap gap-2">{(selectedTest.formatDefinition?.identityFields || formatFieldOptions).map((field) => <span key={field.key} className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-600">{field.label}</span>)}</div>
+            </div>
+
+            <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50/60 p-3">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Answer key <span className="font-normal normal-case text-slate-400">— add or edit anytime, before or after extraction; reading bubbles never waits on this</span></p>
+              <div className="mt-2 flex flex-wrap items-end gap-2">
+                <label className="min-w-[220px] flex-1"><span className="mb-1 block text-[11px] text-slate-500">Answers (comma separated, in question order)</span><input className="input w-full text-xs" value={keyDraft.answerKey} onChange={(event) => setKeyDraft({ ...keyDraft, answerKey: event.target.value })} placeholder="A, B, C, D…" /></label>
+                <label><span className="mb-1 block text-[11px] text-slate-500">Correct</span><input type="number" step="0.25" className="input w-24 text-xs" value={keyDraft.marksPerCorrect} onChange={(event) => setKeyDraft({ ...keyDraft, marksPerCorrect: event.target.value })} /></label>
+                <label><span className="mb-1 block text-[11px] text-slate-500">Negative</span><input type="number" step="0.25" min="0" className="input w-24 text-xs" value={keyDraft.negativeMarks} onChange={(event) => setKeyDraft({ ...keyDraft, negativeMarks: event.target.value })} /></label>
+                <button type="button" className="btn btn-secondary text-xs" disabled={savingKey} onClick={() => void saveAnswerKey()}>{savingKey ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Save key{selectedTest.results.length ? " & re-score" : ""}</button>
+              </div>
             </div>
 
             <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_280px]">
