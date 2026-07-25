@@ -112,7 +112,8 @@ Rules:
         };
       });
       return result;
-    } catch {
+    } catch (error) {
+      console.error(`[omr-textfields] readTextFields failed for model ${modelName}:`, error);
       continue;
     }
   }

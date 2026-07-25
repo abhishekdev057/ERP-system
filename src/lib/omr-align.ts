@@ -25,6 +25,8 @@ export type AlignResult = {
   aligned: Buffer;
   alignmentConfidence: number;
   detectedCorners: TemplateCorners | null;
+  /** Set (non-null) whenever a fallback path was used, explaining why -- surfaced to the user instead of a silent low-confidence result. */
+  issue: string | null;
 };
 
 const CORNER_KEYS: (keyof TemplateCorners)[] = ["tl", "tr", "bl", "br"];
@@ -56,17 +58,22 @@ function normalizeCorners(value: unknown): TemplateCorners | null {
  * repeated bubble-by-bubble reading that makes whole-page AI extraction
  * unreliable.
  */
-export async function detectSheetCorners(
-  imageBuffer: Buffer,
-): Promise<{ corners: TemplateCorners; confidence: number } | null> {
+export type CornerDetectionResult =
+  | { corners: TemplateCorners; confidence: number; error: null }
+  | { corners: null; confidence: 0; error: string };
+
+export async function detectSheetCorners(imageBuffer: Buffer): Promise<CornerDetectionResult> {
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return null;
+  if (!apiKey) {
+    return { corners: null, confidence: 0, error: "GEMINI_API_KEY is not configured." };
+  }
 
   const prompt = `You are locating the 4 solid corner alignment markers printed on an OMR answer sheet (small filled squares/marks near each of the 4 corners of the sheet's outer printed border). Return strict JSON only, no prose:
 {"corners": {"tl": {"x":0.0,"y":0.0}, "tr": {"x":0.0,"y":0.0}, "bl": {"x":0.0,"y":0.0}, "br": {"x":0.0,"y":0.0}}, "confidence": 0.0}
 Coordinates are fractions of the image width/height, from 0 to 1 (x from the left edge, y from the top edge). tl/tr/bl/br are the top-left, top-right, bottom-left, bottom-right corner markers. If a marker is not clearly visible, estimate the sheet's printed border corner instead and lower confidence. confidence is 0 to 1 for how certain all 4 points are accurate.`;
 
   const genAI = new GoogleGenerativeAI(apiKey);
+  let lastError: unknown = null;
   for (const modelName of Array.from(new Set([GEMINI_TEXT_MODEL, GEMINI_TEXT_FALLBACK_MODEL]))) {
     try {
       const model = genAI.getGenerativeModel({
@@ -81,16 +88,22 @@ Coordinates are fractions of the image width/height, from 0 to 1 (x from the lef
         (await result.response).text(),
       );
       const corners = normalizeCorners(parsed.corners);
-      if (!corners) continue;
+      if (!corners) {
+        lastError = new Error("Gemini returned implausible corner coordinates.");
+        continue;
+      }
       const confidence = Number.isFinite(Number(parsed.confidence))
         ? clampFraction(Number(parsed.confidence))
         : 0.5;
-      return { corners, confidence };
-    } catch {
+      return { corners, confidence, error: null };
+    } catch (error) {
+      lastError = error;
       continue;
     }
   }
-  return null;
+  const message = lastError instanceof Error ? lastError.message : "Unknown error.";
+  console.error("[omr-align] detectSheetCorners failed for every model attempt:", lastError);
+  return { corners: null, confidence: 0, error: `AI corner detection failed: ${message}` };
 }
 
 function distance(a: NormalizedPoint, b: NormalizedPoint) {
@@ -120,13 +133,14 @@ async function fallbackResize(
   geometry: OmrTemplateGeometry,
   detectedCorners: TemplateCorners | null,
   confidence: number,
+  issue: string,
 ): Promise<AlignResult> {
   const resized = await sharp(imageBuffer)
     .rotate()
     .resize(geometry.canvasWidth, geometry.canvasHeight, { fit: "fill" })
     .png()
     .toBuffer();
-  return { aligned: resized, alignmentConfidence: confidence, detectedCorners };
+  return { aligned: resized, alignmentConfidence: confidence, detectedCorners, issue };
 }
 
 /**
@@ -152,8 +166,11 @@ export async function alignToTemplate(
   const width = meta.width || 0;
   const height = meta.height || 0;
 
-  if (!detection || !width || !height) {
-    return fallbackResize(oriented, geometry, null, 0.2);
+  if (!width || !height) {
+    return fallbackResize(oriented, geometry, null, 0.1, "Could not read the uploaded image's dimensions.");
+  }
+  if (!detection.corners) {
+    return fallbackResize(oriented, geometry, null, 0.2, detection.error);
   }
 
   const source = detection.corners;
@@ -175,7 +192,13 @@ export async function alignToTemplate(
   if (Math.abs(tiltDegrees) > 20) {
     // Implausible tilt almost certainly means bad corner detection --
     // don't apply a wild rotation, fall back instead.
-    return fallbackResize(oriented, geometry, source, Math.min(0.25, detection.confidence));
+    return fallbackResize(
+      oriented,
+      geometry,
+      source,
+      Math.min(0.25, detection.confidence),
+      `AI detected an implausible sheet tilt (${tiltDegrees.toFixed(1)}°) -- likely bad corner detection. Used an unaligned fallback crop; verify this result manually.`,
+    );
   }
 
   const center = { x: width / 2, y: height / 2 };
@@ -211,13 +234,25 @@ export async function alignToTemplate(
   const targetHeightSpan = distance(targetPixels.tl, targetPixels.bl);
 
   if (!rotatedWidthSpan || !rotatedHeightSpan) {
-    return fallbackResize(oriented, geometry, source, Math.min(0.25, detection.confidence));
+    return fallbackResize(
+      oriented,
+      geometry,
+      source,
+      Math.min(0.25, detection.confidence),
+      "AI detected degenerate (overlapping) corner points. Used an unaligned fallback crop; verify this result manually.",
+    );
   }
 
   const scaleX = targetWidthSpan / rotatedWidthSpan;
   const scaleY = targetHeightSpan / rotatedHeightSpan;
   if (!Number.isFinite(scaleX) || !Number.isFinite(scaleY) || scaleX < 0.15 || scaleX > 8 || scaleY < 0.15 || scaleY > 8) {
-    return fallbackResize(oriented, geometry, source, Math.min(0.25, detection.confidence));
+    return fallbackResize(
+      oriented,
+      geometry,
+      source,
+      Math.min(0.25, detection.confidence),
+      "AI-detected corners implied an implausible scale factor. Used an unaligned fallback crop; verify this result manually.",
+    );
   }
 
   const scaledWidth = Math.max(1, Math.round(rotatedWidth * scaleX));
@@ -257,8 +292,19 @@ export async function alignToTemplate(
       aligned: rotated,
       alignmentConfidence: detection.confidence,
       detectedCorners: source,
+      issue:
+        detection.confidence < 0.5
+          ? `AI detected the sheet's corners with low confidence (${detection.confidence.toFixed(2)}) -- the photo may be blurry, tilted, or partially out of frame. Verify this result manually.`
+          : null,
     };
-  } catch {
-    return fallbackResize(oriented, geometry, source, Math.min(0.3, detection.confidence));
+  } catch (error) {
+    console.error("[omr-align] Final sharp warp step failed:", error);
+    return fallbackResize(
+      oriented,
+      geometry,
+      source,
+      Math.min(0.3, detection.confidence),
+      "Image processing failed while warping the sheet to the template canvas. Used an unaligned fallback crop; verify this result manually.",
+    );
   }
 }

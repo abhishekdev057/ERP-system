@@ -193,14 +193,30 @@ export function OmrWorkspace() {
     }
   };
 
-  useEffect(() => {
-    void load(false);
-    fetch("/api/operations/omr/templates")
+  const loadPickerTemplates = () => {
+    fetch("/api/operations/omr/templates", { cache: "no-store" })
       .then((response) => response.json())
       .then((data) => setPickerTemplates(Array.isArray(data.templates) ? data.templates : []))
       .catch(() => undefined);
+  };
+
+  useEffect(() => {
+    void load(false);
+    loadPickerTemplates();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Re-fetch whenever the workflow list or the "new workflow" form become
+  // visible again, so a template created/marked-ready in the Templates
+  // editor shows up in the picker immediately -- no manual page reload.
+  useEffect(() => {
+    if (view === "tests") loadPickerTemplates();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view]);
+  useEffect(() => {
+    if (showCreate) loadPickerTemplates();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showCreate]);
 
   useEffect(() => () => previewUrls.current.forEach((url) => URL.revokeObjectURL(url)), []);
 

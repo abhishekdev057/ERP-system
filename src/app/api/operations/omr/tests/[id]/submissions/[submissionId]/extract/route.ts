@@ -93,22 +93,31 @@ function normalizeAnswers(value: unknown) {
 }
 
 async function extractSelectedPages(
-  pdfBytes: Uint8Array,
+  sourceBytes: Uint8Array,
+  mimeType: string,
   sourcePages: number[],
   formatPrompt: string,
   expectedQuestions: number,
 ) {
-  const source = await PDFDocument.load(pdfBytes);
-  const selected = await PDFDocument.create();
-  const copied = await selected.copyPages(source, sourcePages.map((page) => page - 1));
-  copied.forEach((page) => selected.addPage(page));
-  const selectedBytes = await selected.save();
+  const isImage = mimeType.startsWith("image/");
+  // Photographed sheets (JPG/PNG/WEBP) are always a single page -- only
+  // multi-page PDFs need splitting down to the requested pages first.
+  let inlineMimeType = mimeType;
+  let inlineBytes: Uint8Array = sourceBytes;
+  if (!isImage) {
+    const source = await PDFDocument.load(sourceBytes);
+    const selected = await PDFDocument.create();
+    const copied = await selected.copyPages(source, sourcePages.map((page) => page - 1));
+    copied.forEach((page) => selected.addPage(page));
+    inlineBytes = await selected.save();
+    inlineMimeType = "application/pdf";
+  }
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error("GEMINI_API_KEY is not configured for OMR extraction.");
 
   const prompt = `
-You are a forensic OMR and document-page reader. Inspect every supplied PDF page independently.
-The supplied PDF pages map, in order, to original source page numbers: ${sourcePages.join(", ")}.
+You are a forensic OMR and document-page reader. Inspect every supplied ${isImage ? "photographed page image" : "PDF page"} independently.
+The supplied ${isImage ? "image maps to" : "PDF pages map, in order, to"} original source page number${sourcePages.length === 1 ? "" : "s"}: ${sourcePages.join(", ")}.
 
 OMR FORMAT
 ${formatPrompt}
@@ -147,7 +156,7 @@ Rules:
       });
       const result = await model.generateContent([
         prompt,
-        { inlineData: { mimeType: "application/pdf", data: Buffer.from(selectedBytes).toString("base64") } },
+        { inlineData: { mimeType: inlineMimeType, data: Buffer.from(inlineBytes).toString("base64") } },
       ]);
       const parsed = parseGeminiJson<{ pages?: ExtractedPage[] }>((await result.response).text());
       if (Array.isArray(parsed.pages)) return parsed.pages;
@@ -182,7 +191,10 @@ async function extractSelectedPagesWithTemplate(
           pageNumber: sourcePageNumber,
           targetLongEdge: Math.max(template.geometry.canvasWidth, template.geometry.canvasHeight),
         });
-        const { aligned, alignmentConfidence } = await alignToTemplate(rendered, template.geometry);
+        const { aligned, alignmentConfidence, issue: alignmentIssue } = await alignToTemplate(
+          rendered,
+          template.geometry,
+        );
         const raw = await decodeGreyscale(aligned);
 
         const [rollNumber, testId, answerGrid, textFields] = await Promise.all([
@@ -221,7 +233,7 @@ async function extractSelectedPagesWithTemplate(
           (answer) => answer.status === "multiple" || answer.status === "ambiguous",
         );
         const notesParts = [
-          alignmentConfidence < 0.5 ? "Low-confidence sheet alignment; verify manually." : "",
+          alignmentIssue || "",
           rollNumber.confidence < 1 ? "One or more roll number bubbles were blank or unclear." : "",
           flaggedAnswers.length
             ? `${flaggedAnswers.length} answer(s) need review (multiple/ambiguous marks): ${flaggedAnswers
@@ -292,6 +304,7 @@ export async function POST(
       ? await extractSelectedPagesWithTemplate(pdf, submission.mimeType, pages, normalizedTemplate)
       : await extractSelectedPages(
           pdf,
+          submission.mimeType,
           pages,
           omrFormatPrompt(normalizeOmrFormat(submission.test.formatDefinition)),
           submission.test.totalQuestions,

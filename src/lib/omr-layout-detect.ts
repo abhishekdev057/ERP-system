@@ -67,7 +67,12 @@ export async function detectOmrLayout(imageBuffer: Buffer): Promise<DraftOmrLayo
 
       const rollNumberRegion = normalizeDigitGridRegion(parsed.rollNumberRegion);
       const answersRegion = normalizeAnswerGridRegion(parsed.answersRegion);
-      if (!rollNumberRegion || !answersRegion) continue;
+      if (!rollNumberRegion || !answersRegion) {
+        console.error(
+          `[omr-layout-detect] Model ${modelName} returned an unusable layout draft (missing/invalid roll number or answers region).`,
+        );
+        continue;
+      }
 
       return {
         corners: normalizeTemplateCorners(parsed.corners) || DEFAULT_TEMPLATE_CORNERS,
@@ -76,7 +81,8 @@ export async function detectOmrLayout(imageBuffer: Buffer): Promise<DraftOmrLayo
         textFields: normalizeTextFields(parsed.textFields),
         answersRegion,
       };
-    } catch {
+    } catch (error) {
+      console.error(`[omr-layout-detect] detectOmrLayout failed for model ${modelName}:`, error);
       continue;
     }
   }
