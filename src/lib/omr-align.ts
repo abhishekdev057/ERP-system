@@ -1,11 +1,6 @@
 import "server-only";
 import sharp from "sharp";
-import { GoogleGenerativeAI } from "@google/generative-ai";
-import {
-  GEMINI_TEXT_FALLBACK_MODEL,
-  GEMINI_TEXT_MODEL,
-  parseGeminiJson,
-} from "@/lib/gemini-policy";
+import { decodeGreyscale, type RawGreyscale } from "@/lib/omr-bubbles";
 
 export type NormalizedPoint = { x: number; y: number };
 export type TemplateCorners = {
@@ -35,75 +30,188 @@ function clampFraction(value: number) {
   return Math.max(0, Math.min(1, value));
 }
 
-function normalizeCorners(value: unknown): TemplateCorners | null {
-  if (!value || typeof value !== "object") return null;
-  const record = value as Partial<Record<keyof TemplateCorners, { x?: unknown; y?: unknown }>>;
-  const result: Partial<TemplateCorners> = {};
-  for (const key of CORNER_KEYS) {
-    const point = record[key];
-    const x = Number(point?.x);
-    const y = Number(point?.y);
-    if (!Number.isFinite(x) || !Number.isFinite(y) || x < -0.08 || x > 1.08 || y < -0.08 || y > 1.08) {
-      return null;
-    }
-    result[key] = { x: clampFraction(x), y: clampFraction(y) };
-  }
-  return result as TemplateCorners;
-}
-
-/**
- * Locates the 4 corner alignment markers on a scanned OMR sheet via a
- * small, single-purpose Gemini vision call. This is the one place AI
- * vision is used for geometry -- a one-shot structural lookup, not the
- * repeated bubble-by-bubble reading that makes whole-page AI extraction
- * unreliable.
- */
 export type CornerDetectionResult =
   | { corners: TemplateCorners; confidence: number; error: null }
   | { corners: null; confidence: 0; error: string };
 
-export async function detectSheetCorners(imageBuffer: Buffer): Promise<CornerDetectionResult> {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    return { corners: null, confidence: 0, error: "GEMINI_API_KEY is not configured." };
-  }
+// Corner registration marks are searched for only within this fraction of
+// the image's width/height at each of the 4 corners -- markers are, by
+// design, placed right at the sheet's physical corner, so this stays
+// generous without risking picking up unrelated content from the middle
+// of the sheet.
+const CORNER_SEARCH_FRACTION = 0.3;
+const DARK_LUMA_THRESHOLD = 150;
+const MIN_BLOB_DIMENSION_FRACTION = 0.006;
+const MAX_BLOB_DIMENSION_FRACTION = 0.09;
+const MIN_FILL_DENSITY = 0.45;
+const MAX_ASPECT_RATIO = 2.2;
 
-  const prompt = `You are locating the 4 solid corner alignment markers printed on an OMR answer sheet (small filled squares/marks near each of the 4 corners of the sheet's outer printed border). Return strict JSON only, no prose:
-{"corners": {"tl": {"x":0.0,"y":0.0}, "tr": {"x":0.0,"y":0.0}, "bl": {"x":0.0,"y":0.0}, "br": {"x":0.0,"y":0.0}}, "confidence": 0.0}
-Coordinates are fractions of the image width/height, from 0 to 1 (x from the left edge, y from the top edge). tl/tr/bl/br are the top-left, top-right, bottom-left, bottom-right corner markers. If a marker is not clearly visible, estimate the sheet's printed border corner instead and lower confidence. confidence is 0 to 1 for how certain all 4 points are accurate.`;
+type PixelBlob = { minX: number; minY: number; maxX: number; maxY: number; pixelCount: number };
+type PixelRect = { left: number; top: number; width: number; height: number };
+type PixelPoint = { x: number; y: number };
 
-  const genAI = new GoogleGenerativeAI(apiKey);
-  let lastError: unknown = null;
-  for (const modelName of Array.from(new Set([GEMINI_TEXT_MODEL, GEMINI_TEXT_FALLBACK_MODEL]))) {
-    try {
-      const model = genAI.getGenerativeModel({
-        model: modelName,
-        generationConfig: { temperature: 0, responseMimeType: "application/json" },
-      });
-      const result = await model.generateContent([
-        prompt,
-        { inlineData: { mimeType: "image/png", data: imageBuffer.toString("base64") } },
-      ]);
-      const parsed = parseGeminiJson<{ corners?: unknown; confidence?: number }>(
-        (await result.response).text(),
-      );
-      const corners = normalizeCorners(parsed.corners);
-      if (!corners) {
-        lastError = new Error("Gemini returned implausible corner coordinates.");
-        continue;
+function findDarkBlobsInRegion(raw: RawGreyscale, region: PixelRect): PixelBlob[] {
+  const left = Math.max(0, Math.round(region.left));
+  const top = Math.max(0, Math.round(region.top));
+  const right = Math.min(raw.width, Math.round(region.left + region.width));
+  const bottom = Math.min(raw.height, Math.round(region.top + region.height));
+  const regionWidth = right - left;
+  const regionHeight = bottom - top;
+  if (regionWidth <= 0 || regionHeight <= 0) return [];
+
+  const isDark = (x: number, y: number) => raw.data[y * raw.width + x] < DARK_LUMA_THRESHOLD;
+  const visited = new Uint8Array(regionWidth * regionHeight);
+  const blobs: PixelBlob[] = [];
+  const stack: number[] = [];
+
+  for (let ry = 0; ry < regionHeight; ry += 1) {
+    for (let rx = 0; rx < regionWidth; rx += 1) {
+      const startIdx = ry * regionWidth + rx;
+      if (visited[startIdx]) continue;
+      visited[startIdx] = 1;
+      if (!isDark(left + rx, top + ry)) continue;
+
+      let minX = left + rx;
+      let maxX = left + rx;
+      let minY = top + ry;
+      let maxY = top + ry;
+      let pixelCount = 0;
+      stack.length = 0;
+      stack.push(startIdx);
+
+      while (stack.length) {
+        const idx = stack.pop() as number;
+        const cy = Math.floor(idx / regionWidth);
+        const cx = idx - cy * regionWidth;
+        const gx = left + cx;
+        const gy = top + cy;
+        pixelCount += 1;
+        if (gx < minX) minX = gx;
+        if (gx > maxX) maxX = gx;
+        if (gy < minY) minY = gy;
+        if (gy > maxY) maxY = gy;
+
+        const neighbors: Array<[number, number]> = [
+          [cx - 1, cy],
+          [cx + 1, cy],
+          [cx, cy - 1],
+          [cx, cy + 1],
+        ];
+        for (const [nx, ny] of neighbors) {
+          if (nx < 0 || nx >= regionWidth || ny < 0 || ny >= regionHeight) continue;
+          const nIdx = ny * regionWidth + nx;
+          if (visited[nIdx]) continue;
+          visited[nIdx] = 1;
+          if (!isDark(left + nx, top + ny)) continue;
+          stack.push(nIdx);
+        }
       }
-      const confidence = Number.isFinite(Number(parsed.confidence))
-        ? clampFraction(Number(parsed.confidence))
-        : 0.5;
-      return { corners, confidence, error: null };
-    } catch (error) {
-      lastError = error;
-      continue;
+
+      blobs.push({ minX, minY, maxX, maxY, pixelCount });
     }
   }
-  const message = lastError instanceof Error ? lastError.message : "Unknown error.";
-  console.error("[omr-align] detectSheetCorners failed for every model attempt:", lastError);
-  return { corners: null, confidence: 0, error: `AI corner detection failed: ${message}` };
+  return blobs;
+}
+
+function pickCornerBlob(raw: RawGreyscale, blobs: PixelBlob[], anchor: PixelPoint): PixelPoint | null {
+  const minDim = Math.min(raw.width, raw.height) * MIN_BLOB_DIMENSION_FRACTION;
+  const maxDim = Math.min(raw.width, raw.height) * MAX_BLOB_DIMENSION_FRACTION;
+  const candidates = blobs.filter((blob) => {
+    const w = blob.maxX - blob.minX + 1;
+    const h = blob.maxY - blob.minY + 1;
+    if (w < minDim || h < minDim || w > maxDim || h > maxDim) return false;
+    const aspect = Math.max(w, h) / Math.max(1, Math.min(w, h));
+    if (aspect > MAX_ASPECT_RATIO) return false;
+    const density = blob.pixelCount / (w * h);
+    return density >= MIN_FILL_DENSITY;
+  });
+  if (!candidates.length) return null;
+
+  // Registration marks sit right at the sheet's physical corner by
+  // design (that's their purpose); prefer whichever qualifying blob is
+  // closest to the image's true corner over larger but more inset shapes
+  // (a logo, a header box, etc).
+  candidates.sort((a, b) => {
+    const centerA = { x: (a.minX + a.maxX) / 2, y: (a.minY + a.maxY) / 2 };
+    const centerB = { x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 2 };
+    return Math.hypot(centerA.x - anchor.x, centerA.y - anchor.y) - Math.hypot(centerB.x - anchor.x, centerB.y - anchor.y);
+  });
+  const best = candidates[0];
+  return { x: (best.minX + best.maxX) / 2, y: (best.minY + best.maxY) / 2 };
+}
+
+// For a rectangle (or a mild affine-tilted parallelogram), diagonals
+// bisect each other: tl + br = tr + bl. So any single missing corner can
+// be recovered from the other three once at least 3 are confidently
+// detected.
+const CORNER_EXTRAPOLATION: Record<keyof TemplateCorners, [keyof TemplateCorners, keyof TemplateCorners, keyof TemplateCorners]> = {
+  tl: ["tr", "bl", "br"],
+  tr: ["tl", "br", "bl"],
+  bl: ["tl", "br", "tr"],
+  br: ["tr", "bl", "tl"],
+};
+
+/**
+ * Locates the 4 corner registration marks on a scanned OMR sheet via
+ * deterministic pixel analysis -- no AI call, no network dependency, no
+ * quota/billing risk. Registration marks are solid, squarish, high-
+ * contrast blobs placed right at the sheet's physical corners by design
+ * (that's their whole purpose), which a search-region-scoped connected-
+ * component scan finds reliably without needing to know the marker's
+ * exact color or the sheet's specific layout.
+ */
+export async function detectSheetCorners(imageBuffer: Buffer): Promise<CornerDetectionResult> {
+  const raw = await decodeGreyscale(imageBuffer);
+  if (!raw.width || !raw.height) {
+    return { corners: null, confidence: 0, error: "Could not read the image's pixel dimensions." };
+  }
+
+  const regionWidth = raw.width * CORNER_SEARCH_FRACTION;
+  const regionHeight = raw.height * CORNER_SEARCH_FRACTION;
+  const regions: Record<keyof TemplateCorners, PixelRect> = {
+    tl: { left: 0, top: 0, width: regionWidth, height: regionHeight },
+    tr: { left: raw.width - regionWidth, top: 0, width: regionWidth, height: regionHeight },
+    bl: { left: 0, top: raw.height - regionHeight, width: regionWidth, height: regionHeight },
+    br: { left: raw.width - regionWidth, top: raw.height - regionHeight, width: regionWidth, height: regionHeight },
+  };
+  const anchors: Record<keyof TemplateCorners, PixelPoint> = {
+    tl: { x: 0, y: 0 },
+    tr: { x: raw.width, y: 0 },
+    bl: { x: 0, y: raw.height },
+    br: { x: raw.width, y: raw.height },
+  };
+
+  const foundPixels: Partial<Record<keyof TemplateCorners, PixelPoint>> = {};
+  for (const key of CORNER_KEYS) {
+    const blobs = findDarkBlobsInRegion(raw, regions[key]);
+    const blob = pickCornerBlob(raw, blobs, anchors[key]);
+    if (blob) foundPixels[key] = blob;
+  }
+
+  const foundKeys = CORNER_KEYS.filter((key) => foundPixels[key]);
+  if (foundKeys.length === 4) {
+    const corners = Object.fromEntries(
+      CORNER_KEYS.map((key) => [key, { x: foundPixels[key]!.x / raw.width, y: foundPixels[key]!.y / raw.height }]),
+    ) as TemplateCorners;
+    return { corners, confidence: 0.9, error: null };
+  }
+  if (foundKeys.length === 3) {
+    const missing = CORNER_KEYS.find((key) => !foundPixels[key])!;
+    const [a, b, c] = CORNER_EXTRAPOLATION[missing];
+    const extrapolated: PixelPoint = {
+      x: foundPixels[a]!.x + foundPixels[b]!.x - foundPixels[c]!.x,
+      y: foundPixels[a]!.y + foundPixels[b]!.y - foundPixels[c]!.y,
+    };
+    foundPixels[missing] = extrapolated;
+    const corners = Object.fromEntries(
+      CORNER_KEYS.map((key) => [key, { x: foundPixels[key]!.x / raw.width, y: foundPixels[key]!.y / raw.height }]),
+    ) as TemplateCorners;
+    return { corners, confidence: 0.6, error: null };
+  }
+
+  const message = `Local corner detection found only ${foundKeys.length}/4 sheet registration marks (${foundKeys.join(", ") || "none"}) -- the photo may be poorly lit, cropped, low-contrast, or the markers are not visible.`;
+  console.error(`[omr-align] ${message}`);
+  return { corners: null, confidence: 0, error: message };
 }
 
 function distance(a: NormalizedPoint, b: NormalizedPoint) {
