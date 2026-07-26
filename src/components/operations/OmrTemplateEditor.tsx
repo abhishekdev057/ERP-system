@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Loader2, Plus, Save, Trash2, Upload } from "lucide-react";
+import { ArrowLeft, Crosshair, Loader2, Plus, Save, Trash2, Upload } from "lucide-react";
 import toast from "react-hot-toast";
 
 type RegionOfInterest = { x1: number; y1: number; x2: number; y2: number };
@@ -297,6 +297,25 @@ export function OmrTemplateEditor({ onBack }: { onBack: () => void }) {
     }
   };
 
+  const [redetecting, setRedetecting] = useState(false);
+  const redetectCorners = async () => {
+    if (!template) return;
+    setRedetecting(true);
+    try {
+      const response = await fetch(`/api/operations/omr/templates/${template.id}/redetect-corners`, {
+        method: "POST",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Failed to re-detect corners");
+      setTemplate((current) => (current ? { ...current, corners: data.template.corners } : current));
+      toast.success(`Corners re-detected (confidence ${Math.round((data.confidence || 0) * 100)}%) — review and save.`);
+    } catch (error: any) {
+      toast.error(error.message || "Failed to re-detect corners");
+    } finally {
+      setRedetecting(false);
+    }
+  };
+
   const saveTemplate = async (statusOverride?: "DRAFT" | "READY") => {
     if (!template) return;
     setSaving(true);
@@ -424,6 +443,15 @@ export function OmrTemplateEditor({ onBack }: { onBack: () => void }) {
                     value={template.name}
                     onChange={(event) => setTemplate({ ...template, name: event.target.value })}
                   />
+                  <button
+                    type="button"
+                    className="btn btn-secondary text-xs"
+                    disabled={redetecting}
+                    title="Re-measure the 4 corner markers on this sample photo -- fixes misalignment if bubble reads on real sheets come back mostly blank"
+                    onClick={() => void redetectCorners()}
+                  >
+                    {redetecting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Crosshair className="h-3.5 w-3.5" />} Re-detect corners
+                  </button>
                   <button type="button" className="btn btn-secondary text-xs" disabled={saving} onClick={() => void saveTemplate()}>
                     <Save className="h-3.5 w-3.5" /> Save
                   </button>

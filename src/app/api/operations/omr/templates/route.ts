@@ -6,6 +6,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { enforceToolAccess } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import { detectOmrLayout } from "@/lib/omr-layout-detect";
+import { detectSheetCorners } from "@/lib/omr-align";
 import { DEFAULT_TEMPLATE_CORNERS } from "@/lib/omr-template";
 
 export const dynamic = "force-dynamic";
@@ -94,6 +95,21 @@ export async function POST(request: NextRequest) {
     const sampleImageUrl = `/uploads/omr-templates/${fileName}`;
 
     const draft = (await detectOmrLayout(normalized)) || buildFallbackDraft();
+
+    // The template's `corners` are the reference every future submission
+    // gets warped onto -- they must be the exact measured position of the
+    // registration marks in THIS sample image, not an AI guess or a
+    // generic default, or every later submission (aligned precisely via
+    // the same local detector) will be systematically misaligned against
+    // an inaccurate target. Always prefer a fresh local detection here.
+    const sampleCorners = await detectSheetCorners(normalized);
+    if (sampleCorners.corners) {
+      draft.corners = sampleCorners.corners;
+    } else {
+      console.error(
+        `[omr-templates] Could not locally detect corner markers on the calibration sample; falling back to AI-drafted/default corners: ${sampleCorners.error}`,
+      );
+    }
 
     const template = await prisma.omrTemplate.create({
       data: {
