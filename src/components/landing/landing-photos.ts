@@ -2,11 +2,11 @@
 // Shared between the server page (which checks which files exist on disk) and
 // the client landing component (which falls back to crafted scenes otherwise).
 export const LANDING_PHOTO_FILES = [
-    "hero-classroom.webp",
-    "feature-media.webp",
-    "feature-students.webp",
-    "feature-publish.webp",
-    "cta-evening.webp",
+    "hero-command-center.webp",
+    "connected-campus.webp",
+    "omr-call-operations.webp",
+    "content-network.webp",
+    "campus-blue-hour.webp",
 ] as const;
 
 export type LandingPhotoFile = (typeof LANDING_PHOTO_FILES)[number];
