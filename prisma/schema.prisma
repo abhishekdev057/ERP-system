@@ -1167,3 +1167,32 @@ model SyncFlow {
   @@index([projectId])
   @@map("sync_flows")
 }
+
+// Platform-level ops/DevOps bot (deploy + server health alerts) — distinct
+// from TelegramConnection/TelegramTarget above, which is the user-facing
+// per-organization Telegram *channel publishing* feature and its own bot
+// token. Anyone who sends /start to the ops bot gets added here.
+model OpsTelegramSubscriber {
+  id        String    @id @default(cuid())
+  chatId    String    @unique
+  username  String?
+  firstName String?
+  lastName  String?
+  isActive  Boolean   @default(true)
+  startedAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@map("ops_telegram_subscribers")
+}
+
+// Singleton row (id is always "singleton") tracking when the last routine
+// status report and each threshold alert were sent, so the health-check
+// cron doesn't spam the same issue every 15 minutes.
+model OpsTelegramAlertState {
+  id                  String    @id @default("singleton")
+  lastRoutineReportAt DateTime?
+  lastAlertSentAt     Json      @default("{}")
+  updatedAt           DateTime  @updatedAt
+
+  @@map("ops_telegram_alert_state")
+}

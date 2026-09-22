@@ -93,11 +93,29 @@ jobs:
           GIT_SHA: ${{ github.sha }}
         run: |
           ssh -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" bash -s << 'ENDSSH'
-            set -euo pipefail
+            set -Eeuo pipefail
 
             APP_DIR="${{ secrets.VPS_APP_DIR }}"
             APP_NAME="nexora-app"
             GIT_SHA="${{ github.sha }}"
+            OPS_TELEGRAM_BOT_TOKEN="${{ secrets.OPS_TELEGRAM_BOT_TOKEN }}"
+            OPS_TELEGRAM_WEBHOOK_SECRET="${{ secrets.OPS_TELEGRAM_WEBHOOK_SECRET }}"
+            OPS_TELEGRAM_HEALTHCHECK_SECRET="${{ secrets.OPS_TELEGRAM_HEALTHCHECK_SECRET }}"
+
+            # Best-effort deploy-failure alert — fires for any failing command
+            # below (install/db-push/build/pm2 reload). Requires node_modules
+            # to already exist from a prior successful deploy; on the very
+            # first deploy a failure before "yarn install" finishes won't have
+            # a working notify script yet.
+            notify_failure() {
+              local exit_code=$?
+              cd "$APP_DIR" 2>/dev/null || true
+              OPS_TELEGRAM_BOT_TOKEN="$OPS_TELEGRAM_BOT_TOKEN" node scripts/telegram-notify.mjs "❌ <b>Nexora deploy FAILED</b>
+Commit: ${GIT_SHA:0:7}
+Exit code: ${exit_code} — check GitHub Actions logs." 2>/dev/null || true
+              exit "$exit_code"
+            }
+            trap notify_failure ERR
 
             echo ""
             echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
@@ -113,10 +131,26 @@ jobs:
 
             # ── Pull latest code ──
             echo ""
-            echo "==> [1/6] Pulling latest code..."
+            echo "==> [1/7] Pulling latest code..."
             git fetch origin main
             git reset --hard origin/main
             echo "    Commit: $(git log -1 --format='%h %s')"
+
+            # ── Sync ops secrets into .env (idempotent upsert, leaves everything else untouched) ──
+            echo ""
+            echo "==> [2/7] Syncing ops secrets..."
+            upsert_env() {
+              local key="$1" value="$2"
+              [ -z "$value" ] && return 0
+              if grep -q "^${key}=" .env 2>/dev/null; then
+                sed -i "s|^${key}=.*|${key}=${value}|" .env
+              else
+                echo "${key}=${value}" >> .env
+              fi
+            }
+            upsert_env "OPS_TELEGRAM_BOT_TOKEN" "$OPS_TELEGRAM_BOT_TOKEN"
+            upsert_env "OPS_TELEGRAM_WEBHOOK_SECRET" "$OPS_TELEGRAM_WEBHOOK_SECRET"
+            upsert_env "OPS_TELEGRAM_HEALTHCHECK_SECRET" "$OPS_TELEGRAM_HEALTHCHECK_SECRET"
 
             # ── Ensure Node 22 is installed ──
             CURRENT_NODE=$(node -v | cut -d 'v' -f 2 | cut -d '.' -f 1)
@@ -131,7 +165,7 @@ jobs:
 
             # ── Install dependencies (yarn applies patches via postinstall) ──
             echo ""
-            echo "==> [2/6] Installing dependencies..."
+            echo "==> [3/7] Installing dependencies..."
             if ! command -v yarn >/dev/null 2>&1; then
               echo "    Yarn not found, installing globally..."
               sudo npm install -g yarn
@@ -140,17 +174,17 @@ jobs:
 
             # ── Prisma schema sync ──
             echo ""
-            echo "==> [3/6] Syncing Prisma schema..."
+            echo "==> [4/7] Syncing Prisma schema..."
             yarn db:push
 
             # ── Build ──
             echo ""
-            echo "==> [4/6] Building production app..."
+            echo "==> [5/7] Building production app..."
             NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 yarn build
 
             # ── Reload PM2 (zero-downtime graceful reload) ──
             echo ""
-            echo "==> [5/6] Reloading PM2..."
+            echo "==> [6/7] Reloading PM2..."
             if pm2 describe "$APP_NAME" > /dev/null 2>&1; then
               pm2 startOrGracefulReload ecosystem.config.cjs --only "$APP_NAME" --update-env
             else
@@ -158,8 +192,36 @@ jobs:
             fi
             pm2 save
 
+            # ── Ensure the ops-bot health-check cron job exists ──
+            echo ""
+            echo "==> [7/7] Ensuring health-check cron job..."
+            if [ -n "$OPS_TELEGRAM_HEALTHCHECK_SECRET" ]; then
+              CRON_MARKER="# nexora-ops-telegram-health-check"
+              CRON_LINE="*/15 * * * * curl -fsS -X POST https://nexora.sigmafusion.in/api/ops/telegram/health-check -H \"x-cron-secret: ${OPS_TELEGRAM_HEALTHCHECK_SECRET}\" >/dev/null 2>&1 ${CRON_MARKER}"
+              ( crontab -l 2>/dev/null | grep -v -F "$CRON_MARKER" ; echo "$CRON_LINE" ) | crontab -
+            fi
+
             echo ""
             echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
             echo "  ✅ Deploy complete!"
             echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+
+            OPS_TELEGRAM_BOT_TOKEN="$OPS_TELEGRAM_BOT_TOKEN" node scripts/telegram-notify.mjs "✅ <b>Nexora deployed</b>
+Commit: ${GIT_SHA:0:7} — $(git log -1 --format='%s' | head -c 200)
+$(date '+%Y-%m-%d %H:%M:%S %Z')" || true
           ENDSSH
+
+      - name: Register ops bot Telegram webhook
+        if: ${{ success() }}
+        env:
+          OPS_TELEGRAM_BOT_TOKEN: ${{ secrets.OPS_TELEGRAM_BOT_TOKEN }}
+          OPS_TELEGRAM_WEBHOOK_SECRET: ${{ secrets.OPS_TELEGRAM_WEBHOOK_SECRET }}
+        run: |
+          if [ -n "$OPS_TELEGRAM_BOT_TOKEN" ] && [ -n "$OPS_TELEGRAM_WEBHOOK_SECRET" ]; then
+            curl -fsS -X POST "https://api.telegram.org/bot${OPS_TELEGRAM_BOT_TOKEN}/setWebhook" \
+              -d "url=https://nexora.sigmafusion.in/api/ops/telegram/webhook" \
+              -d "secret_token=${OPS_TELEGRAM_WEBHOOK_SECRET}" \
+              -d 'allowed_updates=["message"]'
+          else
+            echo "Ops Telegram secrets not configured — skipping webhook registration."
+          fi
