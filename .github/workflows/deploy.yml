@@ -110,9 +110,9 @@ jobs:
             notify_failure() {
               local exit_code=$?
               cd "$APP_DIR" 2>/dev/null || true
-              OPS_TELEGRAM_BOT_TOKEN="$OPS_TELEGRAM_BOT_TOKEN" node scripts/telegram-notify.mjs "❌ <b>Nexora deploy FAILED</b>
-Commit: ${GIT_SHA:0:7}
-Exit code: ${exit_code} — check GitHub Actions logs." 2>/dev/null || true
+              local failure_msg
+              failure_msg=$'❌ <b>Nexora deploy FAILED</b>\nCommit: '"${GIT_SHA:0:7}"$'\nExit code: '"${exit_code}"$' — check GitHub Actions logs.'
+              OPS_TELEGRAM_BOT_TOKEN="$OPS_TELEGRAM_BOT_TOKEN" node scripts/telegram-notify.mjs "$failure_msg" 2>/dev/null || true
               exit "$exit_code"
             }
             trap notify_failure ERR
@@ -206,9 +206,8 @@ Exit code: ${exit_code} — check GitHub Actions logs." 2>/dev/null || true
             echo "  ✅ Deploy complete!"
             echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
-            OPS_TELEGRAM_BOT_TOKEN="$OPS_TELEGRAM_BOT_TOKEN" node scripts/telegram-notify.mjs "✅ <b>Nexora deployed</b>
-Commit: ${GIT_SHA:0:7} — $(git log -1 --format='%s' | head -c 200)
-$(date '+%Y-%m-%d %H:%M:%S %Z')" || true
+            success_msg=$'✅ <b>Nexora deployed</b>\nCommit: '"${GIT_SHA:0:7}"$' — '"$(git log -1 --format='%s' | head -c 200)"$'\n'"$(date '+%Y-%m-%d %H:%M:%S %Z')"
+            OPS_TELEGRAM_BOT_TOKEN="$OPS_TELEGRAM_BOT_TOKEN" node scripts/telegram-notify.mjs "$success_msg" || true
           ENDSSH
 
       - name: Register ops bot Telegram webhook
