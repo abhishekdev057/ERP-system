@@ -1249,7 +1249,21 @@ function renumberExtractedQuestions(questions: ExtractedQuestion[]): ExtractedQu
 
 export async function POST(req: NextRequest) {
     try {
-        await enforceToolAccess("pdf-to-pdf");
+        // The document-extraction job service calls this route from the
+        // server itself (a loopback hop, see pdf-extraction-job-service.ts)
+        // for a user whose access was already verified once when the job was
+        // queued. That internal call authenticates via a shared secret
+        // instead of re-checking the relayed session cookie, which was
+        // fragile across the internal HTTP hop and intermittently failed
+        // with "Unauthorized". Any direct external call still requires a
+        // real, authorized session.
+        const internalSecret = process.env.INTERNAL_API_SECRET;
+        const isTrustedInternalCall =
+            Boolean(internalSecret) && req.headers.get("x-internal-secret") === internalSecret;
+
+        if (!isTrustedInternalCall) {
+            await enforceToolAccess("pdf-to-pdf");
+        }
 
         const apiKey = process.env.GEMINI_API_KEY;
         if (!apiKey) {

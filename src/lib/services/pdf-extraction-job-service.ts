@@ -717,11 +717,26 @@ async function runDocumentExtractionJob(context: JobContext) {
             const controller = new AbortController();
             registerAbortController(documentId, controller);
 
+            // The caller already ran enforceToolAccess("pdf-to-pdf") for the
+            // real user before queuing this job — this loopback call is our
+            // own trusted server re-invoking its own route, not a fresh user
+            // request. Re-authenticating it by relaying the original cookie
+            // across an internal HTTP hop was fragile (session/cookie
+            // handling differs for a request that never actually goes
+            // through the public domain) and intermittently failed with
+            // "Unauthorized". Use a shared internal secret instead; the
+            // cookie is still forwarded as a harmless fallback.
+            const internalHeaders: Record<string, string> = {};
+            if (cookieHeader) internalHeaders.cookie = cookieHeader;
+            if (process.env.INTERNAL_API_SECRET) {
+                internalHeaders["x-internal-secret"] = process.env.INTERNAL_API_SECRET;
+            }
+
             let response: Response;
             try {
                 response = await fetch(`${origin}/api/extract-image`, {
                     method: "POST",
-                    headers: cookieHeader ? { cookie: cookieHeader } : undefined,
+                    headers: Object.keys(internalHeaders).length ? internalHeaders : undefined,
                     body: formData,
                     cache: "no-store",
                     signal: controller.signal,

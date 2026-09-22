@@ -101,6 +101,7 @@ jobs:
             OPS_TELEGRAM_BOT_TOKEN="${{ secrets.OPS_TELEGRAM_BOT_TOKEN }}"
             OPS_TELEGRAM_WEBHOOK_SECRET="${{ secrets.OPS_TELEGRAM_WEBHOOK_SECRET }}"
             OPS_TELEGRAM_HEALTHCHECK_SECRET="${{ secrets.OPS_TELEGRAM_HEALTHCHECK_SECRET }}"
+            INTERNAL_API_SECRET="${{ secrets.INTERNAL_API_SECRET }}"
 
             # Best-effort deploy-failure alert — fires for any failing command
             # below (install/db-push/build/pm2 reload). Requires node_modules
@@ -151,6 +152,7 @@ jobs:
             upsert_env "OPS_TELEGRAM_BOT_TOKEN" "$OPS_TELEGRAM_BOT_TOKEN"
             upsert_env "OPS_TELEGRAM_WEBHOOK_SECRET" "$OPS_TELEGRAM_WEBHOOK_SECRET"
             upsert_env "OPS_TELEGRAM_HEALTHCHECK_SECRET" "$OPS_TELEGRAM_HEALTHCHECK_SECRET"
+            upsert_env "INTERNAL_API_SECRET" "$INTERNAL_API_SECRET"
 
             # ── Ensure Node 22 is installed ──
             CURRENT_NODE=$(node -v | cut -d 'v' -f 2 | cut -d '.' -f 1)
