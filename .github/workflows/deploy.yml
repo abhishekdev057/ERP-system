@@ -198,7 +198,14 @@ jobs:
             if [ -n "$OPS_TELEGRAM_HEALTHCHECK_SECRET" ]; then
               CRON_MARKER="# nexora-ops-telegram-health-check"
               CRON_LINE="*/15 * * * * curl -fsS -X POST https://nexora.sigmafusion.in/api/ops/telegram/health-check -H \"x-cron-secret: ${OPS_TELEGRAM_HEALTHCHECK_SECRET}\" >/dev/null 2>&1 ${CRON_MARKER}"
-              ( crontab -l 2>/dev/null | grep -v -F "$CRON_MARKER" ; echo "$CRON_LINE" ) | crontab -
+              # This must never fail the deploy: grep exits 1 (harmless, under
+              # set -e/pipefail) when there's no pre-existing crontab yet, and
+              # a genuine crontab-install problem shouldn't block a deploy
+              # whose actual app build already succeeded.
+              {
+                { crontab -l 2>/dev/null || true; } | grep -v -F "$CRON_MARKER" || true
+                echo "$CRON_LINE"
+              } | crontab - || echo "    WARNING: could not install health-check cron job (non-fatal)"
             fi
 
             echo ""
