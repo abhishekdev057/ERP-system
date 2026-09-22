@@ -1637,6 +1637,7 @@ export async function POST(req: NextRequest) {
             retryAfterSeconds: quotaRetryAfterSeconds,
         });
     } catch (error: unknown) {
+        if (error instanceof Response) return error;
         console.error("Error extracting text from image:", error);
         return NextResponse.json(
             {

@@ -198,6 +198,7 @@ export async function POST(request: NextRequest) {
 
         return NextResponse.json({ documentId: record.id }, { status: 200 });
     } catch (error) {
+        if (error instanceof Response) return error;
         console.error("Document save error:", error);
         const message = error instanceof Error ? error.message : String(error);
         if (/unauthorized/i.test(message)) {

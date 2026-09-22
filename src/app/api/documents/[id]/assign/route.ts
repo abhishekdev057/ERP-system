@@ -35,6 +35,7 @@ export async function POST(
             assignedUserIds: resolveAssignedUserIds(updated.jsonData, updated.assignedUserIds),
         });
     } catch (error) {
+        if (error instanceof Response) return error;
         console.error("Failed to assign document:", error);
         const message = error instanceof Error ? error.message : String(error);
         if (/not found/i.test(message)) {
