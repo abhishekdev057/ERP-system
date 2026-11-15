@@ -360,8 +360,11 @@ export function Field({
     );
 }
 
+// Deliberately NOT using the global `.input` class: globals.css defines its
+// padding outside any cascade layer, so it overrides Tailwind padding
+// utilities (icons overlapped placeholders, select text was clipped).
 export const adminInputClass =
-    "input h-10 w-full rounded-[10px] border border-parchment-line bg-white px-3 text-sm text-ink";
+    "h-10 w-full rounded-[10px] border border-parchment-line bg-white px-3 text-sm text-ink outline-none";
 
 export function formatAdminDate(value: string | Date) {
     const date = typeof value === "string" ? new Date(value) : value;

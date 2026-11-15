@@ -58,6 +58,9 @@ const TOOL_STATUS_TONES: Record<string, AdminTone> = {
     planned: "neutral",
 };
 
+// How many granted-module chips an institute card shows before "+N more".
+const GRANTED_PREVIEW_LIMIT = 8;
+
 const ECOSYSTEM_TOOLS = TOOL_REGISTRY.map((tool) => ({
     ...tool,
     icon: getAppIcon(tool.id),
@@ -543,14 +546,21 @@ export default async function AdminWorkspacesPage() {
                                                 <div className="mt-2.5">
                                                     <Meter percent={grantPercent} tone="brand" label={`${org.name} modules granted`} />
                                                 </div>
-                                                <div className="mt-3 flex max-h-[104px] flex-wrap gap-1.5 overflow-y-auto">
+                                                <div className="mt-3 flex flex-wrap gap-1.5">
                                                     {grantedTools.length > 0 ? (
-                                                        grantedTools.map((tool) => (
-                                                            <span key={tool.id} className="inline-flex items-center gap-1 rounded-md border border-parchment-line bg-parchment-card px-1.5 py-0.5 text-[11px] font-semibold text-ink">
-                                                                <tool.icon className="h-3 w-3 text-ink-soft" aria-hidden="true" />
-                                                                {tool.shortLabel}
-                                                            </span>
-                                                        ))
+                                                        <>
+                                                            {grantedTools.slice(0, GRANTED_PREVIEW_LIMIT).map((tool) => (
+                                                                <span key={tool.id} className="inline-flex items-center gap-1 rounded-md border border-parchment-line bg-parchment-card px-1.5 py-0.5 text-[11px] font-semibold text-ink">
+                                                                    <tool.icon className="h-3 w-3 text-ink-soft" aria-hidden="true" />
+                                                                    {tool.shortLabel}
+                                                                </span>
+                                                            ))}
+                                                            {grantedTools.length > GRANTED_PREVIEW_LIMIT ? (
+                                                                <span className="inline-flex items-center rounded-md bg-ink px-1.5 py-0.5 text-[11px] font-bold text-white">
+                                                                    +{grantedTools.length - GRANTED_PREVIEW_LIMIT} more
+                                                                </span>
+                                                            ) : null}
+                                                        </>
                                                     ) : (
                                                         <span className="text-xs text-ink-soft">No modules granted — members can&apos;t use any tools yet.</span>
                                                     )}

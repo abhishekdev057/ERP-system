@@ -535,9 +535,9 @@ export default function AdminDashboardPage() {
                 columns={4}
                 items={[
                   { label: "Batch size", value: services.extraction.tuning.batchSize },
-                  { label: "Parallel batches", value: services.extraction.tuning.maxConcurrentBatches },
-                  { label: "Abort handles", value: services.extraction.activeAbortControllers },
-                  { label: "Cancel requests", value: services.extraction.cancelRequestedDocuments },
+                  { label: "Parallel", value: services.extraction.tuning.maxConcurrentBatches },
+                  { label: "Aborts", value: services.extraction.activeAbortControllers },
+                  { label: "Cancels", value: services.extraction.cancelRequestedDocuments },
                 ]}
               />
             </div>

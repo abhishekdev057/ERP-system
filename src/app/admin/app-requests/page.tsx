@@ -362,7 +362,7 @@ export default function AdminAppRequestsPage() {
                 <AdminEmpty icon={Inbox} title="No requests yet" description="When an institute asks for a custom app or website from its Apps & website page, it shows up here." />
             ) : (
                 <div className="flex flex-col gap-4">
-                    <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Filter requests">
+                    <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="Filter requests">
                         {FILTERS.map((entry) => {
                             const active = activeFilter === entry.id;
                             return (
@@ -505,7 +505,7 @@ export default function AdminAppRequestsPage() {
                                                     type="button"
                                                     disabled={busy}
                                                     onClick={() => setDecliningRequest(request)}
-                                                    className="btn btn-ghost inline-flex items-center justify-center gap-1.5 !text-seal-600 hover:!bg-seal-50 sm:ml-auto"
+                                                    className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-[10px] px-3 text-xs font-bold text-seal-600 transition hover:bg-seal-50 hover:text-seal-700 disabled:opacity-60 sm:ml-auto"
                                                 >
                                                     <XCircle className="h-3.5 w-3.5" aria-hidden="true" /> Decline
                                                 </button>

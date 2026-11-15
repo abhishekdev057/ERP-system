@@ -249,7 +249,7 @@ export function UsersDirectory({
                 </div>
 
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                    <div className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 sm:pb-0" role="tablist" aria-label="Filter by role">
+                    <div className="-mx-1 flex gap-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="Filter by role">
                         {ROLE_FILTERS.map((filter) => {
                             const active = roleFilter === filter.id;
                             return (
