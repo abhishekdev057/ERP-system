@@ -12,6 +12,7 @@ export async function GET() {
       auth.role === "ORG_ADMIN" ||
       auth.allowedTools.includes("classes") ||
       auth.allowedTools.includes("students") ||
+      auth.allowedTools.includes("attendance") ||
       auth.allowedTools.includes("omr-evaluation");
     if (!hasAccess)
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });

@@ -8,6 +8,7 @@ Last ledger update: 2026-11-16 IST
 
 | Agent | Task | Claimed paths | Status | Last update |
 |---|---|---|---|---|
+| Claude | User-requested: production-grade foundations for the promised Teacher/Parent apps. Step 2a: real Attendance data model (AttendanceSession/AttendanceEntry, additive only — user approved working against the live DB) + API + institute Attendance screen replacing the generic OperationsRecord attendance view. | `prisma/schema.prisma` (new models + back-relations only), `src/app/api/attendance/**` (new), `src/components/operations/AttendanceWorkspace.tsx` (new), `src/components/operations/OperationsWorkspace.tsx` (route attendance module only), `src/lib/attendance.ts` (new), `src/app/api/operations/academic-options/route.ts` (allow attendance tool) | In progress | 2026-11-16 IST |
 
 ## Messages
 

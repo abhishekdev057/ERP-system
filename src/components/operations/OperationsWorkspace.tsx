@@ -34,6 +34,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { PageShell } from "@/components/ui/PageShell";
 import { OmrWorkspace } from "@/components/operations/OmrWorkspace";
+import { AttendanceWorkspace } from "@/components/operations/AttendanceWorkspace";
 
 export type OperationsModuleId =
   | "classes"
@@ -543,6 +544,12 @@ export default function OperationsWorkspace({
 
   if (activeModule.id === "omr") {
     return <OmrWorkspace />;
+  }
+
+  // Attendance uses real per-student records (AttendanceSession/Entry)
+  // instead of the generic OperationsRecord list.
+  if (activeModule.id === "attendance") {
+    return <AttendanceWorkspace />;
   }
 
   return (

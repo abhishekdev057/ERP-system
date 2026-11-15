@@ -72,6 +72,7 @@ model Organization {
   omrSubmissions         OmrSubmission[]
   omrResults             OmrResult[]
   watermarkJobs          WatermarkJob[]
+  attendanceSessions     AttendanceSession[]
 
   @@map("organizations")
 }
@@ -118,29 +119,30 @@ model User {
   organizationId String?
   organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
 
-  accounts             Account[]
-  sessions             Session[]
-  pdfDocuments         PdfDocument[]
-  generatedMedia       GeneratedMedia[]
-  slideVisualizations  SlideVisualization[]
-  mediaScheduleItems   MediaScheduleItem[]
-  whatsappConnection   WhatsAppConnection?
-  whatsappCampaigns    WhatsAppCampaign[]
-  telegramConnection   TelegramConnection?
-  telegramMessages     TelegramMessage[]
-  telegramTargets      TelegramTarget[]
-  assignedStudents     Student[]
-  studentConversations StudentConversation[]
-  studentFeeAudits     StudentFeeAudit[]
-  knowledgeIndexItems  KnowledgeIndexItem[]
-  whiteboardSnapshots  WhiteboardSnapshot[]
-  appRequests          AppRequest[]
-  storedAssets         StoredAsset[]
-  buildProjects        BuildProject[]
-  buildRevisions       BuildRevision[]
-  watermarkJobs        WatermarkJob[]
-  createdAt            DateTime              @default(now())
-  updatedAt            DateTime              @updatedAt
+  accounts                Account[]
+  sessions                Session[]
+  pdfDocuments            PdfDocument[]
+  generatedMedia          GeneratedMedia[]
+  slideVisualizations     SlideVisualization[]
+  mediaScheduleItems      MediaScheduleItem[]
+  whatsappConnection      WhatsAppConnection?
+  whatsappCampaigns       WhatsAppCampaign[]
+  telegramConnection      TelegramConnection?
+  telegramMessages        TelegramMessage[]
+  telegramTargets         TelegramTarget[]
+  assignedStudents        Student[]
+  studentConversations    StudentConversation[]
+  studentFeeAudits        StudentFeeAudit[]
+  knowledgeIndexItems     KnowledgeIndexItem[]
+  whiteboardSnapshots     WhiteboardSnapshot[]
+  appRequests             AppRequest[]
+  storedAssets            StoredAsset[]
+  buildProjects           BuildProject[]
+  buildRevisions          BuildRevision[]
+  watermarkJobs           WatermarkJob[]
+  attendanceSessionsTaken AttendanceSession[]   @relation("AttendanceTakenBy")
+  createdAt               DateTime              @default(now())
+  updatedAt               DateTime              @updatedAt
 
   @@unique([organizationId, username]) // For Org-specific credential logins
   @@map("users")
@@ -576,9 +578,10 @@ model Student {
   academicClass  AcademicClass? @relation(fields: [academicClassId], references: [id], onDelete: SetNull)
   academicBatch  AcademicBatch? @relation(fields: [academicBatchId], references: [id], onDelete: SetNull)
 
-  conversations StudentConversation[]
-  feeAudits     StudentFeeAudit[]
-  omrResults    OmrResult[]
+  conversations     StudentConversation[]
+  feeAudits         StudentFeeAudit[]
+  omrResults        OmrResult[]
+  attendanceEntries AttendanceEntry[]
 
   @@index([organizationId])
   @@index([organizationId, status])
@@ -738,10 +741,11 @@ model AcademicClass {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  batches      AcademicBatch[]
-  students     Student[]
-  omrTests     OmrTest[]
+  organization       Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  batches            AcademicBatch[]
+  students           Student[]
+  omrTests           OmrTest[]
+  attendanceSessions AttendanceSession[]
 
   @@unique([organizationId, name])
   @@index([organizationId, status, updatedAt(sort: Desc)])
@@ -763,10 +767,11 @@ model AcademicBatch {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  organization  Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  academicClass AcademicClass @relation(fields: [classId], references: [id], onDelete: Cascade)
-  students      Student[]
-  omrTests      OmrTest[]
+  organization       Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  academicClass      AcademicClass       @relation(fields: [classId], references: [id], onDelete: Cascade)
+  students           Student[]
+  omrTests           OmrTest[]
+  attendanceSessions AttendanceSession[]
 
   @@unique([organizationId, classId, name])
   @@index([organizationId, classId, status])
@@ -1173,14 +1178,14 @@ model SyncFlow {
 // per-organization Telegram *channel publishing* feature and its own bot
 // token. Anyone who sends /start to the ops bot gets added here.
 model OpsTelegramSubscriber {
-  id        String    @id @default(cuid())
-  chatId    String    @unique
+  id        String   @id @default(cuid())
+  chatId    String   @unique
   username  String?
   firstName String?
   lastName  String?
-  isActive  Boolean   @default(true)
-  startedAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  isActive  Boolean  @default(true)
+  startedAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@map("ops_telegram_subscribers")
 }
@@ -1195,4 +1200,58 @@ model OpsTelegramAlertState {
   updatedAt           DateTime  @updatedAt
 
   @@map("ops_telegram_alert_state")
+}
+
+// ─── Attendance ────────────────────────────────────────────────────────────
+// Real per-student, per-day attendance (replaces the free-text
+// OperationsRecord "attendance" rows). One session = one roll call for a
+// batch or class on a date (optionally a period/subject label).
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  LEAVE
+}
+
+model AttendanceSession {
+  id              String   @id @default(cuid())
+  organizationId  String
+  // "batch:<id>" or "class:<id>". Used in the unique key because Postgres
+  // treats NULL columns as distinct, which would allow duplicate sessions.
+  scopeKey        String
+  academicClassId String?
+  academicBatchId String?
+  date            DateTime @db.Date
+  label           String   @default("") // e.g. "Period 2 · Physics"; "" = whole day
+  note            String?  @db.Text
+  takenById       String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  organization  Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  academicClass AcademicClass?    @relation(fields: [academicClassId], references: [id], onDelete: Cascade)
+  academicBatch AcademicBatch?    @relation(fields: [academicBatchId], references: [id], onDelete: Cascade)
+  takenBy       User?             @relation("AttendanceTakenBy", fields: [takenById], references: [id], onDelete: SetNull)
+  entries       AttendanceEntry[]
+
+  @@unique([organizationId, scopeKey, date, label])
+  @@index([organizationId, date])
+  @@map("attendance_sessions")
+}
+
+model AttendanceEntry {
+  id        String           @id @default(cuid())
+  sessionId String
+  studentId String
+  status    AttendanceStatus
+  note      String?
+  updatedAt DateTime         @updatedAt
+
+  session AttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  student Student           @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, studentId])
+  @@index([studentId])
+  @@map("attendance_entries")
 }
