@@ -7,12 +7,16 @@ import { PdfData, Question } from "@/types/pdf";
 import { getQuestionAnswerText, isQuestionMeaningful } from "@/lib/question-utils";
 import { withServerBrowserPage } from "@/lib/server-browser";
 
-// ─── CSS (no external font imports - uses system fonts only for reliability) ──
+// ─── CSS ──────────────────────────────────────────────────────────────────────
+// Latin text uses the serif stack; Chromium falls back per-glyph to the
+// embedded "NotoSansHindi" face for Devanagari. Without that embedded face the
+// Linux server (which has no Hindi fonts installed) renders Hindi as blank,
+// while macOS silently substitutes its own Devanagari font.
 const CSS = `
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
-    font-family: 'Times New Roman', Georgia, serif;
+    font-family: 'Times New Roman', Georgia, 'NotoSansHindi', 'Noto Sans Devanagari', serif;
     font-size: 12pt;
     color: #111;
     background: #fff;
@@ -250,6 +254,45 @@ body {
 
 // ─── HTML helpers ──────────────────────────────────────────────────────────────
 
+let cachedHindiFontFace: string | null = null;
+
+/** @font-face for the bundled Noto Sans Devanagari, embedded as a data URI so
+ *  the PDF never depends on fonts installed on the server. */
+function getEmbeddedHindiFontFace(): string {
+    if (cachedHindiFontFace !== null) return cachedHindiFontFace;
+    try {
+        const fontPath = path.join(process.cwd(), "public", "fonts", "NotoSansDevanagari-Regular.ttf");
+        const base64 = fs.readFileSync(fontPath).toString("base64");
+        cachedHindiFontFace = `
+@font-face {
+    font-family: 'NotoSansHindi';
+    src: url(data:font/truetype;charset=utf-8;base64,${base64}) format('truetype');
+    font-weight: 400;
+    font-style: normal;
+}`;
+    } catch (error) {
+        console.error("[exam-pdf] Could not load Devanagari font; Hindi may not render:", error);
+        cachedHindiFontFace = "";
+    }
+    return cachedHindiFontFace;
+}
+
+/** Drop a leading "(A)", "A)", "A.", "(1)" marker that matches the option's own
+ *  position, because the template already prints "A)" — otherwise the PDF shows
+ *  "A) (A) Horn rings". */
+function stripOptionMarker(line: string, index: number): string {
+    const letter = String.fromCharCode(65 + index);
+    const number = String(index + 1);
+    // "(A)" / "[A]" in any form, or "A)" / "A." / "A:" only when followed by
+    // a space — so "B.Sc degree" or "1.5 kg" are never truncated.
+    const match = line.match(/^\s*(?:[\(\[]\s*([A-Za-z]|\d{1,2})\s*[\)\]]|([A-Za-z]|\d{1,2})\s*[\).:](?=\s))\s*/);
+    if (!match) return line;
+    const marker = (match[1] || match[2]).toUpperCase();
+    if (marker !== letter && marker !== number) return line;
+    const rest = line.slice(match[0].length);
+    return rest.trim() ? rest : line;
+}
+
 function esc(str: string | undefined | null): string {
     if (!str) return "";
     return str
@@ -313,7 +356,9 @@ function optionsHtml(options: Question["options"]): string {
     const labels = ["A", "B", "C", "D", "E", "F", "G", "H"];
 
     const cells = filteredOptions.map((option, index) => {
-        const lines = uniqueBilingual(option?.english, option?.hindi, "hindi-first").map(esc);
+        const lines = uniqueBilingual(option?.english, option?.hindi, "hindi-first")
+            .map((line) => stripOptionMarker(line, index))
+            .map(esc);
         const hindiLine = lines[0] || "";
         const englishLine = lines[1] || "";
         return `<div class="opt-cell${filteredOptions.length % 2 === 1 && index === filteredOptions.length - 1 ? " full-width" : ""}">
@@ -616,7 +661,7 @@ export async function generateExamHtml(data: PdfData): Promise<string> {
 <head>
     <meta charset="UTF-8" />
     <title>${esc(data.title || "Exam Paper")}</title>
-    <style>${CSS}</style>
+    <style>${getEmbeddedHindiFontFace()}${CSS}</style>
 </head>
 <body>
 <div class="page-wrapper">
@@ -657,6 +702,16 @@ export async function generateExamPdf(data: PdfData): Promise<Buffer> {
             });
         } finally {
             fsp.unlink(tmpFile).catch(() => {});
+        }
+
+        // domcontentloaded fires before web fonts finish decoding; printing
+        // then would fall back to a font without Devanagari glyphs.
+        try {
+            await page.evaluate(async () => {
+                await document.fonts.ready;
+            });
+        } catch {
+            // Non-fatal: continue with whatever fonts are ready.
         }
 
         const pdf = await page.pdf({
