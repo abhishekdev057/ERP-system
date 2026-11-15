@@ -10,6 +10,10 @@ import { getRoleLabel, isAccountRole } from "@/lib/access-control";
 
 const SYSTEM_ADMIN_EMAIL = "abhishekdev057@gmail.com";
 const AUTH_STATE_REFRESH_MS = 15 * 60 * 1000;
+// Bump when the token gains new DB-derived fields so existing sessions
+// refresh once instead of waiting for AUTH_STATE_REFRESH_MS.
+// v2: organizationLogo.
+const AUTH_STATE_VERSION = 2;
 const ALL_TOOLS = TOOL_IDS;
 
 async function authDb<T>(operation: (client: typeof prisma) => Promise<T>) {
@@ -233,13 +237,10 @@ export const authOptions: NextAuthOptions = {
                 (token as any).organizationName = null;
             }
 
-            // Sessions issued before organizationLogo existed don't have the
-            // field at all; refresh those from the DB once instead of waiting
-            // for the 15-minute cycle.
-            const missingOrganizationLogoField = typeof token.organizationLogo === "undefined";
-            if (missingOrganizationLogoField) {
+            if (typeof token.organizationLogo === "undefined") {
                 token.organizationLogo = null;
             }
+            const isStaleStateVersion = (token as any).stateVersion !== AUTH_STATE_VERSION;
 
             if (typeof token.onboardingDone === "undefined") {
                 token.onboardingDone = token.role === "SYSTEM_ADMIN" ? true : false;
@@ -267,7 +268,7 @@ export const authOptions: NextAuthOptions = {
                     !token.role ||
                     !Array.isArray((token as any).allowedTools) ||
                     !lastSyncedAt ||
-                    missingOrganizationLogoField ||
+                    isStaleStateVersion ||
                     Date.now() - lastSyncedAt > AUTH_STATE_REFRESH_MS
                 );
 
@@ -328,6 +329,7 @@ export const authOptions: NextAuthOptions = {
                 }
 
                 (token as any).userStateSyncedAt = Date.now();
+                (token as any).stateVersion = AUTH_STATE_VERSION;
             }
             return token;
         },
