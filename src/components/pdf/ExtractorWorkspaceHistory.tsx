@@ -380,32 +380,32 @@ export function ExtractorWorkspaceHistory({
                 </div>
             </div>
 
-            <div className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-5">
+            <div className="mt-5 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-5 [&>*:last-child:nth-child(odd)]:col-span-2 xl:[&>*:last-child:nth-child(odd)]:col-span-1">
                 <div className="rounded-[24px] border border-slate-200 bg-slate-50/80 px-4 py-4">
-                    <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-slate-500">Visible decks</p>
-                    <p className="mt-3 text-3xl font-semibold text-slate-950">{summary.docs}</p>
+                    <p className="text-[11px] font-bold uppercase tracking-[0.14em] sm:tracking-[0.22em] text-slate-500">Visible decks</p>
+                    <p className="mt-2 text-2xl font-semibold sm:mt-3 sm:text-3xl text-slate-950">{summary.docs}</p>
                     <p className="mt-1 text-sm text-slate-500">
                         {pagination.total} total saved
                     </p>
                 </div>
                 <div className="rounded-[24px] border border-slate-200 bg-slate-50/80 px-4 py-4">
-                    <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-slate-500">Pages</p>
-                    <p className="mt-3 text-3xl font-semibold text-slate-950">{summary.pages}</p>
+                    <p className="text-[11px] font-bold uppercase tracking-[0.14em] sm:tracking-[0.22em] text-slate-500">Pages</p>
+                    <p className="mt-2 text-2xl font-semibold sm:mt-3 sm:text-3xl text-slate-950">{summary.pages}</p>
                     <p className="mt-1 text-sm text-slate-500">Pages in view</p>
                 </div>
                 <div className="rounded-[24px] border border-slate-200 bg-slate-50/80 px-4 py-4">
-                    <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-slate-500">Questions extracted</p>
-                    <p className="mt-3 text-3xl font-semibold text-slate-950">{summary.questions}</p>
+                    <p className="text-[11px] font-bold uppercase tracking-[0.14em] sm:tracking-[0.22em] text-slate-500">Questions extracted</p>
+                    <p className="mt-2 text-2xl font-semibold sm:mt-3 sm:text-3xl text-slate-950">{summary.questions}</p>
                     <p className="mt-1 text-sm text-slate-500">Questions in view</p>
                 </div>
                 <div className="rounded-[24px] border border-slate-200 bg-emerald-50/70 px-4 py-4">
-                    <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-emerald-700">Ready</p>
-                    <p className="mt-3 text-3xl font-semibold text-slate-950">{summary.ready}</p>
+                    <p className="text-[11px] font-bold uppercase tracking-[0.14em] sm:tracking-[0.22em] text-emerald-700">Ready</p>
+                    <p className="mt-2 text-2xl font-semibold sm:mt-3 sm:text-3xl text-slate-950">{summary.ready}</p>
                     <p className="mt-1 text-sm text-slate-500">Fully extracted workspaces</p>
                 </div>
                 <div className="rounded-[24px] border border-slate-200 bg-amber-50/80 px-4 py-4">
-                    <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-amber-700">Need attention</p>
-                    <p className="mt-3 text-3xl font-semibold text-slate-950">{summary.partial + summary.notExtracted}</p>
+                    <p className="text-[11px] font-bold uppercase tracking-[0.14em] sm:tracking-[0.22em] text-amber-700">Need attention</p>
+                    <p className="mt-2 text-2xl font-semibold sm:mt-3 sm:text-3xl text-slate-950">{summary.partial + summary.notExtracted}</p>
                     <p className="mt-1 text-sm text-slate-500">Partial or not extracted yet</p>
                 </div>
             </div>

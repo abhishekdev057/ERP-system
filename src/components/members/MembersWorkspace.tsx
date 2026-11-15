@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import toast from "react-hot-toast";
 import {
+    ArrowLeft,
     Briefcase,
     CalendarDays,
     ChevronDown,
@@ -145,6 +146,8 @@ export function MembersWorkspace() {
     const [memberDraft, setMemberDraft] = useState<MemberDraft>(buildDraft(null));
     const [loading, setLoading] = useState(true);
     const [detailsLoading, setDetailsLoading] = useState(false);
+    // Below xl the three panes don't fit side by side; this picks which one shows.
+    const [mobilePane, setMobilePane] = useState<"list" | "profile" | "summary">("list");
     const [saving, setSaving] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
     const [onboardingFilter, setOnboardingFilter] = useState<"ALL" | "ONBOARDED" | "PENDING">("ALL");
@@ -314,6 +317,7 @@ export function MembersWorkspace() {
             toast.success("Member removed");
             setShowRemoveConfirm(false);
             setSelectedMember(null);
+            setMobilePane("list");
             await fetchMembers();
         } catch (error) {
             toast.error(error instanceof Error ? error.message : "Failed to remove member");
@@ -357,7 +361,7 @@ export function MembersWorkspace() {
 
     return (
         <div className="page-container page-container-studio">
-            <div className="mb-6 flex h-[88vh] min-h-[680px] flex-col overflow-hidden rounded-[32px] border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
+            <div className="mb-6 flex h-[calc(100dvh-112px)] min-h-[520px] flex-col overflow-hidden rounded-[32px] md:h-[88vh] md:min-h-[680px] border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
                 {/* Header bar */}
                 <div className="flex shrink-0 items-center gap-3 border-b border-slate-100 px-5 py-3">
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-marigold-500 text-white">
@@ -395,10 +399,39 @@ export function MembersWorkspace() {
                     </div>
                 </div>
 
+                {/* Pane switcher for screens too narrow for all three panes */}
+                {selectedMember || detailsLoading ? (
+                    <div className="flex shrink-0 items-center gap-2 border-b border-slate-100 px-3 py-2 xl:hidden">
+                        <button
+                            type="button"
+                            onClick={() => setMobilePane("list")}
+                            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 md:hidden"
+                        >
+                            <ArrowLeft className="h-3.5 w-3.5" /> All members
+                        </button>
+                        <div className="ml-auto inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 md:ml-0">
+                            {(["profile", "summary"] as const).map((pane) => {
+                                const active = mobilePane === pane || (pane === "profile" && mobilePane === "list");
+                                return (
+                                    <button
+                                        key={pane}
+                                        type="button"
+                                        onClick={() => setMobilePane(pane)}
+                                        aria-pressed={active}
+                                        className={`rounded-md px-3 py-1.5 text-xs font-semibold capitalize transition ${active ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"}`}
+                                    >
+                                        {pane}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+                ) : null}
+
                 {/* 3-column body */}
                 <div className="flex flex-1 overflow-hidden">
                     {/* LEFT: Member list (260px) */}
-                    <div className="flex w-[260px] shrink-0 flex-col overflow-hidden border-r border-slate-100 bg-[#f4f6f8]">
+                    <div className={`${mobilePane === "list" ? "flex" : "hidden"} w-full shrink-0 flex-col overflow-hidden border-r border-slate-100 bg-[#f4f6f8] md:flex md:w-[240px] xl:w-[260px]`}>
                         <div className="shrink-0 border-b border-slate-200/70 p-3">
                             <div className="relative">
                                 <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
@@ -446,7 +479,10 @@ export function MembersWorkspace() {
                                         <button
                                             key={member.id}
                                             type="button"
-                                            onClick={() => fetchMemberDetails(member.id)}
+                                            onClick={() => {
+                                                setMobilePane("profile");
+                                                void fetchMemberDetails(member.id);
+                                            }}
                                             className={`w-full rounded-2xl border p-3 text-left transition ${
                                                 selectedMember?.id === member.id
                                                     ? "border-marigold-200 bg-marigold-50/80 shadow-sm"
@@ -488,7 +524,7 @@ export function MembersWorkspace() {
                     </div>
 
                     {/* CENTER: Member profile + tabs */}
-                    <div className="flex flex-1 flex-col overflow-hidden">
+                    <div className={`${mobilePane === "profile" ? "flex" : mobilePane === "list" ? "hidden md:flex" : "hidden"} min-w-0 flex-1 flex-col overflow-hidden xl:flex`}>
                         {!selectedMember && !detailsLoading ? (
                             <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center px-10">
                                 <div className="flex h-16 w-16 items-center justify-center rounded-[20px] border border-slate-200 bg-slate-50">
@@ -740,7 +776,7 @@ export function MembersWorkspace() {
                     </div>
 
                     {/* RIGHT: Summary panel (280px) */}
-                    <div className="flex w-[280px] shrink-0 flex-col overflow-hidden border-l border-slate-100 bg-[#f4f6f8]">
+                    <div className={`${mobilePane === "summary" ? "flex flex-1" : "hidden"} w-full min-w-0 flex-col overflow-hidden border-l border-slate-100 bg-[#f4f6f8] xl:flex xl:w-[280px] xl:flex-none xl:shrink-0`}>
                         <div className="flex-1 overflow-y-auto p-4">
                             {selectedMember ? (
                                 <div className="space-y-4">

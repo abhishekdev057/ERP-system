@@ -424,7 +424,7 @@ export function KnowledgeManagerClient({
         <PageShell>
             <PageSection padding="lg">
                 {/* Page header */}
-                <div className="mb-8 flex items-start justify-between gap-4">
+                <div className="mb-8 flex flex-col items-stretch gap-4 sm:flex-row sm:items-start sm:justify-between">
                     <div>
                         <div className="mb-2 flex items-center gap-2">
                             <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 to-marigold-600 shadow-sm">
@@ -442,7 +442,7 @@ export function KnowledgeManagerClient({
                     <button
                         onClick={doResync}
                         disabled={isPending}
-                        className="flex shrink-0 items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-[12px] font-bold text-white shadow-sm transition hover:bg-slate-800 disabled:opacity-60"
+                        className="flex shrink-0 items-center justify-center gap-2 self-start rounded-xl bg-slate-900 px-4 py-2.5 text-[12px] font-bold text-white shadow-sm transition hover:bg-slate-800 disabled:opacity-60"
                     >
                         <RefreshCw className={`h-4 w-4 ${isPending ? "animate-spin" : ""}`} />
                         {isPending ? "Syncing…" : "Resync Now"}

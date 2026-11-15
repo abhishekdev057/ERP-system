@@ -3463,3 +3463,92 @@ body:has(.nx-sidebar) .app-main > div > .page-container {
         animation: none;
     }
 }
+
+/* ─── Phone polish for the institute side (≤720px only) ────────────────
+   Found by auditing every org-admin route at 390px on the live site.
+   Scoped to phones so desktop layouts are untouched. */
+@media (max-width: 720px) {
+    /* 1. Even side gutter. Two-class rules in globals.css shrank page
+          containers to ~7px a side, and cards then sat ~3px from the edge. */
+    .nx-body :is(.page-container, .nx-page),
+    .nx-body .page-container:is(.page-container-wide, .page-container-studio, .page-container-workspace, .page-container-editor) {
+        width: calc(100% - 28px) !important;
+    }
+
+    /* A workspace that renders its own container inside PageShell must not
+       add a second gutter + vertical padding on top of the outer one. */
+    .nx-body :is(.page-container, .nx-page) :is(.page-container, .nx-page) {
+        width: 100% !important;
+        padding-block: 0 !important;
+    }
+
+    /* 2. Workspace hero: it filled most of the first screen. Keep title,
+          description and actions; drop the feature chips; actions become
+          one swipeable row of compact chips. */
+    .nx-body .workspace-hero-shell {
+        padding: 16px !important;
+    }
+
+    .nx-body .workspace-hero-copy > p:not(.suite-kicker) {
+        font-size: 0.8rem !important;
+        line-height: 1.5 !important;
+    }
+
+    .nx-body .workspace-hero-highlights {
+        display: none !important;
+    }
+
+    .nx-body .workspace-hero-actions {
+        flex-wrap: nowrap !important;
+        gap: 6px !important;
+        margin-inline: -16px;
+        padding-inline: 16px;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .nx-body .workspace-hero-actions::-webkit-scrollbar {
+        display: none;
+    }
+
+    .nx-body .workspace-hero-actions > a {
+        flex: none !important;
+        min-height: 32px !important;
+        padding: 0.45rem 0.75rem !important;
+        white-space: nowrap;
+    }
+
+    .nx-body .workspace-hero-actions > a.btn-ghost {
+        border-color: var(--nx-border) !important;
+        background: var(--nx-white) !important;
+    }
+
+    /* 3. Stat strips: two per row instead of one full-width row each. */
+    .nx-body :is(.operations-metric-grid, .nx-books-summary, .nx-org-facts) {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+
+    .nx-body :is(.operations-metric-grid, .nx-books-summary, .nx-org-facts) > article {
+        min-height: 0 !important;
+        padding: 14px 16px !important;
+        border-left: 0 !important;
+        border-right: 0 !important;
+        border-bottom: 1px solid var(--nx-border) !important;
+    }
+
+    .nx-body :is(.operations-metric-grid, .nx-books-summary, .nx-org-facts) > article:nth-child(odd) {
+        border-right: 1px solid var(--nx-border) !important;
+    }
+
+    /* Odd item count: last card spans the full row. */
+    .nx-body :is(.operations-metric-grid, .nx-books-summary, .nx-org-facts) > article:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+        border-right: 0 !important;
+    }
+
+    /* No bottom rule on the final row. */
+    .nx-body :is(.operations-metric-grid, .nx-books-summary, .nx-org-facts) > article:last-child,
+    .nx-body :is(.operations-metric-grid, .nx-books-summary, .nx-org-facts) > article:nth-last-child(2):nth-child(odd) {
+        border-bottom: 0 !important;
+    }
+}

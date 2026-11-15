@@ -290,6 +290,8 @@ export function MediaSchedulerWorkspace() {
   const today = useMemo(() => new Date(), []);
   const [activeMonth, setActiveMonth] = useState(startOfMonth(today));
   const [selectedDateKey, setSelectedDateKey] = useState(formatDateKey(today));
+  // Below xl the three panes don't fit side by side; this picks which one shows.
+  const [mobilePane, setMobilePane] = useState<"calendar" | "agenda" | "planner">("agenda");
   const [items, setItems] = useState<MediaScheduleItem[]>([]);
   const [recentAssets, setRecentAssets] = useState<ScheduledAsset[]>([]);
   const [stats, setStats] = useState<SchedulerStats>({
@@ -690,9 +692,9 @@ export function MediaSchedulerWorkspace() {
         helperText="Link generated assets to slots, or plan slots before the creative is ready."
       />
 
-      <div className="mb-6 flex h-[85vh] min-h-[640px] flex-col overflow-hidden rounded-[32px] border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
+      <div className="mb-6 flex h-[calc(100dvh-112px)] min-h-[520px] flex-col overflow-hidden rounded-[32px] md:h-[85vh] md:min-h-[640px] border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
         {/* Header bar */}
-        <div className="flex shrink-0 items-center gap-3 border-b border-slate-100 px-5 py-3">
+        <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-slate-100 px-3 py-3 sm:px-5">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-marigold-500 text-white">
             <CalendarDays className="h-4 w-4" />
           </div>
@@ -713,7 +715,7 @@ export function MediaSchedulerWorkspace() {
               {dueThisWeek} due this week
             </span>
           </div>
-          <div className="ml-auto flex shrink-0 items-center gap-2">
+          <div className="ml-auto flex flex-wrap items-center gap-2">
             {refreshing ? (
               <LoaderCircle className="h-4 w-4 animate-spin text-slate-400" />
             ) : null}
@@ -730,7 +732,10 @@ export function MediaSchedulerWorkspace() {
             </button>
             <button
               type="button"
-              onClick={() => startCreate(selectedDateKey)}
+              onClick={() => {
+                startCreate(selectedDateKey);
+                setMobilePane("planner");
+              }}
               className="btn btn-primary text-xs"
             >
               <Plus className="mr-1.5 h-4 w-4" />
@@ -739,10 +744,37 @@ export function MediaSchedulerWorkspace() {
           </div>
         </div>
 
+        {/* Pane switcher for screens too narrow for all three panes */}
+        <div className="flex shrink-0 border-b border-slate-100 bg-white px-3 py-2 xl:hidden">
+          <div className="inline-flex w-full rounded-lg border border-slate-200 bg-slate-50 p-0.5 md:w-auto">
+            {([
+              { id: "calendar", label: "Calendar", className: "md:hidden" },
+              { id: "agenda", label: "Day agenda", className: "" },
+              { id: "planner", label: "Planner", className: "" },
+            ] as const).map((pane) => {
+              const active = mobilePane === pane.id;
+              // On tablets the calendar is always visible, so "calendar" means
+              // the agenda fills the right-hand side.
+              const tabletActive = pane.id === "agenda" && mobilePane === "calendar";
+              return (
+                <button
+                  key={pane.id}
+                  type="button"
+                  onClick={() => setMobilePane(pane.id)}
+                  aria-pressed={active}
+                  className={`flex-1 rounded-md px-3 py-1.5 text-xs font-semibold transition md:flex-none ${pane.className} ${active ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"} ${tabletActive ? "md:bg-white md:text-slate-900 md:shadow-sm" : ""}`}
+                >
+                  {pane.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         {/* 3-column body */}
         <div className="flex flex-1 overflow-hidden">
           {/* LEFT: Calendar (260px) */}
-          <div className="flex w-[260px] shrink-0 flex-col overflow-hidden border-r border-slate-100 bg-[#f4f6f8]">
+          <div className={`${mobilePane === "calendar" ? "flex" : "hidden"} w-full shrink-0 flex-col overflow-y-auto border-r border-slate-100 bg-[#f4f6f8] md:flex md:w-[260px] md:overflow-hidden`}>
             {/* Month nav */}
             <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200/70 px-3 py-2.5">
               <button
@@ -798,6 +830,7 @@ export function MediaSchedulerWorkspace() {
                       type="button"
                       onClick={() => {
                         setSelectedDateKey(dateKey);
+                        setMobilePane("agenda");
                         if (!selectedItemId) {
                           setPlannerDraft((current) => ({
                             ...current,
@@ -861,9 +894,9 @@ export function MediaSchedulerWorkspace() {
           </div>
 
           {/* CENTER: Day Agenda (flex-1) */}
-          <div className="flex flex-1 flex-col overflow-hidden">
+          <div className={`${mobilePane === "agenda" ? "flex" : mobilePane === "calendar" ? "hidden md:flex" : "hidden"} min-w-0 flex-1 flex-col overflow-hidden xl:flex`}>
             {/* Day header */}
-            <div className="flex shrink-0 items-center gap-3 border-b border-slate-100 px-4 py-3">
+            <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-slate-100 px-4 py-3">
               <div className="min-w-0 flex-1">
                 <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">
                   Day View
@@ -878,7 +911,10 @@ export function MediaSchedulerWorkspace() {
               </span>
               <button
                 type="button"
-                onClick={() => startCreate(selectedDateKey)}
+                onClick={() => {
+                  startCreate(selectedDateKey);
+                  setMobilePane("planner");
+                }}
                 className="inline-flex items-center gap-1.5 rounded-full border border-marigold-200 bg-marigold-50 px-3 py-1.5 text-xs font-semibold text-marigold-700 transition hover:bg-marigold-100"
               >
                 <Plus className="h-3.5 w-3.5" />
@@ -942,7 +978,10 @@ export function MediaSchedulerWorkspace() {
                           </div>
                           <button
                             type="button"
-                            onClick={() => setSelectedItemId(item.id)}
+                            onClick={() => {
+                              setSelectedItemId(item.id);
+                              setMobilePane("planner");
+                            }}
                             className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
                           >
                             Edit
@@ -1002,7 +1041,7 @@ export function MediaSchedulerWorkspace() {
           </div>
 
           {/* RIGHT: Planner form (320px) */}
-          <div className="flex w-[320px] shrink-0 flex-col overflow-hidden border-l border-slate-100 bg-[#f4f6f8]">
+          <div className={`${mobilePane === "planner" ? "flex flex-1" : "hidden"} w-full min-w-0 flex-col overflow-hidden border-l border-slate-100 bg-[#f4f6f8] xl:flex xl:w-[320px] xl:flex-none xl:shrink-0`}>
             {/* Planner header */}
             <div className="flex shrink-0 items-center gap-3 border-b border-slate-200/70 px-4 py-3">
               <div className="min-w-0 flex-1">

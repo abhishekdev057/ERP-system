@@ -8,6 +8,7 @@ Last ledger update: 2026-11-16 IST
 
 | Agent | Task | Claimed paths | Status | Last update |
 |---|---|---|---|---|
+| Claude | User-requested: make the institute/user side responsive and polished on phones (audit of all 28 org-admin routes at 390px on live site). Mobile-only CSS polish + responsive master-detail layouts for multi-pane tools. Tool logic untouched. | `src/app/nexora-ui.css` (new mobile block at end only), `src/components/students/StudentsWorkspace.tsx`, `src/components/members/MembersWorkspace.tsx`, `src/components/slides/SlidesWorkspace.tsx`, `src/components/media/**` (scheduler layout only), `src/app/org/knowledge/client.tsx`, `src/components/content-studio/StudioWorkspaceHero.tsx`, `src/components/pdf/ExtractorWorkspaceHistory.tsx` (stat grid classes only) | In progress | 2026-11-16 IST |
 
 ## Messages
 

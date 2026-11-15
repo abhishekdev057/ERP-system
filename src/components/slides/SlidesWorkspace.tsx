@@ -444,6 +444,8 @@ export function SlidesWorkspace() {
   const [searchInput, setSearchInput] = useState("");
   const [appliedQuery, setAppliedQuery] = useState("");
   const [documentsLoading, setDocumentsLoading] = useState(true);
+  // Below xl the three panes don't fit side by side; this picks which one shows.
+  const [mobilePane, setMobilePane] = useState<"documents" | "preview" | "theme">("documents");
   const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(
     null,
   );
@@ -1019,14 +1021,14 @@ export function SlidesWorkspace() {
       />
 
       {/* ── Premium 3-panel workspace shell ── */}
-      <div className="mb-6 flex h-[78vh] min-h-[580px] flex-col overflow-hidden rounded-[32px] border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
+      <div className="mb-6 flex h-[calc(100dvh-112px)] min-h-[520px] flex-col overflow-hidden rounded-[32px] md:h-[78vh] md:min-h-[580px] border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
 
         {/* Header bar */}
-        <div className="flex shrink-0 items-center gap-3 border-b border-slate-100 bg-white px-5 py-3">
+        <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-slate-100 bg-white px-3 py-3 sm:px-5">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-marigold-500 text-white">
             <BookImage className="h-4 w-4" />
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1 sm:flex-none">
             <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Slides Workspace</p>
             <p className="line-clamp-1 text-sm font-bold text-slate-900">
               {selectedDocumentCard?.title || "No document selected"}
@@ -1048,7 +1050,7 @@ export function SlidesWorkspace() {
             ))}
           </div>
 
-          <div className="ml-auto flex shrink-0 items-center gap-2">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto sm:flex-nowrap">
             <label className="hidden items-center gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 xl:flex">
               <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">Lang</span>
               <select
@@ -1114,11 +1116,38 @@ export function SlidesWorkspace() {
           </div>
         </div>
 
+        {/* Pane switcher for screens too narrow for all three panes */}
+        <div className="flex shrink-0 border-b border-slate-100 bg-white px-3 py-2 xl:hidden">
+          <div className="inline-flex w-full rounded-lg border border-slate-200 bg-slate-50 p-0.5 md:w-auto">
+            {([
+              { id: "documents", label: "Documents", className: "md:hidden" },
+              { id: "preview", label: "Preview", className: "" },
+              { id: "theme", label: "Theme", className: "" },
+            ] as const).map((pane) => {
+              const active = mobilePane === pane.id;
+              // On tablets the document list is always visible, so "documents"
+              // means the preview is what fills the right-hand side.
+              const tabletActive = pane.id === "preview" && mobilePane === "documents";
+              return (
+                <button
+                  key={pane.id}
+                  type="button"
+                  onClick={() => setMobilePane(pane.id)}
+                  aria-pressed={active}
+                  className={`flex-1 rounded-md px-3 py-1.5 text-xs font-semibold transition md:flex-none ${pane.className} ${active ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"} ${tabletActive ? "md:bg-white md:text-slate-900 md:shadow-sm" : ""}`}
+                >
+                  {pane.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         {/* 3-column body */}
         <div className="flex flex-1 overflow-hidden">
 
           {/* ── LEFT: Document Browser ── */}
-          <div className="flex w-[252px] shrink-0 flex-col overflow-hidden border-r border-slate-100 bg-[#f4f6f8]">
+          <div className={`${mobilePane === "documents" ? "flex" : "hidden"} w-full shrink-0 flex-col overflow-hidden border-r border-slate-100 bg-[#f4f6f8] md:flex md:w-[240px] xl:w-[252px]`}>
             <div className="shrink-0 border-b border-slate-200/60 p-3">
               <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.24em] text-slate-400">
                 Documents · {pagination.total}
@@ -1155,7 +1184,10 @@ export function SlidesWorkspace() {
                   <button
                     key={document.id}
                     type="button"
-                    onClick={() => setSelectedDocumentId(document.id)}
+                    onClick={() => {
+                      setSelectedDocumentId(document.id);
+                      setMobilePane("preview");
+                    }}
                     className={`w-full rounded-xl border p-3 text-left transition ${
                       document.id === selectedDocumentId
                         ? "border-marigold-300 bg-white shadow-[0_8px_24px_-12px_rgba(59,130,246,0.3)]"
@@ -1218,7 +1250,7 @@ export function SlidesWorkspace() {
           </div>
 
           {/* ── CENTER: Preview cinema ── */}
-          <div className="flex flex-1 flex-col overflow-hidden bg-slate-950">
+          <div className={`${mobilePane === "preview" ? "flex" : mobilePane === "documents" ? "hidden md:flex" : "hidden"} min-w-0 flex-1 flex-col overflow-hidden bg-slate-950 xl:flex`}>
             <div className="shrink-0 flex items-center justify-between border-b border-white/10 px-4 py-2.5">
               <div className="flex items-center gap-2">
                 <span className="rounded-full bg-white/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-300">
@@ -1288,7 +1320,7 @@ export function SlidesWorkspace() {
           </div>
 
           {/* ── RIGHT: Template / Colors / AI Visual ── */}
-          <div className="flex w-[320px] shrink-0 flex-col overflow-hidden border-l border-slate-100 bg-[#f9fafb]">
+          <div className={`${mobilePane === "theme" ? "flex flex-1" : "hidden"} w-full min-w-0 flex-col overflow-hidden border-l border-slate-100 bg-[#f9fafb] xl:flex xl:w-[320px] xl:flex-none xl:shrink-0`}>
             {/* Tab bar */}
             <div className="shrink-0 flex border-b border-slate-200/60 bg-white">
               {(["theme", "colors", "visual"] as const).map((tab) => {
