@@ -180,6 +180,14 @@ export default function AppNavbar() {
                 : "Member";
     const organizationName = session?.user?.organizationName ||
         (role === "SYSTEM_ADMIN" ? "Nexora platform" : "Your organization");
+    // The institute's own logo (Organization.logo), shown as-is with no box
+    // behind it; falls back to the generic icon if missing or broken.
+    const organizationLogo = role === "SYSTEM_ADMIN" ? null : session?.user?.organizationLogo || null;
+    const [logoFailed, setLogoFailed] = useState(false);
+    useEffect(() => {
+        setLogoFailed(false);
+    }, [organizationLogo]);
+    const showOrganizationLogo = Boolean(organizationLogo) && !logoFailed;
     const activePageLabel = pathname === "/org/tools"
         ? "Access control"
         : activeItem?.label || "Workspace";
@@ -302,7 +310,18 @@ export default function AppNavbar() {
                     <Menu aria-hidden="true" />
                 </button>
                 <div className="nx-topbar-context">
-                    <span className="nx-topbar-org-icon"><Building2 aria-hidden="true" /></span>
+                    <span className={`nx-topbar-org-icon${showOrganizationLogo ? " has-logo" : ""}`}>
+                        {showOrganizationLogo ? (
+                            // eslint-disable-next-line @next/next/no-img-element -- user-uploaded asset from our own storage
+                            <img
+                                src={organizationLogo!}
+                                alt={`${organizationName} logo`}
+                                onError={() => setLogoFailed(true)}
+                            />
+                        ) : (
+                            <Building2 aria-hidden="true" />
+                        )}
+                    </span>
                     <span>
                         <strong>{organizationName}</strong>
                         <small>{activePageLabel}</small>

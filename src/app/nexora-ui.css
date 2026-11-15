@@ -3716,3 +3716,17 @@ body:has(.nx-sidebar) .app-main > div > .page-container {
     background: var(--nx-ink) !important;
     box-shadow: var(--nx-shadow-md) !important;
 }
+
+/* Topbar: show the institute's own logo exactly as uploaded — no tinted box
+   behind it (transparent logos would otherwise sit on a beige tile). */
+.nx-topbar-org-icon.has-logo {
+    border-color: transparent;
+    background: transparent;
+    overflow: hidden;
+}
+
+.nx-topbar-org-icon.has-logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}

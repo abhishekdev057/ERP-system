@@ -430,8 +430,33 @@ function multilineHtml(value: string | undefined | null): string {
 
 const PDF_IMG_MAX_PX = 900;
 const PDF_IMG_QUALITY = 82;
+const PDF_LOGO_MAX_PX = 360;
 
-async function compressRasterFileToJpeg(absolutePath: string): Promise<string> {
+type ExamImageOptions = {
+    /** Keep transparency (PNG). Used for the institute logo, which is
+     *  usually a transparent PNG; JPEG turned its transparent area black. */
+    keepAlpha?: boolean;
+};
+
+function encodeForPdf(pipeline: sharp.Sharp, options: ExamImageOptions): Promise<{ buf: Buffer; mime: string }> {
+    if (options.keepAlpha) {
+        return pipeline
+            .resize(PDF_LOGO_MAX_PX, PDF_LOGO_MAX_PX, { fit: "inside", withoutEnlargement: true })
+            .png({ compressionLevel: 9 })
+            .toBuffer()
+            .then((buf) => ({ buf, mime: "image/png" }));
+    }
+    return pipeline
+        .resize(PDF_IMG_MAX_PX, PDF_IMG_MAX_PX, { fit: "inside", withoutEnlargement: true })
+        // JPEG has no alpha channel; without flattening, transparent pixels
+        // render black in the exported paper.
+        .flatten({ background: "#ffffff" })
+        .jpeg({ quality: PDF_IMG_QUALITY, mozjpeg: true })
+        .toBuffer()
+        .then((buf) => ({ buf, mime: "image/jpeg" }));
+}
+
+async function compressRasterFileToJpeg(absolutePath: string, options: ExamImageOptions = {}): Promise<string> {
     if (!fs.existsSync(absolutePath)) return "";
     const ext = path.extname(absolutePath).toLowerCase();
     if (ext === ".svg" || ext === ".gif") {
@@ -440,12 +465,8 @@ async function compressRasterFileToJpeg(absolutePath: string): Promise<string> {
         return `data:${mime};base64,${base64}`;
     }
     try {
-        const buf = await sharp(absolutePath)
-            .rotate()
-            .resize(PDF_IMG_MAX_PX, PDF_IMG_MAX_PX, { fit: "inside", withoutEnlargement: true })
-            .jpeg({ quality: PDF_IMG_QUALITY, mozjpeg: true })
-            .toBuffer();
-        return `data:image/jpeg;base64,${buf.toString("base64")}`;
+        const { buf, mime } = await encodeForPdf(sharp(absolutePath).rotate(), options);
+        return `data:${mime};base64,${buf.toString("base64")}`;
     } catch {
         // Fallback: raw embed (better than blank)
         const base64 = fs.readFileSync(absolutePath).toString("base64");
@@ -453,29 +474,25 @@ async function compressRasterFileToJpeg(absolutePath: string): Promise<string> {
     }
 }
 
-async function compressDataUriToJpeg(dataUri: string): Promise<string> {
+async function compressDataUriToJpeg(dataUri: string, options: ExamImageOptions = {}): Promise<string> {
     const match = dataUri.match(/^data:([^;,]+);base64,(.+)$/);
     if (!match) return dataUri;
     const mime = match[1];
     if (mime === "image/svg+xml" || mime === "image/gif") return dataUri;
     try {
         const inputBuf = Buffer.from(match[2], "base64");
-        const buf = await sharp(inputBuf)
-            .rotate()
-            .resize(PDF_IMG_MAX_PX, PDF_IMG_MAX_PX, { fit: "inside", withoutEnlargement: true })
-            .jpeg({ quality: PDF_IMG_QUALITY, mozjpeg: true })
-            .toBuffer();
-        return `data:image/jpeg;base64,${buf.toString("base64")}`;
+        const { buf, mime: outMime } = await encodeForPdf(sharp(inputBuf).rotate(), options);
+        return `data:${outMime};base64,${buf.toString("base64")}`;
     } catch {
         return dataUri;
     }
 }
 
-async function resolveExamImageSrc(imagePath: string | undefined): Promise<string> {
+async function resolveExamImageSrc(imagePath: string | undefined, options: ExamImageOptions = {}): Promise<string> {
     if (!imagePath) return "";
 
     if (imagePath.startsWith("data:image/")) {
-        return compressDataUriToJpeg(imagePath);
+        return compressDataUriToJpeg(imagePath, options);
     }
 
     if (/^https?:\/\//i.test(imagePath)) {
@@ -485,7 +502,7 @@ async function resolveExamImageSrc(imagePath: string | undefined): Promise<strin
     if (imagePath.startsWith("file://")) {
         try {
             const absolutePath = decodeURIComponent(new URL(imagePath).pathname);
-            return compressRasterFileToJpeg(absolutePath);
+            return compressRasterFileToJpeg(absolutePath, options);
         } catch {
             return "";
         }
@@ -493,11 +510,11 @@ async function resolveExamImageSrc(imagePath: string | undefined): Promise<strin
 
     if (imagePath.startsWith("/") && !imagePath.includes("..")) {
         const absolutePath = path.join(process.cwd(), "public", imagePath.replace(/^\/+/, ""));
-        return compressRasterFileToJpeg(absolutePath);
+        return compressRasterFileToJpeg(absolutePath, options);
     }
 
     if (path.isAbsolute(imagePath)) {
-        return compressRasterFileToJpeg(imagePath);
+        return compressRasterFileToJpeg(imagePath, options);
     }
 
     return "";
@@ -585,7 +602,7 @@ export async function generateExamHtml(data: PdfData): Promise<string> {
     const normalizedTitle = isGenericExamTitle(data.title)
         ? collapseWhitespace(data.subject) || "Exam Paper"
         : collapseWhitespace(data.title);
-    const logoSrc = await resolveExamImageSrc(data.logoPath);
+    const logoSrc = await resolveExamImageSrc(data.logoPath, { keepAlpha: true });
     let body = "";
     let currentType: string | null = null;
     let globalCounter = 0;

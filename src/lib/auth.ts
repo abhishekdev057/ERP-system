@@ -233,6 +233,10 @@ export const authOptions: NextAuthOptions = {
                 (token as any).organizationName = null;
             }
 
+            if (typeof token.organizationLogo === "undefined") {
+                token.organizationLogo = null;
+            }
+
             if (typeof token.onboardingDone === "undefined") {
                 token.onboardingDone = token.role === "SYSTEM_ADMIN" ? true : false;
             }
@@ -276,6 +280,7 @@ export const authOptions: NextAuthOptions = {
                                 select: {
                                     allowedTools: true,
                                     name: true,
+                                    logo: true,
                                 }
                             }
                         },
@@ -295,12 +300,14 @@ export const authOptions: NextAuthOptions = {
                     token.organizationId = null;
                     token.designation = null;
                     (token as any).organizationName = null;
+                    token.organizationLogo = null;
                     token.onboardingDone = true; // System admin skips onboarding
                 } else if (dbUser) {
                     token.role = dbUser.role;
                     token.organizationId = dbUser.organizationId;
                     token.designation = dbUser.designation;
                     (token as any).organizationName = dbUser.organization?.name || null;
+                    token.organizationLogo = dbUser.organization?.logo || null;
                     token.onboardingDone = dbUser.onboardingDone;
 
                     const orgTools = normalizeToolIds(dbUser.organization?.allowedTools || []);
@@ -325,6 +332,7 @@ export const authOptions: NextAuthOptions = {
                 (session.user as any).role = token.role;
                 (session.user as any).organizationId = token.organizationId;
                 (session.user as any).organizationName = (token as any).organizationName || null;
+                session.user.organizationLogo = token.organizationLogo || null;
                 (session.user as any).designation = token.designation || null;
                 (session.user as any).allowedTools = token.allowedTools;
                 (session.user as any).onboardingDone = token.onboardingDone;

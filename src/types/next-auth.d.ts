@@ -10,6 +10,7 @@ declare module "next-auth" {
             role: NexoraRole;
             organizationId: string | null;
             organizationName?: string | null;
+            organizationLogo?: string | null;
             designation?: string | null;
             allowedTools: string[];
             onboardingDone?: boolean;
@@ -29,6 +30,7 @@ declare module "next-auth/jwt" {
         role: NexoraRole;
         organizationId: string | null;
         organizationName?: string | null;
+        organizationLogo?: string | null;
         designation?: string | null;
         allowedTools?: string[];
         onboardingDone?: boolean;

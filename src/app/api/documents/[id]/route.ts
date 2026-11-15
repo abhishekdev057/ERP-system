@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generatePdf } from "@/lib/pdf-generator";
+import { prisma } from "@/lib/prisma";
 import {
     deletePdfDocumentById,
     getPdfDocumentById,
@@ -81,6 +82,15 @@ export async function POST(
         }
 
         const pdfInput = validation.value;
+        // The institute's saved logo is authoritative for exported slides.
+        const organization = auth.organizationId
+            ? await prisma.organization.findUnique({
+                where: { id: auth.organizationId },
+                select: { name: true, logo: true },
+            })
+            : null;
+        pdfInput.logoPath = organization?.logo || pdfInput.logoPath;
+        pdfInput.instituteName = pdfInput.instituteName || organization?.name || "";
         const pdfBuffer = await generatePdf(pdfInput);
 
         const headers = new Headers();

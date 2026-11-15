@@ -14,6 +14,7 @@ import {
 } from "@/types/pdf";
 import { getQuestionAnswerText } from "@/lib/question-utils";
 import { withServerBrowserPage } from "@/lib/server-browser";
+import { loadInstituteLogoDataUri } from "@/lib/institute-logo";
 
 export type TemplateConfig = PdfTemplateConfig;
 
@@ -3089,7 +3090,7 @@ async function renderSlide(
             <div>
                 <div class="institute">${escapeHtml(payload.instituteName)}</div>
             </div>
-            ${assets.logoDataUri ? `<img class="logo" src="${assets.logoDataUri}" alt="Nexora logo" />` : ""}
+            ${assets.logoDataUri ? `<img class="logo" src="${assets.logoDataUri}" alt="Institute logo" />` : ""}
         </header>
 
         <main class="sheet-body">
@@ -3119,7 +3120,13 @@ async function renderSlide(
 }
 
 async function generateHtml(payload: PdfInput, template: PdfTemplateConfig, pageSpec: PageSpec, imageCache: Map<string, string>): Promise<string> {
-    const assets = await loadEmbeddedAssets();
+    // Header logo + watermark use the institute's own logo (transparent PNG
+    // kept intact). Previously this was always the bundled Nexora logo.
+    const baseAssets = await loadEmbeddedAssets();
+    const assets: EmbeddedAssets = {
+        ...baseAssets,
+        logoDataUri: await loadInstituteLogoDataUri(payload.logoPath),
+    };
     const diagramCssMap = new Map<string, string>(); // kept for renderSlide signature; no longer used
 
     const fontFace = assets.fontBase64

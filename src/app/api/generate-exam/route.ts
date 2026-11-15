@@ -158,9 +158,12 @@ export async function POST(request: NextRequest) {
             title: normalizeExamTitle(exportPayload.title, exportPayload.subject),
             date: typeof exportPayload.date === "string" ? exportPayload.date : "",
             instituteName: String(exportPayload.instituteName || organization?.name || "").trim(),
-            logoPath: typeof exportPayload.logoPath === "string" && exportPayload.logoPath.trim()
-                ? exportPayload.logoPath.trim()
-                : organization?.logo || undefined,
+            // The institute's saved logo is authoritative; a client-supplied
+            // path is only a fallback for accounts without one.
+            logoPath: organization?.logo
+                || (typeof exportPayload.logoPath === "string" && exportPayload.logoPath.trim()
+                    ? exportPayload.logoPath.trim()
+                    : undefined),
             includeAnswers: parseBooleanValue(data.includeAnswers),
             includeSections: parseBooleanValue(data.includeSections),
         } as PdfData;
