@@ -3,30 +3,24 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
 import {
-    BookOpen,
-    BrushCleaning,
     Building2,
-    Bus,
-    CalendarCheck,
-    CheckSquare,
-    ClipboardList,
-    Cpu,
+    CalendarDays,
+    Check,
+    ChevronDown,
+    FileText,
     GraduationCap,
-    Headphones,
-    MonitorPlay,
-    PenSquare,
-    Radio,
-    ScanLine,
+    Layers,
+    LibraryBig,
+    Mail,
+    MapPin,
+    Phone,
+    Plus,
+    ShieldCheck,
     Sparkles,
-    Square,
-    Stamp,
+    Trash2,
     UserPlus,
-    UserRoundCog,
     Users,
-    Video,
-    WifiOff,
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import {
@@ -34,42 +28,20 @@ import {
     TOOL_REGISTRY,
     normalizeToolIds,
 } from "@/lib/tool-registry";
-import { CopyButton, DeleteOrgButton } from "./client-actions";
-
-const TOOL_ICONS: Record<string, LucideIcon> = {
-    "pdf-to-pdf": Sparkles,
-    slides: MonitorPlay,
-    "documents-media": ClipboardList,
-    library: BookOpen,
-    classes: GraduationCap,
-    "omr-evaluation": ScanLine,
-    students: GraduationCap,
-    members: Users,
-    "media-studio": BrushCleaning,
-    "media-gallery": BrushCleaning,
-    "media-scheduler": CalendarCheck,
-    watermark: Stamp,
-    youtube: Video,
-    "youtube-comments": Headphones,
-    "youtube-polls": ClipboardList,
-    whatsapp: Radio,
-    telegram: Radio,
-    instagram: Radio,
-    facebook: Radio,
-    x: Radio,
-    whiteboard: PenSquare,
-    attendance: CalendarCheck,
-    transport: Bus,
-    "teacher-app": UserRoundCog,
-    "school-app": Users,
-    "streaming-recording": Video,
-    "smart-board-app": MonitorPlay,
-    "call-analysis": Headphones,
-    "task-followups": ClipboardList,
-    timetable: CalendarCheck,
-    "blackbox-omr-scanner": ScanLine,
-    "physical-ai-robotics": Cpu,
-};
+import { getAppIcon } from "@/components/apps/AppIcon";
+import {
+    AdminEmpty,
+    AdminHeader,
+    DatabaseUnavailable,
+    Field,
+    Meter,
+    Pill,
+    SectionLabel,
+    adminInputClass,
+    formatAdminDate,
+    type AdminTone,
+} from "@/components/admin/AdminUI";
+import { ConfirmSubmitButton, CopyButton, SubmitButton } from "@/components/admin/AdminActions";
 
 const CATEGORY_LABELS: Record<string, string> = {
     academic: "Academic Core",
@@ -80,15 +52,15 @@ const CATEGORY_LABELS: Record<string, string> = {
     devices: "Apps, Devices & Physical AI",
 };
 
-const TOOL_TONES: Record<string, string> = {
-    live: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    beta: "bg-marigold-50 text-marigold-700 border-marigold-200",
-    planned: "bg-slate-100 text-slate-600 border-slate-200",
+const TOOL_STATUS_TONES: Record<string, AdminTone> = {
+    live: "ok",
+    beta: "brand",
+    planned: "neutral",
 };
 
 const ECOSYSTEM_TOOLS = TOOL_REGISTRY.map((tool) => ({
     ...tool,
-    icon: TOOL_ICONS[tool.id] || Radio,
+    icon: getAppIcon(tool.id),
 }));
 
 function groupedTools() {
@@ -159,26 +131,8 @@ export default async function AdminWorkspacesPage() {
         console.warn("[admin/workspaces] Database unreachable:", (err as Error).message ?? err);
         return (
             <div className="page-container page-container-wide">
-                <header className="page-header mb-8 items-start">
-                    <div>
-                        <span className="eyebrow flex items-center gap-2 text-marigold-600">
-                            <Building2 className="h-4 w-4" /> System Admin
-                        </span>
-                        <h1 className="heading-xl mt-3">Institute Command Center</h1>
-                    </div>
-                </header>
-                <div className="flex flex-col items-start gap-4 surface surface-premium rounded-[28px] p-8 max-w-md">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100">
-                        <WifiOff className="h-6 w-6 text-slate-500" />
-                    </div>
-                    <div>
-                        <p className="text-base font-bold text-slate-900">Database unreachable</p>
-                        <p className="text-sm text-slate-500 mt-2 leading-relaxed">
-                            The server could not connect to the database right now. This is usually a temporary network issue. Please refresh the page in a moment.
-                        </p>
-                    </div>
-                    <a href="/admin/workspaces" className="btn btn-secondary text-xs">Try again</a>
-                </div>
+                <AdminHeader icon={Building2} title="Institutes" />
+                <DatabaseUnavailable retryHref="/admin/workspaces" />
             </div>
         );
     }
@@ -294,133 +248,155 @@ export default async function AdminWorkspacesPage() {
     }
 
     const toolGroups = groupedTools();
+    const toolGroupEntries = Object.entries(toolGroups);
     const totalMembers = organizations.reduce((sum, org) => sum + org.users.length, 0);
     const totalGrantedTools = organizations.reduce(
         (sum, org) => sum + normalizeToolIds(org.allowedTools).length,
         0
     );
+    const defaultToolCount = CORE_ORG_DEFAULT_TOOL_IDS.length;
 
     return (
         <div className="page-container page-container-wide">
-            <header className="page-header mb-8 items-start">
-                <div className="max-w-4xl">
-                    <span className="eyebrow flex items-center gap-2 text-marigold-600">
-                        <Building2 className="h-4 w-4" /> System Admin
-                    </span>
-                    <h1 className="heading-xl mt-3">Institute Command Center</h1>
-                    <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-600">
-                        Create institutes, bootstrap the first workspace admin, and control the ecosystem modules
-                        available to each organization before their admins assign member-level access.
-                    </p>
-                    <div className="mt-4 flex flex-wrap gap-2">
-                        <span className="tool-chip">Institutes: {organizations.length}</span>
-                        <span className="tool-chip">Users: {totalMembers}</span>
-                        <span className="tool-chip">Module grants: {totalGrantedTools}</span>
-                    </div>
-                </div>
-            </header>
+            <AdminHeader
+                icon={Building2}
+                title="Institutes"
+                description="Create institutes, bootstrap their first workspace admin, and decide which modules each one can use. Org admins can only hand members modules that are granted here."
+                meta={
+                    <>
+                        <Pill tone="brand" icon={Building2}>{organizations.length} institutes</Pill>
+                        <Pill icon={Users}>{totalMembers} users</Pill>
+                        <Pill icon={Layers}>{totalGrantedTools} module grants</Pill>
+                        <Pill>{ECOSYSTEM_TOOLS.length} modules in catalog</Pill>
+                    </>
+                }
+            />
 
-            <section className="grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_420px]">
-                <div className="surface surface-premium rounded-[28px] p-6">
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                        <div>
-                            <h2 className="text-xl font-bold text-slate-950">Create institute</h2>
-                            <p className="mt-1 text-sm leading-6 text-slate-600">
-                                The institute gets a 6-digit login ID. Add a first workspace admin now, or create users later.
-                            </p>
-                        </div>
-                        <span className="rounded-full border border-marigold-100 bg-marigold-50 px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] text-marigold-700">
-                            Invite-ready
+            <div className="flex flex-col gap-6">
+                {/* ── Create institute ─────────────────────────────── */}
+                <details id="create-institute" className="surface group overflow-hidden" open={organizations.length === 0}>
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-4 transition hover:bg-parchment/50 sm:px-5 [&::-webkit-details-marker]:hidden">
+                        <span className="flex min-w-0 items-center gap-3">
+                            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-marigold-500 text-white">
+                                <Plus className="h-4 w-4" aria-hidden="true" />
+                            </span>
+                            <span className="min-w-0">
+                                <span className="block text-base font-bold leading-tight text-ink">Create an institute</span>
+                                <span className="mt-0.5 block text-xs text-ink-soft">
+                                    Gets a 6-digit login ID. Optionally provision its first admin and module blueprint.
+                                </span>
+                            </span>
                         </span>
-                    </div>
+                        <ChevronDown className="h-4 w-4 shrink-0 text-ink-soft transition-transform group-open:rotate-180" aria-hidden="true" />
+                    </summary>
 
-                    <form action={createOrganization} className="mt-6 space-y-6">
-                        <div className="grid gap-4 md:grid-cols-2">
-                            <label className="space-y-1.5">
-                                <span className="text-xs font-bold uppercase tracking-[0.18em] text-slate-500">Institute name</span>
-                                <input name="name" required placeholder="Sigma Institute Jaipur" className="input h-11" />
-                            </label>
-                            <label className="space-y-1.5">
-                                <span className="text-xs font-bold uppercase tracking-[0.18em] text-slate-500">Institute type</span>
-                                <select name="orgType" className="input h-11">
-                                    <option value="Coaching">Coaching</option>
-                                    <option value="School">School</option>
-                                    <option value="College">College</option>
-                                    <option value="University">University</option>
-                                    <option value="Independent Educator">Independent Educator</option>
-                                </select>
-                            </label>
-                            <label className="space-y-1.5">
-                                <span className="text-xs font-bold uppercase tracking-[0.18em] text-slate-500">Location</span>
-                                <input name="location" placeholder="Jaipur, Rajasthan" className="input h-11" />
-                            </label>
-                            <label className="space-y-1.5">
-                                <span className="text-xs font-bold uppercase tracking-[0.18em] text-slate-500">Primary contact</span>
-                                <input name="primaryContactName" placeholder="Director / owner name" className="input h-11" />
-                            </label>
-                            <label className="space-y-1.5">
-                                <span className="text-xs font-bold uppercase tracking-[0.18em] text-slate-500">Contact email</span>
-                                <input name="contactEmail" type="email" placeholder="admin@institute.com" className="input h-11" />
-                            </label>
-                            <label className="space-y-1.5">
-                                <span className="text-xs font-bold uppercase tracking-[0.18em] text-slate-500">Contact phone</span>
-                                <input name="contactPhone" placeholder="+91 ..." className="input h-11" />
-                            </label>
-                        </div>
-
-                        <div className="rounded-[24px] border border-slate-200 bg-slate-50/80 p-4">
-                            <div className="flex items-center gap-2">
-                                <UserPlus className="h-4 w-4 text-marigold-600" />
-                                <h3 className="text-sm font-bold text-slate-950">Optional first workspace admin</h3>
+                    <form action={createOrganization} className="space-y-6 border-t border-parchment-line px-4 py-5 sm:px-5">
+                        <fieldset className="space-y-3">
+                            <legend className="contents">
+                                <SectionLabel>1 · Institute details</SectionLabel>
+                            </legend>
+                            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                                <Field label="Institute name" htmlFor="org-name">
+                                    <input id="org-name" name="name" required placeholder="Sigma Institute Jaipur" className={adminInputClass} />
+                                </Field>
+                                <Field label="Institute type" htmlFor="org-type">
+                                    <select id="org-type" name="orgType" className={adminInputClass}>
+                                        <option value="Coaching">Coaching</option>
+                                        <option value="School">School</option>
+                                        <option value="College">College</option>
+                                        <option value="University">University</option>
+                                        <option value="Independent Educator">Independent Educator</option>
+                                    </select>
+                                </Field>
+                                <Field label="Location" htmlFor="org-location">
+                                    <input id="org-location" name="location" placeholder="Jaipur, Rajasthan" className={adminInputClass} />
+                                </Field>
+                                <Field label="Primary contact" htmlFor="org-contact-name">
+                                    <input id="org-contact-name" name="primaryContactName" placeholder="Director / owner name" className={adminInputClass} />
+                                </Field>
+                                <Field label="Contact email" htmlFor="org-contact-email">
+                                    <input id="org-contact-email" name="contactEmail" type="email" placeholder="office@institute.com" className={adminInputClass} />
+                                </Field>
+                                <Field label="Contact phone" htmlFor="org-contact-phone">
+                                    <input id="org-contact-phone" name="contactPhone" type="tel" placeholder="+91 …" className={adminInputClass} />
+                                </Field>
                             </div>
-                            <p className="mt-1 text-xs leading-5 text-slate-500">
-                                Email creates a Google-login invite. Username + password creates institute-ID credentials.
+                        </fieldset>
+
+                        <fieldset className="space-y-3 rounded-xl border border-dashed border-parchment-line bg-parchment/50 p-4">
+                            <legend className="contents">
+                                <SectionLabel aside={<Pill>Optional</Pill>}>
+                                    <span className="inline-flex items-center gap-1.5"><UserPlus className="h-3.5 w-3.5" aria-hidden="true" /> 2 · First workspace admin</span>
+                                </SectionLabel>
+                            </legend>
+                            <p className="text-xs leading-5 text-ink-soft">
+                                An email creates a Google-login invite. A username + password creates institute-ID credentials instead.
                             </p>
-                            <div className="mt-4 grid gap-4 md:grid-cols-2">
-                                <input name="adminName" placeholder="Admin full name" className="input h-11" />
-                                <input name="adminEmail" type="email" placeholder="Admin Google email" className="input h-11" />
-                                <input name="adminUsername" placeholder="Credential username" className="input h-11 font-mono" />
-                                <input name="adminPassword" placeholder="Credential password" className="input h-11 font-mono" />
+                            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                                <Field label="Admin name" htmlFor="org-admin-name">
+                                    <input id="org-admin-name" name="adminName" placeholder="Full name" className={adminInputClass} autoComplete="off" />
+                                </Field>
+                                <Field label="Google email" htmlFor="org-admin-email">
+                                    <input id="org-admin-email" name="adminEmail" type="email" placeholder="admin@gmail.com" className={adminInputClass} autoComplete="off" />
+                                </Field>
+                                <Field label="Username" htmlFor="org-admin-username">
+                                    <input id="org-admin-username" name="adminUsername" placeholder="admin_jaipur" className={`${adminInputClass} font-mono`} autoComplete="off" />
+                                </Field>
+                                <Field label="Password" htmlFor="org-admin-password">
+                                    <input id="org-admin-password" name="adminPassword" placeholder="Credential password" className={`${adminInputClass} font-mono`} autoComplete="off" />
+                                </Field>
                             </div>
-                        </div>
+                        </fieldset>
 
-                        <div className="space-y-4">
-                            <div>
-                                <h3 className="text-sm font-bold text-slate-950">Workspace permissions</h3>
-                                <p className="mt-1 text-xs leading-5 text-slate-500">
-                                    Every workspace is granted independently. Organization admins can only assign members from this exact set.
-                                </p>
-                            </div>
-                            <div className="grid gap-4 lg:grid-cols-2">
-                                {Object.entries(toolGroups).map(([category, tools]) => (
-                                    <div key={category} className="rounded-[24px] border border-slate-200 bg-white/85 p-4">
-                                        <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-500">
+                        <fieldset className="space-y-3">
+                            <legend className="contents">
+                                <SectionLabel aside={<span className="text-[11px] font-semibold text-ink-soft">{defaultToolCount} pre-selected</span>}>
+                                    3 · Module blueprint
+                                </SectionLabel>
+                            </legend>
+                            <ol className="grid gap-2 text-xs leading-5 text-ink-soft sm:grid-cols-3">
+                                <li className="rounded-lg border border-parchment-line bg-white px-3 py-2">
+                                    <strong className="text-ink">System admin</strong> grants modules to the institute.
+                                </li>
+                                <li className="rounded-lg border border-parchment-line bg-white px-3 py-2">
+                                    <strong className="text-ink">Org admin</strong> assigns only those modules to members.
+                                </li>
+                                <li className="rounded-lg border border-parchment-line bg-white px-3 py-2">
+                                    <strong className="text-ink">Members</strong> get nothing automatically — explicit grants only.
+                                </li>
+                            </ol>
+                            <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+                                {toolGroupEntries.map(([category, tools]) => (
+                                    <div key={category} className="rounded-xl border border-parchment-line bg-parchment/40 p-3">
+                                        <SectionLabel aside={<span className="text-[11px] font-semibold text-ink-soft">{tools.length}</span>}>
                                             {CATEGORY_LABELS[category] || category}
-                                        </p>
-                                        <div className="mt-3 grid gap-2">
+                                        </SectionLabel>
+                                        <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 2xl:grid-cols-1">
                                             {tools.map((tool) => {
                                                 const Icon = tool.icon;
-                                                const defaultChecked = CORE_ORG_DEFAULT_TOOL_IDS.includes(tool.id);
                                                 return (
-                                                    <label key={tool.id} className="flex cursor-pointer items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 transition hover:border-marigold-200 hover:bg-marigold-50/40">
+                                                    <label
+                                                        key={tool.id}
+                                                        className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-parchment-line bg-white p-2.5 transition hover:border-marigold-300 has-[:checked]:border-marigold-400 has-[:checked]:bg-marigold-50/60"
+                                                    >
                                                         <input
                                                             type="checkbox"
                                                             name="tools"
                                                             value={tool.id}
-                                                            defaultChecked={defaultChecked}
-                                                            className="mt-1 h-4 w-4 rounded border-slate-300 text-marigold-600 focus:ring-marigold-500"
+                                                            defaultChecked={CORE_ORG_DEFAULT_TOOL_IDS.includes(tool.id)}
+                                                            className="mt-0.5 h-4 w-4 shrink-0 rounded border-parchment-line accent-marigold-600"
                                                         />
-                                                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-white text-slate-700 ring-1 ring-slate-200">
-                                                            <Icon className="h-4 w-4" />
-                                                        </span>
-                                                        <span className="min-w-0">
-                                                            <span className="flex flex-wrap items-center gap-2 text-sm font-bold text-slate-900">
+                                                        <Icon className="mt-0.5 h-4 w-4 shrink-0 text-ink-soft" aria-hidden="true" />
+                                                        <span className="min-w-0 flex-1">
+                                                            <span className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-ink">
                                                                 {tool.shortLabel}
-                                                                <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.16em] ${TOOL_TONES[tool.status]}`}>
-                                                                    {tool.status}
-                                                                </span>
+                                                                {tool.status !== "live" ? (
+                                                                    <Pill tone={TOOL_STATUS_TONES[tool.status]} className="px-1.5 py-0.5 text-[9px] uppercase tracking-[0.1em]">
+                                                                        {tool.status}
+                                                                    </Pill>
+                                                                ) : null}
                                                             </span>
-                                                            <span className="mt-1 block text-xs leading-5 text-slate-500">
+                                                            <span className="mt-0.5 line-clamp-2 block text-[11px] leading-4 text-ink-soft">
                                                                 {tool.description}
                                                             </span>
                                                         </span>
@@ -431,161 +407,253 @@ export default async function AdminWorkspacesPage() {
                                     </div>
                                 ))}
                             </div>
-                        </div>
+                        </fieldset>
 
-                        <div className="flex justify-end">
-                            <button type="submit" className="btn btn-primary">
-                                Create institute and apply blueprint
-                            </button>
+                        <div className="flex flex-col gap-2 border-t border-dashed border-parchment-line pt-4 sm:flex-row sm:items-center sm:justify-end">
+                            <SubmitButton className="btn btn-primary" pendingLabel="Creating institute…">
+                                <Building2 className="h-4 w-4" aria-hidden="true" /> Create institute
+                            </SubmitButton>
                         </div>
                     </form>
-                </div>
+                </details>
 
-                <aside className="space-y-4">
-                    <div className="surface rounded-[28px] p-5">
-                        <h2 className="text-base font-bold text-slate-950">Access model</h2>
-                        <div className="mt-4 space-y-3 text-sm leading-6 text-slate-600">
-                            <p><strong className="text-slate-900">System Admin</strong> grants each workspace independently to institutes.</p>
-                            <p><strong className="text-slate-900">Organization Admin</strong> assigns only those granted workspaces to members.</p>
-                            <p><strong className="text-slate-900">Members</strong> get no automatic tools; they only use explicit grants.</p>
-                            <p><strong className="text-slate-900">Virtual apps/hardware</strong> are modeled as access-controlled modules now, APIs later.</p>
-                        </div>
+                {/* ── Institute list ───────────────────────────────── */}
+                <section aria-labelledby="institute-list-heading" className="flex flex-col gap-4">
+                    <div className="flex items-end justify-between gap-3">
+                        <h2 id="institute-list-heading" className="text-lg font-bold text-ink">
+                            All institutes <span className="text-sm font-semibold text-ink-soft">({organizations.length})</span>
+                        </h2>
                     </div>
 
-                    <div className="surface rounded-[28px] p-5">
-                        <h2 className="text-base font-bold text-slate-950">Ecosystem lanes</h2>
-                        <div className="mt-4 grid gap-3">
-                            {Object.entries(CATEGORY_LABELS).map(([key, label]) => {
-                                const count = toolGroups[key]?.length || 0;
+                    {organizations.length === 0 ? (
+                        <AdminEmpty
+                            icon={Building2}
+                            title="No institutes yet"
+                            description="Create the first institute above — it gets a login ID and a module blueprint straight away."
+                        />
+                    ) : (
+                        <div className="grid gap-4 xl:grid-cols-2 xl:gap-5">
+                            {organizations.map((org) => {
+                                const orgTools = normalizeToolIds(org.allowedTools);
+                                const admins = org.users.filter((user: any) => user.role === "ORG_ADMIN");
+                                const members = org.users.filter((user: any) => user.role === "MEMBER");
+                                const visibleUsers = org.users.slice(0, 4);
+                                const hiddenUserCount = org.users.length - visibleUsers.length;
+                                const grantPercent = ECOSYSTEM_TOOLS.length
+                                    ? (orgTools.length / ECOSYSTEM_TOOLS.length) * 100
+                                    : 0;
+                                const grantedTools = ECOSYSTEM_TOOLS.filter((tool) => orgTools.includes(tool.id));
+
                                 return (
-                                    <div key={key} className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50/70 px-3 py-2">
-                                        <span className="text-sm font-semibold text-slate-700">{label}</span>
-                                        <span className="tool-chip">{count}</span>
-                                    </div>
+                                    <article key={org.id} className="surface flex min-w-0 flex-col overflow-hidden">
+                                        {/* Identity */}
+                                        <header className="flex items-start gap-3 border-b border-parchment-line px-4 py-4 sm:px-5">
+                                            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-ink font-display text-lg font-bold text-white">
+                                                {(org.name || "?").trim().charAt(0).toUpperCase()}
+                                            </span>
+                                            <div className="min-w-0 flex-1">
+                                                <h3 className="truncate text-base font-bold leading-tight text-ink sm:text-lg" title={org.name}>
+                                                    {org.name}
+                                                </h3>
+                                                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                                    <span className="inline-flex items-center rounded-full border border-parchment-line bg-parchment-deep pl-2.5 font-mono text-[11px] font-bold text-ink">
+                                                        ID {org.id}
+                                                        <CopyButton text={org.id} label="Copy institute ID" className="h-6 rounded-full px-1.5" />
+                                                    </span>
+                                                    {org.orgType ? <Pill>{org.orgType}</Pill> : null}
+                                                    {org.location ? <Pill icon={MapPin}>{org.location}</Pill> : null}
+                                                </div>
+                                            </div>
+                                        </header>
+
+                                        {/* Usage */}
+                                        <dl className="grid grid-cols-2 divide-parchment-line border-b border-parchment-line sm:grid-cols-4 sm:divide-x">
+                                            {[
+                                                { label: "PDFs", value: org._count.pdfDocuments, icon: FileText },
+                                                { label: "Students", value: org._count.students, icon: GraduationCap },
+                                                { label: "Books", value: org._count.books, icon: LibraryBig },
+                                                { label: "Media", value: org._count.generatedMedia, icon: Sparkles },
+                                            ].map((item) => {
+                                                const Icon = item.icon;
+                                                return (
+                                                    <div key={item.label} className="flex items-center gap-2.5 px-4 py-3 sm:px-5">
+                                                        <Icon className="h-4 w-4 shrink-0 text-ink-soft" aria-hidden="true" />
+                                                        <div className="min-w-0">
+                                                            <dd className="text-sm font-bold leading-tight text-ink">{item.value.toLocaleString("en-IN")}</dd>
+                                                            <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">{item.label}</dt>
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                        </dl>
+
+                                        <div className="grid flex-1 gap-5 px-4 py-4 sm:px-5 md:grid-cols-2">
+                                            {/* People */}
+                                            <div className="min-w-0">
+                                                <SectionLabel
+                                                    aside={
+                                                        <span className="text-[11px] font-semibold text-ink-soft">
+                                                            {admins.length} admin{admins.length === 1 ? "" : "s"} · {members.length} member{members.length === 1 ? "" : "s"}
+                                                        </span>
+                                                    }
+                                                >
+                                                    People
+                                                </SectionLabel>
+                                                {org.users.length === 0 ? (
+                                                    <p className="mt-2 rounded-lg border border-dashed border-parchment-line px-3 py-4 text-center text-xs text-ink-soft">
+                                                        No users provisioned yet.
+                                                    </p>
+                                                ) : (
+                                                    <ul className="mt-2 divide-y divide-parchment-line rounded-lg border border-parchment-line">
+                                                        {visibleUsers.map((user: any) => (
+                                                            <li key={user.id} className="flex items-center justify-between gap-2 px-3 py-2">
+                                                                <div className="min-w-0">
+                                                                    <p className="truncate text-xs font-bold text-ink">{user.name || user.username || user.email || "Unnamed"}</p>
+                                                                    <p className="truncate text-[11px] text-ink-soft">{user.email || user.username || "No login ID"}</p>
+                                                                </div>
+                                                                {user.role === "ORG_ADMIN" ? (
+                                                                    <Pill tone="brand" icon={ShieldCheck} className="px-2 py-0.5 text-[10px]">Admin</Pill>
+                                                                ) : (
+                                                                    <Pill className="px-2 py-0.5 text-[10px]">Member</Pill>
+                                                                )}
+                                                            </li>
+                                                        ))}
+                                                        {hiddenUserCount > 0 ? (
+                                                            <li className="px-3 py-2 text-center">
+                                                                <a href="/admin/users" className="text-[11px] font-bold text-marigold-700 hover:underline">
+                                                                    +{hiddenUserCount} more in the access directory
+                                                                </a>
+                                                            </li>
+                                                        ) : null}
+                                                    </ul>
+                                                )}
+                                            </div>
+
+                                            {/* Modules */}
+                                            <div className="min-w-0">
+                                                <SectionLabel
+                                                    aside={
+                                                        <span className="text-[11px] font-bold text-ink">
+                                                            {orgTools.length}<span className="font-semibold text-ink-soft"> / {ECOSYSTEM_TOOLS.length}</span>
+                                                        </span>
+                                                    }
+                                                >
+                                                    Modules granted
+                                                </SectionLabel>
+                                                <div className="mt-2.5">
+                                                    <Meter percent={grantPercent} tone="brand" label={`${org.name} modules granted`} />
+                                                </div>
+                                                <div className="mt-3 flex max-h-[104px] flex-wrap gap-1.5 overflow-y-auto">
+                                                    {grantedTools.length > 0 ? (
+                                                        grantedTools.map((tool) => (
+                                                            <span key={tool.id} className="inline-flex items-center gap-1 rounded-md border border-parchment-line bg-parchment-card px-1.5 py-0.5 text-[11px] font-semibold text-ink">
+                                                                <tool.icon className="h-3 w-3 text-ink-soft" aria-hidden="true" />
+                                                                {tool.shortLabel}
+                                                            </span>
+                                                        ))
+                                                    ) : (
+                                                        <span className="text-xs text-ink-soft">No modules granted — members can&apos;t use any tools yet.</span>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* Manage modules */}
+                                        <details className="group/modules border-t border-parchment-line">
+                                            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-bold text-ink transition hover:bg-parchment/50 sm:px-5 [&::-webkit-details-marker]:hidden">
+                                                <span className="inline-flex items-center gap-2">
+                                                    <Layers className="h-4 w-4 text-ink-soft" aria-hidden="true" /> Manage module access
+                                                </span>
+                                                <ChevronDown className="h-4 w-4 text-ink-soft transition-transform group-open/modules:rotate-180" aria-hidden="true" />
+                                            </summary>
+                                            <div className="space-y-4 bg-parchment/40 px-4 pb-4 pt-1 sm:px-5">
+                                                <p className="text-[11px] leading-4 text-ink-soft">
+                                                    Click to grant or revoke. Revoking here also removes the module from every member of this institute.
+                                                </p>
+                                                {toolGroupEntries.map(([category, tools]) => (
+                                                    <div key={category}>
+                                                        <p className="mb-1.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-ink-soft">
+                                                            {CATEGORY_LABELS[category] || category}
+                                                        </p>
+                                                        <div className="flex flex-wrap gap-1.5">
+                                                            {tools.map((tool) => {
+                                                                const hasAccess = orgTools.includes(tool.id);
+                                                                const Icon = tool.icon;
+                                                                return (
+                                                                    <form action={toggleToolAccess} key={tool.id}>
+                                                                        <input type="hidden" name="orgId" value={org.id} />
+                                                                        <input type="hidden" name="tool" value={tool.id} />
+                                                                        {orgTools.map((entry) => (
+                                                                            <input key={entry} type="hidden" name="currentTools" value={entry} />
+                                                                        ))}
+                                                                        <SubmitButton
+                                                                            title={hasAccess ? `Revoke ${tool.label}` : `Grant ${tool.label}`}
+                                                                            aria-label={hasAccess ? `Revoke ${tool.label}` : `Grant ${tool.label}`}
+                                                                            className={
+                                                                                hasAccess
+                                                                                    ? "h-8 rounded-lg border border-ink bg-ink px-2.5 text-[11px] font-bold text-white transition hover:bg-ink/85"
+                                                                                    : "h-8 rounded-lg border border-parchment-line bg-white px-2.5 text-[11px] font-bold text-ink-soft transition hover:border-marigold-300 hover:text-ink"
+                                                                            }
+                                                                        >
+                                                                            {hasAccess ? (
+                                                                                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                                                                            ) : (
+                                                                                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                                                                            )}
+                                                                            {tool.shortLabel}
+                                                                        </SubmitButton>
+                                                                    </form>
+                                                                );
+                                                            })}
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </details>
+
+                                        {/* Footer */}
+                                        <footer className="flex flex-col gap-2 border-t border-parchment-line bg-parchment/60 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                                            <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-ink-soft">
+                                                <span className="inline-flex items-center gap-1">
+                                                    <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" /> Created {formatAdminDate(org.createdAt)}
+                                                </span>
+                                                {org.primaryContactName ? (
+                                                    <span className="inline-flex min-w-0 items-center gap-1">
+                                                        <Users className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                                        <span className="truncate">{org.primaryContactName}</span>
+                                                    </span>
+                                                ) : null}
+                                                {org.contactEmail ? (
+                                                    <a href={`mailto:${org.contactEmail}`} className="inline-flex min-w-0 items-center gap-1 hover:text-ink">
+                                                        <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                                        <span className="truncate">{org.contactEmail}</span>
+                                                    </a>
+                                                ) : null}
+                                                {org.contactPhone ? (
+                                                    <a href={`tel:${org.contactPhone}`} className="inline-flex items-center gap-1 hover:text-ink">
+                                                        <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> {org.contactPhone}
+                                                    </a>
+                                                ) : null}
+                                            </div>
+                                            <form action={deleteOrganization} className="shrink-0 self-end sm:self-auto">
+                                                <input type="hidden" name="orgId" value={org.id} />
+                                                <ConfirmSubmitButton
+                                                    title={`Delete ${org.name}?`}
+                                                    description="This permanently deletes the institute and its content — documents, students, books and media. Its user accounts are kept but detached from any institute. This can't be undone."
+                                                    confirmLabel="Delete institute"
+                                                    className="h-8 rounded-lg px-2.5 text-xs font-bold text-seal-600 transition hover:bg-seal-50 hover:text-seal-700"
+                                                >
+                                                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Delete
+                                                </ConfirmSubmitButton>
+                                            </form>
+                                        </footer>
+                                    </article>
                                 );
                             })}
                         </div>
-                    </div>
-                </aside>
-            </section>
-
-            <section className="mt-8">
-                {organizations.length === 0 ? (
-                    <div className="surface rounded-[28px] py-20 text-center text-slate-400">
-                        <Building2 className="mx-auto mb-4 h-12 w-12 opacity-30" />
-                        <p className="font-medium">No institutes yet.</p>
-                        <p className="mt-1 text-sm">Create your first institute above.</p>
-                    </div>
-                ) : (
-                    <div className="grid gap-5 xl:grid-cols-2">
-                        {organizations.map((org) => {
-                            const orgTools = normalizeToolIds(org.allowedTools);
-                            const admins = org.users.filter((user: any) => user.role === "ORG_ADMIN");
-                            const members = org.users.filter((user: any) => user.role === "MEMBER");
-
-                            return (
-                                <article key={org.id} className="surface surface-premium overflow-hidden rounded-[28px]">
-                                    <div className="border-b border-slate-100 p-6">
-                                        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                                            <div>
-                                                <h3 className="text-xl font-bold text-slate-950">{org.name}</h3>
-                                                <div className="mt-2 flex flex-wrap items-center gap-2">
-                                                    <span className="rounded-full bg-slate-100 px-2.5 py-1 font-mono text-xs font-semibold text-slate-600">
-                                                        ID: {org.id}
-                                                    </span>
-                                                    <CopyButton text={org.id} />
-                                                    {org.orgType ? <span className="tool-chip">{org.orgType}</span> : null}
-                                                    {org.location ? <span className="tool-chip">{org.location}</span> : null}
-                                                </div>
-                                            </div>
-                                            <div className="grid grid-cols-2 gap-2 text-right sm:min-w-[180px]">
-                                                <span className="tool-chip justify-center">{org._count.pdfDocuments} PDFs</span>
-                                                <span className="tool-chip justify-center">{org._count.students} Students</span>
-                                                <span className="tool-chip justify-center">{org._count.books} Books</span>
-                                                <span className="tool-chip justify-center">{org._count.generatedMedia} Media</span>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div className="grid gap-5 p-6 lg:grid-cols-[1fr_1.1fr]">
-                                        <div>
-                                            <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-500">
-                                                People
-                                            </p>
-                                            <div className="mt-3 space-y-2">
-                                                {org.users.slice(0, 5).map((user: any) => (
-                                                    <div key={user.id} className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50/70 p-3">
-                                                        <div className="min-w-0">
-                                                            <p className="truncate text-sm font-bold text-slate-800">{user.name || user.username || user.email || "Unnamed"}</p>
-                                                            <p className="truncate text-xs text-slate-500">{user.email || user.username || "No login ID"}</p>
-                                                        </div>
-                                                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.16em] ${user.role === "ORG_ADMIN" ? "bg-marigold-100 text-marigold-700" : "bg-slate-100 text-slate-600"}`}>
-                                                            {user.role === "ORG_ADMIN" ? "Admin" : "Member"}
-                                                        </span>
-                                                    </div>
-                                                ))}
-                                                {org.users.length === 0 ? (
-                                                    <div className="rounded-2xl border border-dashed border-slate-200 p-4 text-center text-xs text-slate-400">
-                                                        No users provisioned yet.
-                                                    </div>
-                                                ) : null}
-                                            </div>
-                                            <div className="mt-3 flex flex-wrap gap-2">
-                                                <span className="tool-chip">Admins: {admins.length}</span>
-                                                <span className="tool-chip">Members: {members.length}</span>
-                                            </div>
-                                        </div>
-
-                                        <div>
-                                            <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-500">
-                                                Institute-level modules
-                                            </p>
-                                            <div className="mt-3 flex flex-wrap gap-2">
-                                                {ECOSYSTEM_TOOLS.map((tool) => {
-                                                    const hasAccess = orgTools.includes(tool.id);
-                                                    return (
-                                                        <form action={toggleToolAccess} key={tool.id} className="inline-block">
-                                                            <input type="hidden" name="orgId" value={org.id} />
-                                                            <input type="hidden" name="tool" value={tool.id} />
-                                                            {orgTools.map((entry) => (
-                                                                <input key={entry} type="hidden" name="currentTools" value={entry} />
-                                                            ))}
-                                                            <button
-                                                                type="submit"
-                                                                title={hasAccess ? `Revoke ${tool.label}` : `Grant ${tool.label}`}
-                                                                className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition ${hasAccess
-                                                                    ? "border-slate-950 bg-slate-950 text-white"
-                                                                    : "border-slate-200 bg-white text-slate-500 hover:border-slate-400"
-                                                                    }`}
-                                                            >
-                                                                {hasAccess ? <CheckSquare className="h-3.5 w-3.5" /> : <Square className="h-3.5 w-3.5" />}
-                                                                {tool.shortLabel}
-                                                            </button>
-                                                        </form>
-                                                    );
-                                                })}
-                                            </div>
-                                            <p className="mt-3 text-xs leading-5 text-slate-500">
-                                                Revoking a module here also removes it from member-level grants.
-                                            </p>
-                                        </div>
-                                    </div>
-
-                                    <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/80 px-6 py-3">
-                                        <span className="text-xs text-slate-400">
-                                            Created {new Date(org.createdAt).toLocaleDateString("en-IN")}
-                                        </span>
-                                        <form action={deleteOrganization}>
-                                            <input type="hidden" name="orgId" value={org.id} />
-                                            <DeleteOrgButton orgName={org.name} />
-                                        </form>
-                                    </div>
-                                </article>
-                            );
-                        })}
-                    </div>
-                )}
-            </section>
+                    )}
+                </section>
+            </div>
         </div>
     );
 }
