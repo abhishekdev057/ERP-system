@@ -3668,3 +3668,51 @@ body:has(.nx-sidebar) .app-main > div > .page-container {
 .nx-body .app-main:has(:is(.fixed.inset-0:not(.pointer-events-none):not(.z-40), [aria-modal="true"])) {
     z-index: 90;
 }
+
+/* Extractor: quieter destructive action on every question card (a solid red
+   button per card outweighed every other action). */
+.nx-body .btn.btn-danger-outline {
+    border: 1px solid #e2b3a8 !important;
+    background: var(--nx-white) !important;
+    color: var(--nx-red) !important;
+}
+
+.nx-body .btn.btn-danger-outline:hover:not(:disabled) {
+    border-color: var(--nx-red) !important;
+    background: var(--nx-red-soft) !important;
+}
+
+/* Extractor: the bottom question navigator spanned the whole window from
+   x=0, so its left part sat under the sidebar. Align it to the content. */
+@media (min-width: 961px) {
+    body:has(.nx-sidebar) .workspace-bottom-navigator {
+        left: 252px !important;
+    }
+}
+
+/* Extractor: AI processing timeline in the ledger palette (was cool blue). */
+.nx-body .process-popup-panel {
+    border-color: var(--nx-border) !important;
+    background: var(--nx-white) !important;
+}
+
+.nx-body .process-popup-header {
+    background: #fdfbf3 !important;
+    border-bottom-color: var(--nx-border) !important;
+}
+
+.nx-body .process-step {
+    border-color: var(--nx-border) !important;
+    background: var(--nx-white) !important;
+}
+
+/* :where() keeps this at single-class specificity so the success / warning /
+   error dot colours (.process-step-success .process-step-dot) still win. */
+:where(.nx-body) .process-step-dot {
+    background: var(--nx-blue);
+}
+
+.nx-body :is(.process-popup-toggle, .process-scroll-latest) {
+    background: var(--nx-ink) !important;
+    box-shadow: var(--nx-shadow-md) !important;
+}

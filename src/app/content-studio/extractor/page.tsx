@@ -2086,7 +2086,7 @@ function PdfToPdfContent() {
   const [pageActionHeaderHeight, setPageActionHeaderHeight] = useState(72);
   const [metricsStripHeight, setMetricsStripHeight] = useState(0);
   const [workspaceStripHeight, setWorkspaceStripHeight] = useState(64);
-  const TOP_NAV_OFFSET_PX = 88;
+  const TOP_NAV_OFFSET_PX = 72; // topbar is 68px; 88 left a 20px strip where content showed through
 
   const [modalConfig, setModalConfig] = useState<{
     isOpen: boolean;
@@ -6080,7 +6080,7 @@ function PdfToPdfContent() {
                       processUnreadCount > 0
                         ? "bg-amber-400 text-amber-950"
                         : isProcessPopupOpen
-                          ? "bg-white/20 text-white"
+                          ? "bg-marigold-200 text-marigold-900"
                           : "bg-slate-100 text-slate-600"
                     }`}
                   >
@@ -7883,7 +7883,7 @@ function PdfToPdfContent() {
                                         </button>
                                         <button
                                           type="button"
-                                          className="btn btn-danger text-xs"
+                                          className="btn btn-danger-outline text-xs"
                                           onClick={() =>
                                             requestRemoveQuestion(index)
                                           }
@@ -8650,7 +8650,7 @@ function PdfToPdfContent() {
       )}
 
       {isAiChatPopupOpen && (
-        <div className="fixed inset-0 z-[92] flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[130] flex items-center justify-center p-4">
           <button
             type="button"
             className="absolute inset-0 modal-backdrop border-0"
