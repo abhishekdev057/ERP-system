@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { useSession } from "next-auth/react";
 import Link from "next/link";
 import {
     BookOpen,
@@ -135,6 +136,7 @@ function FieldLabel({ title, hint }: { title: string; hint?: string }) {
 }
 
 export default function OrganizationProfileClient({ organization }: Props) {
+    const { update: updateSession } = useSession();
     const [form, setForm] = useState<FormState>(() => buildInitialState(organization));
     const [logo, setLogo] = useState<string | null>(organization.logo);
     const [saving, setSaving] = useState(false);
@@ -224,6 +226,8 @@ export default function OrganizationProfileClient({ organization }: Props) {
                 throw new Error(data.error || "Failed to upload logo");
             }
             setLogo(data.logo || null);
+            // Refresh the session so the topbar shows the new logo right away.
+            void updateSession();
             toast.success("Logo updated");
         } catch (error) {
             const message = error instanceof Error ? error.message : "Failed to upload logo";

@@ -1481,7 +1481,9 @@ function renderOption(
 
     return `
         <article class="option-card">
-            <div class="option-head">${escapeHtml(optionNumber)}</div>
+            <!-- The label is shown once, inline via .option-number. A separate
+                 .option-head repeated it ("(A)" above "(A) सींग के छल्ले");
+                 Board/Simple templates already hid it. -->
             <div class="option-line">
                 <span class="option-number">${escapeHtml(optionNumber)}</span>
                 <div class="option-content">

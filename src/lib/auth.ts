@@ -233,7 +233,11 @@ export const authOptions: NextAuthOptions = {
                 (token as any).organizationName = null;
             }
 
-            if (typeof token.organizationLogo === "undefined") {
+            // Sessions issued before organizationLogo existed don't have the
+            // field at all; refresh those from the DB once instead of waiting
+            // for the 15-minute cycle.
+            const missingOrganizationLogoField = typeof token.organizationLogo === "undefined";
+            if (missingOrganizationLogoField) {
                 token.organizationLogo = null;
             }
 
@@ -263,6 +267,7 @@ export const authOptions: NextAuthOptions = {
                     !token.role ||
                     !Array.isArray((token as any).allowedTools) ||
                     !lastSyncedAt ||
+                    missingOrganizationLogoField ||
                     Date.now() - lastSyncedAt > AUTH_STATE_REFRESH_MS
                 );
 
