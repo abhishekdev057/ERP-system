@@ -6092,10 +6092,6 @@ function PdfToPdfContent() {
               </div>
               <div className="workspace-control-meta">
                 <span className="tool-chip">
-                  Questions: {extractionSummary.questionCount}
-                </span>
-                <span className="tool-chip">Pages: {sourceImages.length}</span>
-                <span className="tool-chip">
                   Diagrams: {extractionSummary.withDiagrams}
                 </span>
                 <span className="tool-chip">
@@ -6225,18 +6221,6 @@ function PdfToPdfContent() {
                 )}
               </div>
               <div className="workspace-control-meta workspace-output-meta">
-                <span className="tool-chip">
-                  Language: {getOutputLanguageLabel(outputLanguageMode)}
-                </span>
-                <span className="tool-chip">
-                  Scope:{" "}
-                  {getOutputScopeLabel(
-                    outputQuestionScope,
-                    selectedQuestionIndex,
-                    outputRangeStart,
-                    outputRangeEnd,
-                  )}
-                </span>
                 <span className="tool-chip">
                   Will export: {outputQuestionCount}
                 </span>
@@ -6959,7 +6943,7 @@ function PdfToPdfContent() {
                             </button>
 
                             <div
-                              className="mb-2 flex w-full items-center justify-between rounded-lg border border-slate-200 bg-white/80 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 cursor-grab active:cursor-grabbing"
+                              className="mb-2 flex min-h-[30px] w-full items-center justify-between rounded-lg border border-slate-200 bg-white/80 py-1.5 pl-9 pr-11 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 cursor-grab active:cursor-grabbing"
                               draggable
                               onDragStart={(event) => {
                                 event.stopPropagation();
@@ -9706,7 +9690,7 @@ function PdfToPdfContent() {
                   </label>
 
                   <label
-                    className={`flex min-h-[160px] items-start gap-4 p-5 rounded-2xl border-2 cursor-pointer transition-all md:col-span-2 ${selectedDocxFormat === "4" ? "border-marigold-500 bg-marigold-50/60 shadow-sm" : "border-slate-200 hover:border-slate-300 bg-white"}`}
+                    className={`flex min-h-[160px] items-start gap-4 p-5 rounded-2xl border-2 cursor-pointer transition-all ${selectedDocxFormat === "4" ? "border-marigold-500 bg-marigold-50/60 shadow-sm" : "border-slate-200 hover:border-slate-300 bg-white"}`}
                   >
                     <input
                       type="radio"
@@ -9724,7 +9708,9 @@ function PdfToPdfContent() {
                     <div className="space-y-2">
                       <p className="text-base font-bold text-slate-900">
                         Format 4: School Exam Paper{" "}
-                        <span className="text-purple-600">Exports as PDF</span>
+                        <span className="ml-1 inline-flex items-center rounded-full border border-marigold-200 bg-marigold-50 px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-[0.12em] text-marigold-700">
+                          PDF
+                        </span>
                       </p>
                       <p className="text-sm text-slate-600 leading-6">
                         Professional exam-paper layout for print-ready output.
@@ -9917,7 +9903,7 @@ function PdfToPdfContent() {
                 }}
                 className={`px-5 py-2.5 text-sm font-semibold text-white rounded-lg shadow-md hover:shadow-lg transition-all ${
                   selectedDocxFormat === "4"
-                    ? "bg-purple-600 hover:bg-purple-700"
+                    ? "bg-ink hover:bg-ink/90"
                     : "bg-marigold-600 hover:bg-marigold-700"
                 }`}
               >

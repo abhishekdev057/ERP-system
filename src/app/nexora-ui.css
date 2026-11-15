@@ -3552,3 +3552,119 @@ body:has(.nx-sidebar) .app-main > div > .page-container {
         border-bottom: 0 !important;
     }
 }
+
+/* ─── Question Extractor workspace polish ──────────────────────────────── */
+
+/* Sticky review header: the shared .page-header rule caps its first child at
+   780px, which left the inner bar covering only ~60% of the width, and the
+   compact bar was drawn as a second card inside the header. One solid bar. */
+.nx-body .page-container > .page-header.workspace-sticky-header,
+.nx-body .workspace-sticky-header {
+    background: var(--nx-white) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    border-color: var(--nx-border) !important;
+    margin-bottom: 12px !important;
+    padding-bottom: 12px !important;
+}
+
+.nx-body .workspace-sticky-header > :first-child {
+    max-width: none !important;
+}
+
+.nx-body .workspace-sticky-header .workspace-compact-bar {
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+}
+
+/* Sticky control strip: opaque so content doesn't bleed through, tighter. */
+.nx-body .workspace-sticky-strip {
+    background: var(--nx-canvas) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    border-color: var(--nx-border) !important;
+    padding: 10px !important;
+}
+
+.nx-body .workspace-control-deck {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 8px;
+}
+
+.nx-body .workspace-control-section {
+    background: var(--nx-white) !important;
+    border-color: var(--nx-border) !important;
+    border-radius: 14px !important;
+    padding: 10px 12px !important;
+    gap: 8px !important;
+}
+
+/* Output selects were squeezed two-up into a ~200px card ("Both (|"). */
+.nx-body .workspace-output-grid {
+    grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+}
+
+.nx-body .workspace-output-field {
+    background: transparent !important;
+    border: 0 !important;
+    padding: 0 !important;
+}
+
+.nx-body .workspace-output-select {
+    width: 100%;
+    min-width: 0;
+    min-height: 36px !important;
+    border-radius: 10px !important;
+}
+
+/* Wide screens: one row with proportional cards instead of a wrapped grid. */
+@media (min-width: 1180px) {
+    .nx-body .workspace-control-deck:not(.workspace-control-deck-compact):has(> :nth-child(4)) {
+        grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.95fr) minmax(0, 1.35fr) minmax(0, 1fr);
+    }
+
+    .nx-body .workspace-control-deck:not(.workspace-control-deck-compact):has(> :nth-child(4)) > .workspace-control-section-wide {
+        grid-column: auto;
+    }
+}
+
+/* The gallery toolbar was a third sticky layer hidden under the header and
+   control strip, peeking through the gap between them. Let it scroll. */
+.nx-body .workspace-gallery-sticky-bar {
+    position: relative !important;
+    top: auto !important;
+}
+
+/* Brand the workspace buttons (they were the old blue system). */
+.nx-body .tool-btn-primary {
+    background: var(--nx-blue) !important;
+    border-color: var(--nx-blue) !important;
+    color: var(--nx-white) !important;
+    box-shadow: none !important;
+}
+
+.nx-body .tool-btn-primary:hover:not(:disabled) {
+    background: var(--nx-blue-strong) !important;
+    border-color: var(--nx-blue-strong) !important;
+}
+
+.nx-body .tool-btn-active {
+    color: var(--nx-ink) !important;
+    border-color: var(--nx-border-strong) !important;
+    background: var(--nx-blue-soft) !important;
+    box-shadow: none !important;
+}
+
+/* ─── Modals above the navigation (site-wide) ───────────────────────────
+   .app-main is `position: relative; z-index: 0`, a stacking context, so any
+   modal rendered inside it — however high its own z-index — was capped below
+   the fixed sidebar (z 70) and topbar (z 60): modal tops slid under the
+   topbar and the sidebar stayed un-dimmed. While a full-screen overlay is
+   open, lift the whole content layer above the navigation. Decorative
+   (pointer-events-none) layers and transparent click-away layers (z-40)
+   don't count. */
+.nx-body .app-main:has(:is(.fixed.inset-0:not(.pointer-events-none):not(.z-40), [aria-modal="true"])) {
+    z-index: 90;
+}
