@@ -35,6 +35,8 @@ import type { LucideIcon } from "lucide-react";
 import { PageShell } from "@/components/ui/PageShell";
 import { OmrWorkspace } from "@/components/operations/OmrWorkspace";
 import { AttendanceWorkspace } from "@/components/operations/AttendanceWorkspace";
+import { TimetableWorkspace } from "@/components/operations/TimetableWorkspace";
+import { TasksWorkspace } from "@/components/operations/TasksWorkspace";
 
 export type OperationsModuleId =
   | "classes"
@@ -550,6 +552,15 @@ export default function OperationsWorkspace({
   // instead of the generic OperationsRecord list.
   if (activeModule.id === "attendance") {
     return <AttendanceWorkspace />;
+  }
+
+  // Timetable and Tasks use real models (TimetableSlot / Task).
+  if (activeModule.id === "timetable") {
+    return <TimetableWorkspace />;
+  }
+
+  if (activeModule.id === "tasks") {
+    return <TasksWorkspace />;
   }
 
   return (
