@@ -16,7 +16,7 @@ import type { DayStopId } from "@/components/landing/day-stops";
 import { CARD, INK, INKS, INK_SOFT, LANE_INK, PARCHMENT, PARCHMENT_DEEP, PARCHMENT_LINE, SEAL, type InkName } from "@/components/landing/inks";
 import type { LandingPhotoId } from "@/components/landing/landing-photos";
 import { useLandingMotion } from "@/components/landing/use-landing-motion";
-import { APP_LANES, APP_REGISTRY, getAppsByLane, type AppLaneId } from "@/lib/app-registry";
+import { APP_LANES, APP_REGISTRY, type AppLaneId } from "@/lib/app-registry";
 import "./landing.css";
 
 const WORKFLOWS: Array<{
@@ -65,6 +65,10 @@ const WORKFLOWS: Array<{
     },
 ];
 
+// YouTube comments and polls are part of the YouTube Workspace, so they are not listed on their own.
+const LISTED_APPS = APP_REGISTRY.filter((app) => app.parentAppId !== "youtube");
+const listedInLane = (lane: AppLaneId) => LISTED_APPS.filter((app) => app.lane === lane);
+
 const LANE_PHOTO: Record<AppLaneId, { id: LandingPhotoId; position: string }> = {
     academic: { id: "trio", position: "50% 38%" },
     operations: { id: "attendance", position: "50% 60%" },
@@ -72,7 +76,7 @@ const LANE_PHOTO: Record<AppLaneId, { id: LandingPhotoId; position: string }> = 
 };
 
 const STATS: Array<[number, string]> = [
-    [APP_REGISTRY.length, "Tools in one system"],
+    [LISTED_APPS.length, "Tools in one system"],
     [APP_LANES.length, "Clear work areas"],
     [6, "Channels to publish on"],
     [1, "Record per student"],
@@ -223,7 +227,7 @@ export function LandingPage() {
                                 return (
                                     <button key={item.id} type="button" aria-pressed={active} onClick={() => setSelectedLane(item.id)} className="flex min-h-[56px] flex-1 items-center justify-between rounded-[7px] px-5 py-3 text-left transition" style={{ backgroundColor: active ? ink.main : "transparent", color: active ? "#fff" : INK }}>
                                         <span className="text-[15px] font-bold">{item.label}</span>
-                                        <span className="text-[13px] font-medium opacity-80">{getAppsByLane(item.id).length} tools</span>
+                                        <span className="text-[13px] font-medium opacity-80">{listedInLane(item.id).length} tools</span>
                                     </button>
                                 );
                             })}
@@ -243,7 +247,7 @@ export function LandingPage() {
                                 </div>
                             </div>
                             <ul key={lane.id} className="grid gap-3 p-5 sm:grid-cols-2 sm:p-7 lg:grid-cols-3">
-                                {getAppsByLane(lane.id).map((app) => (
+                                {listedInLane(lane.id).map((app) => (
                                     <li key={app.id} className="flex items-start gap-3.5 rounded-[10px] border p-4 transition duration-300 hover:-translate-y-1 hover:shadow-[0_22px_40px_-28px_rgba(23,35,63,.6)]" style={{ borderColor: PARCHMENT_LINE, backgroundColor: PARCHMENT }}>
                                         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[8px]" style={{ backgroundColor: laneInk.soft, color: laneInk.main }}><AppIcon appId={app.id} className="h-5 w-5" /></span>
                                         <div className="min-w-0">
