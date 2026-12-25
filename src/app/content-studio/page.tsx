@@ -78,7 +78,7 @@ function AppCard({ app }: { app: NexoraApp }) {
 
             <div className="mt-5">
                 <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-marigold-600">
-                    {app.tool.kind === "hardware" || app.tool.kind === "ai-physical" ? "Device" : "Dedicated app"}
+                    Dedicated app
                 </p>
                 <h3 className="mt-1 text-lg font-extrabold tracking-[-0.025em] text-slate-950">
                     {app.name}

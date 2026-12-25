@@ -6,7 +6,6 @@ import {
     CalendarCheck2,
     CalendarDays,
     ClipboardCheck,
-    Cpu,
     Facebook,
     FileSearch,
     FileStack,
@@ -16,7 +15,6 @@ import {
     Images,
     Instagram,
     MessageSquare,
-    MonitorPlay,
     Presentation,
     ScanLine,
     Send,
@@ -58,10 +56,7 @@ const APP_ICONS: Record<string, LucideIcon> = {
     "teacher-app": UserRoundCog,
     "school-app": Users,
     "streaming-recording": Video,
-    "smart-board-app": MonitorPlay,
     "call-analysis": Headphones,
-    "blackbox-omr-scanner": ScanLine,
-    "physical-ai-robotics": Cpu,
     "institute-website": Globe,
 };
 

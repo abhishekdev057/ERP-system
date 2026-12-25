@@ -57,8 +57,6 @@ const LANE_BY_TOOL_ID: Partial<Record<string, AppLaneId>> = {
     "documents-media": "academic",
     library: "academic",
     whiteboard: "academic",
-    "smart-board-app": "academic",
-    "blackbox-omr-scanner": "academic",
 
     classes: "operations",
     students: "operations",
@@ -71,7 +69,6 @@ const LANE_BY_TOOL_ID: Partial<Record<string, AppLaneId>> = {
     "teacher-app": "operations",
     "school-app": "operations",
     "call-analysis": "operations",
-    "physical-ai-robotics": "operations",
 
     "media-studio": "create-publish",
     "media-gallery": "create-publish",
@@ -98,7 +95,7 @@ const PARENT_APP_BY_TOOL_ID: Partial<Record<string, string>> = {
 const CAPABILITIES_BY_TOOL_ID: Partial<Record<string, string[]>> = {
     "pdf-to-pdf": ["Upload sources", "Extract questions", "Export question sets"],
     slides: ["Build decks", "Visualize content", "Export presentations"],
-    "documents-media": ["Browse every asset", "Filter by file type", "Open source app"],
+    "documents-media": ["Browse every asset", "Filter by file type", "Reopen in the original app"],
     library: ["Upload books", "Read references", "Prepare question sets"],
     whiteboard: ["Annotate material", "Save board sessions", "Review teaching output"],
     classes: ["Manage batches", "Assign teachers", "Track capacity"],
@@ -124,10 +121,7 @@ const CAPABILITIES_BY_TOOL_ID: Partial<Record<string, string[]>> = {
     "streaming-recording": ["Record lectures", "Go live", "Publish clips"],
     "teacher-app": ["Teach on mobile", "Track attendance", "Manage follow-ups"],
     "school-app": ["Share updates with parents", "Show student progress", "Reach every guardian"],
-    "smart-board-app": ["Run classroom boards", "Save sessions", "Extract lecture content"],
     "call-analysis": ["Transcribe calls", "Track timelines", "Summarize follow-ups"],
-    "blackbox-omr-scanner": ["Scan answer sheets", "Ingest marks", "Support hardware evaluation"],
-    "physical-ai-robotics": ["Support classroom workflows", "Assist with capture", "Automate routine tasks"],
 };
 
 const KEYWORDS_BY_TOOL_ID: Partial<Record<string, string[]>> = {
@@ -146,10 +140,7 @@ const KEYWORDS_BY_TOOL_ID: Partial<Record<string, string[]>> = {
     "streaming-recording": ["streaming", "recording", "live", "obs", "windows", "desktop"],
     "teacher-app": ["teacher", "mobile", "app", "android", "ios"],
     "school-app": ["parent", "student", "mobile", "app", "school"],
-    "smart-board-app": ["smart board", "classroom", "device"],
     "call-analysis": ["call", "transcription", "analysis"],
-    "blackbox-omr-scanner": ["omr", "scanner", "hardware"],
-    "physical-ai-robotics": ["robot", "robotics", "ai", "physical"],
 };
 
 function defaultLane(tool: ToolDefinition): AppLaneId {

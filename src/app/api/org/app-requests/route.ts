@@ -17,7 +17,8 @@ export async function GET() {
         }
 
         const requests = await prisma.appRequest.findMany({
-            where: { organizationId: auth.organizationId },
+            // Requests for tools that have left the catalog stay in the database but are not listed.
+            where: { organizationId: auth.organizationId, toolId: { in: Array.from(REQUESTABLE_TOOL_IDS) } },
             orderBy: { requestedAt: "desc" },
         });
 

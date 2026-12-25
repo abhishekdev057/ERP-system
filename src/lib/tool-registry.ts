@@ -1,5 +1,5 @@
 export type ToolStatus = "live" | "beta" | "planned";
-export type ToolKind = "software" | "virtual-app" | "hardware" | "ai-physical";
+export type ToolKind = "software" | "virtual-app";
 export type ToolCategory =
     | "academic"
     | "creative"
@@ -278,15 +278,6 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
         status: "planned",
     },
     {
-        id: "smart-board-app",
-        label: "Smart Board App",
-        shortLabel: "Smart Board",
-        description: "Classroom board software, saved sessions, lecture assets, and content extraction hooks.",
-        category: "devices",
-        kind: "virtual-app",
-        status: "planned",
-    },
-    {
         id: "call-analysis",
         label: "Call Analysis App",
         shortLabel: "Call Analysis",
@@ -314,24 +305,6 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
         kind: "software",
         status: "beta",
         route: "/operations/timetable",
-    },
-    {
-        id: "blackbox-omr-scanner",
-        label: "Blackbox OMR Scanner",
-        shortLabel: "OMR Scanner",
-        description: "Hardware-assisted OMR scanning, paper evaluation, and marks ingestion.",
-        category: "devices",
-        kind: "hardware",
-        status: "planned",
-    },
-    {
-        id: "physical-ai-robotics",
-        label: "Physical AI Robotics",
-        shortLabel: "Robotics",
-        description: "Institute robots for workflow support, classroom capture, issue handling, and publishing help.",
-        category: "devices",
-        kind: "ai-physical",
-        status: "planned",
     },
     {
         id: "institute-website",

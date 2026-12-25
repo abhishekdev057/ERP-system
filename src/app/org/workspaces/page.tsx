@@ -418,7 +418,7 @@ export default function OrganizationWorkspacesPage() {
                                             <AppIcon appId={tool.id} className="h-5 w-5" />
                                         </span>
                                         <span className="rounded-full border border-parchment-line bg-white px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-ink-soft">
-                                            {tool.kind === "hardware" ? "Hardware" : tool.kind === "ai-physical" ? "Robotics" : "Custom app"}
+                                            Custom app
                                         </span>
                                     </div>
                                     <h3 className="mt-4 text-base font-bold text-ink">{tool.label}</h3>

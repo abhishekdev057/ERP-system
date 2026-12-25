@@ -11,7 +11,6 @@
     "start": "next start",
     "lint": "next lint",
     "audit:links": "node scripts/audit-internal-links.mjs",
-    "landing:images": "node scripts/generate-landing-images.mjs",
     "deploy:ubuntu4gb": "bash scripts/deploy-ubuntu-4gb.sh",
     "bootstrap:ubuntu4gb": "bash scripts/bootstrap-ubuntu-4gb.sh",
     "accounts:entity-ids": "node scripts/list-authorized-account-entity-ids.js",
