@@ -245,7 +245,8 @@ export async function POST(request: NextRequest) {
                     await recordGeminiUsage("assistant_chat");
                     const result = await genAI.getGenerativeModel({
                         model: modelName,
-                        generationConfig: { temperature: 0.1, maxOutputTokens: 900 },
+                        // Thinking tokens count towards this limit, so a tight cap cuts the answer off.
+                        generationConfig: { maxOutputTokens: 4096 },
                     }).generateContent(prompt);
                     const generated = (await result.response).text().trim();
                     if (generated) {

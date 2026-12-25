@@ -415,7 +415,7 @@ sequenceDiagram
 
 `/api/extract-image`:
 
-- uses Gemini `gemini-2.5-flash`
+- uses Gemini `gemini-3.8-flash`
 - analyzes uploaded page images
 - normalizes question structure
 - classifies question types
@@ -734,7 +734,7 @@ Used for:
 
 Model used in code:
 
-- `gemini-2.5-flash`
+- `gemini-3.8-flash`
 
 ### Pollinations
 

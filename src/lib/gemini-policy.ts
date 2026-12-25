@@ -5,10 +5,10 @@
  * deploy, while the defaults intentionally point at stable (non-preview) models.
  */
 export const GEMINI_TEXT_MODEL =
-    process.env.GEMINI_TEXT_MODEL?.trim() || "gemini-3.5-flash";
+    process.env.GEMINI_TEXT_MODEL?.trim() || "gemini-3.8-flash";
 
 export const GEMINI_TEXT_FALLBACK_MODEL =
-    process.env.GEMINI_TEXT_FALLBACK_MODEL?.trim() || "gemini-2.5-flash";
+    process.env.GEMINI_TEXT_FALLBACK_MODEL?.trim() || "gemini-3.6-flash";
 
 // "gemini-embedding-2" is a newer multimodal embedding model that this app's
 // @google/generative-ai SDK version cannot call via batchEmbedContents/
