@@ -36,7 +36,7 @@
 .ld-slip-roll div { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; margin-top: 10px; }
 .ld-slip-roll i { display: grid; place-items: center; width: 19px; height: 22px; border-radius: 5px; background: #dcebdb; color: #24512f; font-style: normal; font-size: 11px; }
 .ld-slip-roll i[data-mark="A"] { background: #a6392c; color: #fff; }
-.ld-stamp { position: absolute; right: -5%; bottom: -10%; width: 25%; transform: rotate(-14deg); mix-blend-mode: multiply; }
+.ld-stamp { position: absolute; right: -5%; bottom: -10%; width: 25%; transform: rotate(-14deg); }
 
 /* Moving strip of photographs */
 .ld-ribbon { overflow: hidden; padding: 34px 0 46px; }

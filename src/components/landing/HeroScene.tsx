@@ -7,7 +7,7 @@ function Stamp() {
                 <path id="ld-stamp-ring" d="M70 70m-49 0a49 49 0 1 1 98 0a49 49 0 1 1 -98 0" />
             </defs>
             <g fill="none" stroke="#A6392C">
-                <circle cx="70" cy="70" r="65" strokeWidth="3.5" />
+                <circle cx="70" cy="70" r="65" strokeWidth="3.5" fill="#FFFCF5" />
                 <circle cx="70" cy="70" r="38" strokeWidth="1.8" />
             </g>
             <text fill="#A6392C" fontSize="13.5" fontWeight="700" letterSpacing="2.6" fontFamily="var(--font-mono), monospace">
