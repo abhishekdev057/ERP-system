@@ -26,7 +26,7 @@ export const GEMINI_IMAGE_FALLBACK_MODEL =
     process.env.GEMINI_IMAGE_FALLBACK_MODEL?.trim() || "gemini-2.5-flash-image";
 
 export const GEMINI_VIDEO_MODEL =
-    process.env.GEMINI_VIDEO_MODEL?.trim() || "veo-3.1-generate-preview";
+    process.env.GEMINI_VIDEO_MODEL?.trim() || "gemini-omni-1.2-flash";
 
 export const GEMINI_CURRENT_DATE = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Kolkata",

@@ -36,8 +36,8 @@ const GROUPS: Array<{ kind: "text" | "image"; title: string; description: string
         title: "Pictures",
         description: "Media Studio posters and Visual slides.",
         slots: [
-            { slot: "image", label: "Main model (Nexen 2)", hint: "Used for Visual slides and for posters with a logo, photo or exact text." },
-            { slot: "imageFallback", label: "Fast model (Nexen)", hint: "Used for quick posters, and as the backup in Media Studio." },
+            { slot: "image", label: "Main model", hint: "Used for everything made in Media Studio and for Visual slides." },
+            { slot: "imageFallback", label: "Backup model", hint: "Media Studio tries this if the main model fails. Slides use it for quick pictures." },
         ],
     },
 ];

@@ -127,12 +127,6 @@ const GEMINI_USAGE_ACTIONS: Record<string, GeminiActionDefinition> = {
         weight: 6,
         note: "Long-running video generation requests.",
     },
-    video_status_poll: {
-        label: "Video job status polling",
-        model: GEMINI_VIDEO_MODEL,
-        weight: 1,
-        note: "Polling for video generation completion.",
-    },
     knowledge_index_embedding: {
         label: "Knowledge index embedding",
         model: GEMINI_EMBEDDING_MODEL,
@@ -451,7 +445,7 @@ export async function getGeminiUsageSummary(): Promise<GeminiUsageSummary> {
     if (usagePercent >= 85) {
         warnings.push("The app-tracked daily Gemini load is high. Keep generation and assistant calls focused.");
     }
-    if (consumers[0]?.key === "video_generation" || consumers[0]?.key === "video_status_poll") {
+    if (consumers[0]?.key === "video_generation") {
         warnings.push("Video generation is currently the biggest Gemini load driver.");
     }
 

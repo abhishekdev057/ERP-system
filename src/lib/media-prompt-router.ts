@@ -4,8 +4,6 @@ export type MediaMode =
     | "image_from_reference"
     | "video_from_reference";
 
-export type MediaInteractionMode = "auto" | "generate" | "chat";
-
 export type MediaPromptAction = "generate" | "chat";
 
 export type MediaPromptRoute = {

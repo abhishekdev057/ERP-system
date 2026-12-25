@@ -15,18 +15,13 @@ import { prisma } from "@/lib/prisma";
 import {
   isPromotionalCreativePrompt,
   loadMediaKnowledgeContextForPrompt,
-  loadMediaKnowledgeOverview,
   type MediaKnowledgeReference,
 } from "@/lib/media-rag";
-import { classifyMediaPromptRoute } from "@/lib/media-prompt-router";
 import {
   buildOrganizationCreativeContext,
   buildOrganizationCreativeSummary,
   buildOrganizationFactualLock,
 } from "@/lib/organization-profile";
-import {
-  GEMINI_VIDEO_MODEL,
-} from "@/lib/gemini-policy";
 import { readOrganizationAssetContent } from "@/lib/organization-assets";
 import { fetchWithTimeout } from "@/lib/build-studio-network";
 import { getGeminiModels, type GeminiModels } from "@/lib/gemini-models";
@@ -104,84 +99,6 @@ type SavedMediaListPage = {
   hasMore: boolean;
 };
 
-function toImageVariantMode(mode: MediaMode): MediaMode {
-  return mode === "video_from_reference"
-    ? "image_from_reference"
-    : "text_to_image";
-}
-
-function toVideoVariantMode(mode: MediaMode): MediaMode {
-  return mode === "image_from_reference"
-    ? "video_from_reference"
-    : "text_to_video";
-}
-
-function promptHasExplicitVideoIntent(prompt: string) {
-  const normalized = String(prompt || "").toLowerCase();
-  return /\b(video|reel|animation|animated|motion|promo clip|teaser|youtube short|youtube shorts|instagram reel|ig reel|story video|video ad|video promo)\b/.test(
-    normalized,
-  );
-}
-
-function isUnsupportedVideoGenerationError(error: unknown) {
-  const message = error instanceof Error ? error.message : String(error || "");
-  return /unsupported video generation request|isn'?t supported by this model|inlineData/i.test(
-    message,
-  );
-}
-
-function resolveRequestedMediaMode(options: {
-  requestedMode: MediaMode;
-  prompt: string;
-  hasReferenceFile: boolean;
-  hasAttachmentFiles: boolean;
-}) {
-  const routing = classifyMediaPromptRoute({
-    prompt: options.prompt,
-    currentMode: options.requestedMode,
-    hasReferenceFile: options.hasReferenceFile,
-    hasVisualAttachments: options.hasAttachmentFiles,
-  });
-
-  let resolvedMode = options.requestedMode;
-  let modeAdjusted = false;
-  const requestedIsVideo =
-    options.requestedMode === "text_to_video" ||
-    options.requestedMode === "video_from_reference";
-
-  if (requestedIsVideo && !promptHasExplicitVideoIntent(options.prompt)) {
-    return {
-      resolvedMode: toImageVariantMode(options.requestedMode),
-      modeAdjusted: true,
-      routing,
-    };
-  }
-
-  if (
-    routing.action === "generate" &&
-    routing.confidence !== "low" &&
-    routing.mode !== options.requestedMode
-  ) {
-    const routedIsVideo =
-      routing.mode === "text_to_video" ||
-      routing.mode === "video_from_reference";
-
-    if (requestedIsVideo && !routedIsVideo) {
-      resolvedMode = toImageVariantMode(options.requestedMode);
-      modeAdjusted = true;
-    } else if (!requestedIsVideo && routedIsVideo) {
-      resolvedMode = toVideoVariantMode(options.requestedMode);
-      modeAdjusted = true;
-    }
-  }
-
-  return {
-    resolvedMode,
-    modeAdjusted,
-    routing,
-  };
-}
-
 const mediaOrganizationSelect = {
   logo: true,
   name: true,
@@ -208,8 +125,6 @@ const GEMINI_API_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
 const DEFAULT_IMAGE_MODEL_SELECTION: ImageModelSelection = "nexen_2";
 const MAX_INLINE_REFERENCE_BYTES = 20 * 1024 * 1024;
 const IMAGE_GENERATION_TIMEOUT_MS = 35 * 1000;
-const VIDEO_POLL_INTERVAL_MS = 10000;
-const VIDEO_POLL_TIMEOUT_MS = 5 * 60 * 1000;
 const MAX_LOGO_REFERENCE_EDGE = 768;
 const ORGANIZATION_CONTEXT_CACHE_TTL_MS = 5 * 60 * 1000;
 const LOGO_INLINE_PART_CACHE_TTL_MS = 10 * 60 * 1000;
@@ -1439,24 +1354,6 @@ async function persistGeneratedMedia(options: {
   return toSavedMediaRecord(record);
 }
 
-function normalizeVideoAspectRatio(aspectRatio: string): "16:9" | "9:16" {
-  return aspectRatio === "9:16" || aspectRatio === "4:5" ? "9:16" : "16:9";
-}
-
-function normalizeVideoDuration(
-  durationSec: number,
-  referenceFile: File | null,
-): 4 | 6 | 8 {
-  if (referenceFile?.type.startsWith("video/")) return 8;
-
-  const options: Array<4 | 6 | 8> = [4, 6, 8];
-  return options.reduce((best, current) =>
-    Math.abs(current - durationSec) < Math.abs(best - durationSec)
-      ? current
-      : best,
-  );
-}
-
 function joinNotes(
   ...notes: Array<string | undefined | null>
 ): string | undefined {
@@ -1495,10 +1392,6 @@ function getInlineDataBlob(
   }
 
   return null;
-}
-
-async function sleep(ms: number) {
-  await new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 async function parseMediaRequest(request: NextRequest): Promise<{
@@ -1940,117 +1833,6 @@ Return:
   };
 }
 
-function buildVideoPromptCandidates(input: {
-  effectivePrompt: string;
-  mode: MediaMode;
-  prompt: string;
-  style: string;
-  aspectRatio: string;
-  durationSec: number;
-  organizationName?: string | null;
-  organizationSummary: string;
-  organizationLogoUrl?: string | null;
-  factualLockInstruction: string;
-  logoInstruction: string;
-  brandIntegrityInstruction: string;
-  minimalCopyInstruction: string;
-  knowledgeContext: string;
-  structuredFacts: string;
-  referenceName?: string;
-  textRenderingInstruction?: string;
-}): string[] {
-  const modeInstruction = buildModeInstruction(
-    input.mode,
-    input.aspectRatio,
-    input.durationSec,
-    input.referenceName,
-  );
-  const fidelityInstruction = buildPromptFidelityInstruction(
-    input.mode,
-    input.prompt,
-  );
-
-  return Array.from(
-    new Set(
-      [
-        input.effectivePrompt,
-        sanitizePromptFragment(
-          [
-            input.factualLockInstruction,
-            fidelityInstruction,
-            `Requested output: ${input.prompt}.`,
-            `Deliverable: ${modeInstruction}`,
-            input.organizationName
-              ? `Institute: ${input.organizationName}.`
-              : "",
-            input.organizationSummary
-              ? `Institute identity: ${input.organizationSummary}.`
-              : "",
-            input.organizationLogoUrl
-              ? "Official logo is available in workspace assets. Keep visuals brand-consistent only where relevant to the brief."
-              : "",
-            input.logoInstruction,
-            input.brandIntegrityInstruction,
-            input.minimalCopyInstruction,
-            input.textRenderingInstruction || "",
-            input.knowledgeContext
-              ? `Institute knowledge (apply actively to reflect the institute's subjects, audience, and identity): ${input.knowledgeContext}`
-              : "",
-            input.structuredFacts,
-            input.style
-              ? `Style signal: ${sanitizePromptFragment(input.style, 60)}.`
-              : "",
-          ]
-            .filter(Boolean)
-            .join(" "),
-          900,
-        ),
-        sanitizePromptFragment(
-          [
-            fidelityInstruction,
-            `Requested output: ${input.prompt}.`,
-            `Deliverable: ${modeInstruction}`,
-            input.organizationSummary
-              ? `Institute identity: ${input.organizationSummary}.`
-              : "",
-            input.organizationLogoUrl
-              ? "Align the video with the official institute identity only in service of the requested brief."
-              : "",
-            input.logoInstruction,
-            input.brandIntegrityInstruction,
-            input.minimalCopyInstruction,
-            input.textRenderingInstruction || "",
-            input.structuredFacts,
-            input.style
-              ? `Style cue ${sanitizePromptFragment(input.style, 60)}.`
-              : "",
-          ]
-            .filter(Boolean)
-            .join(" "),
-          520,
-        ),
-        sanitizePromptFragment(
-          [
-            `User brief: ${input.prompt}.`,
-            `Deliverable: ${modeInstruction}`,
-            input.logoInstruction,
-            input.brandIntegrityInstruction,
-            input.minimalCopyInstruction,
-            input.textRenderingInstruction || "",
-            input.structuredFacts,
-            input.style
-              ? `Style cue ${sanitizePromptFragment(input.style, 60)}.`
-              : "",
-          ]
-            .filter(Boolean)
-            .join(" "),
-          320,
-        ),
-      ].filter(Boolean),
-    ),
-  );
-}
-
 async function generateGeminiImageAsset(input: {
   apiKey: string;
   imageModelApi: string;
@@ -2240,249 +2022,6 @@ async function generateGeminiImageAsset(input: {
   }
 
   throw new Error(lastError);
-}
-
-async function waitForGeminiVideoOperation(
-  apiKey: string,
-  operationName: string,
-): Promise<any> {
-  const startedAt = Date.now();
-
-  while (Date.now() - startedAt < VIDEO_POLL_TIMEOUT_MS) {
-    await recordGeminiUsage("video_status_poll");
-    const response = await fetch(`${GEMINI_API_BASE_URL}/${operationName}`, {
-      headers: {
-        "x-goog-api-key": apiKey,
-      },
-      cache: "no-store",
-    });
-
-    if (!response.ok) {
-      throw new Error(await extractProviderErrorMessage(response));
-    }
-
-    const payload = await response.json();
-    if (payload?.done) {
-      const operationError = extractNestedErrorMessage(payload?.error);
-      if (operationError) {
-        throw new Error(operationError);
-      }
-      return payload;
-    }
-
-    await sleep(VIDEO_POLL_INTERVAL_MS);
-  }
-
-  throw new Error(
-    "Gemini video generation timed out. Please try a shorter prompt.",
-  );
-}
-
-async function generateGeminiVideoAsset(input: {
-  apiKey: string;
-  promptCandidates: string[];
-  aspectRatio: string;
-  durationSec: number;
-  referenceFile: File | null;
-  organizationLogoPart: InlineImagePart | null;
-  supplementalVisualAssets: InlineReferenceAsset[];
-  logoRequired: boolean;
-  logoDisabled: boolean;
-}) {
-  const normalizedAspectRatio = normalizeVideoAspectRatio(input.aspectRatio);
-  const normalizedDuration = normalizeVideoDuration(
-    input.durationSec,
-    input.referenceFile,
-  );
-  let lastError = "Gemini video generation failed.";
-
-  if (input.referenceFile?.type.startsWith("video/")) {
-    throw new Error(
-      "Direct video-file reference is not supported in this Veo flow yet. Use an image reference or switch to Text to Image.",
-    );
-  }
-
-  for (let index = 0; index < input.promptCandidates.length; index += 1) {
-    const candidate = input.promptCandidates[index];
-
-    try {
-      const instance: Record<string, any> = {
-        prompt: candidate,
-      };
-
-      const primaryVisualAsset = input.referenceFile
-        ? await buildInlineReferenceAssetFromFile(input.referenceFile)
-        : input.supplementalVisualAssets[0] || null;
-      const extraReferenceImages = input.referenceFile
-        ? input.supplementalVisualAssets.slice(0, 3)
-        : input.supplementalVisualAssets.slice(1, 3);
-
-      if (primaryVisualAsset) {
-        const inlineData = {
-          inlineData: {
-            mimeType: primaryVisualAsset.mimeType,
-            data: primaryVisualAsset.data,
-          },
-        };
-
-        if (primaryVisualAsset.kind === "image") {
-          instance.image = inlineData;
-        } else if (primaryVisualAsset.kind === "video") {
-          throw new Error(
-            "Only Veo-generated videos can be extended in this flow. Upload an image reference instead.",
-          );
-        } else {
-          throw new Error(
-            "Video from Reference supports image or video files only.",
-          );
-        }
-      }
-
-      if (extraReferenceImages.length) {
-        instance.referenceImages = extraReferenceImages
-          .filter((asset) => asset.kind === "image")
-          .map((asset) => ({
-            image: {
-              inlineData: {
-                mimeType: asset.mimeType,
-                data: asset.data,
-              },
-            },
-            referenceType: "asset",
-          }));
-      }
-
-      await recordGeminiUsage("video_generation");
-      const createResponse = await fetch(
-        `${GEMINI_API_BASE_URL}/models/${GEMINI_VIDEO_MODEL}:predictLongRunning`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": input.apiKey,
-          },
-          body: JSON.stringify({
-            instances: [instance],
-            parameters: {
-              aspectRatio: normalizedAspectRatio,
-              durationSeconds: Number(normalizedDuration),
-              resolution: "720p",
-            },
-          }),
-        },
-      );
-
-      if (!createResponse.ok) {
-        lastError = await extractProviderErrorMessage(createResponse);
-        continue;
-      }
-
-      const operation = await createResponse.json();
-      const createError = extractNestedErrorMessage(operation?.error);
-      if (createError) {
-        lastError = createError;
-        continue;
-      }
-      if (!operation?.name || typeof operation.name !== "string") {
-        lastError =
-          extractNestedErrorMessage(operation) ||
-          "Gemini video generation did not return an operation id.";
-        continue;
-      }
-      const finishedOperation = await waitForGeminiVideoOperation(
-        input.apiKey,
-        operation.name,
-      );
-      const videoUri =
-        finishedOperation?.response?.generateVideoResponse
-          ?.generatedSamples?.[0]?.video?.uri ||
-        finishedOperation?.response?.generatedVideos?.[0]?.video?.uri;
-
-      if (!videoUri) {
-        lastError =
-          "Gemini finished the video job but no video file was returned.";
-        continue;
-      }
-
-      const videoResponse = await fetch(videoUri, {
-        headers: {
-          "x-goog-api-key": input.apiKey,
-        },
-        cache: "no-store",
-      });
-
-      if (!videoResponse.ok) {
-        lastError = await extractProviderErrorMessage(videoResponse);
-        continue;
-      }
-
-      const contentType =
-        videoResponse.headers.get("content-type") || "video/mp4";
-      const buffer = Buffer.from(await videoResponse.arrayBuffer());
-      const assetUrl = await saveGeneratedMediaAsset(
-        buffer,
-        contentType,
-        "mp4",
-      );
-
-      return {
-        assetUrl,
-        promptUsed: candidate,
-        durationSec: normalizedDuration,
-        note: joinNotes(
-          input.organizationLogoPart &&
-            !input.logoDisabled &&
-            input.logoRequired &&
-            Boolean(input.referenceFile)
-            ? input.logoRequired
-              ? "Exact logo use was enforced strongly in prompt instructions while preserving the chosen reference input."
-              : "Brand/logo guidance was enforced in prompt instructions alongside the chosen reference input."
-            : undefined,
-          primaryVisualAsset?.kind === "image" && input.referenceFile
-            ? "Reference image applied as the opening frame for Veo."
-            : undefined,
-          primaryVisualAsset?.kind === "video"
-            ? "Reference video applied through Veo video extension."
-            : undefined,
-          !input.referenceFile && primaryVisualAsset?.kind === "image"
-            ? "Attached or student photo reference guided the motion output."
-            : undefined,
-          input.durationSec !== normalizedDuration
-            ? `Veo supports 4s, 6s, or 8s outputs, so duration was normalized to ${normalizedDuration}s.`
-            : undefined,
-          input.aspectRatio !== normalizedAspectRatio
-            ? `Veo supports only 16:9 and 9:16, so aspect ratio was normalized to ${normalizedAspectRatio}.`
-            : undefined,
-          index > 0
-            ? "Gemini retried with a shorter prompt for stability."
-            : undefined,
-        ),
-      };
-    } catch (error) {
-      lastError =
-        error instanceof Error
-          ? sanitizePromptFragment(error.message, 220) ||
-            "Gemini video generation failed."
-          : "Gemini video generation failed.";
-    }
-  }
-
-  throw new Error(lastError);
-}
-
-function buildStoryboard(
-  seedPrompt: string,
-  durationSec: number,
-  organizationName?: string | null,
-): string[] {
-  const safePrompt = seedPrompt || "Institute promotional story";
-  const brandTail = organizationName ? ` for ${organizationName}` : "";
-  return [
-    `Shot 1 (0-${Math.max(2, Math.floor(durationSec / 4))}s): Wide opening frame introducing ${safePrompt}${brandTail}.`,
-    `Shot 2: Mid scene with subject emphasis, environment detail, and smooth motion transition.`,
-    `Shot 3: Detail close-up reinforcing the academic message, product promise, or learner outcome.`,
-    `Shot 4: Closing frame with clear institute branding, confident CTA, and polished end-card composition.`,
-  ];
 }
 
 async function loadMediaOrganizationContext(organizationId: string | null) {
@@ -2712,117 +2251,32 @@ export async function GET(request: NextRequest) {
   try {
     const auth = await enforceToolAccess(["media-studio", "media-gallery"]);
     const url = new URL(request.url);
-    const historyOnly =
-      url.searchParams.get("historyOnly") === "1" ||
-      url.searchParams.get("historyOnly") === "true";
     const limit = Number(url.searchParams.get("limit") || 24);
     const offset = Number(url.searchParams.get("offset") || 0);
 
-    if (historyOnly) {
-      const savedMediaPage = await listSavedGeneratedMedia(
-        auth.organizationId,
-        auth.userId,
-        {
-          limit,
-          offset,
-        },
-      );
-
-      return NextResponse.json({
-        success: true,
-        savedMedia: savedMediaPage.items,
-        savedMediaPageInfo: {
-          total: savedMediaPage.total,
-          offset: savedMediaPage.offset,
-          limit: savedMediaPage.limit,
-          hasMore: savedMediaPage.hasMore,
-        },
-      });
-    }
-
-    const [
-      organizationContextResult,
-      knowledgeContextResult,
-      savedMediaResult,
-      usageResult,
-    ] = await Promise.allSettled([
-      loadMediaOrganizationContext(auth.organizationId),
-      loadMediaKnowledgeOverview({ organizationId: auth.organizationId }).catch(
-        () => buildEmptyMediaKnowledgeContext(),
-      ),
-      listSavedGeneratedMedia(auth.organizationId, auth.userId, {
+    const savedMediaPage = await listSavedGeneratedMedia(
+      auth.organizationId,
+      auth.userId,
+      {
         limit,
         offset,
-      }),
-      getGeminiUsageSummary(),
-    ]);
-
-    const organizationContext =
-      organizationContextResult.status === "fulfilled"
-        ? organizationContextResult.value
-        : buildEmptyMediaOrganizationContext();
-    const knowledgeContext =
-      knowledgeContextResult.status === "fulfilled"
-        ? knowledgeContextResult.value
-        : buildEmptyMediaKnowledgeContext();
-    const savedMedia =
-      savedMediaResult.status === "fulfilled"
-        ? savedMediaResult.value.items
-        : [];
-    const savedMediaPageInfo =
-      savedMediaResult.status === "fulfilled"
-        ? {
-            total: savedMediaResult.value.total,
-            offset: savedMediaResult.value.offset,
-            limit: savedMediaResult.value.limit,
-            hasMore: savedMediaResult.value.hasMore,
-          }
-        : {
-            total: null,
-            offset,
-            limit,
-            hasMore: false,
-          };
-    const usage = usageResult.status === "fulfilled" ? usageResult.value : null;
-    const warnings = [
-      organizationContextResult.status === "rejected"
-        ? "Institute context could not be fully loaded."
-        : null,
-      savedMediaResult.status === "rejected"
-        ? "Saved gallery history could not be loaded."
-        : null,
-      usageResult.status === "rejected"
-        ? "Gemini usage summary is temporarily unavailable."
-        : null,
-    ].filter(Boolean);
+      },
+    );
 
     return NextResponse.json({
       success: true,
-      organizationLogoUrl: organizationContext.organizationLogoUrl,
-      organizationName: organizationContext.organizationName,
-      organizationSummary: organizationContext.organizationSummary,
-      organizationContextApplied:
-        organizationContext.organizationContextApplied,
-      availableBookCount: knowledgeContext.availableBookCount,
-      availableDocumentCount: knowledgeContext.availableDocumentCount,
-      availableMemberCount: knowledgeContext.availableMemberCount,
-      availableStudentCount: knowledgeContext.availableStudentCount,
-      availableGeneratedMediaCount:
-        knowledgeContext.availableGeneratedMediaCount,
-      availableScheduleCount: knowledgeContext.availableScheduleCount,
-      availableWhiteboardCount: knowledgeContext.availableWhiteboardCount,
-      totalIndexedItems: knowledgeContext.totalIndexedItems,
-      indexSummary: knowledgeContext.indexSummary,
-      knowledgeReferences: knowledgeContext.references,
-      savedMedia,
-      savedMediaPageInfo,
-      usage,
-      warnings,
+      savedMedia: savedMediaPage.items,
+      savedMediaPageInfo: {
+        total: savedMediaPage.total,
+        offset: savedMediaPage.offset,
+        limit: savedMediaPage.limit,
+        hasMore: savedMediaPage.hasMore,
+      },
     });
   } catch (error) {
-    console.error("Media context load error:", error);
+    console.error("Media history load error:", error);
     const message =
-      error instanceof Error ? error.message : "Failed to load media context";
+      error instanceof Error ? error.message : "Saved media could not be loaded";
     if (/forbidden|unauthorized/i.test(message)) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
@@ -2863,15 +2317,11 @@ export async function POST(request: NextRequest) {
       const selectedFiles = await Promise.all(parsedRequest.selectedAssetKeys.map(resolveSelectedAsset));
       attachmentFiles = [...attachmentFiles, ...selectedFiles].slice(0, 4);
     }
-    const requestedMode = body.mode || "text_to_image";
     const prompt = sanitizePrompt(String(body.prompt || ""));
-    const modeResolution = resolveRequestedMediaMode({
-      requestedMode,
-      prompt,
-      hasReferenceFile: Boolean(referenceFile),
-      hasAttachmentFiles: attachmentFiles.length > 0,
-    });
-    const mode = modeResolution.resolvedMode;
+    // Only Slides uses this now; Media Studio talks to /api/content-studio/media-chat.
+    const mode: MediaMode = referenceFile
+      ? "image_from_reference"
+      : "text_to_image";
     const style =
       sanitizePromptFragment(String(body.style || "").trim(), 60) ||
       inferPromptStyle(prompt);
@@ -2892,16 +2342,6 @@ export async function POST(request: NextRequest) {
     if (!prompt) {
       return NextResponse.json(
         { error: "Prompt is required." },
-        { status: 400 },
-      );
-    }
-
-    if (
-      (mode === "image_from_reference" || mode === "video_from_reference") &&
-      !referenceFile
-    ) {
-      return NextResponse.json(
-        { error: "Reference file is required for this mode." },
         { status: 400 },
       );
     }
@@ -3015,228 +2455,45 @@ export async function POST(request: NextRequest) {
       textRenderingInstruction,
     });
 
-    if (mode === "text_to_image" || mode === "image_from_reference") {
-      const image = await generateGeminiImageAsset({
-        apiKey,
-        imageModelApi: imageModel.apiModel,
-        imageModelLabel: imageModel.label,
-        fallbackImageModelApi: fallbackImageModel?.apiModel,
-        fallbackImageModelLabel: fallbackImageModel?.label,
-        promptCandidates: buildImagePromptCandidates({
-          effectivePrompt: promptPack.effectivePrompt,
-          mode,
-          prompt,
-          style,
-          aspectRatio,
-          durationSec,
-          referenceName: referenceName || undefined,
-          organizationName: scopedOrganizationContext.organizationName,
-          organizationSummary: scopedOrganizationContext.organizationSummary,
-          organizationLogoUrl: scopedOrganizationContext.organizationLogoUrl,
-          factualLockInstruction: scopedOrganizationContext.factualLockInstruction,
-          logoInstruction,
-          brandIntegrityInstruction,
-          minimalCopyInstruction,
-          knowledgeContext: knowledgeContext.knowledgeContext,
-          structuredFacts,
-          textRenderingInstruction,
-        }),
-        originalPrompt: prompt,
-        referenceFile,
-        organizationLogoPart,
-        supplementalVisualAssets,
-        organizationName: scopedOrganizationContext.organizationName,
-        logoRequired,
-        logoDisabled,
-        identityReferenceRequired,
-      });
-      const imageNote = joinNotes(
-        image.note,
-        modeResolution.modeAdjusted
-          ? `Mode auto-corrected from ${requestedMode} to ${mode} because the prompt reads like an image brief, not a video brief.`
-          : undefined,
-      );
-
-      const assetUrl = await saveGeneratedMediaAsset(
-        image.buffer,
-        image.contentType,
-        image.contentType.includes("png") ? "png" : undefined,
-      );
-
-      const [persisted, usage] = await Promise.all([
-        persistGeneratedMedia({
-          organizationId: auth.organizationId,
-          userId: auth.userId,
-          mode,
-          status: "generated",
-          type: "image",
-          prompt,
-          effectivePrompt: image.promptUsed,
-          style,
-          aspectRatio,
-          durationSec,
-          referenceName,
-          organizationLogoUrl: scopedOrganizationContext.organizationLogoUrl,
-          organizationName: scopedOrganizationContext.organizationName,
-          organizationSummary: scopedOrganizationContext.organizationSummary,
-          institutionContextApplied:
-            scopedOrganizationContext.organizationContextApplied,
-          knowledgeReferences: knowledgeContext.references,
-          assetUrl,
-          note: imageNote,
-        }),
-        getGeminiUsageSummary(),
-      ]);
-
-      return NextResponse.json({
-        success: true,
-        id: persisted.id,
+    const image = await generateGeminiImageAsset({
+      apiKey,
+      imageModelApi: imageModel.apiModel,
+      imageModelLabel: imageModel.label,
+      fallbackImageModelApi: fallbackImageModel?.apiModel,
+      fallbackImageModelLabel: fallbackImageModel?.label,
+      promptCandidates: buildImagePromptCandidates({
+        effectivePrompt: promptPack.effectivePrompt,
         mode,
-        status: "generated",
-        type: "image",
         prompt,
-        effectivePrompt: image.promptUsed,
         style,
         aspectRatio,
-        referenceName,
-        organizationLogoUrl: scopedOrganizationContext.organizationLogoUrl,
+        durationSec,
+        referenceName: referenceName || undefined,
         organizationName: scopedOrganizationContext.organizationName,
         organizationSummary: scopedOrganizationContext.organizationSummary,
-        institutionContextApplied:
-          scopedOrganizationContext.organizationContextApplied,
-        knowledgeReferences: knowledgeContext.references,
-        availableBookCount: knowledgeContext.availableBookCount,
-        availableDocumentCount: knowledgeContext.availableDocumentCount,
-        availableMemberCount: knowledgeContext.availableMemberCount,
-        availableStudentCount: knowledgeContext.availableStudentCount,
-        availableGeneratedMediaCount:
-          knowledgeContext.availableGeneratedMediaCount,
-        availableScheduleCount: knowledgeContext.availableScheduleCount,
-        availableWhiteboardCount: knowledgeContext.availableWhiteboardCount,
-        totalIndexedItems: knowledgeContext.totalIndexedItems,
-        indexSummary: knowledgeContext.indexSummary,
-        assetUrl,
-        note: imageNote,
-        createdAt: persisted.createdAt,
-        imageModel: imageModel.selection,
-        imageModelLabel: imageModel.label,
-        usage,
-      });
-    }
-
-    const storyboard = buildStoryboard(
-      promptPack.storyboardSeed,
-      durationSec,
-      scopedOrganizationContext.organizationName,
-    );
-    const videoPromptCandidates = buildVideoPromptCandidates({
-      effectivePrompt: promptPack.effectivePrompt,
-      mode,
-      prompt,
-      style,
-      aspectRatio,
-      durationSec,
-      referenceName: referenceName || undefined,
+        organizationLogoUrl: scopedOrganizationContext.organizationLogoUrl,
+        factualLockInstruction: scopedOrganizationContext.factualLockInstruction,
+        logoInstruction,
+        brandIntegrityInstruction,
+        minimalCopyInstruction,
+        knowledgeContext: knowledgeContext.knowledgeContext,
+        structuredFacts,
+        textRenderingInstruction,
+      }),
+      originalPrompt: prompt,
+      referenceFile,
+      organizationLogoPart,
+      supplementalVisualAssets,
       organizationName: scopedOrganizationContext.organizationName,
-      organizationSummary: scopedOrganizationContext.organizationSummary,
-      organizationLogoUrl: scopedOrganizationContext.organizationLogoUrl,
-      factualLockInstruction: scopedOrganizationContext.factualLockInstruction,
-      logoInstruction,
-      brandIntegrityInstruction,
-      minimalCopyInstruction,
-      knowledgeContext: knowledgeContext.knowledgeContext,
-      structuredFacts,
-      textRenderingInstruction,
+      logoRequired,
+      logoDisabled,
+      identityReferenceRequired,
     });
-    let video: Awaited<ReturnType<typeof generateGeminiVideoAsset>>;
-    try {
-      video = await generateGeminiVideoAsset({
-        apiKey,
-        promptCandidates: videoPromptCandidates,
-        aspectRatio,
-        durationSec,
-        referenceFile,
-        organizationLogoPart,
-        supplementalVisualAssets,
-        logoRequired,
-        logoDisabled,
-      });
-    } catch (error) {
-      if (!isUnsupportedVideoGenerationError(error)) {
-        throw error;
-      }
 
-      const planNote = joinNotes(
-        "Video generation is not available for this request/model right now, so the studio saved a structured video plan instead of failing.",
-        modeResolution.modeAdjusted
-          ? `Mode auto-corrected from ${requestedMode} to ${mode} because the prompt reads like a video brief, not an image brief.`
-          : undefined,
-      );
-      const [persistedPlan, usage] = await Promise.all([
-        persistGeneratedMedia({
-          organizationId: auth.organizationId,
-          userId: auth.userId,
-          mode,
-          status: "planned",
-          type: "video_plan",
-          prompt,
-          effectivePrompt:
-            videoPromptCandidates[0] || promptPack.effectivePrompt,
-          style,
-          aspectRatio,
-          durationSec,
-          referenceName,
-          organizationLogoUrl: scopedOrganizationContext.organizationLogoUrl,
-          organizationName: scopedOrganizationContext.organizationName,
-          organizationSummary: scopedOrganizationContext.organizationSummary,
-          institutionContextApplied:
-            scopedOrganizationContext.organizationContextApplied,
-          knowledgeReferences: knowledgeContext.references,
-          storyboard,
-          note: planNote,
-        }),
-        getGeminiUsageSummary(),
-      ]);
-
-      return NextResponse.json({
-        success: true,
-        id: persistedPlan.id,
-        mode,
-        status: "planned",
-        type: "video_plan",
-        prompt,
-        effectivePrompt: videoPromptCandidates[0] || promptPack.effectivePrompt,
-        style,
-        aspectRatio,
-        durationSec,
-        referenceName,
-        organizationLogoUrl: scopedOrganizationContext.organizationLogoUrl,
-        organizationName: scopedOrganizationContext.organizationName,
-        organizationSummary: scopedOrganizationContext.organizationSummary,
-        institutionContextApplied:
-          scopedOrganizationContext.organizationContextApplied,
-        knowledgeReferences: knowledgeContext.references,
-        availableBookCount: knowledgeContext.availableBookCount,
-        availableDocumentCount: knowledgeContext.availableDocumentCount,
-        availableMemberCount: knowledgeContext.availableMemberCount,
-        availableStudentCount: knowledgeContext.availableStudentCount,
-        availableGeneratedMediaCount:
-          knowledgeContext.availableGeneratedMediaCount,
-        availableScheduleCount: knowledgeContext.availableScheduleCount,
-        availableWhiteboardCount: knowledgeContext.availableWhiteboardCount,
-        totalIndexedItems: knowledgeContext.totalIndexedItems,
-        indexSummary: knowledgeContext.indexSummary,
-        storyboard,
-        note: planNote,
-        createdAt: persistedPlan.createdAt,
-        usage,
-      });
-    }
-    const videoNote = joinNotes(
-      video.note,
-      modeResolution.modeAdjusted
-        ? `Mode auto-corrected from ${requestedMode} to ${mode} because the prompt reads like a video brief, not an image brief.`
-        : undefined,
+    const assetUrl = await saveGeneratedMediaAsset(
+      image.buffer,
+      image.contentType,
+      image.contentType.includes("png") ? "png" : undefined,
     );
 
     const [persisted, usage] = await Promise.all([
@@ -3245,12 +2502,12 @@ export async function POST(request: NextRequest) {
         userId: auth.userId,
         mode,
         status: "generated",
-        type: "video",
+        type: "image",
         prompt,
-        effectivePrompt: video.promptUsed,
+        effectivePrompt: image.promptUsed,
         style,
         aspectRatio,
-        durationSec: video.durationSec,
+        durationSec,
         referenceName,
         organizationLogoUrl: scopedOrganizationContext.organizationLogoUrl,
         organizationName: scopedOrganizationContext.organizationName,
@@ -3258,9 +2515,8 @@ export async function POST(request: NextRequest) {
         institutionContextApplied:
           scopedOrganizationContext.organizationContextApplied,
         knowledgeReferences: knowledgeContext.references,
-        assetUrl: video.assetUrl,
-        storyboard,
-        note: videoNote,
+        assetUrl,
+        note: image.note,
       }),
       getGeminiUsageSummary(),
     ]);
@@ -3270,12 +2526,11 @@ export async function POST(request: NextRequest) {
       id: persisted.id,
       mode,
       status: "generated",
-      type: "video",
+      type: "image",
       prompt,
-      effectivePrompt: video.promptUsed,
+      effectivePrompt: image.promptUsed,
       style,
       aspectRatio,
-      durationSec: video.durationSec,
       referenceName,
       organizationLogoUrl: scopedOrganizationContext.organizationLogoUrl,
       organizationName: scopedOrganizationContext.organizationName,
@@ -3293,10 +2548,11 @@ export async function POST(request: NextRequest) {
       availableWhiteboardCount: knowledgeContext.availableWhiteboardCount,
       totalIndexedItems: knowledgeContext.totalIndexedItems,
       indexSummary: knowledgeContext.indexSummary,
-      assetUrl: video.assetUrl,
-      storyboard,
-      note: videoNote,
+      assetUrl,
+      note: image.note,
       createdAt: persisted.createdAt,
+      imageModel: imageModel.selection,
+      imageModelLabel: imageModel.label,
       usage,
     });
   } catch (error) {

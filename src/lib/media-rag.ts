@@ -17,12 +17,6 @@ export type {
 
 export { buildKnowledgePromptContext, isPromotionalCreativePrompt };
 
-const MEDIA_KNOWLEDGE_OVERVIEW_CACHE_TTL_MS = 60 * 1000;
-const mediaKnowledgeOverviewCache = new Map<
-  string,
-  { expiresAt: number; value: MediaKnowledgeRetrievalResult }
->();
-
 function buildEmptyIndexSummary(): KnowledgeIndexSummary {
   return {
     totalIndexedItems: 0,
@@ -180,77 +174,6 @@ async function loadFallbackMediaKnowledgeContext(options: {
       ? indexSummary
       : buildEmptyIndexSummary(),
   };
-}
-
-export async function loadMediaKnowledgeOverview(options: {
-  organizationId: string | null;
-}): Promise<MediaKnowledgeRetrievalResult> {
-  const organizationId = String(options.organizationId || "").trim();
-  if (!organizationId) {
-    return buildEmptyMediaKnowledgeResult();
-  }
-
-  const cached = mediaKnowledgeOverviewCache.get(organizationId);
-  if (cached && cached.expiresAt > Date.now()) {
-    return cached.value;
-  }
-
-  try {
-    const state = await prisma.knowledgeIndexState.findUnique({
-      where: { organizationId },
-      select: {
-        itemCount: true,
-        embeddingsEnabled: true,
-        sourceCounts: true,
-        lastSuccessfulSyncAt: true,
-        lastSourceUpdateAt: true,
-      },
-    });
-
-    const sourceCounts =
-      state?.sourceCounts && typeof state.sourceCounts === "object"
-        ? (state.sourceCounts as Record<string, number>)
-        : {};
-
-    const indexSummary: KnowledgeIndexSummary = {
-      totalIndexedItems: Number(state?.itemCount || 0),
-      embeddingsEnabled: Boolean(state?.embeddingsEnabled),
-      sourceCounts,
-      lastSyncedAt: state?.lastSuccessfulSyncAt?.toISOString(),
-      lastSourceUpdateAt: state?.lastSourceUpdateAt?.toISOString(),
-    };
-
-    const result: MediaKnowledgeRetrievalResult = {
-      references: [],
-      knowledgeContext: "",
-      availableBookCount: Number(sourceCounts.BOOK || 0),
-      availableDocumentCount: Number(sourceCounts.DOCUMENT || 0),
-      availableMemberCount: Number(sourceCounts.MEMBER || 0),
-      availableStudentCount: Number(sourceCounts.STUDENT || 0),
-      availableAcademicCount: Number(sourceCounts.ACADEMIC || 0),
-      availableOmrCount: Number(sourceCounts.OMR || 0),
-      availableGeneratedMediaCount: Number(sourceCounts.GENERATED_MEDIA || 0),
-      availableScheduleCount: Number(sourceCounts.MEDIA_SCHEDULE || 0),
-      availableWhiteboardCount: Number(sourceCounts.WHITEBOARD || 0),
-      totalIndexedItems: indexSummary.totalIndexedItems,
-      indexSummary: indexSummary.totalIndexedItems
-        ? indexSummary
-        : buildEmptyIndexSummary(),
-    };
-
-    mediaKnowledgeOverviewCache.set(organizationId, {
-      expiresAt: Date.now() + MEDIA_KNOWLEDGE_OVERVIEW_CACHE_TTL_MS,
-      value: result,
-    });
-
-    return result;
-  } catch (error) {
-    console.warn(
-      "[media-rag] Lightweight knowledge overview unavailable. Returning empty context.",
-      error,
-    );
-    return buildEmptyMediaKnowledgeResult();
-  }
 }
 
 export async function loadMediaKnowledgeContextForPrompt(options: {
