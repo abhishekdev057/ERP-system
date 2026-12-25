@@ -2,11 +2,10 @@ import "server-only";
 import sharp from "sharp";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import {
-  GEMINI_TEXT_FALLBACK_MODEL,
-  GEMINI_TEXT_MODEL,
   parseGeminiJson,
 } from "@/lib/gemini-policy";
 import type { RegionOfInterest } from "@/lib/omr-bubbles";
+import { getGeminiTextModels } from "@/lib/gemini-models";
 
 export type TextFieldDefinition = {
   key: string;
@@ -87,7 +86,7 @@ Rules:
     })),
   ];
 
-  for (const modelName of Array.from(new Set([GEMINI_TEXT_MODEL, GEMINI_TEXT_FALLBACK_MODEL]))) {
+  for (const modelName of await getGeminiTextModels()) {
     try {
       const model = genAI.getGenerativeModel({
         model: modelName,

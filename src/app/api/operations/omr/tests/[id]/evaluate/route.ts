@@ -2,13 +2,12 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 import { NextRequest, NextResponse } from "next/server";
 import { enforceToolAccess } from "@/lib/api-auth";
 import {
-  GEMINI_TEXT_FALLBACK_MODEL,
-  GEMINI_TEXT_MODEL,
   parseGeminiJson,
 } from "@/lib/gemini-policy";
 import { scheduleKnowledgeIndexRefresh } from "@/lib/knowledge-index";
 import { prisma } from "@/lib/prisma";
 import { createStorageObjectKey, getObjectStorage } from "@/lib/storage";
+import { getGeminiTextModels } from "@/lib/gemini-models";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 180;
@@ -111,9 +110,7 @@ Rules:
 `;
 
   let lastError: unknown = null;
-  for (const modelName of Array.from(
-    new Set([GEMINI_TEXT_MODEL, GEMINI_TEXT_FALLBACK_MODEL]),
-  )) {
+  for (const modelName of await getGeminiTextModels()) {
     try {
       const model = genAI.getGenerativeModel({
         model: modelName,

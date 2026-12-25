@@ -15,6 +15,7 @@ import {
     Hammer,
     LayoutDashboard,
     LockKeyhole,
+    Settings2,
     LogOut,
     Menu,
     Search,
@@ -190,6 +191,8 @@ export default function AppNavbar() {
     const showOrganizationLogo = Boolean(organizationLogo) && !logoFailed;
     const activePageLabel = pathname === "/org/tools"
         ? "Access control"
+        : pathname === "/admin/settings"
+        ? "Settings"
         : activeItem?.label || "Workspace";
 
     useEffect(() => {
@@ -273,6 +276,16 @@ export default function AppNavbar() {
             </nav>
 
             <div className="nx-sidebar-footer">
+                {role === "SYSTEM_ADMIN" ? (
+                    <Link
+                        href="/admin/settings"
+                        className={`nx-sidebar-utility ${pathname === "/admin/settings" ? "is-active" : ""}`}
+                        aria-current={pathname === "/admin/settings" ? "page" : undefined}
+                    >
+                        <Settings2 aria-hidden="true" />
+                        <span>Settings</span>
+                    </Link>
+                ) : null}
                 {role === "ORG_ADMIN" ? (
                     <Link
                         href="/org/tools"

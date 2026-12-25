@@ -13,10 +13,10 @@ import { classifyMediaPromptRoute } from "@/lib/media-prompt-router";
 import { buildOrganizationAiContext } from "@/lib/organization-profile";
 import { prisma } from "@/lib/prisma";
 import {
-    GEMINI_TEXT_MODEL,
     buildGroundedPrompt,
     parseGeminiJson,
 } from "@/lib/gemini-policy";
+import { getGeminiModels } from "@/lib/gemini-models";
 
 export const dynamic = "force-dynamic";
 
@@ -274,7 +274,7 @@ export async function POST(request: NextRequest) {
 
         const genAI = new GoogleGenerativeAI(apiKey);
         const model = genAI.getGenerativeModel({
-            model: GEMINI_TEXT_MODEL,
+            model: (await getGeminiModels()).text,
             generationConfig: {
                 temperature: 0.45,
                 responseMimeType: "application/json",

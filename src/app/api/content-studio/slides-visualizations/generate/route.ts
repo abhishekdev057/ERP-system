@@ -11,7 +11,6 @@ import {
     setGeminiRateBlocked,
 } from "@/lib/gemini-usage";
 import { prisma } from "@/lib/prisma";
-import { GEMINI_IMAGE_MODEL } from "@/lib/gemini-policy";
 import { getPdfDocumentById } from "@/lib/services/pdf-document-service";
 import {
     buildFallbackQuestionSlideSvg,
@@ -34,11 +33,11 @@ import {
     type SlideVisualizationTopicSnapshot,
 } from "@/lib/slide-topics";
 import type { Question } from "@/types/pdf";
+import { getGeminiModels } from "@/lib/gemini-models";
 
 export const dynamic = "force-dynamic";
 
 const GEMINI_API_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
-const GEMINI_IMAGE_MODEL_NEXEN_2 = GEMINI_IMAGE_MODEL;
 const MAX_INLINE_REFERENCE_BYTES = 20 * 1024 * 1024;
 const MAX_REFERENCE_EDGE = 1024;
 
@@ -339,6 +338,7 @@ async function requestImageFromGemini(options: {
     referenceParts: InlineImagePart[];
 }) {
     let lastError = "Nexen 2 image generation failed.";
+    const { image: imageModel } = await getGeminiModels();
 
     for (const candidate of options.promptCandidates) {
         try {
@@ -350,7 +350,7 @@ async function requestImageFromGemini(options: {
 
             await recordGeminiUsage("image_generation");
             const response = await fetch(
-                `${GEMINI_API_BASE_URL}/models/${GEMINI_IMAGE_MODEL_NEXEN_2}:generateContent`,
+                `${GEMINI_API_BASE_URL}/models/${imageModel}:generateContent`,
                 {
                     method: "POST",
                     headers: {

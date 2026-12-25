@@ -18,7 +18,7 @@ import {
 } from "@/lib/services/image-extraction-service";
 import { getServerRuntimeProfile } from "@/lib/server-runtime-profile";
 import { normalizeAnswerFromCandidates } from "@/lib/question-utils";
-import { GEMINI_TEXT_FALLBACK_MODEL, GEMINI_TEXT_MODEL } from "@/lib/gemini-policy";
+import { getGeminiModels } from "@/lib/gemini-models";
 
 export const dynamic = "force-dynamic";
 
@@ -42,22 +42,16 @@ const HIGH_THROUGHPUT_DISABLE_ENHANCED_RETRY_THRESHOLD = Math.max(
         10
     ) || runtimeProfile.recommended.extractionHighThroughputThreshold
 );
-const EXTRACTION_MODEL_CODES = Array.from(
-    new Set(
-        (process.env.GEMINI_EXTRACTION_MODELS ||
-            [
-                process.env.GEMINI_EXTRACTION_MODEL,
-                GEMINI_TEXT_MODEL,
-                process.env.GEMINI_EXTRACTION_FALLBACK_MODEL,
-                GEMINI_TEXT_FALLBACK_MODEL,
-            ]
-                .filter(Boolean)
-                .join(","))
-            .split(",")
-            .map((value) => value.trim())
-            .filter(Boolean)
-    )
-);
+async function getExtractionModelCodes() {
+    const { text, textFallback } = await getGeminiModels();
+    const codes = process.env.GEMINI_EXTRACTION_MODELS?.trim() || [
+        process.env.GEMINI_EXTRACTION_MODEL,
+        text,
+        process.env.GEMINI_EXTRACTION_FALLBACK_MODEL,
+        textFallback,
+    ].filter(Boolean).join(",");
+    return Array.from(new Set(codes.split(",").map((value) => value.trim()).filter(Boolean)));
+}
 const EXTRACTION_MODEL_SWITCH_DELAY_MS = Math.max(
     250,
     Number.parseInt(process.env.GEMINI_EXTRACTION_MODEL_SWITCH_DELAY_MS || "900", 10) || 900
@@ -1322,7 +1316,7 @@ export async function POST(req: NextRequest) {
         }
 
         const genAI = new GoogleGenerativeAI(apiKey);
-        const extractionModels: ExtractionModelRunner[] = EXTRACTION_MODEL_CODES.map((modelCode) => ({
+        const extractionModels: ExtractionModelRunner[] = (await getExtractionModelCodes()).map((modelCode) => ({
             code: modelCode,
             model: genAI.getGenerativeModel({
                 model: modelCode,

@@ -2,10 +2,9 @@ import { promises as fs } from "fs";
 import path from "path";
 import {
     GEMINI_EMBEDDING_MODEL,
-    GEMINI_IMAGE_MODEL,
-    GEMINI_TEXT_MODEL,
     GEMINI_VIDEO_MODEL,
 } from "@/lib/gemini-policy";
+import { getGeminiModels } from "@/lib/gemini-models";
 
 const GEMINI_USAGE_STORE_DIR = path.join(process.cwd(), ".nexora-cache");
 const GEMINI_USAGE_STORE_FILE = path.join(GEMINI_USAGE_STORE_DIR, "gemini-usage.json");
@@ -100,25 +99,25 @@ export type GeminiRateLimitInfo = {
 const GEMINI_USAGE_ACTIONS: Record<string, GeminiActionDefinition> = {
     assistant_chat: {
         label: "Media assistant chat",
-        model: GEMINI_TEXT_MODEL,
+        model: "text",
         weight: 1,
         note: "Knowledge and prompt-help chat runs.",
     },
     social_publish_copy: {
         label: "Social publish copy assist",
-        model: GEMINI_TEXT_MODEL,
+        model: "text",
         weight: 1,
         note: "Caption or title generation before publishing.",
     },
     image_generation: {
         label: "Image generation",
-        model: GEMINI_IMAGE_MODEL,
+        model: "image",
         weight: 4,
         note: "Still visual generation requests.",
     },
     image_validation: {
         label: "Image QA validation",
-        model: GEMINI_TEXT_MODEL,
+        model: "text",
         weight: 1,
         note: "Post-generation text and logo verification.",
     },
@@ -148,7 +147,7 @@ const GEMINI_USAGE_ACTIONS: Record<string, GeminiActionDefinition> = {
     },
     svg_slide_generation: {
         label: "SVG slide generation",
-        model: GEMINI_TEXT_MODEL,
+        model: "text",
         weight: 2,
         note: "Exact question slide generation as editable SVG markup.",
     },
@@ -265,6 +264,12 @@ function getActionDefinition(actionKey: string): GeminiActionDefinition {
     );
 }
 
+/** "text" and "image" stand for whichever model is switched on in Settings. */
+async function withCurrentModel(definition: GeminiActionDefinition): Promise<GeminiActionDefinition> {
+    if (definition.model !== "text" && definition.model !== "image") return definition;
+    return { ...definition, model: (await getGeminiModels())[definition.model] };
+}
+
 function parseRetryAfterSeconds(message: string): number | undefined {
     const normalized = String(message || "");
     const patterns = [
@@ -319,7 +324,7 @@ export function buildGeminiRateLimitMessage(info: GeminiRateLimitInfo): string {
 }
 
 export async function recordGeminiUsage(actionKey: string) {
-    const definition = getActionDefinition(actionKey);
+    const definition = await withCurrentModel(getActionDefinition(actionKey));
     const store = await readUsageStore();
     const dayKey = getLocalDayKey();
     const day = store.days[dayKey] || createEmptyDayRecord();
@@ -330,6 +335,7 @@ export async function recordGeminiUsage(actionKey: string) {
         lastCalledAt: undefined,
     };
 
+    existing.model = definition.model;
     existing.calls += 1;
     existing.weightedUsage += definition.weight;
     existing.lastCalledAt = new Date().toISOString();

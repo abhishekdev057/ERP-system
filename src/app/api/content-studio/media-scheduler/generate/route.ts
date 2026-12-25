@@ -4,14 +4,13 @@ import { enforceToolAccess } from "@/lib/api-auth";
 import { recordGeminiUsage } from "@/lib/gemini-usage";
 import {
   buildGroundedPrompt,
-  GEMINI_TEXT_FALLBACK_MODEL,
-  GEMINI_TEXT_MODEL,
   parseGeminiJson,
 } from "@/lib/gemini-policy";
 import { scheduleKnowledgeIndexRefresh } from "@/lib/knowledge-index";
 import { loadMediaKnowledgeContextForPrompt } from "@/lib/media-rag";
 import { buildOrganizationCreativeContext } from "@/lib/organization-profile";
 import { prisma } from "@/lib/prisma";
+import { getGeminiTextModels } from "@/lib/gemini-models";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -171,9 +170,7 @@ export async function POST(request: NextRequest) {
     const genAI = new GoogleGenerativeAI(apiKey);
     let generated: GeneratedPost[] = [];
     let lastError: unknown;
-    for (const modelName of Array.from(
-      new Set([GEMINI_TEXT_MODEL, GEMINI_TEXT_FALLBACK_MODEL]),
-    )) {
+    for (const modelName of await getGeminiTextModels()) {
       try {
         await recordGeminiUsage("assistant_chat");
         const result = await genAI

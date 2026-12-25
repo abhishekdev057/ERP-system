@@ -25,13 +25,11 @@ import {
   buildOrganizationFactualLock,
 } from "@/lib/organization-profile";
 import {
-  GEMINI_IMAGE_FALLBACK_MODEL,
-  GEMINI_IMAGE_MODEL,
-  GEMINI_TEXT_MODEL,
   GEMINI_VIDEO_MODEL,
 } from "@/lib/gemini-policy";
 import { readOrganizationAssetContent } from "@/lib/organization-assets";
 import { fetchWithTimeout } from "@/lib/build-studio-network";
+import { getGeminiModels, type GeminiModels } from "@/lib/gemini-models";
 
 export const dynamic = "force-dynamic";
 
@@ -207,8 +205,6 @@ const mediaOrganizationSelect = {
 } as const;
 
 const GEMINI_API_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
-const GEMINI_IMAGE_MODEL_NANO_BANANA = GEMINI_IMAGE_FALLBACK_MODEL;
-const GEMINI_IMAGE_MODEL_NANO_BANANA_2 = GEMINI_IMAGE_MODEL;
 const DEFAULT_IMAGE_MODEL_SELECTION: ImageModelSelection = "nexen_2";
 const MAX_INLINE_REFERENCE_BYTES = 20 * 1024 * 1024;
 const IMAGE_GENERATION_TIMEOUT_MS = 35 * 1000;
@@ -450,7 +446,10 @@ function buildTextRenderingInstruction(
   return "If the image includes any headline, caption, CTA, institute name, or other visible text, render it directly inside the image with excellent typography. Text must be correctly spelled, fully legible, complete, uncropped, cleanly aligned, and faithful to the prompt language and meaning. Prefer fewer, larger text groups instead of many tiny lines. Do not cram dense paragraphs, micro-bullets, broken line wraps, random symbols, malformed letters, duplicate words, or cut-off text.";
 }
 
-function resolveImageModel(selection: string | undefined | null): {
+function resolveImageModel(
+  models: GeminiModels,
+  selection: string | undefined | null,
+): {
   selection: ImageModelSelection;
   apiModel: string;
   label: string;
@@ -475,26 +474,26 @@ function resolveImageModel(selection: string | undefined | null): {
     case "auto":
       return {
         selection: chosen,
-        apiModel: GEMINI_IMAGE_MODEL_NANO_BANANA_2,
+        apiModel: models.image,
         label: "Auto · Nexen Flash",
       };
     case "nexen_2":
       return {
         selection: chosen,
-        apiModel: GEMINI_IMAGE_MODEL_NANO_BANANA_2,
+        apiModel: models.image,
         label: "Nexen 2 (Nexen Flash Image)",
       };
     case "nexen":
     default:
       return {
         selection: chosen,
-        apiModel: GEMINI_IMAGE_MODEL_NANO_BANANA,
+        apiModel: models.imageFallback,
         label: "Nexen",
       };
   }
 }
 
-function resolveImageModelForRequest(options: {
+function resolveImageModelForRequest(models: GeminiModels, options: {
   selection: ImageModelSelection;
   prompt: string;
   mode: MediaMode;
@@ -520,17 +519,17 @@ function resolveImageModelForRequest(options: {
     return needsHighFidelity
       ? {
           selection: "auto",
-          apiModel: GEMINI_IMAGE_MODEL_NANO_BANANA_2,
+          apiModel: models.image,
           label: "Auto · Nexen 2 (strict fidelity)",
         }
       : {
           selection: "auto",
-          apiModel: GEMINI_IMAGE_MODEL_NANO_BANANA,
+          apiModel: models.imageFallback,
           label: "Auto · Nexen (fast lane)",
         };
   }
 
-  return resolveImageModel(options.selection);
+  return resolveImageModel(models, options.selection);
 }
 
 function promptRequestsMinimalCopy(prompt: string): boolean {
@@ -1851,7 +1850,7 @@ async function verifyGeneratedImageAgainstBrief(options: {
 
   const genAI = new GoogleGenerativeAI(options.apiKey);
   const model = genAI.getGenerativeModel({
-    model: GEMINI_TEXT_MODEL,
+    model: (await getGeminiModels()).text,
     generationConfig: {
       temperature: 0.1,
       responseMimeType: "application/json",
@@ -2884,7 +2883,9 @@ export async function POST(request: NextRequest) {
       Math.min(60, Number(body.durationSec || 12)),
     );
     const referenceName = body.referenceName || referenceFile?.name || null;
+    const models = await getGeminiModels();
     const baseImageModelSelection = resolveImageModel(
+      models,
       body.imageModel,
     ).selection;
 
@@ -2945,7 +2946,7 @@ export async function POST(request: NextRequest) {
               metadata.galleryImageUrls.length)),
         );
       });
-    const imageModel = resolveImageModelForRequest({
+    const imageModel = resolveImageModelForRequest(models, {
       selection: baseImageModelSelection,
       prompt,
       mode,
@@ -2955,9 +2956,9 @@ export async function POST(request: NextRequest) {
       logoRequired,
     });
     const fallbackImageModel =
-      imageModel.apiModel === GEMINI_IMAGE_MODEL_NANO_BANANA
+      imageModel.apiModel === models.imageFallback
         ? null
-        : resolveImageModel("nexen");
+        : resolveImageModel(models, "nexen");
     const textRenderingInstruction = buildTextRenderingInstruction(
       mode,
       prompt,

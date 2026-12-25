@@ -4,8 +4,6 @@ import { PDFDocument } from "pdf-lib";
 import { NextRequest, NextResponse } from "next/server";
 import { enforceToolAccess } from "@/lib/api-auth";
 import {
-  GEMINI_TEXT_FALLBACK_MODEL,
-  GEMINI_TEXT_MODEL,
   parseGeminiJson,
 } from "@/lib/gemini-policy";
 import { scheduleKnowledgeIndexRefresh } from "@/lib/knowledge-index";
@@ -18,6 +16,7 @@ import { renderSourceToImage } from "@/lib/omr-render";
 import { readTextFields } from "@/lib/omr-textfields";
 import { normalizeOmrTemplate, type NormalizedOmrTemplate } from "@/lib/omr-template";
 import { scoreAnswers } from "@/lib/omr-scoring";
+import { getGeminiTextModels } from "@/lib/gemini-models";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 180;
@@ -148,7 +147,7 @@ Rules:
 `;
   const genAI = new GoogleGenerativeAI(apiKey);
   let lastError: unknown;
-  for (const modelName of Array.from(new Set([GEMINI_TEXT_MODEL, GEMINI_TEXT_FALLBACK_MODEL]))) {
+  for (const modelName of await getGeminiTextModels()) {
     try {
       const model = genAI.getGenerativeModel({
         model: modelName,

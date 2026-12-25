@@ -1336,3 +1336,15 @@ model Task {
   @@index([studentId])
   @@map("tasks")
 }
+
+// ─── Platform settings ─────────────────────────────────────────────────────
+// One row per setting, edited by system admins at /admin/settings.
+
+model SystemSetting {
+  key           String   @id
+  value         Json
+  updatedByName String?
+  updatedAt     DateTime @updatedAt
+
+  @@map("system_settings")
+}

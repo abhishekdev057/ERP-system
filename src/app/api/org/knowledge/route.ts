@@ -8,8 +8,9 @@ import {
     invalidateKnowledgeIndexCachesForOrganization,
     retrieveKnowledgeForPrompt,
 } from "@/lib/knowledge-index";
-import { buildGroundedPrompt, GEMINI_TEXT_FALLBACK_MODEL, GEMINI_TEXT_MODEL } from "@/lib/gemini-policy";
+import { buildGroundedPrompt } from "@/lib/gemini-policy";
 import { recordGeminiUsage } from "@/lib/gemini-usage";
+import { getGeminiTextModels } from "@/lib/gemini-models";
 
 const VALID_SOURCE_TYPES = [
     "ORGANIZATION",
@@ -240,7 +241,7 @@ export async function POST(request: NextRequest) {
             });
 
             const genAI = new GoogleGenerativeAI(apiKey);
-            for (const modelName of Array.from(new Set([GEMINI_TEXT_MODEL, GEMINI_TEXT_FALLBACK_MODEL]))) {
+            for (const modelName of await getGeminiTextModels()) {
                 try {
                     await recordGeminiUsage("assistant_chat");
                     const result = await genAI.getGenerativeModel({

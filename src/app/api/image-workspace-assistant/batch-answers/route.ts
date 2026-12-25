@@ -2,7 +2,7 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 import { NextRequest, NextResponse } from "next/server";
 import { Question, QuestionType } from "@/types/pdf";
 import { normalizeOptionAnswerValue } from "@/lib/question-utils";
-import { GEMINI_TEXT_MODEL } from "@/lib/gemini-policy";
+import { getGeminiModels } from "@/lib/gemini-models";
 
 export const dynamic = "force-dynamic";
 
@@ -159,7 +159,7 @@ export async function POST(req: NextRequest) {
 
         const genAI = new GoogleGenerativeAI(apiKey);
         const model = genAI.getGenerativeModel({
-            model: GEMINI_TEXT_MODEL,
+            model: (await getGeminiModels()).text,
             generationConfig: {
                 temperature: 0.1,
                 responseMimeType: "application/json",

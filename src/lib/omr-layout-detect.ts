@@ -1,8 +1,6 @@
 import "server-only";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import {
-  GEMINI_TEXT_FALLBACK_MODEL,
-  GEMINI_TEXT_MODEL,
   parseGeminiJson,
 } from "@/lib/gemini-policy";
 import {
@@ -15,6 +13,7 @@ import {
 import type { TemplateCorners } from "@/lib/omr-align";
 import type { DigitGridRegion, AnswerGridRegion } from "@/lib/omr-bubbles";
 import type { TextFieldDefinition } from "@/lib/omr-textfields";
+import { getGeminiTextModels } from "@/lib/gemini-models";
 
 export type DraftOmrLayout = {
   corners: TemplateCorners;
@@ -53,7 +52,7 @@ export async function detectOmrLayout(imageBuffer: Buffer): Promise<DraftOmrLayo
   if (!apiKey) return null;
 
   const genAI = new GoogleGenerativeAI(apiKey);
-  for (const modelName of Array.from(new Set([GEMINI_TEXT_MODEL, GEMINI_TEXT_FALLBACK_MODEL]))) {
+  for (const modelName of await getGeminiTextModels()) {
     try {
       const model = genAI.getGenerativeModel({
         model: modelName,

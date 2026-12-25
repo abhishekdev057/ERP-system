@@ -85,6 +85,16 @@ const STATIC_ACTION_REGISTRY: NexoraAction[] = [
         route: "/admin/users",
     },
     {
+        id: "go-system-settings",
+        label: "Open Settings",
+        description: "Choose which Gemini models Nexora uses",
+        module: "system",
+        category: "navigate",
+        keywords: ["system", "settings", "gemini", "model", "ai"],
+        hint: "Route",
+        route: "/admin/settings",
+    },
+    {
         id: "go-studio",
         label: "Open Command Center",
         description: "Find and launch the apps assigned to your account",

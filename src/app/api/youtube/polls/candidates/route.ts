@@ -11,7 +11,7 @@ import { upsertOfflinePdfDocument } from "@/lib/services/offline-pdf-document-st
 import { getPdfDocumentById } from "@/lib/services/pdf-document-service";
 import { getCompletedYouTubePollCandidateIds } from "@/lib/youtube-poll-progress";
 import { Question } from "@/types/pdf";
-import { GEMINI_TEXT_MODEL } from "@/lib/gemini-policy";
+import { getGeminiModels } from "@/lib/gemini-models";
 
 export const dynamic = "force-dynamic";
 
@@ -581,7 +581,7 @@ async function buildPollCandidatesWithGemini(questions: Question[]): Promise<{
     const genAI = apiKey ? new GoogleGenerativeAI(apiKey) : null;
     const model = genAI
         ? genAI.getGenerativeModel({
-            model: GEMINI_TEXT_MODEL,
+            model: (await getGeminiModels()).text,
             generationConfig: {
                 temperature: 0.2,
                 responseMimeType: "application/json",
