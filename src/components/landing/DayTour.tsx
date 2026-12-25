@@ -28,20 +28,6 @@ export function DayTour() {
         const list = listRef.current;
         if (!list) return;
         const items = Array.from(list.children) as HTMLElement[];
-        // Hides the animated parts only once this script is running, so the page
-        // is complete without JavaScript.
-        list.dataset.ready = "true";
-
-        const seen = new IntersectionObserver(
-            (entries) =>
-                entries.forEach((entry) => {
-                    if (entry.isIntersecting) {
-                        (entry.target as HTMLElement).dataset.seen = "true";
-                        seen.unobserve(entry.target);
-                    }
-                }),
-            { rootMargin: "0px 0px -15% 0px" }
-        );
         // A one-line band at mid-screen: whichever stop crosses it owns the photo.
         const current = new IntersectionObserver(
             (entries) =>
@@ -50,26 +36,19 @@ export function DayTour() {
                 }),
             { rootMargin: "-50% 0px -50% 0px" }
         );
-        items.forEach((item) => {
-            const demo = item.querySelector(".ld-demo");
-            if (demo) seen.observe(demo);
-            current.observe(item);
-        });
-        return () => {
-            seen.disconnect();
-            current.disconnect();
-        };
+        items.forEach((item) => current.observe(item));
+        return () => current.disconnect();
     }, []);
 
     const stop = DAY_STOPS[active];
 
     return (
-        <div className="mx-auto grid max-w-[1320px] gap-x-16 px-5 sm:px-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <div className="mx-auto grid max-w-[1328px] gap-x-16 px-5 sm:px-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
             <div className="hidden lg:block">
                 <div className="ld-stage" aria-hidden="true">
                     {DAY_STOPS.map((item, index) => (
                         <div key={item.id} className="ld-stage-photo" data-state={index === active ? "active" : index < active ? "past" : "next"}>
-                            <Photo id={item.photo} sizes="(min-width: 1320px) 680px, 52vw" position={item.position} decorative />
+                            <Photo id={item.photo} sizes="(min-width: 1024px) 1000px, 100vw" position={item.position} decorative />
                         </div>
                     ))}
                     <div className="ld-stage-clock">
