@@ -1,33 +1,13 @@
 import type { Metadata } from "next";
-import { Fraunces, Inter, JetBrains_Mono } from "next/font/google";
 import Script from "next/script";
 import { Toaster } from "react-hot-toast";
 import { SessionProvider } from "@/components/auth-provider";
 import AmbientScene from "@/components/layout/AmbientScene";
 import AppNavbar from "@/components/layout/AppNavbar";
 import CommandPalette from "@/components/layout/CommandPalette";
+import "./fonts/fonts.css";
 import "./globals.css";
 import "./nexora-ui.css";
-
-const inter = Inter({
-    subsets: ["latin"],
-    variable: "--font-sans",
-    display: "swap",
-});
-
-const jetBrainsMono = JetBrains_Mono({
-    subsets: ["latin"],
-    variable: "--font-mono",
-    display: "swap",
-});
-
-const fraunces = Fraunces({
-    subsets: ["latin"],
-    weight: ["500", "600", "700"],
-    style: ["normal", "italic"],
-    variable: "--font-display",
-    display: "swap",
-});
 
 export const metadata: Metadata = {
     title: "Nexora by Sigma Fusion | Institute Suite",
@@ -42,7 +22,7 @@ export default function RootLayout({
 }) {
     return (
         <html lang="en">
-            <body className={`${inter.variable} ${jetBrainsMono.variable} ${fraunces.variable} font-sans nx-body`}>
+            <body className="font-sans nx-body">
                 <SessionProvider>
                     <div className="app-shell">
                         <AmbientScene />

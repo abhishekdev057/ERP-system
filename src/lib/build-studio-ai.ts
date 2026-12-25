@@ -1,7 +1,8 @@
-import { GEMINI_TEXT_MODEL, parseGeminiJson } from "@/lib/gemini-policy";
+import { parseGeminiJson } from "@/lib/gemini-policy";
 import { assertSafeExternalUrl, fetchWithTimeout } from "@/lib/build-studio-network";
 import type { ConnectionSecretConfig } from "@/lib/build-studio-vault";
 import { compileBuildSourceFiles, getBuildSourceFiles, normalizeBuildSourceFiles, type BuildSourceFile } from "@/lib/build-studio";
+import { getGeminiTextModels } from "@/lib/gemini-models";
 
 export type GeneratedBuild = {
     files: BuildSourceFile[];
@@ -112,57 +113,125 @@ function validateGenerated(value: GeneratedBuild) {
     };
 }
 
-async function generateGemini(prompt: string, config?: ConnectionSecretConfig) {
+// Writing a whole app takes a while; the old 60-second limit cut many builds off.
+const AI_TIMEOUT_MS = 150_000;
+const TOTAL_TIMEOUT_MS = 240_000;
+
+// Without a schema Gemini sometimes forgets to escape quotes inside long code, which breaks the JSON.
+const BUILD_SCHEMA = {
+    type: "OBJECT",
+    properties: {
+        files: {
+            type: "ARRAY",
+            items: {
+                type: "OBJECT",
+                properties: { path: { type: "STRING" }, language: { type: "STRING" }, content: { type: "STRING" } },
+                required: ["path", "language", "content"],
+                propertyOrdering: ["path", "language", "content"],
+            },
+        },
+        summary: { type: "STRING" },
+        integrationRequirements: { type: "ARRAY", items: { type: "STRING" } },
+    },
+    required: ["files", "summary", "integrationRequirements"],
+    propertyOrdering: ["files", "summary", "integrationRequirements"],
+};
+
+/** The provider answered with an error; its message is safe to show. */
+class ProviderError extends Error {
+    constructor(message: string, readonly status: number) {
+        super(message);
+    }
+}
+
+async function generateGemini(prompt: string, config: ConnectionSecretConfig | undefined, model: string, timeoutMs: number) {
     const apiKey = config?.apiKey || process.env.GEMINI_API_KEY;
-    if (!apiKey) throw new Error("Gemini is not configured. Add a Gemini connection or configure GEMINI_API_KEY.");
-    const model = config?.model || GEMINI_TEXT_MODEL;
+    if (!apiKey) throw new ProviderError("Gemini is not configured. Add a Gemini connection or configure GEMINI_API_KEY.", 401);
     const baseUrl = config?.baseUrl || "https://generativelanguage.googleapis.com/v1beta";
     assertSafeExternalUrl(baseUrl);
-    const response = await fetchWithTimeout(`${baseUrl.replace(/\/$/, "")}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+    const response = await fetchWithTimeout(`${baseUrl.replace(/\/$/, "")}/models/${encodeURIComponent(model)}:generateContent`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.35 } }),
-    }, 60_000);
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(payload?.error?.message || `Gemini request failed (${response.status}).`);
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", responseSchema: BUILD_SCHEMA } }),
+    }, timeoutMs);
+    const payload = await response.json().catch((error) => {
+        if (response.ok) throw error;
+        return {};
+    });
+    if (!response.ok) throw new ProviderError(payload?.error?.message || `Gemini request failed (${response.status}).`, response.status);
     return payload?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text || "").join("") || "";
 }
 
-async function generateOpenAI(prompt: string, config: ConnectionSecretConfig, compatible = false) {
-    if (!config.apiKey) throw new Error("This AI connection does not have an API key.");
+async function generateOpenAI(prompt: string, config: ConnectionSecretConfig, compatible: boolean, timeoutMs: number) {
+    if (!config.apiKey) throw new ProviderError("This AI connection does not have an API key.", 401);
     const baseUrl = config.baseUrl || "https://api.openai.com/v1";
     assertSafeExternalUrl(baseUrl);
     const response = await fetchWithTimeout(`${baseUrl.replace(/\/$/, "")}/chat/completions`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${config.apiKey}`, ...(config.headers || {}) },
         body: JSON.stringify({ model: config.model || (compatible ? "default" : "gpt-5-mini"), messages: [{ role: "user", content: prompt }], ...(!compatible ? { response_format: { type: "json_object" } } : {}), temperature: 0.3 }),
-    }, 60_000);
+    }, timeoutMs);
     const payload = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(payload?.error?.message || `AI request failed (${response.status}).`);
+    if (!response.ok) throw new ProviderError(payload?.error?.message || `AI request failed (${response.status}).`, response.status);
     return payload?.choices?.[0]?.message?.content || "";
 }
 
-async function generateAnthropic(prompt: string, config: ConnectionSecretConfig) {
-    if (!config.apiKey) throw new Error("This Anthropic connection does not have an API key.");
+async function generateAnthropic(prompt: string, config: ConnectionSecretConfig, timeoutMs: number) {
+    if (!config.apiKey) throw new ProviderError("This Anthropic connection does not have an API key.", 401);
     const baseUrl = config.baseUrl || "https://api.anthropic.com/v1";
     assertSafeExternalUrl(baseUrl);
     const response = await fetchWithTimeout(`${baseUrl.replace(/\/$/, "")}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-api-key": config.apiKey, "anthropic-version": "2023-06-01", ...(config.headers || {}) },
         body: JSON.stringify({ model: config.model || "claude-sonnet-4-5", max_tokens: 8192, messages: [{ role: "user", content: prompt }] }),
-    }, 60_000);
+    }, timeoutMs);
     const payload = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(payload?.error?.message || `Anthropic request failed (${response.status}).`);
+    if (!response.ok) throw new ProviderError(payload?.error?.message || `Anthropic request failed (${response.status}).`, response.status);
     return payload?.content?.filter((part: { type?: string }) => part.type === "text").map((part: { text?: string }) => part.text || "").join("") || "";
+}
+
+function askProvider(provider: string, prompt: string, config: ConnectionSecretConfig | undefined, model: string | undefined, timeoutMs: number) {
+    if (provider === "nexora-gemini" || provider === "gemini") return generateGemini(prompt, config, model!, timeoutMs);
+    if (provider === "openai") return generateOpenAI(prompt, config || {}, false, timeoutMs);
+    if (provider === "anthropic") return generateAnthropic(prompt, config || {}, timeoutMs);
+    if (provider === "openai-compatible") return generateOpenAI(prompt, config || {}, true, timeoutMs);
+    throw new ProviderError("This connection is not an AI provider.", 400);
+}
+
+const isTimeout = (error: unknown) => error instanceof Error && error.name === "AbortError";
+
+/** Rejected keys and bad requests fail the same way twice; anything else is worth one more try. */
+function canTryAgain(error: unknown) {
+    return !(error instanceof ProviderError) || error.status === 404 || error.status === 429 || error.status >= 500;
+}
+
+function explain(error: unknown) {
+    if (isTimeout(error)) return new Error("The AI took too long, so nothing was changed. Try again, or ask for a smaller change.");
+    if (error instanceof SyntaxError) return new Error("The AI's answer came back incomplete, so nothing was changed. Please try again.");
+    return error instanceof Error ? error : new Error("The AI could not update this build.");
 }
 
 export async function generateBuild(input: GenerateInput): Promise<GeneratedBuild> {
     const prompt = systemPrompt(input);
-    let raw = "";
-    if (input.provider === "nexora-gemini" || input.provider === "gemini") raw = await generateGemini(prompt, input.config);
-    else if (input.provider === "openai") raw = await generateOpenAI(prompt, input.config || {});
-    else if (input.provider === "anthropic") raw = await generateAnthropic(prompt, input.config || {});
-    else if (input.provider === "openai-compatible") raw = await generateOpenAI(prompt, input.config || {}, true);
-    else throw new Error("This connection is not an AI provider.");
-    return validateGenerated(parseGeminiJson<GeneratedBuild>(raw));
+    const usesGemini = input.provider === "nexora-gemini" || input.provider === "gemini";
+    const [main, backup] = usesGemini && !input.config?.model ? await getGeminiTextModels() : [input.config?.model];
+    const deadline = Date.now() + TOTAL_TIMEOUT_MS;
+    let lastError: unknown;
+
+    for (const model of [main, backup || main]) {
+        const timeLeft = deadline - Date.now();
+        if (lastError && timeLeft < 30_000) break;
+        const rejected = lastError instanceof Error && !(lastError instanceof SyntaxError) && !(lastError instanceof ProviderError) && !isTimeout(lastError)
+            ? `\n\nYour previous answer was rejected: ${lastError.message} Return a corrected answer.`
+            : "";
+        try {
+            const raw = await askProvider(input.provider, prompt + rejected, input.config, model, Math.min(AI_TIMEOUT_MS, timeLeft));
+            return validateGenerated(parseGeminiJson<GeneratedBuild>(raw));
+        } catch (error) {
+            console.error(`[build-studio/generate] ${model || input.provider} failed.`, error);
+            lastError = error;
+            if (!canTryAgain(error)) break;
+        }
+    }
+    throw explain(lastError);
 }
