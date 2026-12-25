@@ -25,6 +25,7 @@ import {
     X,
 } from "lucide-react";
 import ResumableAssetUploader, { type ResumableAssetUploaderHandle } from "./ResumableAssetUploader";
+import { humanize } from "@/lib/utils";
 
 export type AssetEntry = {
     id: string;
@@ -261,7 +262,7 @@ export default function AssetsWorkspace({ entries, classLevels, subjects }: { en
             <header className="page-header">
                 <div>
                     <h1>Documents &amp; media</h1>
-                    <p>Organize videos, documents, images, audio, and books — then create smaller video copies without changing originals.</p>
+                    <p>Every file your institute has uploaded or made, in one list.</p>
                 </div>
                 <button type="button" className="btn btn-primary" onClick={openComputerPicker}>
                     <Upload className="h-4 w-4" />
@@ -271,15 +272,9 @@ export default function AssetsWorkspace({ entries, classLevels, subjects }: { en
 
             <div className="nx-assets-layout">
                 <section className="nx-assets-main min-w-0">
-                    <div className="mb-4 flex flex-col gap-4 rounded-[22px] border border-violet-200 bg-gradient-to-r from-violet-50 via-white to-sky-50 p-4 sm:flex-row sm:items-center">
-                        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-violet-700 text-white shadow-lg shadow-violet-700/20">
-                            <Minimize2 className="h-5 w-5" aria-hidden="true" />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                            <p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-violet-700">Video size optimizer</p>
-                            <h2 className="mt-1 text-lg font-black text-slate-950">Compress uploaded videos into smaller MP4 copies</h2>
-                            <p className="mt-1 text-xs leading-5 text-slate-500">Originals remain untouched. Compression runs privately in the background and preserves class and subject links.</p>
-                        </div>
+                    <div className="nx-assets-tip">
+                        <Minimize2 className="h-5 w-5" aria-hidden="true" />
+                        <p><strong>Videos too heavy to share?</strong> Make a smaller MP4 copy. Your original stays as it is.</p>
                         <button type="button" onClick={() => { setFormatGroup("Videos"); setSource("Uploads"); }} className="btn btn-secondary shrink-0">
                             <Film className="h-4 w-4" /> View {uploadedVideoCount} uploaded video{uploadedVideoCount === 1 ? "" : "s"}
                         </button>
@@ -357,7 +352,7 @@ export default function AssetsWorkspace({ entries, classLevels, subjects }: { en
                                     <th>Source</th>
                                     <th>Type</th>
                                     <th>Workspace</th>
-                                    <th>Academic link</th>
+                                    <th>Class and subject</th>
                                     <th>Updated</th>
                                     <th>Size</th>
                                     <th className="nx-assets-actions-heading">Actions</th>
@@ -373,7 +368,7 @@ export default function AssetsWorkspace({ entries, classLevels, subjects }: { en
                             <div className="nx-assets-empty">
                                 <FileStackEmpty />
                                 <strong>No matching files</strong>
-                                <p>Clear a source, search, or extension filter to see more results.</p>
+                                <p>Change the search or filters to see more.</p>
                             </div>
                         ) : null}
                     </div>
@@ -381,8 +376,8 @@ export default function AssetsWorkspace({ entries, classLevels, subjects }: { en
                 </section>
 
                 <aside className="nx-assets-summary">
-                    <h2>Format groups</h2>
-                    <p>Videos, documents, images, audio, archives, and other organization files.</p>
+                    <h2>Kinds of files</h2>
+                    <p>How many of each kind you have.</p>
                     <div>
                         {(FORMAT_GROUPS.filter((group) => group !== "All formats") as AssetKind[]).map((group) => (
                             <button key={group} type="button" onClick={() => setFormatGroup(group)}>
@@ -391,8 +386,8 @@ export default function AssetsWorkspace({ entries, classLevels, subjects }: { en
                             </button>
                         ))}
                     </div>
-                    <h2 className="mt-6">File extensions</h2>
-                    <p>Counts reflect every source in this organization.</p>
+                    <h2 className="mt-6">File types</h2>
+                    <p>All files, from every place.</p>
                     <div>
                         {availableTypes.map((type) => (
                             <button key={type} type="button" onClick={() => setSelectedTypes([type])}>
@@ -461,7 +456,7 @@ function FragmentRows({ group, entries, jobs, onCompress }: {
                             {canCompress ? <button
                                 type="button"
                                 onClick={() => onCompress(entry)}
-                                className={`nx-asset-compress inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[10px] font-extrabold ${compression && ACTIVE_COMPRESSION_STATUSES.includes(compression.status) ? "bg-violet-100 text-violet-700" : compression?.status === "COMPLETE" ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-700 hover:bg-violet-100 hover:text-violet-700"}`}
+                                className={`nx-asset-compress inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[11px] font-extrabold ${compression && ACTIVE_COMPRESSION_STATUSES.includes(compression.status) ? "bg-violet-100 text-violet-700" : compression?.status === "COMPLETE" ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-700 hover:bg-violet-100 hover:text-violet-700"}`}
                                 aria-label={`Compress ${entry.name}`}
                             >
                                 {compression && ACTIVE_COMPRESSION_STATUSES.includes(compression.status) ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : compression?.status === "COMPLETE" ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Minimize2 className="h-3.5 w-3.5" />}
@@ -503,41 +498,41 @@ function VideoCompressionDialog({ entry, dashboard, job, working, onStart, onCan
     const presets = dashboard?.presets || [];
 
     return <div className="fixed inset-0 z-[125] flex items-center justify-center bg-slate-950/50 px-4 py-6 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="video-compression-title" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-        <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-[30px] border border-white/70 bg-[#fffdf7] shadow-[0_40px_120px_-35px_rgba(15,23,42,.65)]">
+        <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-white/70 bg-[#fffdf7] shadow-[0_40px_120px_-35px_rgba(15,23,42,.65)]">
             <header className="flex items-start gap-4 border-b border-slate-200 px-5 py-5 sm:px-7">
                 <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-violet-700 text-white"><Minimize2 className="h-5 w-5" /></span>
                 <div className="min-w-0 flex-1">
-                    <p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-violet-700">Private background processing</p>
+
                     <h2 id="video-compression-title" className="mt-1 text-2xl font-black text-slate-950">Compress video</h2>
                     <p className="mt-1 truncate text-xs text-slate-500" title={entry.name}>{entry.name} · {formatSize(entry.size)}</p>
                 </div>
-                <button type="button" onClick={onClose} className="grid h-9 w-9 place-items-center rounded-full border border-slate-200 bg-white text-slate-500" aria-label="Close compression workspace"><X className="h-4 w-4" /></button>
+                <button type="button" onClick={onClose} className="grid h-9 w-9 place-items-center rounded-full border border-slate-200 bg-white text-slate-500" aria-label="Close"><X className="h-4 w-4" /></button>
             </header>
 
             <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-7">
-                {capability && !capability.available ? <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"><strong>Compression server is not ready.</strong><p className="mt-1 text-xs leading-5">{capability.message}</p></div> : null}
+                {capability && !capability.available ? <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"><strong>Video compression is not available right now.</strong><p className="mt-1 text-xs leading-5">{capability.message}</p></div> : null}
 
-                {active && job ? <div className="rounded-[22px] border border-violet-200 bg-violet-50 p-5">
-                    <div className="flex items-center justify-between gap-3"><div><p className="text-[10px] font-extrabold uppercase tracking-[.15em] text-violet-700">{job.status === "QUEUED" ? "Waiting for processor" : job.status === "CANCEL_REQUESTED" ? "Stopping safely" : "Compressing video"}</p><h3 className="mt-1 text-lg font-black text-slate-950">Original remains available</h3></div><strong className="text-2xl font-black tabular-nums text-violet-700">{job.progress}%</strong></div>
+                {active && job ? <div className="rounded-2xl border border-violet-200 bg-violet-50 p-5">
+                    <div className="flex items-center justify-between gap-3"><div><p className="text-[11px] font-semibold capitalize text-violet-700">{humanize(job.status === "QUEUED" ? "Waiting to start" : job.status === "CANCEL_REQUESTED" ? "Stopping safely" : "Compressing video")}</p><h3 className="mt-1 text-lg font-black text-slate-950">Original remains available</h3></div><strong className="text-2xl font-black tabular-nums text-violet-700">{job.progress}%</strong></div>
                     <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-white"><div className="h-full rounded-full bg-gradient-to-r from-violet-600 to-sky-500 transition-[width]" style={{ width: `${job.progress}%` }} /></div>
-                    <p className="mt-3 text-xs leading-5 text-slate-600">You can close this window. The durable job continues in the background and the smaller MP4 will appear as a new file.</p>
+                    <p className="mt-3 text-xs leading-5 text-slate-600">You can close this. The smaller copy will appear in your files when it is ready.</p>
                     <button type="button" disabled={working || job.status === "CANCEL_REQUESTED"} onClick={() => void onCancel(job.id)} className="mt-4 inline-flex items-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-xs font-extrabold text-red-700 disabled:opacity-50"><Ban className="h-4 w-4" />Cancel compression</button>
                 </div> : null}
 
-                {complete && job ? <div className="rounded-[22px] border border-emerald-200 bg-emerald-50 p-5">
-                    <div className="flex items-start gap-3"><CheckCircle2 className="mt-0.5 h-6 w-6 text-emerald-700" /><div><p className="text-[10px] font-extrabold uppercase tracking-[.15em] text-emerald-700">Compression complete</p><h3 className="mt-1 text-xl font-black text-slate-950">{job.savedPercent}% smaller · {formatSize(job.savedBytes)}</h3><p className="mt-1 text-xs text-slate-600">{formatSize(job.sourceBytes)} → {formatSize(job.outputBytes)}. Original and compressed copies are both preserved.</p></div></div>
+                {complete && job ? <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
+                    <div className="flex items-start gap-3"><CheckCircle2 className="mt-0.5 h-6 w-6 text-emerald-700" /><div><p className="text-[11px] font-semibold text-emerald-700">Compression complete</p><h3 className="mt-1 text-xl font-black text-slate-950">{job.savedPercent}% smaller · {formatSize(job.savedBytes)}</h3><p className="mt-1 text-xs text-slate-600">{formatSize(job.sourceBytes)} → {formatSize(job.outputBytes)}. Both copies are kept.</p></div></div>
                     {job.downloadUrl ? <a href={job.downloadUrl} download className="btn btn-primary mt-4 inline-flex"><Download className="h-4 w-4" />Download compressed MP4</a> : null}
                 </div> : null}
 
                 {failed && job ? <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-900"><strong className="text-sm">Compression did not create a new file.</strong><p className="mt-1 text-xs leading-5">{job.error}</p></div> : null}
 
                 {!active ? <div className="mt-5">
-                    <div className="flex items-end justify-between gap-3"><div><p className="text-[10px] font-extrabold uppercase tracking-[.15em] text-slate-500">Choose output quality</p><h3 className="mt-1 text-lg font-black text-slate-950">Create a new universal MP4</h3></div><span className="rounded-full bg-slate-100 px-3 py-1 text-[10px] font-bold text-slate-500">H.264 + AAC</span></div>
+                    <div className="flex items-end justify-between gap-3"><div><p className="text-[11px] font-semibold text-slate-500">Choose output quality</p><h3 className="mt-1 text-lg font-black text-slate-950">Make a smaller copy</h3></div><span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-500">MP4</span></div>
                     <div className="mt-4 grid gap-3 sm:grid-cols-3">
                         {presets.map((option) => <button key={option.id} type="button" onClick={() => setPreset(option.id)} className={`rounded-2xl border p-4 text-left transition ${preset === option.id ? "border-violet-500 bg-violet-50 ring-4 ring-violet-100" : "border-slate-200 bg-white hover:border-violet-300"}`}>
                             <strong className="block text-xs text-slate-950">{option.label}</strong>
-                            <span className="mt-1 block text-[10px] leading-4 text-slate-500">{option.description}</span>
-                            <span className="mt-3 block text-[9px] font-extrabold uppercase tracking-[.12em] text-violet-700">Up to {option.width}×{option.height}</span>
+                            <span className="mt-1 block text-[11px] leading-4 text-slate-500">{option.description}</span>
+                            <span className="mt-3 block text-[11px] font-semibold text-violet-700">Up to {option.width}×{option.height}</span>
                         </button>)}
                     </div>
                     <button type="button" onClick={() => void onStart(preset)} disabled={working || !capability?.available || !presets.length} className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-950 px-5 py-3.5 text-sm font-extrabold text-white disabled:opacity-40">
@@ -545,7 +540,7 @@ function VideoCompressionDialog({ entry, dashboard, job, working, onStart, onCan
                     </button>
                 </div> : null}
             </div>
-            <footer className="border-t border-slate-200 bg-white/80 px-5 py-4 text-xs text-slate-500 sm:px-7">Only uploaded videos are processed. No file contents leave your configured Nexora storage.</footer>
+            <footer className="border-t border-slate-200 bg-white/80 px-5 py-4 text-xs text-slate-500 sm:px-7">Your original video is not changed.</footer>
         </div>
     </div>;
 }

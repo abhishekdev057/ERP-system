@@ -18,6 +18,7 @@ import {
     YouTubeVideoCommentSummary,
     YouTubeVideoCommentReplySummary,
 } from "@/components/media/youtube/shared";
+import { humanize } from "@/lib/utils";
 
 const COMMENTS_REFRESH_MS = 8000;
 const COMMENTS_IDLE_REFRESH_MS = 60000;
@@ -545,9 +546,9 @@ export function YouTubeCommentsWorkspace() {
     if (!hasAccess) {
         return (
             <div className="surface p-10 text-center">
-                <h2 className="heading-xl">YouTube Workspace Access Required</h2>
+                <h2 className="heading-xl">You don&apos;t have YouTube yet</h2>
                 <p className="mt-2 text-sm text-slate-500">
-                    Ask your workspace admin to grant `media-studio` or `pdf-to-pdf` access.
+                    Ask your institute admin to switch it on for you.
                 </p>
             </div>
         );
@@ -575,21 +576,21 @@ export function YouTubeCommentsWorkspace() {
         : "";
 
     return (
-        <div className="overflow-hidden rounded-[32px] border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
+        <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
             {/* Premium header bar */}
             <div className="flex shrink-0 items-center gap-4 border-b border-slate-100 bg-white px-5 py-3.5">
                 <div className="flex h-8 w-8 items-center justify-center rounded-full bg-marigold-100">
-                    <MessagesSquare className="h-4 w-4 text-marigold-600" />
+                    <MessagesSquare className="h-4 w-4 text-marigold-700" />
                 </div>
                 <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-slate-900">Comment Desk</p>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-sm font-semibold text-slate-900">Comments</p>
+                    <p className="text-xs text-slate-500">
                         {dashboard?.channel?.title ? `@${dashboard.channel.title}` : "Live chat + video comment workflow"}
                     </p>
                 </div>
                 <div className="flex items-center gap-2">
                     {dashboard?.connected && (
-                        <span className="flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-emerald-700">
+                        <span className="flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
                             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                             Connected
                         </span>
@@ -603,14 +604,14 @@ export function YouTubeCommentsWorkspace() {
             </div>
         <section className="grid grid-cols-1 gap-5 xl:grid-cols-[360px,minmax(0,1fr)] p-5">
             <article className="space-y-5">
-                <div className="overflow-hidden rounded-[30px] border border-marigold-100 bg-[linear-gradient(180deg,#fbf3e3,#fff)] p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
-                    <div className="inline-flex items-center gap-2 rounded-full border border-marigold-200 bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.24em] text-marigold-700">
+                <div className="overflow-hidden rounded-2xl border border-marigold-100 bg-white p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
+                    <div className="inline-flex items-center gap-2 rounded-full border border-marigold-200 bg-white px-3 py-1 text-xs font-semibold text-marigold-700">
                         <MessagesSquare className="h-4 w-4" />
-                        Comment Desk
+                        Comments
                     </div>
-                    <h3 className="mt-4 text-2xl font-semibold text-slate-950">Live chat + video comment workflow</h3>
+                    
                     <p className="mt-2 text-sm leading-6 text-slate-600">
-                        Monitor live stream conversations, generate institute-aware replies, and send them from one realtime desk.
+                        Pick a stream, read what students are asking, and reply. The AI can write a first draft for you.
                     </p>
                     <button
                         type="button"
@@ -621,27 +622,27 @@ export function YouTubeCommentsWorkspace() {
                         className="btn btn-ghost mt-4 text-xs"
                     >
                         <RefreshCcw className="mr-2 h-4 w-4" />
-                        {dashboardLoading || commentsLoading ? "Refreshing..." : "Refresh desk"}
+                        {dashboardLoading || commentsLoading ? "Refreshing..." : "Refresh"}
                     </button>
-                    <p className="mt-3 text-[11px] text-slate-500">
+                    <p className="mt-3 text-xs text-slate-500">
                         {quotaBlocked
                             ? `Auto refresh paused until quota resets around ${formatDateTime(dashboard?.quota.nextResetAt)}`
                             : pageVisible
-                            ? `Live chat refresh follows YouTube polling guidance. Dashboard sync every ${Math.round(COMMENTS_DASHBOARD_REFRESH_MS / 1000)}s.`
+                            ? `Live chat updates on its own. The rest refreshes every ${Math.round(COMMENTS_DASHBOARD_REFRESH_MS / 1000)}s.`
                             : "Auto refresh paused while this tab is hidden"}
                     </p>
                 </div>
 
-                <div className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
                     <div className="flex items-center justify-between gap-3">
                         <div>
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">Reply controls</p>
+                            <p className="text-xs font-semibold text-slate-500">Channel</p>
                             <h3 className="mt-2 text-lg font-semibold text-slate-950">
                                 {dashboard?.channel?.title || "Connect YouTube"}
                             </h3>
                         </div>
                         <span className="status-badge">
-                            {dashboard?.connected ? "Connected" : dashboardLoading ? "Loading" : "Disconnected"}
+                            {dashboard?.connected ? "Connected" : dashboardLoading ? "Loading" : "Not connected"}
                         </span>
                     </div>
                     <div className="mt-4 flex flex-wrap gap-2">
@@ -665,7 +666,7 @@ export function YouTubeCommentsWorkspace() {
                             </button>
                         ) : (
                             <div className="tool-chip bg-emerald-100 text-emerald-700 border-emerald-200">
-                                Reply permissions ready
+                                You can reply
                             </div>
                         )}
                     </div>
@@ -674,10 +675,10 @@ export function YouTubeCommentsWorkspace() {
                     )}
                 </div>
 
-                <div className="rounded-[28px] border border-amber-100 bg-[linear-gradient(180deg,#fffaf0,#fff)] p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
+                <div className="rounded-2xl border border-amber-100 bg-white p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
                     <div className="flex items-start justify-between gap-3">
                         <div>
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">Quota guard</p>
+                            <p className="text-xs font-semibold text-slate-500">YouTube daily limit</p>
                             <h3 className="mt-2 text-lg font-semibold text-slate-950">{formatPercent(quota.usagePercent)} used today</h3>
                         </div>
                         <span className="status-badge">{quota.usedUnits}/{quota.dailyLimit}</span>
@@ -686,31 +687,31 @@ export function YouTubeCommentsWorkspace() {
                         <div
                             className={`h-full rounded-full ${
                                 quota.usagePercent >= 80
-                                    ? "bg-[linear-gradient(90deg,#ef4444,#f97316)]"
+                                    ? "bg-seal-500"
                                     : quota.usagePercent >= 50
-                                        ? "bg-[linear-gradient(90deg,#f59e0b,#f97316)]"
-                                        : "bg-[linear-gradient(90deg,#22c55e,#84cc16)]"
+                                        ? "bg-marigold-500"
+                                        : "bg-emerald-500"
                             }`}
                             style={{ width: `${Math.min(quota.usagePercent, 100)}%` }}
                         />
                     </div>
                     {quota.topConsumers[0] && (
                         <p className="mt-3 text-xs text-slate-600">
-                            Current top consumer: <span className="font-semibold text-slate-900">{quota.topConsumers[0].label}</span>
+                            Used most by: <span className="font-semibold text-slate-900">{quota.topConsumers[0].label}</span>
                         </p>
                     )}
                     {quota.nextResetAt && (
                         <p className="mt-2 text-xs text-slate-500">
-                            Next reset window: {formatDateTime(quota.nextResetAt)}
+                            Resets: {formatDateTime(quota.nextResetAt)}
                         </p>
                     )}
                 </div>
 
-                <div className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">Stream selector</p>
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
+                    <p className="text-xs font-semibold text-slate-500">Streams</p>
                     <div className="mt-4 space-y-3 max-h-[72vh] overflow-auto pr-1">
                         {allBroadcasts.length === 0 ? (
-                            <div className="rounded-[24px] border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
+                            <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
                                 <p className="text-lg font-semibold text-slate-900">No streams loaded</p>
                                 <p className="mt-2 text-sm text-slate-500">
                                     Active, upcoming, and completed streams will appear here after connection.
@@ -722,16 +723,16 @@ export function YouTubeCommentsWorkspace() {
                                     key={broadcast.id}
                                     type="button"
                                     onClick={() => setSelectedBroadcastId(broadcast.id)}
-                                    className={`w-full rounded-[24px] border p-4 text-left transition ${
+                                    className={`w-full rounded-2xl border p-4 text-left transition ${
                                         selectedBroadcastId === broadcast.id
                                             ? "border-marigold-200 bg-marigold-50 shadow-[0_18px_40px_rgba(59,130,246,0.12)]"
-                                            : "border-slate-200 bg-[linear-gradient(180deg,#fff,#f8fafc)] hover:border-slate-300"
+                                            : "border-slate-200 bg-white hover:border-slate-300"
                                     }`}
                                 >
                                     <div className="flex items-center justify-between gap-2">
                                         <p className="line-clamp-2 text-sm font-semibold text-slate-950">{broadcast.title}</p>
-                                        <span className={`rounded-full px-2 py-1 text-[10px] font-bold uppercase ${statusTone(broadcast.status)}`}>
-                                            {broadcast.status}
+                                        <span className={`rounded-full px-2 py-1 text-[11px] font-semibold capitalize ${statusTone(broadcast.status)}`}>
+                                            {humanize(broadcast.status)}
                                         </span>
                                     </div>
                                     <p className="mt-2 text-xs text-slate-500">
@@ -749,10 +750,10 @@ export function YouTubeCommentsWorkspace() {
             </article>
 
             <article className="space-y-5">
-                <div className="rounded-[30px] border border-slate-200 bg-white p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">Realtime context</p>
+                            <p className="text-xs font-semibold text-slate-500">Selected stream</p>
                             <h3 className="mt-2 text-xl font-semibold text-slate-950">
                                 {commentsFeed?.broadcast?.title || selectedBroadcast?.title || "No stream selected"}
                             </h3>
@@ -767,10 +768,10 @@ export function YouTubeCommentsWorkspace() {
                             </p>
                             <p className="mt-2 text-xs text-slate-400">
                                 {commentsLoading
-                                    ? "Syncing comments now..."
+                                    ? "Checking for new comments…"
                                     : lastFeedSyncAt
                                         ? `Last synced ${formatDateTime(lastFeedSyncAt)}`
-                                        : "Waiting for first sync"}
+                                        : "Not checked yet"}
                             </p>
                         </div>
                         <div className="flex flex-wrap gap-2">
@@ -787,11 +788,11 @@ export function YouTubeCommentsWorkspace() {
                     </div>
                 </div>
 
-                <div className="grid gap-5 xl:grid-cols-[1.05fr,0.95fr]">
-                    <div className="overflow-hidden rounded-[30px] border border-slate-200 bg-white shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
+                <div className="grid gap-5">
+                    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
                         <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
                             <div>
-                                <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">Selected stream player</p>
+                                <p className="text-xs font-semibold text-slate-500">Video</p>
                                 <h3 className="mt-2 text-xl font-semibold text-slate-950">
                                     {activeBroadcastForView?.title || "No stream selected"}
                                 </h3>
@@ -820,59 +821,20 @@ export function YouTubeCommentsWorkspace() {
                                 />
                             </div>
                         ) : (
-                            <div className="flex aspect-video items-center justify-center bg-[linear-gradient(180deg,#f8fafc,#eef2ff)] px-6 text-center text-sm text-slate-500">
+                            <div className="flex aspect-video items-center justify-center bg-white px-6 text-center text-sm text-slate-500">
                                 Select any stream from the left to preview it here with full YouTube controls.
                             </div>
                         )}
                     </div>
 
-                    <div className="rounded-[30px] border border-slate-200 bg-white p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
-                        <div className="flex items-center justify-between gap-3">
-                            <div>
-                                <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">Sync pulse</p>
-                                <h3 className="mt-2 text-xl font-semibold text-slate-950">Fast but quota-aware</h3>
-                            </div>
-                            {commentsLoading ? (
-                                <span className="inline-flex items-center gap-2 rounded-full border border-marigold-200 bg-marigold-50 px-3 py-1 text-[11px] font-semibold text-marigold-700">
-                                    <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
-                                    Syncing
-                                </span>
-                            ) : (
-                                <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700">
-                                    <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                                    Live
-                                </span>
-                            )}
-                        </div>
-                        <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                            <div className="rounded-[22px] border border-slate-200 bg-[linear-gradient(180deg,#fff,#f8fafc)] p-4">
-                                <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-slate-500">Chat cadence</p>
-                                <p className="mt-2 text-sm font-semibold text-slate-950">
-                                    {commentsFeed?.liveChat?.enabled
-                                        ? `${Math.max(commentsFeed.liveChat.pollingIntervalMillis || COMMENTS_REFRESH_MS, COMMENTS_REFRESH_MS) / 1000}s guided refresh`
-                                        : `Idle ${COMMENTS_IDLE_REFRESH_MS / 1000}s`}
-                                </p>
-                                <p className="mt-2 text-xs text-slate-500">
-                                    Live chat uses YouTube pacing. Video comments refresh on a slower separate lane.
-                                </p>
-                            </div>
-                            <div className="rounded-[22px] border border-slate-200 bg-[linear-gradient(180deg,#fff,#f8fafc)] p-4">
-                                <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-slate-500">Reply behavior</p>
-                                <p className="mt-2 text-sm font-semibold text-slate-950">Tagged + optimistic</p>
-                                <p className="mt-2 text-xs text-slate-500">
-                                    Replies auto-tag the viewer name and appear instantly in the desk before background reconciliation.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
                 </div>
 
                 <div className="grid gap-5 xl:grid-cols-2">
-                    <div className="rounded-[30px] border border-slate-200 bg-white p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
                         <div className="flex items-center justify-between gap-3">
                             <div>
-                                <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">Live chat</p>
-                                <h3 className="mt-2 text-xl font-semibold text-slate-950">Realtime stream messages</h3>
+                                <p className="text-xs font-semibold text-slate-500">Live chat</p>
+                                <h3 className="mt-2 text-xl font-semibold text-slate-950">Messages</h3>
                             </div>
                             <span className="status-badge">
                                 {commentsFeed?.liveChat?.enabled ? `${commentsFeed.liveChat.messages.length} loaded` : "Unavailable"}
@@ -880,12 +842,12 @@ export function YouTubeCommentsWorkspace() {
                         </div>
 
                         {!commentsFeed ? (
-                            <div className="mt-6 rounded-[24px] border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
+                            <div className="mt-6 rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
                                 <p className="text-lg font-semibold text-slate-900">Select a stream</p>
                                 <p className="mt-2 text-sm text-slate-500">Live chat messages will appear here once a stream is selected.</p>
                             </div>
                         ) : !commentsFeed.liveChat.enabled ? (
-                            <div className="mt-6 rounded-[24px] border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
+                            <div className="mt-6 rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
                                 <p className="text-lg font-semibold text-slate-900">Live chat is not active</p>
                                 <p className="mt-2 text-sm text-slate-500">
                                     For upcoming or completed streams without an active chat, use the video comments panel instead.
@@ -927,17 +889,17 @@ export function YouTubeCommentsWorkspace() {
                         )}
                     </div>
 
-                    <div className="rounded-[30px] border border-slate-200 bg-white p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
                         <div className="flex items-center justify-between gap-3">
                             <div>
-                                <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">Video comments</p>
-                                <h3 className="mt-2 text-xl font-semibold text-slate-950">Public comment threads</h3>
+                                <p className="text-xs font-semibold text-slate-500">Video comments</p>
+                                <h3 className="mt-2 text-xl font-semibold text-slate-950">Comments on the video</h3>
                             </div>
                             <span className="status-badge">{commentsFeed?.videoComments.length || 0} threads</span>
                         </div>
 
                         {!commentsFeed ? (
-                            <div className="mt-6 rounded-[24px] border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
+                            <div className="mt-6 rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
                                 <p className="text-lg font-semibold text-slate-900">Select a stream</p>
                                 <p className="mt-2 text-sm text-slate-500">Comment threads will appear here once a stream is selected.</p>
                             </div>
@@ -955,7 +917,7 @@ export function YouTubeCommentsWorkspace() {
                                         })
                                     }
                                 />
-                                <div className="rounded-[24px] border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
+                                <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
                                     <p className="text-lg font-semibold text-slate-900">No comments found</p>
                                     <p className="mt-2 text-sm text-slate-500">This stream does not have visible comment threads yet.</p>
                                 </div>
@@ -1025,7 +987,7 @@ function LiveChatCard(props: {
     onSend: () => void;
 }) {
     return (
-        <div className="rounded-[24px] border border-slate-200 bg-[linear-gradient(180deg,#fff,#f8fafc)] p-4">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4">
             <div className="flex items-start gap-3">
                 <SafeImage
                     src={props.message.authorProfileImageUrl}
@@ -1059,9 +1021,9 @@ function LiveChatCard(props: {
                             placeholder={`Reply to @${normalizeMentionName(props.message.authorName)}...`}
                         />
                         {props.loadingAi && (
-                            <div className="flex items-center gap-2 rounded-2xl border border-marigold-100 bg-marigold-50 px-3 py-2 text-[11px] font-medium text-marigold-700">
+                            <div className="flex items-center gap-2 rounded-2xl border border-marigold-100 bg-marigold-50 px-3 py-2 text-xs font-medium text-marigold-700">
                                 <span className="h-2 w-2 animate-pulse rounded-full bg-marigold-500" />
-                                Gemini is preparing a reply for this comment card only.
+                                Writing a reply…
                             </div>
                         )}
                         <div className="flex flex-wrap gap-2">
@@ -1075,11 +1037,11 @@ function LiveChatCard(props: {
                             </button>
                         </div>
                         {!props.canReply && (
-                            <p className="text-[11px] text-amber-700">
-                                Enable the extra YouTube manage permission to post messages from this workspace.
+                            <p className="text-xs text-amber-700">
+                                Allow Nexora to post on YouTube to send messages from here.
                             </p>
                         )}
-                        <p className="text-[11px] text-slate-500">
+                        <p className="text-xs text-slate-500">
                             YouTube live chat does not support threaded replies, so this sends a normal chat message.
                         </p>
                     </div>
@@ -1097,18 +1059,18 @@ function NewCommentThreadCard(props: {
     onSend: () => void;
 }) {
     return (
-        <div className="rounded-[24px] border border-slate-200 bg-[linear-gradient(180deg,#fff,#f8fafc)] p-4">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4">
             <div className="flex items-start gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-marigold-50 text-marigold-600">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-marigold-50 text-marigold-700">
                     <PenSquare className="h-5 w-5" />
                 </div>
                 <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                         <p className="text-sm font-semibold text-slate-950">New public comment</p>
-                        <span className="tool-chip">Fresh thread</span>
+                        <span className="tool-chip">Start a new comment</span>
                     </div>
                     <p className="mt-2 text-xs text-slate-500">
-                        Use this only when you want to start a new public comment thread on the video.
+                        This adds a new public comment on the video.
                     </p>
                     <div className="mt-4 space-y-3">
                         <textarea
@@ -1116,17 +1078,17 @@ function NewCommentThreadCard(props: {
                             onChange={(event) => props.onDraftChange(event.target.value)}
                             rows={3}
                             className="w-full rounded-2xl border border-slate-200 bg-white px-3 py-3 text-sm text-slate-700 outline-none transition focus:border-marigold-300"
-                            placeholder="Write a fresh public comment..."
+                            placeholder="Write a public comment…"
                         />
                         <div className="flex flex-wrap gap-2">
                             <button type="button" onClick={props.onSend} className="btn btn-secondary text-xs" disabled={!props.canReply || props.sending}>
                                 <PenSquare className="mr-2 h-4 w-4" />
-                                {props.sending ? "Posting..." : "Post New Thread"}
+                                {props.sending ? "Posting..." : "Post comment"}
                             </button>
                         </div>
                         {!props.canReply && (
-                            <p className="text-[11px] text-amber-700">
-                                Enable the extra YouTube manage permission to post public comments from this workspace.
+                            <p className="text-xs text-amber-700">
+                                Allow Nexora to post on YouTube to add comments from here.
                             </p>
                         )}
                     </div>
@@ -1147,7 +1109,7 @@ function VideoCommentCard(props: {
     onSend: () => void;
 }) {
     return (
-        <div className="rounded-[24px] border border-slate-200 bg-[linear-gradient(180deg,#fff,#f8fafc)] p-4">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4">
             <div className="flex items-start gap-3">
                 <SafeImage
                     src={props.comment.authorProfileImageUrl}
@@ -1167,7 +1129,7 @@ function VideoCommentCard(props: {
                     </div>
                     <p className="mt-1 text-xs text-slate-500">{formatDateTime(props.comment.publishedAt)}</p>
                     <p className="mt-3 text-sm leading-6 text-slate-700">{props.comment.text}</p>
-                    <p className="mt-2 text-[11px] font-medium text-marigold-700">
+                    <p className="mt-2 text-xs font-medium text-marigold-700">
                         Sending here goes as a reply under {props.comment.authorName}&apos;s existing YouTube comment.
                     </p>
 
@@ -1191,9 +1153,9 @@ function VideoCommentCard(props: {
                             placeholder={`Reply to @${normalizeMentionName(props.comment.authorName)}...`}
                         />
                         {props.loadingAi && (
-                            <div className="flex items-center gap-2 rounded-2xl border border-marigold-100 bg-marigold-50 px-3 py-2 text-[11px] font-medium text-marigold-700">
+                            <div className="flex items-center gap-2 rounded-2xl border border-marigold-100 bg-marigold-50 px-3 py-2 text-xs font-medium text-marigold-700">
                                 <span className="h-2 w-2 animate-pulse rounded-full bg-marigold-500" />
-                                Gemini is drafting a reply here without interrupting the rest of the desk.
+                                Writing a reply…
                             </div>
                         )}
                         <div className="flex flex-wrap gap-2">
@@ -1207,8 +1169,8 @@ function VideoCommentCard(props: {
                             </button>
                         </div>
                         {!props.canReply && (
-                            <p className="text-[11px] text-amber-700">
-                                This comment cannot be replied to right now, or YouTube manage permission is still missing.
+                            <p className="text-xs text-amber-700">
+                                You can&apos;t reply to this comment yet. Check that Nexora is allowed to post on YouTube.
                             </p>
                         )}
                     </div>

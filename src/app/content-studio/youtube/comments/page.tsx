@@ -10,17 +10,11 @@ import { YouTubeSectionNav } from "@/components/media/youtube/YouTubeSectionNav"
 
 export default function YouTubeCommentsPage() {
     return (
-        <Suspense fallback={<WorkspaceRouteFallback label="Loading YouTube Comment Desk..." />}>
+        <Suspense fallback={<WorkspaceRouteFallback label="Loading…" />}>
             <WorkspaceRouteShell
-                theme="youtube"
-                eyebrow="Institute Suite · Comment Desk"
-                title="YouTube Comment Desk"
-                description="Review and reply to live chat and video comments with AI-generated responses."
-                highlights={["Live chat feed", "Video comments", "AI replies"]}
+                title="YouTube comments"
+                description="Read live chat and video comments, and reply with AI drafts you approve."
                 actions={[
-                    { href: "/content-studio/youtube", label: "Overview", tone: "secondary" },
-                    { href: "/content-studio/youtube/polls", label: "Poll Command", tone: "ghost" },
-                    { href: "/org/profile", label: "My Org", tone: "ghost" },
                 ]}
                 beforeContent={<YouTubeSectionNav />}
             >

@@ -9,19 +9,15 @@ import { WhatsAppWorkspace } from "@/components/media/WhatsAppWorkspace";
 
 export default function WhatsAppWorkspacePage() {
     return (
-        <Suspense fallback={<WorkspaceRouteFallback label="Loading WhatsApp Workspace..." />}>
+        <Suspense fallback={<WorkspaceRouteFallback label="Loading…" />}>
             <WorkspaceRouteShell
-                theme="whatsapp"
-                eyebrow="Institute Suite · Messaging"
-                title="WhatsApp Workspace"
-                description="WhatsApp Cloud messaging — inbox threads, approved templates, campaigns."
-                highlights={["Inbox threads", "Embedded signup", "Template campaigns"]}
+                title="WhatsApp"
+                description="Answer parents and students, and send approved templates in bulk."
                 actions={[
-                    { href: "/content-studio", label: "Tool Hub", tone: "secondary" },
-                    { href: "/content-studio/media", label: "Media Studio", tone: "ghost" },
-                    { href: "/content-studio/telegram", label: "Telegram Workspace", tone: "ghost" },
-                    { href: "/content-studio/youtube", label: "YouTube Workspace", tone: "ghost" },
-                    { href: "/content-studio/extractor", label: "Question Extractor", tone: "ghost" },
+                    { href: "/content-studio/media", label: "Media Studio" },
+                    { href: "/content-studio/telegram", label: "Telegram" },
+                    { href: "/content-studio/youtube", label: "YouTube" },
+                    { href: "/content-studio/extractor", label: "Question extractor" },
                 ]}
             >
                 <WhatsAppWorkspace />

@@ -27,6 +27,7 @@ import {
   QuestionOption,
   QuestionType,
 } from "@/types/pdf";
+import { humanize, plural } from "@/lib/utils";
 
 const DEFAULT_MAX_IMAGES_PER_BATCH = 12;
 const UPLOAD_PAGE_CONCURRENCY = 4;
@@ -2874,7 +2875,7 @@ function PdfToPdfContent() {
     appendProcessingStep({
       stage: "client_pdf_parsed",
       status: "info",
-      message: `Parsed PDF "${file.name}" with ${numPages} page(s). Extracting images...`,
+      message: `Parsed PDF "${file.name}" with ${plural(numPages, "page")}. Extracting images...`,
     });
 
     const pageFiles: File[] = [];
@@ -2978,13 +2979,13 @@ function PdfToPdfContent() {
       appendProcessingStep({
         stage: "client_upload_start",
         status: "info",
-        message: `Starting upload for ${files.length} file(s).`,
+        message: `Starting upload for ${plural(files.length, "file")}.`,
       });
     } else {
       appendProcessingStep({
         stage: "client_append_start",
         status: "info",
-        message: `Processing ${files.length} file(s) to append.`,
+        message: `Processing ${plural(files.length, "file")} to append.`,
       });
     }
 
@@ -3068,7 +3069,7 @@ function PdfToPdfContent() {
             appendProcessingStep({
               stage: "client_page_upload",
               status: "info",
-              message: `Uploaded ${completedUploads} / ${normalizedFiles.length} page(s)...`,
+              message: `Uploaded ${completedUploads} / ${plural(normalizedFiles.length, "page")}...`,
             });
           }
         },
@@ -3114,14 +3115,14 @@ function PdfToPdfContent() {
         stage: isReplace ? "client_upload_complete" : "client_append_complete",
         status: "success",
         message: isReplace
-          ? `Saved ${uploadedImages.length} page(s) to the workspace. Select pages and click "Extract" to begin AI parsing.`
-          : `Successfully appended ${uploadedImages.length} page(s) to the gallery.`,
+          ? `Saved ${plural(uploadedImages.length, "page")} to the workspace. Select pages and click "Extract" to begin AI parsing.`
+          : `Successfully appended ${plural(uploadedImages.length, "page")} to the gallery.`,
       });
 
       toast.success(
         isReplace || !hasExistingWorkspaceContent
-          ? `${uploadedImages.length} page(s) saved to workspace.`
-          : `Added ${uploadedImages.length} new page(s).`,
+          ? `${plural(uploadedImages.length, "page")} saved to workspace.`
+          : `Added ${plural(uploadedImages.length, "new page")}.`,
       );
     } catch (error: any) {
       console.error("Workspace ingestion error:", error);
@@ -3292,7 +3293,7 @@ function PdfToPdfContent() {
     });
 
     if (options?.announce) {
-      toast.success("Institute Suite workspace loaded");
+      toast.success("Paper opened");
     }
 
     return {
@@ -3422,7 +3423,7 @@ function PdfToPdfContent() {
       setSelectedImageIndices(new Set());
     }
 
-    toast.success(options?.successMessage || "Server extraction started.");
+    toast.success(options?.successMessage || "Reading has started.");
   }
 
   const stopServerExtraction = async () => {
@@ -3546,8 +3547,8 @@ function PdfToPdfContent() {
 
     try {
       await startServerExtraction(indicesToExtract, {
-        startMessage: `Starting batch extraction for ${indicesToExtract.length} page(s)...`,
-        successMessage: `Server extraction started for ${indicesToExtract.length} selected page(s).`,
+        startMessage: `Starting batch extraction for ${plural(indicesToExtract.length, "page")}...`,
+        successMessage: `Server extraction started for ${plural(indicesToExtract.length, "selected page")}.`,
         clearSelection: true,
       });
     } catch (error: any) {
@@ -3580,8 +3581,8 @@ function PdfToPdfContent() {
 
     try {
       await startServerExtraction(allPending, {
-        startMessage: `Queued ${allPending.length} page(s) for high-throughput extraction.`,
-        successMessage: `High-throughput extraction started for ${allPending.length} page(s).`,
+        startMessage: `Queued ${plural(allPending.length, "page")} for high-throughput extraction.`,
+        successMessage: `Reading started for ${plural(allPending.length, "page")}.`,
         clearSelection: true,
       });
     } catch (error: any) {
@@ -3658,7 +3659,7 @@ function PdfToPdfContent() {
     appendProcessingStep({
       stage: "client_answer_fill_start",
       status: "info",
-      message: `Starting answer-only fill for ${questionIndices.length} question(s) in ${totalBatches} batch(es) of ${ANSWER_FILL_PAGE_BATCH_SIZE} page(s).`,
+      message: `Starting answer-only fill for ${plural(questionIndices.length, "question")} in ${plural(totalBatches, "batch", "batches")} of ${plural(ANSWER_FILL_PAGE_BATCH_SIZE, "page")}.`,
     });
 
     let completedBatches = 0;
@@ -3673,7 +3674,7 @@ function PdfToPdfContent() {
       appendProcessingStep({
         stage: "client_answer_fill_batch_start",
         status: "info",
-        message: `${label}: processing ${indices.length} question(s)...`,
+        message: `${label}: processing ${plural(indices.length, "question")}...`,
       });
 
       const payload = {
@@ -3739,7 +3740,7 @@ function PdfToPdfContent() {
       appendProcessingStep({
         stage: "client_answer_fill_batch_done",
         status: "success",
-        message: `${label}: updated ${updates.length} answer(s).`,
+        message: `${label}: updated ${plural(updates.length, "answer")}.`,
       });
     };
 
@@ -3815,7 +3816,7 @@ function PdfToPdfContent() {
       appendProcessingStep({
         stage: "client_answer_fill_done",
         status: "success",
-        message: `Answer fill completed: ${completedBatches}/${totalBatches} batch(es), ${totalUpdatedAnswers} answer(s) updated.`,
+        message: `Answer fill completed: ${completedBatches}/${plural(totalBatches, "batch", "batches")}, ${plural(totalUpdatedAnswers, "answer")} updated.`,
       });
       toast.success(
         `Answer fill complete (${totalUpdatedAnswers} answers updated).`,
@@ -4344,7 +4345,7 @@ function PdfToPdfContent() {
         if (nextJob.status === "completed") {
           toast.success(
             nextJob.message ||
-              `Server extraction finished. ${nextJob.extractedQuestionCount} question(s) extracted.`,
+              `Server extraction finished. ${plural(nextJob.extractedQuestionCount, "question")} extracted.`,
           );
         } else if (nextJob.status === "failed") {
           toast.error(
@@ -4893,8 +4894,8 @@ function PdfToPdfContent() {
 
     toast.success(
       scope === "all"
-        ? `Subject applied to all ${targetIndices.length} page(s).`
-        : `Subject applied to ${targetIndices.length} page(s).`,
+        ? `Subject applied to all ${plural(targetIndices.length, "page")}.`
+        : `Subject applied to ${plural(targetIndices.length, "page")}.`,
     );
   };
 
@@ -5708,71 +5709,38 @@ function PdfToPdfContent() {
   return (
     <div className="page-container page-container-editor workspace-mobile-page pb-24">
       <StudioWorkspaceHero
-        theme="extractor"
-        compact
-        eyebrow="Institute Suite · Extraction"
-        title="Question Extractor"
-        description="Upload PDFs, review extracted questions, and export bilingual slides."
-        highlights={[
-          "Saved workspaces",
-          "Bilingual slides",
-          "Diagram-aware review",
-        ]}
+        title="Question extractor"
+        description="Upload a PDF or photos, check the questions, then export a paper or slides."
         actions={[
-          { href: "/content-studio", label: "Tool Hub", tone: "secondary" },
           {
             href: "/content-studio/media",
-            label: "Media Studio",
-            tone: "ghost",
+            label: "Media Studio"
           },
           {
             href: "/content-studio/youtube",
-            label: "YouTube Workspace",
-            tone: "ghost",
+            label: "YouTube"
           },
           {
             href: "/content-studio/whatsapp",
-            label: "WhatsApp Workspace",
-            tone: "ghost",
+            label: "WhatsApp"
           },
           {
             href: "/content-studio/telegram",
-            label: "Telegram Workspace",
-            tone: "ghost",
+            label: "Telegram"
           },
         ]}
-        helperText="Saved workspaces appear below."
       />
 
       <header
         ref={pageActionHeaderRef}
-        className={`page-header workspace-sticky-header sticky z-[60] mb-3 rounded-[28px] border border-slate-200 bg-white/92 shadow-sm backdrop-blur-md ${isEditorDetailMode ? "px-4 py-2.5" : "px-4 py-3"}`}
+        className={`${sourceImages.length === 0 && !pdfData.questions.some(isQuestionMeaningful) && !isLoadingSavedDocument && !isExtracting ? "!hidden" : ""} page-header workspace-sticky-header sticky z-[60] mb-3 rounded-2xl border border-slate-200 bg-white/92 shadow-sm backdrop-blur-md ${isEditorDetailMode ? "px-4 py-2.5" : "px-4 py-3"}`}
         style={{ top: `${TOP_NAV_OFFSET_PX}px` }}
       >
         <div className="workspace-compact-bar">
           <div className="workspace-compact-primary">
             <div className="workspace-compact-heading">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-marigold-50 text-marigold-600 text-[10px] font-bold tracking-widest uppercase border border-marigold-100">
-                <svg
-                  width="12"
-                  height="12"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                  <polyline points="14 2 14 8 20 8"></polyline>
-                  <line x1="16" y1="13" x2="8" y2="13"></line>
-                  <line x1="16" y1="17" x2="8" y2="17"></line>
-                  <polyline points="10 9 9 9 8 9"></polyline>
-                </svg>
-                Institute Suite
-              </div>
               <div>
-                <p className="workspace-compact-title">Question Review</p>
+                <p className="workspace-compact-title">Check the questions</p>
                 <p className="workspace-compact-subtitle">
                   {sourceImages.length} pages ·{" "}
                   {extractionSummary.questionCount} questions
@@ -5825,7 +5793,7 @@ function PdfToPdfContent() {
 
       {extractionWarnings.length > 0 && (
         <div className="mx-4 mt-4 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 shadow-sm">
-          <p className="font-bold mb-1 uppercase tracking-wide">
+          <p className="font-semibold mb-1 ">
             Extraction Warnings
           </p>
           <ul className="list-disc pl-5 space-y-1 font-medium">
@@ -5845,7 +5813,7 @@ function PdfToPdfContent() {
       <section
         id="extractor-workspace-review"
         ref={workspaceStripRef}
-        className={`workspace-sticky-strip bg-slate-50/90 backdrop-blur-md p-4 sticky z-[54] border border-slate-200 my-5 rounded-[28px] ${isEditorDetailMode ? "workspace-strip-compact" : ""}`}
+        className={`workspace-sticky-strip bg-slate-50/90 backdrop-blur-md p-4 sticky z-[54] border border-slate-200 my-5 rounded-2xl ${isEditorDetailMode ? "workspace-strip-compact" : ""}`}
         style={{ top: `${stickyWorkspaceTopPx + 10}px` }}
       >
         <input
@@ -6076,7 +6044,7 @@ function PdfToPdfContent() {
                 >
                   AI Timeline
                   <span
-                    className={`ml-1 inline-flex min-w-5 h-5 items-center justify-center rounded-full px-1.5 text-[10px] font-bold ${
+                    className={`ml-1 inline-flex min-w-5 h-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold ${
                       processUnreadCount > 0
                         ? "bg-amber-400 text-amber-950"
                         : isProcessPopupOpen
@@ -6136,8 +6104,7 @@ function PdfToPdfContent() {
               <div className="workspace-control-heading">
                 <p className="workspace-control-label">Output</p>
                 <p className="workspace-control-note">
-                  Control review rendering and exported PDF/DOCX language by
-                  current question or range.
+                  Choose the language shown here and in the exported file.
                 </p>
               </div>
               <div className="workspace-output-grid">
@@ -6232,8 +6199,7 @@ function PdfToPdfContent() {
                 <div className="workspace-control-heading">
                   <p className="workspace-control-label">Pages</p>
                   <p className="workspace-control-note">
-                    Keep uploads and extraction reachable without scrolling
-                    through the editor.
+                    Add pages and read them.
                   </p>
                 </div>
                 <div className="workspace-control-buttons">
@@ -6253,7 +6219,7 @@ function PdfToPdfContent() {
                         isStoppingExtraction ||
                         remainingExtractionCount === 0
                       }
-                      title="Queue every non-extracted page for high-throughput server extraction"
+                      title="Read every page that is still left"
                     >
                       {isStoppingExtraction
                         ? "Stopping..."
@@ -6356,8 +6322,7 @@ function PdfToPdfContent() {
                     <div className="workspace-control-heading">
                       <p className="workspace-control-label">Question</p>
                       <p className="workspace-control-note">
-                        Edit the selected question without losing the page
-                        context.
+                        Change the question you selected.
                       </p>
                     </div>
                     <div className="workspace-control-buttons">
@@ -6435,7 +6400,7 @@ function PdfToPdfContent() {
                         Diagram and Review
                       </p>
                       <p className="workspace-control-note">
-                        Keep diagram handling and review marks together.
+                        Add a diagram or mark a mistake.
                       </p>
                     </div>
                     <div className="workspace-control-buttons">
@@ -6514,8 +6479,7 @@ function PdfToPdfContent() {
                     <div className="workspace-control-heading">
                       <p className="workspace-control-label">Zoom and Crop</p>
                       <p className="workspace-control-note">
-                        Image cleanup tools stay visible while the page viewer
-                        scrolls.
+                        Zoom in, or crop the page.
                       </p>
                     </div>
                     <div className="workspace-control-buttons">
@@ -6606,11 +6570,11 @@ function PdfToPdfContent() {
             <article className="surface p-3">
               <div className="flex items-center justify-between gap-3 mb-3">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                  <p className="text-xs font-semibold text-slate-500">
                     AI Correction Chat
                   </p>
-                  <p className="text-[11px] text-slate-500 mt-1">
-                    Fix structure, language, or formatting for the selected question.
+                  <p className="text-xs text-slate-500 mt-1">
+                    Ask the AI to correct the question you selected.
                   </p>
                 </div>
                 <span className="status-badge">
@@ -6634,7 +6598,7 @@ function PdfToPdfContent() {
                           : "border-slate-200 bg-white mr-8"
                       }`}
                     >
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">
+                      <p className="text-[11px] font-semibold capitalize text-slate-400 mb-1.5">
                         {message.role === "user" ? "You" : "AI"}
                       </p>
                       <p className="text-sm text-slate-800 leading-relaxed">
@@ -6649,7 +6613,7 @@ function PdfToPdfContent() {
                           >
                             {message.applied ? "Applied" : "Apply Suggestion"}
                           </button>
-                          <span className="text-[11px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
+                          <span className="text-xs font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
                             Structure:{" "}
                             {getQuestionTypeLabel(
                               message.suggestion.questionType,
@@ -6706,21 +6670,21 @@ function PdfToPdfContent() {
                     <div className="workspace-gallery-sticky-bar">
                       <div className="flex items-center justify-between mb-2">
                         <div>
-                          <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                          <p className="text-xs font-semibold text-slate-500">
                             PDF Pages Generated ({sourceImages.length})
                           </p>
-                          <p className="text-[11px] text-slate-500 mt-0.5">
+                          <p className="text-xs text-slate-500 mt-0.5">
                             Select pages to extract. Batch: up to {DEFAULT_MAX_IMAGES_PER_BATCH} at once.
                           </p>
                         </div>
                         <div className="flex flex-wrap items-center justify-end gap-2">
                           <span className="tool-chip">
                             {selectedImageIndices.size > 0
-                              ? `${selectedImageIndices.size} page(s) selected`
+                              ? `${plural(selectedImageIndices.size, "page")} selected`
                               : "Drag pages to reorder"}
                           </span>
                           <span className="tool-chip">
-                            Deck basket: {deckMergeBasketPageCount} page(s)
+                            Deck basket: {plural(deckMergeBasketPageCount, "page")}
                           </span>
                           <button
                             type="button"
@@ -6756,11 +6720,11 @@ function PdfToPdfContent() {
                           </button>
                         </div>
                       </div>
-                      <p className="text-[11px] text-slate-500 mt-0.5">
+                      <p className="text-xs text-slate-500 mt-0.5">
                         Drag pages to reorder. Numbering updates automatically.
                       </p>
                       <div className="mt-3 flex flex-wrap items-end gap-2 rounded-2xl border border-slate-200 bg-white/80 px-3 py-3 shadow-sm">
-                        <label className="flex min-w-[220px] flex-1 flex-col gap-1 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500">
+                        <label className="flex min-w-[220px] flex-1 flex-col gap-1 text-xs font-semibold text-slate-500">
                           Page Subject
                           <input
                             list="extractor-subject-options"
@@ -6809,13 +6773,13 @@ function PdfToPdfContent() {
                         <div className="mt-3 rounded-2xl border border-marigold-100 bg-marigold-50/70 px-4 py-3">
                           <div className="flex flex-wrap items-center justify-between gap-3">
                             <div className="space-y-1">
-                              <p className="text-xs font-bold uppercase tracking-[0.24em] text-marigold-700">
+                              <p className="text-xs font-semibold text-marigold-700">
                                 Deck Basket Active
                               </p>
                               <p className="text-sm font-semibold text-slate-900">
-                                {deckMergeBasketPageCount} page(s) from{" "}
-                                {deckMergeBasketWorkspaceCount} workspace(s) ·{" "}
-                                {deckMergeBasketQuestionCount} question(s)
+                                {plural(deckMergeBasketPageCount, "page")} from{" "}
+                                {plural(deckMergeBasketWorkspaceCount, "workspace")} ·{" "}
+                                {plural(deckMergeBasketQuestionCount, "question")}
                               </p>
                             </div>
                             <div className="flex flex-wrap items-center gap-2">
@@ -6863,7 +6827,7 @@ function PdfToPdfContent() {
                             ? "Extracted"
                             : extractionState === "failed"
                               ? "Retry Needed"
-                              : "Not Extracted";
+                              : "Not read yet";
                         return (
                           <div
                             key={idx}
@@ -6943,7 +6907,7 @@ function PdfToPdfContent() {
                             </button>
 
                             <div
-                              className="mb-2 flex min-h-[30px] w-full items-center justify-between rounded-lg border border-slate-200 bg-white/80 py-1.5 pl-9 pr-11 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500 cursor-grab active:cursor-grabbing"
+                              className="mb-2 flex min-h-[30px] w-full items-center justify-between rounded-lg border border-slate-200 bg-white/80 py-1.5 pl-9 pr-11 text-[11px] font-semibold text-slate-500 cursor-grab active:cursor-grabbing"
                               draggable
                               onDragStart={(event) => {
                                 event.stopPropagation();
@@ -6992,11 +6956,11 @@ function PdfToPdfContent() {
                                 <p className="text-xs font-semibold text-slate-700 truncate w-full">
                                   {img.imageName}
                                 </p>
-                                <p className="text-[10px] uppercase tracking-wide text-slate-500 font-semibold">
+                                <p className="text-[11px] text-slate-500 font-semibold">
                                   {questionCount} Questions
                                 </p>
                                 {img.subject && (
-                                  <p className="mx-auto max-w-full truncate rounded-full border border-marigold-100 bg-marigold-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-marigold-700">
+                                  <p className="mx-auto max-w-full truncate rounded-full border border-marigold-100 bg-marigold-50 px-2 py-0.5 text-[11px] font-semibold text-marigold-700">
                                     {img.subject}
                                   </p>
                                 )}
@@ -7016,7 +6980,7 @@ function PdfToPdfContent() {
                                   >
                                     <path d="M20 6L9 17l-5-5" />
                                   </svg>
-                                  <span className="text-[11px] font-semibold text-emerald-700">
+                                  <span className="text-xs font-semibold text-emerald-700">
                                     {statusLabel}
                                   </span>
                                 </div>
@@ -7036,12 +7000,12 @@ function PdfToPdfContent() {
                                     >
                                       <path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                                     </svg>
-                                    <span className="text-[11px] font-semibold text-red-700">
+                                    <span className="text-xs font-semibold text-red-700">
                                       {statusLabel}
                                     </span>
                                   </div>
                                   {img.extractionError && (
-                                    <p className="text-[10px] text-red-600 leading-4">
+                                    <p className="text-[11px] text-red-600 leading-4">
                                       {img.extractionError}
                                     </p>
                                   )}
@@ -7051,7 +7015,7 @@ function PdfToPdfContent() {
                                       extractSingleImage(idx);
                                     }}
                                     disabled={isExtracting}
-                                    className="btn btn-secondary text-[11px] py-1.5 w-full shadow-sm bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700 hover:shadow border-red-200 transition-all font-medium"
+                                    className="btn btn-secondary text-xs py-1.5 w-full shadow-sm bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700 hover:shadow border-red-200 transition-all font-medium"
                                   >
                                     Retry Extract
                                   </button>
@@ -7073,7 +7037,7 @@ function PdfToPdfContent() {
                                       <path d="M12 8v4m0 4h.01" />
                                       <circle cx="12" cy="12" r="10" />
                                     </svg>
-                                    <span className="text-[11px] font-semibold text-amber-700">
+                                    <span className="text-xs font-semibold text-amber-700">
                                       {statusLabel}
                                     </span>
                                   </div>
@@ -7114,10 +7078,10 @@ function PdfToPdfContent() {
                             handlePageDropToEnd();
                           }}
                         >
-                          <p className="text-xs font-bold uppercase tracking-[0.24em]">
+                          <p className="text-xs font-semibold ">
                             Drop Here To Move To End
                           </p>
-                          <p className="mt-1 text-[11px]">
+                          <p className="mt-1 text-xs">
                             Useful when you want the selected pages to go after
                             the current last page.
                           </p>
@@ -7244,7 +7208,7 @@ function PdfToPdfContent() {
 
                     {duplicateAnalysis.groups.length > 0 && (
                       <div className="workspace-detail-duplicates">
-                        <p className="text-[11px] font-bold uppercase tracking-wide text-rose-700 mb-1">
+                        <p className="text-xs font-semibold text-rose-700 mb-1">
                           Duplicate Groups ({duplicateAnalysis.groups.length})
                         </p>
                         <div className="flex flex-wrap gap-2">
@@ -7302,15 +7266,15 @@ function PdfToPdfContent() {
                       >
                         <div className="workspace-page-viewer-body">
                           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                            <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                            <p className="text-xs font-semibold text-slate-500">
                               Original Page Viewer
                             </p>
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-[10px] font-semibold px-2.5 py-1 bg-white text-slate-600 rounded-md border border-slate-200 shadow-sm">
+                              <span className="text-[11px] font-semibold px-2.5 py-1 bg-white text-slate-600 rounded-md border border-slate-200 shadow-sm">
                                 {sourceImages[selectedPageImageIndex].imageName}
                               </span>
                               <span
-                                className={`text-[10px] font-semibold px-2.5 py-1 rounded-md border shadow-sm ${
+                                className={`text-[11px] font-semibold px-2.5 py-1 rounded-md border shadow-sm ${
                                   selectedPageStatus === "extracted"
                                     ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                                     : selectedPageStatus === "failed"
@@ -7322,7 +7286,7 @@ function PdfToPdfContent() {
                                   ? "Extracted"
                                   : selectedPageStatus === "failed"
                                     ? "Retry Needed"
-                                    : "Not Extracted"}
+                                    : "Not read yet"}
                               </span>
                             </div>
                           </div>
@@ -7457,15 +7421,13 @@ function PdfToPdfContent() {
                               }`}
                             >
                               <p
-                                className={`text-xs font-bold uppercase tracking-wide ${
+                                className={`text-xs font-semibold capitalize ${
                                   selectedPageStatus === "failed"
                                     ? "text-red-700"
                                     : "text-amber-700"
                                 }`}
                               >
-                                {selectedPageStatus === "failed"
-                                  ? "Extraction needs retry"
-                                  : "Page not extracted yet"}
+                                {humanize(selectedPageStatus === "failed" ? "Extraction needs retry" : "Page not extracted yet")}
                               </p>
                               <p
                                 className={`text-sm mt-1 leading-6 ${
@@ -7483,7 +7445,7 @@ function PdfToPdfContent() {
                           {editorMode === "detail" &&
                             selectedPageMarks.length > 0 && (
                               <div className="surface-subtle p-3">
-                                <p className="text-xs font-bold text-slate-600 uppercase tracking-wide mb-2">
+                                <p className="text-xs font-semibold text-slate-600 mb-2">
                                   Typo Marks ({selectedPageMarks.length})
                                 </p>
                                 <div className="max-h-44 overflow-auto space-y-2">
@@ -7498,26 +7460,26 @@ function PdfToPdfContent() {
                                       }`}
                                       onClick={() => setSelectedMarkId(mark.id)}
                                     >
-                                      <p className="text-[11px] font-semibold text-slate-700">
+                                      <p className="text-xs font-semibold text-slate-700">
                                         Mark {index + 1} •{" "}
                                         {mark.shape === "circle"
                                           ? "Circle"
                                           : "Rectangle"}{" "}
-                                        • {mark.status}
+                                        • {humanize(mark.status)}
                                       </p>
-                                      <p className="text-[10px] text-slate-500 mt-1">
+                                      <p className="text-[11px] text-slate-500 mt-1">
                                         {mark.createdByName || "Staff"} •{" "}
                                         {new Date(
                                           mark.createdAt,
                                         ).toLocaleString("en-IN")}
                                       </p>
                                       {mark.note && (
-                                        <p className="text-[11px] text-slate-600 mt-1 line-clamp-2">
+                                        <p className="text-xs text-slate-600 mt-1 line-clamp-2">
                                           {mark.note}
                                         </p>
                                       )}
                                       {mark.selectedText && (
-                                        <p className="text-[11px] text-marigold-700 mt-1 line-clamp-2">
+                                        <p className="text-xs text-marigold-700 mt-1 line-clamp-2">
                                           Replace: {mark.selectedText}
                                           {mark.replacementText
                                             ? ` → ${mark.replacementText}`
@@ -7648,10 +7610,10 @@ function PdfToPdfContent() {
                         <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
                           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                             <div>
-                              <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                              <p className="text-xs font-semibold text-slate-500">
                                 Review Workspace
                               </p>
-                              <p className="text-[11px] text-slate-500 mt-1">
+                              <p className="text-xs text-slate-500 mt-1">
                                 Audit questions, then open items needing structured or rich editing.
                               </p>
                             </div>
@@ -7708,10 +7670,10 @@ function PdfToPdfContent() {
                           <>
                             <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm md:flex-row md:items-center md:justify-between">
                               <div>
-                                <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                                <p className="text-xs font-semibold text-slate-500">
                                   Review Window
                                 </p>
-                                <p className="text-[11px] text-slate-500 mt-1">
+                                <p className="text-xs text-slate-500 mt-1">
                                   Showing {reviewQuestionRangeStart}–{reviewQuestionRangeEnd} of {scopedPageQuestionEntries.length}
                                 </p>
                               </div>
@@ -7798,24 +7760,22 @@ function PdfToPdfContent() {
                                           <span className="text-sm font-extrabold text-slate-900">
                                             Q{question.number || index + 1}
                                           </span>
-                                          <span className="rounded-full border border-marigold-100 bg-marigold-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-marigold-700">
-                                            {getQuestionTypeLabel(
-                                              question.questionType,
-                                            )}
+                                          <span className="rounded-full border border-marigold-100 bg-marigold-50 px-2 py-0.5 text-[11px] font-semibold capitalize text-marigold-700">
+                                            {getQuestionTypeLabel( question.questionType, )}
                                           </span>
                                           {localizedQuestion.answer && (
-                                            <span className="rounded-full border border-emerald-100 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-700">
+                                            <span className="rounded-full border border-emerald-100 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
                                               Answer: {localizedQuestion.answer}
                                             </span>
                                           )}
                                           {(localizedQuestion.diagramImagePath ||
                                             localizedQuestion.autoDiagramImagePath) && (
-                                            <span className="rounded-full border border-amber-100 bg-amber-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-700">
+                                            <span className="rounded-full border border-amber-100 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">
                                               Diagram
                                             </span>
                                           )}
                                           {duplicateInfo && (
-                                            <span className="rounded-full border border-rose-100 bg-rose-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-rose-700">
+                                            <span className="rounded-full border border-rose-100 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
                                               Duplicate group
                                             </span>
                                           )}
@@ -7925,7 +7885,7 @@ function PdfToPdfContent() {
                                       localizedQuestion.matchColumns && (
                                         <div className="mt-4 grid gap-3 md:grid-cols-2">
                                           <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                                            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                                            <p className="text-xs font-semibold text-slate-500">
                                               Column I
                                             </p>
                                             <div className="mt-2 space-y-1 text-sm text-slate-700">
@@ -7940,7 +7900,7 @@ function PdfToPdfContent() {
                                             </div>
                                           </div>
                                           <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                                            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                                            <p className="text-xs font-semibold text-slate-500">
                                               Column II
                                             </p>
                                             <div className="mt-2 space-y-1 text-sm text-slate-700">
@@ -7962,7 +7922,7 @@ function PdfToPdfContent() {
                                     <div className="mt-4 flex flex-wrap gap-2">
                                       {typeof question.extractionConfidence ===
                                         "number" && (
-                                        <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-600">
+                                        <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-600">
                                           Confidence:{" "}
                                           {Math.round(
                                             question.extractionConfidence * 100,
@@ -7970,7 +7930,7 @@ function PdfToPdfContent() {
                                           %
                                         </span>
                                       )}
-                                      <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-600">
+                                      <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-600">
                                         Source:{" "}
                                         {question.sourceImageName ||
                                           "Unknown page"}
@@ -7978,7 +7938,7 @@ function PdfToPdfContent() {
                                       {duplicateInfo && (
                                         <button
                                           type="button"
-                                          className="rounded-full border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-semibold text-rose-700"
+                                          className="rounded-full border border-rose-200 bg-rose-50 px-2 py-1 text-xs font-semibold text-rose-700"
                                           onClick={() => {
                                             setSelectedQuestionIndex(
                                               duplicateInfo.canonicalIndex,
@@ -8013,7 +7973,7 @@ function PdfToPdfContent() {
                       <>
                         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6 mb-8 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
                           <div>
-                            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-2">
+                            <label className="text-xs font-semibold text-slate-500 block mb-2">
                               Deck Title
                             </label>
                             <input
@@ -8029,7 +7989,7 @@ function PdfToPdfContent() {
                             />
                           </div>
                           <div>
-                            <label className="text-xs font-bold text-slate-600 uppercase tracking-wide block mb-1.5">
+                            <label className="text-xs font-semibold text-slate-600 block mb-1.5">
                               Institute Name
                             </label>
                             <input
@@ -8048,7 +8008,7 @@ function PdfToPdfContent() {
                             />
                           </div>
                           <div>
-                            <label className="text-xs font-bold text-slate-600 uppercase tracking-wide block mb-1.5">
+                            <label className="text-xs font-semibold text-slate-600 block mb-1.5">
                               Date
                             </label>
                             <input
@@ -8121,10 +8081,8 @@ function PdfToPdfContent() {
                                     {selectedQuestion.number ||
                                       selectedQuestionIndex + 1}
                                   </p>
-                                  <span className="px-2 py-0.5 bg-marigold-50 text-marigold-700 text-[10px] font-bold uppercase tracking-wider rounded border border-marigold-100">
-                                    {getQuestionTypeLabel(
-                                      selectedQuestion.questionType,
-                                    )}
+                                  <span className="px-2 py-0.5 bg-marigold-50 text-marigold-700 text-[11px] font-semibold capitalize rounded border border-marigold-100">
+                                    {getQuestionTypeLabel( selectedQuestion.questionType, )}
                                   </span>
                                 </div>
                                 <p className="text-xs font-medium text-slate-500">
@@ -8137,7 +8095,7 @@ function PdfToPdfContent() {
 
                             {selectedDuplicateInfo && (
                               <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50/70 p-3">
-                                <p className="text-xs font-bold uppercase tracking-wide text-rose-700">
+                                <p className="text-xs font-semibold text-rose-700">
                                   Duplicate detected
                                 </p>
                                 <p className="text-xs text-rose-700 mt-1">
@@ -8188,7 +8146,7 @@ function PdfToPdfContent() {
                                   className="w-full h-44 object-contain rounded-lg bg-white"
                                 />
                                 {selectedQuestion.diagramBounds && (
-                                  <p className="text-[10px] text-slate-500 mt-1">
+                                  <p className="text-[11px] text-slate-500 mt-1">
                                     Auto bounds: x{" "}
                                     {selectedQuestion.diagramBounds.x.toFixed(
                                       2,
@@ -8213,7 +8171,7 @@ function PdfToPdfContent() {
                             <div className="space-y-4">
                               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                 <div>
-                                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-2">
+                                  <label className="text-xs font-semibold text-slate-500 block mb-2">
                                     Question Number
                                   </label>
                                   <input
@@ -8223,7 +8181,7 @@ function PdfToPdfContent() {
                                     className="input bg-slate-50 shadow-inner border-slate-200 focus:bg-white focus:ring-marigold-500 focus:border-marigold-500 border-2 border-transparent transition-all"
                                     placeholder="Auto-managed"
                                   />
-                                  <p className="text-[11px] text-slate-500 mt-2">
+                                  <p className="text-xs text-slate-500 mt-2">
                                     Question numbering is automatic and follows
                                     the current question/page order. Rearrange
                                     pages in Pages Gallery to resequence
@@ -8231,7 +8189,7 @@ function PdfToPdfContent() {
                                   </p>
                                 </div>
                                 <div>
-                                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-2">
+                                  <label className="text-xs font-semibold text-slate-500 block mb-2">
                                     Question Type
                                   </label>
                                   <select
@@ -8256,7 +8214,7 @@ function PdfToPdfContent() {
                                   </select>
                                 </div>
                                 <div>
-                                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-2">
+                                  <label className="text-xs font-semibold text-slate-500 block mb-2">
                                     Answer
                                   </label>
                                   <input
@@ -8275,7 +8233,7 @@ function PdfToPdfContent() {
                               </div>
 
                               <div>
-                                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-2">
+                                <label className="text-xs font-semibold text-slate-500 block mb-2">
                                   Question (Hindi)
                                 </label>
                                 <textarea
@@ -8292,7 +8250,7 @@ function PdfToPdfContent() {
                               </div>
 
                               <div>
-                                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-2">
+                                <label className="text-xs font-semibold text-slate-500 block mb-2">
                                   Question (English)
                                 </label>
                                 <textarea
@@ -8334,7 +8292,7 @@ function PdfToPdfContent() {
                               {selectedQuestion.questionType ===
                                 "MATCH_COLUMN" && (
                                 <div className="surface-subtle p-3">
-                                  <p className="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-2">
+                                  <p className="text-xs font-semibold text-slate-600 mb-2">
                                     Match Columns (Use format: `English ||
                                     Hindi`)
                                   </p>
@@ -8424,12 +8382,8 @@ function PdfToPdfContent() {
                                   "MATCH_COLUMN") && (
                                 <div className="space-y-3 mt-6 border-t border-slate-200 pt-4">
                                   <div className="flex items-center justify-between">
-                                    <p className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
-                                      {selectedQuestion.questionType ===
-                                        "MATCH_COLUMN" &&
-                                      selectedQuestion.options?.length > 0
-                                        ? "Match Answer Codes (Hindi then English)"
-                                        : "Options (Hindi then English)"}
+                                    <p className="text-xs font-semibold text-slate-600 capitalize ">
+                                      {humanize(selectedQuestion.questionType === "MATCH_COLUMN" && selectedQuestion.options?.length > 0 ? "Match Answer Codes (Hindi then English)" : "Options (Hindi then English)")}
                                     </p>
                                     <button
                                       onClick={addOption}
@@ -8447,14 +8401,14 @@ function PdfToPdfContent() {
                                       >
                                         <div className="absolute left-0 top-0 bottom-0 w-1 bg-slate-200 group-hover:bg-marigold-400 transition-colors"></div>
                                         <div className="flex items-center justify-between mb-3 pl-2">
-                                          <p className="text-xs font-bold text-slate-700 uppercase tracking-wide">
+                                          <p className="text-xs font-semibold text-slate-700 ">
                                             Option {optionIndex + 1}
                                           </p>
                                           <button
                                             onClick={() =>
                                               requestRemoveOption(optionIndex)
                                             }
-                                            className="btn text-[10px] uppercase font-bold text-rose-500 hover:text-rose-700 hover:bg-rose-50 px-2 py-1 h-auto min-h-0"
+                                            className="btn text-[11px] font-semibold text-rose-500 hover:text-rose-700 hover:bg-rose-50 px-2 py-1 h-auto min-h-0"
                                           >
                                             Remove
                                           </button>
@@ -8506,10 +8460,10 @@ function PdfToPdfContent() {
                     ) : (
                       <div className="space-y-4">
                         <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-                          <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                          <p className="text-xs font-semibold text-slate-500">
                             Rich Content Workspace
                           </p>
-                          <p className="text-[11px] text-slate-500 mt-1">
+                          <p className="text-xs text-slate-500 mt-1">
                             Formatted content editor. Keep section headers like [QUESTION_HINDI] intact.
                           </p>
                           <div className="mt-3 flex flex-wrap gap-2">
@@ -8662,7 +8616,7 @@ function PdfToPdfContent() {
             <div className="px-6 py-5 border-b border-slate-200/50 bg-slate-50/50 flex items-center justify-between gap-3 shrink-0">
               <div>
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-marigold-100 text-marigold-600 flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-full bg-marigold-100 text-marigold-700 flex items-center justify-center">
                     <svg
                       width="16"
                       height="16"
@@ -8680,7 +8634,7 @@ function PdfToPdfContent() {
                     <p className="text-[13px] font-bold text-slate-800">
                       AI Correction Chat
                     </p>
-                    <p className="text-[11px] text-slate-500 font-medium">
+                    <p className="text-xs text-slate-500 font-medium">
                       Targeting: Question{" "}
                       {selectedQuestion?.number || selectedQuestionIndex + 1}
                     </p>
@@ -8740,7 +8694,7 @@ function PdfToPdfContent() {
                       className={`flex flex-col ${message.role === "user" ? "items-end ml-12" : "items-start mr-12"}`}
                     >
                       <div className="flex items-center gap-2 mb-1.5 px-1">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        <span className="text-[11px] font-semibold capitalize text-slate-400">
                           {message.role === "user" ? "You" : "AI Assistant"}
                         </span>
                         {message.role === "assistant" && (
@@ -8793,10 +8747,8 @@ function PdfToPdfContent() {
                                 "Apply Suggestion"
                               )}
                             </button>
-                            <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 bg-slate-50/50 px-2 py-1 rounded border border-slate-100">
-                              {getQuestionTypeLabel(
-                                message.suggestion.questionType,
-                              )}
+                            <span className="text-[11px] capitalize font-semibold text-slate-400 bg-slate-50/50 px-2 py-1 rounded border border-slate-100">
+                              {getQuestionTypeLabel( message.suggestion.questionType, )}
                             </span>
                           </div>
                         )}
@@ -8815,7 +8767,7 @@ function PdfToPdfContent() {
                         "Fix line breaks and structure formatting (A., B., C.)",
                       )
                     }
-                    className="px-2.5 py-1 text-[11px] font-medium bg-white hover:bg-slate-100 text-slate-600 rounded-md border border-slate-200 shadow-sm transition-colors"
+                    className="px-2.5 py-1 text-xs font-medium bg-white hover:bg-slate-100 text-slate-600 rounded-md border border-slate-200 shadow-sm transition-colors"
                   >
                     ✨ Fix Structure
                   </button>
@@ -8826,7 +8778,7 @@ function PdfToPdfContent() {
                         "Translate the entire text perfectly to Hindi",
                       )
                     }
-                    className="px-2.5 py-1 text-[11px] font-medium bg-white hover:bg-slate-100 text-slate-600 rounded-md border border-slate-200 shadow-sm transition-colors"
+                    className="px-2.5 py-1 text-xs font-medium bg-white hover:bg-slate-100 text-slate-600 rounded-md border border-slate-200 shadow-sm transition-colors"
                   >
                     🌐 Translate to Hindi
                   </button>
@@ -8835,7 +8787,7 @@ function PdfToPdfContent() {
                     onClick={() =>
                       setAssistantPrompt("Fix spelling and grammar typos")
                     }
-                    className="px-2.5 py-1 text-[11px] font-medium bg-white hover:bg-slate-100 text-slate-600 rounded-md border border-slate-200 shadow-sm transition-colors"
+                    className="px-2.5 py-1 text-xs font-medium bg-white hover:bg-slate-100 text-slate-600 rounded-md border border-slate-200 shadow-sm transition-colors"
                   >
                     ✍️ Fix Typos
                   </button>
@@ -8929,7 +8881,7 @@ function PdfToPdfContent() {
                 <button
                   type="button"
                   onClick={() => setBottomNavigatorScope("pages")}
-                  className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-wide transition-all ${
+                  className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${
                     bottomNavigatorScope === "pages"
                       ? "bg-white text-marigold-700 shadow-sm border border-slate-200/60"
                       : "text-slate-500 hover:text-slate-800"
@@ -8941,7 +8893,7 @@ function PdfToPdfContent() {
                   type="button"
                   onClick={() => setBottomNavigatorScope("questions")}
                   disabled={selectedPageQuestionEntries.length === 0}
-                  className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-wide transition-all ${
+                  className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${
                     bottomNavigatorScope === "questions"
                       ? "bg-white text-marigold-700 shadow-sm border border-slate-200/60"
                       : "text-slate-500 hover:text-slate-800"
@@ -8952,7 +8904,7 @@ function PdfToPdfContent() {
                 <button
                   type="button"
                   onClick={() => setBottomNavigatorScope("workspace")}
-                  className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-wide transition-all ${
+                  className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${
                     bottomNavigatorScope === "workspace"
                       ? "bg-white text-marigold-700 shadow-sm border border-slate-200/60"
                       : "text-slate-500 hover:text-slate-800"
@@ -8970,7 +8922,7 @@ function PdfToPdfContent() {
                 style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
               >
                 <div className="flex gap-2 items-center pb-1">
-                  <span className="text-xs font-bold text-slate-500 tracking-wider uppercase shrink-0 mr-1 hidden sm:inline-block">
+                  <span className="text-xs font-semibold text-slate-500 capitalize shrink-0 mr-1 hidden sm:inline-block">
                     {bottomNavigatorScope === "pages"
                       ? "Pages:"
                       : bottomNavigatorScope === "questions"
@@ -9006,7 +8958,7 @@ function PdfToPdfContent() {
                           <span className="text-[0.9rem] font-extrabold">
                             {item.label}
                           </span>
-                          <span className="mt-1 max-w-[4.8rem] truncate text-[10px] font-semibold tracking-wide opacity-90">
+                          <span className="mt-1 max-w-[4.8rem] truncate text-[11px] font-semibold tracking-wide opacity-90">
                             {item.detail || "Pending"}
                           </span>
                         </span>
@@ -9113,10 +9065,10 @@ function PdfToPdfContent() {
       >
         <div className="process-popup-header">
           <div className="process-popup-header-copy">
-            <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
+            <p className="text-xs font-semibold text-slate-500">
               AI Processing Timeline
             </p>
-            <p className="text-[11px] text-slate-500 mt-1">
+            <p className="text-xs text-slate-500 mt-1">
               Live extraction stages, retries, diagram crop checks, and quality
               signals.
             </p>
@@ -9169,10 +9121,10 @@ function PdfToPdfContent() {
                   >
                     <span className="process-step-dot" />
                     <div className="flex-1 min-w-0">
-                      <p className="text-[11px] text-slate-900 leading-relaxed">
+                      <p className="text-xs text-slate-900 leading-relaxed">
                         {step.message}
                       </p>
-                      <p className="text-[10px] text-slate-500 mt-1">
+                      <p className="text-[11px] text-slate-500 mt-1">
                         {formatStepTimestamp(step.timestamp)}
                         {step.imageName ? ` • ${step.imageName}` : ""}
                         {step.variant ? ` • ${step.variant}` : ""}
@@ -9212,10 +9164,10 @@ function PdfToPdfContent() {
             }
             aria-label="Close deck merge modal"
           />
-          <div className="relative z-[111] w-full max-w-6xl rounded-[28px] border border-slate-200 bg-white shadow-2xl overflow-hidden">
+          <div className="relative z-[111] w-full max-w-6xl rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden">
             <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-5 bg-slate-50/70">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.28em] text-marigold-600">
+                <p className="text-xs font-semibold text-marigold-700">
                   Merge Into Deck
                 </p>
                 <h2 className="mt-1 text-2xl font-bold text-slate-950">
@@ -9269,7 +9221,7 @@ function PdfToPdfContent() {
                           <p className="text-sm font-semibold text-slate-950 truncate">
                             {page.sourceDocumentTitle}
                           </p>
-                          <p className="text-xs uppercase tracking-[0.22em] text-slate-400 mt-1">
+                          <p className="text-xs text-slate-400 mt-1">
                             Page {page.sourcePageIndex + 1}
                           </p>
                         </div>
@@ -9283,7 +9235,7 @@ function PdfToPdfContent() {
                       </div>
                       <div className="mt-3 flex flex-wrap items-center gap-2">
                         <span className="tool-chip">
-                          {page.questionCount} question(s)
+                          {plural(page.questionCount, "question")}
                         </span>
                         {page.questionNumbers.length > 0 && (
                           <span className="tool-chip">
@@ -9333,8 +9285,8 @@ function PdfToPdfContent() {
                         placeholder="Search target deck..."
                         className="input flex-1"
                       />
-                      <span className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
-                        {filteredDeckTargetDocuments.length} deck(s)
+                      <span className="text-xs font-semibold text-slate-400">
+                        {plural(filteredDeckTargetDocuments.length, "deck")}
                       </span>
                     </div>
 
@@ -9388,7 +9340,7 @@ function PdfToPdfContent() {
                 ) : (
                   <div className="space-y-4">
                     <label className="block">
-                      <span className="block text-xs font-bold uppercase tracking-[0.22em] text-slate-500 mb-2">
+                      <span className="block text-xs font-semibold text-slate-500 mb-2">
                         Deck Title
                       </span>
                       <input
@@ -9402,7 +9354,7 @@ function PdfToPdfContent() {
                       />
                     </label>
                     <label className="block">
-                      <span className="block text-xs font-bold uppercase tracking-[0.22em] text-slate-500 mb-2">
+                      <span className="block text-xs font-semibold text-slate-500 mb-2">
                         Subject
                       </span>
                       <input
@@ -9508,7 +9460,7 @@ function PdfToPdfContent() {
               <div className="grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
                 <div className="space-y-4 rounded-2xl border border-slate-200 bg-slate-50 p-5">
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-[0.22em] text-slate-500 mb-2">
+                    <p className="text-xs font-semibold text-slate-500 mb-2">
                       Export Title
                     </p>
                     <p className="text-sm text-slate-500 mb-3">
@@ -9538,18 +9490,18 @@ function PdfToPdfContent() {
                       onChange={(e) =>
                         setExportShuffleQuestions(e.target.checked)
                       }
-                      className="h-4 w-4 rounded border-slate-300 text-marigold-600 focus:ring-marigold-500"
+                      className="h-4 w-4 rounded border-slate-300 text-marigold-700 focus:ring-marigold-500"
                     />
                   </label>
                 </div>
 
                 <div className="rounded-2xl border border-slate-200 bg-white p-5">
-                  <p className="text-xs font-bold uppercase tracking-[0.22em] text-slate-500 mb-4">
+                  <p className="text-xs font-semibold text-slate-500 mb-4">
                     Export Snapshot
                   </p>
                   <div className="grid grid-cols-1 gap-3">
                     <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-                      <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500">
+                      <p className="text-xs font-semibold text-slate-500">
                         Language
                       </p>
                       <p className="mt-1 text-sm font-semibold text-slate-900">
@@ -9557,7 +9509,7 @@ function PdfToPdfContent() {
                       </p>
                     </div>
                     <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-                      <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500">
+                      <p className="text-xs font-semibold text-slate-500">
                         Scope
                       </p>
                       <p className="mt-1 text-sm font-semibold text-slate-900">
@@ -9570,7 +9522,7 @@ function PdfToPdfContent() {
                       </p>
                     </div>
                     <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-                      <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500">
+                      <p className="text-xs font-semibold text-slate-500">
                         Questions
                       </p>
                       <p className="mt-1 text-sm font-semibold text-slate-900">
@@ -9583,7 +9535,7 @@ function PdfToPdfContent() {
 
               <div>
                 <div className="mb-4">
-                  <p className="text-xs font-bold uppercase tracking-[0.22em] text-slate-500">
+                  <p className="text-xs font-semibold text-slate-500">
                     Format Presets
                   </p>
                   <h3 className="mt-2 text-lg font-bold text-slate-900">
@@ -9708,7 +9660,7 @@ function PdfToPdfContent() {
                     <div className="space-y-2">
                       <p className="text-base font-bold text-slate-900">
                         Format 4: School Exam Paper{" "}
-                        <span className="ml-1 inline-flex items-center rounded-full border border-marigold-200 bg-marigold-50 px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-[0.12em] text-marigold-700">
+                        <span className="ml-1 inline-flex items-center rounded-full border border-marigold-200 bg-marigold-50 px-2 py-0.5 align-middle text-[11px] font-semibold text-marigold-700">
                           PDF
                         </span>
                       </p>
@@ -9935,7 +9887,7 @@ function PdfToPdfContent() {
             description: "Reference books and source material",
           },
           {
-            label: "Tool Hub",
+            label: "All apps",
             href: "/content-studio",
             description: "All suite workspaces",
           },

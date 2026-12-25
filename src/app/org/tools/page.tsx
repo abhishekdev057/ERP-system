@@ -1,15 +1,10 @@
 import { getServerSession } from "next-auth";
 import { revalidatePath } from "next/cache";
-import {
-    CheckCircle2,
-    LockKeyhole,
-    Radio,
-    ShieldCheck,
-    Users,
-} from "lucide-react";
+import { ChevronDown, Radio } from "lucide-react";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { TOOL_REGISTRY, normalizeToolIds } from "@/lib/tool-registry";
+import { humanize } from "@/lib/utils";
 import UserAvatar from "@/components/ui/UserAvatar";
 import { PageSection, PageShell } from "@/components/ui/PageShell";
 
@@ -75,82 +70,67 @@ export default async function OrgToolsPage() {
             <header className="page-header">
                 <div>
                     <h1>Access control</h1>
-                    <p>Assign organization workspaces to members without mixing permissions into the day-to-day workspace screens.</p>
+                    <p>Choose which apps each person can open. Open a name, tick the apps, and save.</p>
                 </div>
             </header>
-
-            <section className="nx-access-summary">
-                <article>
-                    <span><LockKeyhole aria-hidden="true" /></span>
-                    <div><small>Organization workspaces</small><strong>{orgTools.length}</strong><p>Granted by system administration.</p></div>
-                </article>
-                <article>
-                    <span><Users aria-hidden="true" /></span>
-                    <div><small>Members</small><strong>{members.length}</strong><p>Admins and members in this workspace.</p></div>
-                </article>
-                <article>
-                    <span><ShieldCheck aria-hidden="true" /></span>
-                    <div><small>Explicit assignments</small><strong>{membersWithExplicitAccess}</strong><p>Members with direct workspace access.</p></div>
-                </article>
-            </section>
-
-            <section className="surface nx-access-available">
-                <header>
-                    <div>
-                        <h2>Available to the organization</h2>
-                        <p>These are the only workspaces that can be assigned below.</p>
-                    </div>
-                </header>
-                <div>
-                    {orgTools.map((tool) => (
-                        <span key={tool.id}><CheckCircle2 aria-hidden="true" /> {tool.id === "library" ? "Books" : tool.shortLabel}</span>
-                    ))}
-                    {orgTools.length === 0 ? <p>No workspaces have been granted by system administration.</p> : null}
-                </div>
-            </section>
 
             <section className="nx-member-access-list">
                 <header>
                     <div>
-                        <h2>Member assignments</h2>
-                        <p>Organization admins always retain organization-level access. Member grants are explicit.</p>
+                        <h2>Your team</h2>
+                        <p>
+                            {orgTools.length === 0
+                                ? "No apps are switched on for your institute yet. Contact Nexora support to add them."
+                                : `${orgTools.length} apps are available. ${membersWithExplicitAccess} of ${members.filter((member) => member.role === "MEMBER").length} members have at least one.`}
+                        </p>
                     </div>
                 </header>
 
                 {members.map((member) => {
                     const isAdmin = member.role === "ORG_ADMIN";
                     const assigned = isAdmin ? orgToolIds : normalizeToolIds(member.allowedTools).filter((toolId) => orgToolIds.includes(toolId));
-                    return (
-                        <article key={member.id} className="surface nx-member-access-row">
-                            <div className="nx-member-access-identity">
-                                <UserAvatar src={member.image} name={member.name} email={member.email} alt="Member" sizeClass="h-11 w-11" textClassName="text-sm" />
-                                <span>
-                                    <strong>{member.name || member.username || member.email || "Unnamed member"}</strong>
-                                    <small>{isAdmin ? "Organization admin" : member.staffRole || member.designation || "Member"}</small>
-                                </span>
-                                <em>{assigned.length} workspace{assigned.length === 1 ? "" : "s"}</em>
-                            </div>
+                    const name = member.name || member.username || member.email || "Unnamed member";
+                    const appName = (tool: (typeof orgTools)[number]) => tool.id === "library" ? "Books" : tool.shortLabel;
+                    const assignedNames = orgTools.filter((tool) => assigned.includes(tool.id)).map(appName);
+                    const identity = (
+                        <>
+                            <UserAvatar src={member.image} name={member.name} email={member.email} alt="" sizeClass="h-11 w-11" textClassName="text-sm" />
+                            <span className="min-w-0 flex-1">
+                                <strong>{name}</strong>
+                                <small>{isAdmin ? "Admin" : humanize(member.staffRole || member.designation) || "Member"}</small>
+                            </span>
+                            <em>
+                                {isAdmin
+                                    ? "Can open everything"
+                                    : assignedNames.length === 0
+                                        ? "No apps yet"
+                                        : assignedNames.slice(0, 4).join(", ") + (assignedNames.length > 4 ? ` and ${assignedNames.length - 4} more` : "")}
+                            </em>
+                        </>
+                    );
 
-                            {isAdmin ? (
-                                <p className="nx-admin-access-note"><ShieldCheck aria-hidden="true" /> Organization admins use every workspace granted to the organization.</p>
-                            ) : (
-                                <form action={saveUserTools}>
-                                    <input type="hidden" name="userId" value={member.id} />
-                                    <div className="nx-access-options">
-                                        {orgTools.map((tool) => (
-                                            <label key={tool.id}>
-                                                <input type="checkbox" name="tools" value={tool.id} defaultChecked={assigned.includes(tool.id)} />
-                                                <span>
-                                                    <strong>{tool.id === "library" ? "Books" : tool.shortLabel}</strong>
-                                                    <small>{tool.description}</small>
-                                                </span>
-                                            </label>
-                                        ))}
-                                    </div>
-                                    <footer><button type="submit" className="btn btn-primary">Save access</button></footer>
-                                </form>
-                            )}
-                        </article>
+                    if (isAdmin) {
+                        return <div key={member.id} className="surface nx-person-row"><div className="nx-person-summary">{identity}</div></div>;
+                    }
+                    return (
+                        <details key={member.id} className="surface nx-person-row">
+                            <summary className="nx-person-summary">
+                                {identity}
+                                <ChevronDown aria-hidden="true" />
+                            </summary>
+                            <form action={saveUserTools}>
+                                <input type="hidden" name="userId" value={member.id} />
+                                <div className="nx-access-options">
+                                    {orgTools.map((tool) => (
+                                        <label key={tool.id}>
+                                            <input type="checkbox" name="tools" value={tool.id} defaultChecked={assigned.includes(tool.id)} />
+                                            <span><strong>{appName(tool)}</strong></span>
+                                        </label>
+                                    ))}
+                                </div>
+                                <footer><button type="submit" className="btn btn-primary">Save access for {name.split(" ")[0]}</button></footer>
+                            </form>
+                        </details>
                     );
                 })}
             </section>

@@ -9,16 +9,13 @@ import { MembersWorkspace } from "@/components/members/MembersWorkspace";
 
 export default function MembersWorkspacePage() {
     return (
-        <Suspense fallback={<WorkspaceRouteFallback label="Loading Members Hub..." />}>
+        <Suspense fallback={<WorkspaceRouteFallback label="Loading…" />}>
             <WorkspaceRouteShell
-                theme="members"
-                eyebrow="Organization · People"
-                title="Staff Management"
-                description="Manage staff profiles — roles, onboarding, access, and location."
-                highlights={["Role Assignments", "Access Visibility", "Address Intelligence"]}
+                title="Staff"
+                description="Everyone who works here: their role, contact details and access."
                 actions={[
-                    { href: "/content-studio", label: "Tool Hub", tone: "secondary" },
-                    { href: "/content-studio/students", label: "Students Hub", tone: "ghost" },
+                    { href: "/content-studio/students", label: "Students" },
+                    { href: "/org/tools", label: "Access control" },
                 ]}
             >
                 <MembersWorkspace />

@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import { BookOpen, Upload, X } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { fetchUploadWithRetry } from "@/lib/client-upload";
+import { plural, humanize } from "@/lib/utils";
 
 interface Book {
     id: string;
@@ -248,7 +249,7 @@ export default function BooksPage() {
             <header className="page-header nx-books-header">
                 <div>
                     <h1>Books</h1>
-                    <p>Organize curriculum books, notes, and reference PDFs for search, teaching, and AI-assisted workflows.</p>
+                    <p>Your institute&apos;s books and notes. Read them here, or pull questions from any page.</p>
                 </div>
                 <button onClick={() => setShowUploadModal(true)} className="btn btn-primary">
                     <Upload className="h-4 w-4" />
@@ -257,10 +258,10 @@ export default function BooksPage() {
             </header>
 
             <section className="nx-books-summary" aria-label="Books summary">
-                <article><span>Total books</span><strong>{loading ? "—" : books.length}</strong><p>Available in the current scope.</p></article>
-                <article><span>Total pages</span><strong>{loading ? "—" : totalPages}</strong><p>Across uploaded PDF books.</p></article>
+                <article><span>Total books</span><strong>{loading ? "—" : books.length}</strong><p>In this list.</p></article>
+                <article><span>Total pages</span><strong>{loading ? "—" : totalPages}</strong><p>In all books.</p></article>
                 <article><span>Recent additions</span><strong>{loading ? "—" : recentUploads}</strong><p>Added during the last 7 days.</p></article>
-                <article><span>Extracted pages</span><strong>{loading ? "—" : totalExtractedPages}</strong><p>{loading ? "—" : totalExtractedQuestions} structured questions.</p></article>
+                <article><span>Pages read</span><strong>{loading ? "—" : totalExtractedPages}</strong><p>{loading ? "—" : totalExtractedQuestions} questions found.</p></article>
             </section>
 
             <section className="surface p-4 md:p-5 mb-4 library-filter-shell">
@@ -273,7 +274,7 @@ export default function BooksPage() {
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                                placeholder="Search title, description, or extracted text"
+                                placeholder="Search by title or words inside the book"
                                 className="input"
                             />
                             <button onClick={handleSearch} className="btn btn-secondary w-full sm:w-auto">
@@ -387,7 +388,7 @@ export default function BooksPage() {
                     <EmptyState
                         icon={BookOpen}
                         title="No books found"
-                        description="Try changing the filters or upload your first PDF book to get started."
+                        description="Change the filters, or upload a PDF book."
                         action={{ label: "Upload First Book", onClick: () => setShowUploadModal(true) }}
                         secondaryAction={{ label: "Reset Filters", onClick: () => { setSearchQuery(""); setSelectedCategory(""); setSelectedClass(""); } }}
                     />
@@ -400,9 +401,8 @@ export default function BooksPage() {
                             href={`/books/${book.id}`}
                             className="surface surface-premium p-4 transition-transform hover:-translate-y-1 library-book-card"
                         >
-                            <div className="library-book-card-spine" />
                             <div className="flex items-start justify-between gap-2">
-                                <span className="status-badge">PDF · {book.category}</span>
+                                <span className="status-badge">{CATEGORIES.find((item) => item.value === book.category)?.label || humanize(book.category)}</span>
                                 {book.classLevel && <span className="status-badge">Class {book.classLevel}</span>}
                             </div>
 
@@ -413,7 +413,7 @@ export default function BooksPage() {
 
                             <div className="mt-4 grid grid-cols-2 gap-2">
                                 <div className="rounded-2xl border border-slate-200 bg-white/70 px-3 py-2">
-                                    <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-400">
+                                    <p className="text-xs font-semibold text-slate-400">
                                         Pages
                                     </p>
                                     <p className="mt-1 text-lg font-bold text-slate-900">
@@ -424,14 +424,14 @@ export default function BooksPage() {
                                     </p>
                                 </div>
                                 <div className="rounded-2xl border border-slate-200 bg-white/70 px-3 py-2">
-                                    <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-400">
+                                    <p className="text-xs font-semibold text-slate-400">
                                         Questions
                                     </p>
                                     <p className="mt-1 text-lg font-bold text-slate-900">
                                         {book.workspaceStats?.extractedQuestionCount || 0}
                                     </p>
                                     <p className="text-xs text-slate-500">
-                                        {book.workspaceStats?.preparedSetCount || 0} prepared set(s)
+                                        {plural(book.workspaceStats?.preparedSetCount || 0, "prepared set")}
                                     </p>
                                 </div>
                             </div>
@@ -458,13 +458,13 @@ export default function BooksPage() {
                             <div className="mt-3 rounded-2xl border border-slate-200 bg-slate-50/80 px-3 py-3">
                                 <p className="text-sm font-semibold text-slate-900">
                                     {book.workspaceStats?.hasAnyExtraction
-                                        ? "Book extraction workspace active"
-                                        : "Nothing extracted yet"}
+                                        ? "Pages read so far"
+                                        : "Nothing read yet"}
                                 </p>
                                 <p className="mt-1 text-xs text-slate-500">
                                     {book.workspaceStats?.hasAnyExtraction
-                                        ? `${book.workspaceStats.extractedPages} page(s) reviewed, ${book.workspaceStats.extractedQuestionCount} question(s) structured so far.`
-                                        : "Open the custom reader, extract page content, and prepare question sets for Extractor."}
+                                        ? `${plural(book.workspaceStats.extractedPages, "page")} reviewed, ${plural(book.workspaceStats.extractedQuestionCount, "question")} structured so far.`
+                                        : "Open the book to read pages and make question sets."}
                                 </p>
                             </div>
 
@@ -494,14 +494,14 @@ export default function BooksPage() {
                     className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/50 px-4 backdrop-blur-sm"
                     onMouseDown={(e) => { if (e.target === e.currentTarget) setShowUploadModal(false); }}
                 >
-                    <div className="flex w-full max-w-xl flex-col overflow-hidden rounded-[32px] border border-slate-200/80 bg-white shadow-[0_40px_120px_-40px_rgba(15,23,42,0.4)]">
+                    <div className="flex w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_40px_120px_-40px_rgba(15,23,42,0.4)]">
                         {/* Header */}
-                        <div className="flex shrink-0 items-center gap-4 bg-gradient-to-r from-amber-500 to-orange-400 px-6 py-4">
+                        <div className="flex shrink-0 items-center gap-4 bg-ink px-6 py-4">
                             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white/20">
                                 <BookOpen className="h-5 w-5 text-white" />
                             </div>
                             <div className="min-w-0 flex-1">
-                                <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-amber-100">Library</p>
+                                <p className="text-[11px] font-semibold text-amber-100">Library</p>
                                 <h2 className="text-lg font-bold text-white">Upload PDF Book</h2>
                             </div>
                             <button
@@ -515,7 +515,7 @@ export default function BooksPage() {
 
                         <form onSubmit={handleUpload} className="space-y-4 p-6">
                             <label className="block space-y-1.5">
-                                <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Title <span className="text-rose-500">*</span></span>
+                                <span className="text-xs font-semibold text-slate-500">Title <span className="text-rose-500">*</span></span>
                                 <input
                                     type="text"
                                     value={uploadForm.title}
@@ -526,7 +526,7 @@ export default function BooksPage() {
                             </label>
 
                             <label className="block space-y-1.5">
-                                <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Description</span>
+                                <span className="text-xs font-semibold text-slate-500">Description</span>
                                 <textarea
                                     value={uploadForm.description}
                                     onChange={(e) => setUploadForm((prev) => ({ ...prev, description: e.target.value }))}
@@ -537,7 +537,7 @@ export default function BooksPage() {
 
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                 <label className="block space-y-1.5">
-                                    <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Category</span>
+                                    <span className="text-xs font-semibold text-slate-500">Category</span>
                                     <select
                                         value={uploadForm.category}
                                         onChange={(e) => setUploadForm((prev) => ({ ...prev, category: e.target.value }))}
@@ -550,7 +550,7 @@ export default function BooksPage() {
                                 </label>
 
                                 <label className="block space-y-1.5">
-                                    <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Class Level</span>
+                                    <span className="text-xs font-semibold text-slate-500">Class Level</span>
                                     <select
                                         value={uploadForm.classLevel}
                                         onChange={(e) => setUploadForm((prev) => ({ ...prev, classLevel: e.target.value }))}
@@ -565,7 +565,7 @@ export default function BooksPage() {
                             </div>
 
                             <label className="block space-y-1.5">
-                                <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">PDF File <span className="text-rose-500">*</span></span>
+                                <span className="text-xs font-semibold text-slate-500">PDF File <span className="text-rose-500">*</span></span>
                                 <input
                                     type="file"
                                     accept="application/pdf"

@@ -16,7 +16,7 @@ import {
     RefreshCw,
     ScrollText,
 } from "lucide-react";
-import { formatDateTime } from "@/lib/utils";
+import { formatDateTime, plural, formatDay } from "@/lib/utils";
 
 type WorkspaceType = "IMAGE_TO_PDF" | "JSON_TO_PDF" | "PDF_TO_PDF";
 type HistoryViewMode = "cards" | "calendar";
@@ -50,9 +50,9 @@ type WorkspacePagination = {
 };
 
 const WORKSPACE_TYPE_LABELS: Record<WorkspaceType, string> = {
-    IMAGE_TO_PDF: "Image Workspace",
-    JSON_TO_PDF: "JSON Workspace",
-    PDF_TO_PDF: "PDF Workspace",
+    IMAGE_TO_PDF: "Images",
+    JSON_TO_PDF: "Imported",
+    PDF_TO_PDF: "PDF",
 };
 
 type ExtractorWorkspaceHistoryProps = {
@@ -111,30 +111,30 @@ function getWorkspaceStatus(workspace: ExtractorWorkspaceRecord) {
         return {
             label: "No pages yet",
             tone: "border-slate-200 bg-slate-50 text-slate-600",
-            helper: "Open to start adding or extracting pages.",
+            helper: "Open it to add pages.",
         };
     }
 
     if (stats.questionCount === 0) {
         return {
-            label: "Nothing extracted yet",
+            label: "Nothing read yet",
             tone: "border-amber-200 bg-amber-50 text-amber-700",
-            helper: `${stats.pageCount} page(s) waiting for extraction.`,
+            helper: `${plural(stats.pageCount, "page")} to read.`,
         };
     }
 
     if (stats.pendingPageCount > 0) {
         return {
-            label: "Partially extracted",
+            label: "Partly read",
             tone: "border-marigold-200 bg-marigold-50 text-marigold-700",
-            helper: `${stats.questionCount} question(s) ready, ${stats.pendingPageCount} page(s) still pending.`,
+            helper: `${plural(stats.questionCount, "question")} ready, ${plural(stats.pendingPageCount, "page")} still pending.`,
         };
     }
 
     return {
-        label: "Fully extracted",
+        label: "All pages read",
         tone: "border-emerald-200 bg-emerald-50 text-emerald-700",
-        helper: `${stats.questionCount} question(s) extracted across ${stats.pageCount} page(s).`,
+        helper: `${plural(stats.questionCount, "question")} from ${plural(stats.pageCount, "page")}.`,
     };
 }
 
@@ -155,7 +155,7 @@ function getCalendarGrid(monthKey: string) {
 
 function tinyMetric(label: string, value: number, tone = "bg-slate-100 text-slate-600") {
     return (
-        <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${tone}`}>
+        <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${tone}`}>
             {label}: {value}
         </span>
     );
@@ -337,17 +337,15 @@ export function ExtractorWorkspaceHistory({
     };
 
     return (
-        <section className="mx-4 mt-4 rounded-[30px] border border-slate-200 bg-white/94 px-4 py-4 shadow-[0_18px_40px_-28px_rgba(15,23,42,0.25)] backdrop-blur-md">
+        <section className="rounded-2xl border border-slate-200 bg-white/94 px-4 py-4 shadow-[0_18px_40px_-28px_rgba(15,23,42,0.25)] backdrop-blur-md">
             <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                 <div className="min-w-0">
-                    <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-slate-500">
-                        Workspace Browser
-                    </p>
+                    
                     <h2 className="mt-1 text-lg font-bold text-slate-900">
-                        Saved workspaces
+                        Saved papers
                     </h2>
                     <p className="mt-1 max-w-3xl text-sm leading-relaxed text-slate-500">
-                        Cards or calendar view. Click any deck to load it.
+                        Open one to keep working on it.
                     </p>
                 </div>
 
@@ -381,42 +379,42 @@ export function ExtractorWorkspaceHistory({
             </div>
 
             <div className="mt-5 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-5 [&>*:last-child:nth-child(odd)]:col-span-2 xl:[&>*:last-child:nth-child(odd)]:col-span-1">
-                <div className="rounded-[24px] border border-slate-200 bg-slate-50/80 px-4 py-4">
-                    <p className="text-[11px] font-bold uppercase tracking-[0.14em] sm:tracking-[0.22em] text-slate-500">Visible decks</p>
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-4">
+                    <p className="text-xs font-semibold text-slate-500">Papers</p>
                     <p className="mt-2 text-2xl font-semibold sm:mt-3 sm:text-3xl text-slate-950">{summary.docs}</p>
                     <p className="mt-1 text-sm text-slate-500">
-                        {pagination.total} total saved
+                        {pagination.total} saved in all
                     </p>
                 </div>
-                <div className="rounded-[24px] border border-slate-200 bg-slate-50/80 px-4 py-4">
-                    <p className="text-[11px] font-bold uppercase tracking-[0.14em] sm:tracking-[0.22em] text-slate-500">Pages</p>
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-4">
+                    <p className="text-xs font-semibold text-slate-500">Pages</p>
                     <p className="mt-2 text-2xl font-semibold sm:mt-3 sm:text-3xl text-slate-950">{summary.pages}</p>
-                    <p className="mt-1 text-sm text-slate-500">Pages in view</p>
+                    <p className="mt-1 text-sm text-slate-500">On this screen</p>
                 </div>
-                <div className="rounded-[24px] border border-slate-200 bg-slate-50/80 px-4 py-4">
-                    <p className="text-[11px] font-bold uppercase tracking-[0.14em] sm:tracking-[0.22em] text-slate-500">Questions extracted</p>
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-4">
+                    <p className="text-xs font-semibold text-slate-500">Questions extracted</p>
                     <p className="mt-2 text-2xl font-semibold sm:mt-3 sm:text-3xl text-slate-950">{summary.questions}</p>
-                    <p className="mt-1 text-sm text-slate-500">Questions in view</p>
+                    <p className="mt-1 text-sm text-slate-500">On this screen</p>
                 </div>
-                <div className="rounded-[24px] border border-slate-200 bg-emerald-50/70 px-4 py-4">
-                    <p className="text-[11px] font-bold uppercase tracking-[0.14em] sm:tracking-[0.22em] text-emerald-700">Ready</p>
+                <div className="rounded-2xl border border-slate-200 bg-emerald-50/70 px-4 py-4">
+                    <p className="text-xs font-semibold text-emerald-700">Ready</p>
                     <p className="mt-2 text-2xl font-semibold sm:mt-3 sm:text-3xl text-slate-950">{summary.ready}</p>
-                    <p className="mt-1 text-sm text-slate-500">Fully extracted workspaces</p>
+                    <p className="mt-1 text-sm text-slate-500">All questions read</p>
                 </div>
-                <div className="rounded-[24px] border border-slate-200 bg-amber-50/80 px-4 py-4">
-                    <p className="text-[11px] font-bold uppercase tracking-[0.14em] sm:tracking-[0.22em] text-amber-700">Need attention</p>
+                <div className="rounded-2xl border border-slate-200 bg-amber-50/80 px-4 py-4">
+                    <p className="text-xs font-semibold text-amber-700">Not finished</p>
                     <p className="mt-2 text-2xl font-semibold sm:mt-3 sm:text-3xl text-slate-950">{summary.partial + summary.notExtracted}</p>
-                    <p className="mt-1 text-sm text-slate-500">Partial or not extracted yet</p>
+                    <p className="mt-1 text-sm text-slate-500">Some pages still to read</p>
                 </div>
             </div>
 
-            <div className="mt-5 flex flex-col gap-3 rounded-[24px] border border-slate-200 bg-slate-50/70 px-4 py-4 xl:flex-row xl:items-center xl:justify-between">
+            <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 px-4 py-4 xl:flex-row xl:items-center xl:justify-between">
                 <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600">
                         Page {pagination.page}/{Math.max(pagination.totalPages, 1)}
                     </span>
                     <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600">
-                        {loading ? "Loading..." : `${workspaces.length} workspace(s) on this page`}
+                        {loading ? "Loading..." : `${plural(workspaces.length, "workspace")}`}
                     </span>
                     {viewMode === "calendar"
                         ? monthOptions.map((monthKey) => (
@@ -483,7 +481,7 @@ export function ExtractorWorkspaceHistory({
                     {Array.from({ length: 6 }).map((_, index) => (
                         <div
                             key={`workspace-skeleton-${index}`}
-                            className="rounded-[24px] border border-slate-200 bg-slate-50/80 px-4 py-4"
+                            className="rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-4"
                         >
                             <div className="skeleton skeleton-text h-4 w-40" />
                             <div className="mt-3 skeleton skeleton-text h-3 w-52" />
@@ -496,8 +494,8 @@ export function ExtractorWorkspaceHistory({
                     ))}
                 </div>
             ) : workspaces.length === 0 ? (
-                <div className="mt-5 rounded-[24px] border border-dashed border-slate-300 bg-slate-50/80 px-4 py-6 text-sm text-slate-500">
-                    No saved workspaces yet. Upload a PDF and save to start building history.
+                <div className="mt-5 rounded-2xl border border-dashed border-slate-300 bg-slate-50/80 px-4 py-6 text-sm text-slate-500">
+                    No saved papers yet. Upload a PDF to make your first one.
                 </div>
             ) : viewMode === "cards" ? (
                 <div className="mt-5 grid grid-cols-1 gap-3 xl:grid-cols-3">
@@ -505,14 +503,14 @@ export function ExtractorWorkspaceHistory({
                         const isCurrent = workspace.id === currentDocumentId;
                         const isOpening = openingWorkspaceId === workspace.id;
                         const workspaceLabel =
-                            WORKSPACE_TYPE_LABELS[workspace.workspaceType || "PDF_TO_PDF"] || "Saved Workspace";
+                            WORKSPACE_TYPE_LABELS[workspace.workspaceType || "PDF_TO_PDF"] || "Saved paper";
                         const stats = workspace.workspaceStats;
                         const status = getWorkspaceStatus(workspace);
 
                         return (
                             <article
                                 key={workspace.id}
-                                className={`rounded-[24px] border px-4 py-4 transition ${
+                                className={`rounded-2xl border px-4 py-4 transition ${
                                     isCurrent
                                         ? "border-marigold-200 bg-marigold-50/65 shadow-[0_12px_30px_-24px_rgba(79,70,229,0.55)]"
                                         : "border-slate-200 bg-slate-50/85 hover:border-slate-300"
@@ -527,15 +525,15 @@ export function ExtractorWorkspaceHistory({
                                             ) : null}
                                             {isCurrent ? (
                                                 <span className="status-badge bg-marigold-100 text-marigold-700">
-                                                    {isLoadingCurrentDocument ? "Loading current" : "Loaded now"}
+                                                    {isLoadingCurrentDocument ? "Loading current" : "Open now"}
                                                 </span>
                                             ) : null}
                                         </div>
                                         <h3 className="mt-3 line-clamp-2 text-base font-bold text-slate-900">
-                                            {workspace.title || "Untitled Workspace"}
+                                            {workspace.title || "Untitled paper"}
                                         </h3>
                                         <p className="mt-1 text-xs text-slate-500">
-                                            {workspace.subject || "No subject"} {workspace.date ? `• ${workspace.date}` : ""}
+                                            {workspace.subject || "No subject"} {workspace.date ? `· ${formatDay(workspace.date)}` : ""}
                                         </p>
                                         <p className="mt-2 text-xs text-slate-500">
                                             Updated {formatDateTime(workspace.updatedAt)}
@@ -567,7 +565,7 @@ export function ExtractorWorkspaceHistory({
                                     </button>
                                 </div>
 
-                                <div className={`mt-4 rounded-[20px] border px-3 py-3 ${status.tone}`}>
+                                <div className={`mt-4 rounded-2xl border px-3 py-3 ${status.tone}`}>
                                     <p className="text-sm font-semibold">{status.label}</p>
                                     <p className="mt-1 text-xs opacity-80">{status.helper}</p>
                                 </div>
@@ -584,8 +582,8 @@ export function ExtractorWorkspaceHistory({
                 </div>
             ) : (
                 <div className="mt-5 grid gap-4 xl:grid-cols-[1.15fr_0.85fr]">
-                    <div className="rounded-[26px] border border-slate-200 bg-slate-50/85 p-4">
-                        <div className="grid grid-cols-7 gap-2 text-center text-[11px] font-bold uppercase tracking-[0.2em] text-slate-500">
+                    <div className="rounded-2xl border border-slate-200 bg-slate-50/85 p-4">
+                        <div className="grid grid-cols-7 gap-2 text-center text-xs font-semibold text-slate-500">
                             {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((label) => (
                                 <div key={label} className="py-2">
                                     {label}
@@ -600,7 +598,7 @@ export function ExtractorWorkspaceHistory({
                                 return (
                                     <div
                                         key={key}
-                                        className={`min-h-[120px] rounded-[20px] border p-2 ${
+                                        className={`min-h-[120px] rounded-2xl border p-2 ${
                                             isInMonth
                                                 ? "border-slate-200 bg-white"
                                                 : "border-slate-100 bg-slate-100/60 text-slate-400"
@@ -609,7 +607,7 @@ export function ExtractorWorkspaceHistory({
                                         <div className="flex items-center justify-between">
                                             <span className="text-xs font-bold">{cellDate.getDate()}</span>
                                             {items.length ? (
-                                                <span className="rounded-full bg-marigold-100 px-2 py-0.5 text-[10px] font-bold text-marigold-700">
+                                                <span className="rounded-full bg-marigold-100 px-2 py-0.5 text-[11px] font-bold text-marigold-700">
                                                     {items.length}
                                                 </span>
                                             ) : null}
@@ -620,14 +618,14 @@ export function ExtractorWorkspaceHistory({
                                                     key={workspace.id}
                                                     type="button"
                                                     onClick={() => openWorkspace(workspace.id)}
-                                                    className="block w-full rounded-xl border border-slate-200 bg-slate-50 px-2 py-1.5 text-left text-[11px] font-semibold text-slate-700 hover:border-marigold-200 hover:bg-marigold-50"
+                                                    className="block w-full rounded-xl border border-slate-200 bg-slate-50 px-2 py-1.5 text-left text-xs font-semibold text-slate-700 hover:border-marigold-200 hover:bg-marigold-50"
                                                 >
-                                                    <span className="line-clamp-2">{workspace.title || "Untitled Workspace"}</span>
+                                                    <span className="line-clamp-2">{workspace.title || "Untitled paper"}</span>
                                                 </button>
                                             ))}
                                             {items.length > 2 ? (
-                                                <div className="rounded-xl bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-500">
-                                                    +{items.length - 2} more workspace(s)
+                                                <div className="rounded-xl bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-500">
+                                                    +{items.length - 2} more
                                                 </div>
                                             ) : null}
                                         </div>
@@ -637,10 +635,10 @@ export function ExtractorWorkspaceHistory({
                         </div>
                     </div>
 
-                    <div className="rounded-[26px] border border-slate-200 bg-white p-4">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-4">
                         <div className="flex items-center justify-between gap-3">
                             <div>
-                                <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-slate-500">
+                                <p className="text-xs font-semibold text-slate-500">
                                     Month agenda
                                 </p>
                                 <h3 className="mt-1 text-lg font-bold text-slate-900">
@@ -657,15 +655,15 @@ export function ExtractorWorkspaceHistory({
                                     return (
                                         <div
                                             key={workspace.id}
-                                            className="rounded-[20px] border border-slate-200 bg-slate-50/80 px-3 py-3"
+                                            className="rounded-2xl border border-slate-200 bg-slate-50/80 px-3 py-3"
                                         >
                                             <div className="flex items-start justify-between gap-3">
                                                 <div className="min-w-0">
-                                                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">
+                                                    <p className="text-xs font-semibold text-slate-500">
                                                         {formatDayLabel(workspace.updatedAt)}
                                                     </p>
                                                     <h4 className="mt-1 line-clamp-2 text-sm font-semibold text-slate-900">
-                                                        {workspace.title || "Untitled Workspace"}
+                                                        {workspace.title || "Untitled paper"}
                                                     </h4>
                                                     <p className="mt-1 text-xs text-slate-500">{status.label}</p>
                                                 </div>
@@ -686,7 +684,7 @@ export function ExtractorWorkspaceHistory({
                                     );
                                 })
                             ) : (
-                                <div className="rounded-[22px] border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-sm text-slate-500">
+                                <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-sm text-slate-500">
                                     No entries for this month.
                                 </div>
                             )}

@@ -39,8 +39,8 @@ type AppRequestRecord = {
 
 const STATUS_META: Record<AppRequestStatus, { label: string; className: string; icon: typeof Clock3 }> = {
     REQUESTED: { label: "Requested", className: "border-parchment-line bg-parchment-deep text-marigold", icon: Clock3 },
-    IN_PROGRESS: { label: "In progress", className: "border-marigold/30 bg-[#f6e8c8] text-[#a66f16]", icon: Hammer },
-    DELIVERED: { label: "Ready to download", className: "border-marigold/30 bg-[#f6e8c8] text-[#a66f16]", icon: Download },
+    IN_PROGRESS: { label: "In progress", className: "border-marigold/30 bg-marigold-100 text-marigold-700", icon: Hammer },
+    DELIVERED: { label: "Ready to download", className: "border-marigold/30 bg-marigold-100 text-marigold-700", icon: Download },
     CONNECTED: { label: "Connected", className: "border-emerald-200 bg-emerald-50 text-emerald-700", icon: CheckCircle2 },
     REJECTED: { label: "Not available", className: "border-seal/25 bg-[#f5e6e2] text-seal", icon: XCircle },
 };
@@ -49,7 +49,7 @@ function StatusBadge({ status }: { status: AppRequestStatus }) {
     const meta = STATUS_META[status];
     const Icon = meta.icon;
     return (
-        <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold ${meta.className}`}>
+        <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold ${meta.className}`}>
             <Icon className="h-3.5 w-3.5" /> {meta.label}
         </span>
     );
@@ -345,31 +345,24 @@ export default function OrganizationWorkspacesPage() {
         <div className="page-container page-container-wide">
             <header className="page-header">
                 <div>
-                    <p className="eyebrow">Custom builds</p>
                     <h1>Apps & Website</h1>
                     <p>
-                        Mobile apps and a public website built around your institute&apos;s own data and branding —
-                        request one here and track it through to delivery. Everyday software tools live in{" "}
-                        <Link href="/content-studio" className="font-semibold text-marigold underline underline-offset-2">
-                            Command Center
-                        </Link>
-                        .
+                        Get a mobile app or a public website made for your institute. Ask here and follow it until it is ready.
                     </p>
                 </div>
             </header>
 
-            <section className="mb-6 overflow-hidden rounded-[24px] border border-slate-800 bg-slate-950 p-5 text-white shadow-[0_28px_80px_-52px_rgba(15,23,42,.9)] md:p-6">
+            <section className="mb-6 overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 p-5 text-white shadow-[0_28px_80px_-52px_rgba(15,23,42,.9)] md:p-6">
                 <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
                     <div className="flex items-start gap-4">
                         <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-marigold-500 text-slate-950">
                             <Braces className="h-5 w-5" />
                         </span>
                         <div>
-                            <p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-marigold-300">Now self-serve</p>
-                            <h2 className="mt-1 text-xl font-black text-white">Build it live with AI</h2>
+                            <p className="text-[11px] font-semibold text-marigold-300">Make it yourself</p>
+                            <h2 className="mt-1 text-xl font-black text-white">Build a small app with AI</h2>
                             <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-300">
-                                Create your own app or internal tool, connect Gemini, OpenAI, Anthropic or any REST API,
-                                and sync approved Nexora data without waiting for a separate delivery.
+                                Describe what you need, like an enquiry desk or a fee counter, and see it take shape on the screen.
                             </p>
                         </div>
                     </div>
@@ -393,10 +386,10 @@ export default function OrganizationWorkspacesPage() {
                         </span>
                         <div>
                             <p className="text-sm font-bold text-ink">
-                                {connectedCount} of {CUSTOM_BUILD_TOOLS.length} connected
+                                {connectedCount} of {CUSTOM_BUILD_TOOLS.length} ready to use
                             </p>
                             <p className="text-xs text-ink-soft">
-                                Each build is generated from your institute profile — name, branding, and the data already in Nexora.
+                                Each one uses your institute&apos;s name, logo and the records already in Nexora.
                             </p>
                         </div>
                     </section>
@@ -417,17 +410,14 @@ export default function OrganizationWorkspacesPage() {
                                         <span className="grid h-11 w-11 place-items-center rounded-xl border border-parchment-line bg-white text-ink">
                                             <AppIcon appId={tool.id} className="h-5 w-5" />
                                         </span>
-                                        <span className="rounded-full border border-parchment-line bg-white px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-ink-soft">
-                                            Custom app
-                                        </span>
                                     </div>
                                     <h3 className="mt-4 text-base font-bold text-ink">{tool.label}</h3>
                                     <p className="mt-1.5 flex-1 text-sm leading-6 text-ink-soft">{tool.description}</p>
 
                                     <div className="mt-4">
                                         {status ? <StatusBadge status={status} /> : (
-                                            <span className="text-xs font-semibold text-marigold">
-                                                {isOrgAdmin ? "Tap to request" : "Not requested yet"}
+                                            <span className="text-sm font-semibold text-marigold-700">
+                                                {isOrgAdmin ? "Ask for this" : "Not requested yet"}
                                             </span>
                                         )}
                                     </div>

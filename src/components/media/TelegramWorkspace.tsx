@@ -11,6 +11,8 @@ import {
 import { useSession } from "next-auth/react";
 import toast from "react-hot-toast";
 import {
+    ArrowUpRight,
+    ArrowDownLeft,
     Bot,
     Calendar,
     CheckCircle2,
@@ -39,6 +41,7 @@ import {
     type OrganizationAsset,
 } from "@/components/media/OrganizationAssetPicker";
 import { fetchUploadWithRetry } from "@/lib/client-upload";
+import { humanize } from "@/lib/utils";
 
 /* ─────────────────────────────── Types ─────────────────────────────────── */
 
@@ -386,7 +389,7 @@ export function TelegramWorkspace() {
         const userActivity = userActivityPreview.map((a) => ({
             id: a.id, direction: a.direction, method: a.method, status: a.status,
             updateType: undefined, targetChatId: a.targetPeer, targetLabel: a.targetLabel,
-            authorName: "User relay", authorUsername: undefined,
+            authorName: "Personal account", authorUsername: undefined,
             textBody: a.textBody, mediaUrl: a.mediaUrl, createdAt: a.createdAt, _src: "user" as const,
         }));
         return [...botActivity, ...userActivity].sort(
@@ -504,11 +507,11 @@ export function TelegramWorkspace() {
                 body: JSON.stringify({ chatId: targetInput.trim(), title: targetTitle.trim(), isPinned: true }),
             });
             const data = await response.json().catch(() => ({}));
-            if (!response.ok) throw new Error(data.error || "Failed to save target.");
-            toast.success("Target pinned.");
+            if (!response.ok) throw new Error(data.error || "The chat could not be saved.");
+            toast.success("Chat saved.");
             await loadWorkspace(true);
         } catch (error) {
-            toast.error(error instanceof Error ? error.message : "Failed to save target.");
+            toast.error(error instanceof Error ? error.message : "The chat could not be saved.");
         } finally {
             setSavingTarget(false);
         }
@@ -519,11 +522,11 @@ export function TelegramWorkspace() {
         try {
             const response = await fetch(`/api/telegram/targets/${targetId}`, { method: "DELETE" });
             const data = await response.json().catch(() => ({}));
-            if (!response.ok) throw new Error(data.error || "Failed to remove target.");
-            toast.success("Target removed.");
+            if (!response.ok) throw new Error(data.error || "The chat could not be removed.");
+            toast.success("Chat removed.");
             await loadWorkspace(true);
         } catch (error) {
-            toast.error(error instanceof Error ? error.message : "Failed to remove target.");
+            toast.error(error instanceof Error ? error.message : "The chat could not be removed.");
         } finally {
             setRemovingTargetId(null);
         }
@@ -541,7 +544,7 @@ export function TelegramWorkspace() {
                 }),
             });
             const data = await response.json().catch(() => ({}));
-            if (!response.ok) throw new Error(data.error || "Failed to send payload.");
+            if (!response.ok) throw new Error(data.error || "The message could not be sent.");
             const result = data.result as { sentCount: number; failedCount: number };
             toast.success(
                 result.failedCount
@@ -554,7 +557,7 @@ export function TelegramWorkspace() {
             setCaption("");
             await loadWorkspace(true);
         } catch (error) {
-            toast.error(error instanceof Error ? error.message : "Failed to send payload.");
+            toast.error(error instanceof Error ? error.message : "The message could not be sent.");
         } finally {
             setSending(false);
         }
@@ -634,11 +637,11 @@ export function TelegramWorkspace() {
     /* ─── Early returns ─── */
     if (!hasAccess) {
         return (
-            <div className="rounded-[34px] border border-sky-100/80 bg-white p-8 shadow-[0_32px_90px_-54px_rgba(15,23,42,0.45)]">
+            <div className="rounded-2xl border border-sky-100/80 bg-white p-8 shadow-[0_32px_90px_-54px_rgba(15,23,42,0.45)]">
                 <EmptyState
                     icon={Send}
-                    title="Telegram Workspace Access Required"
-                    description="Ask an admin to enable media-studio access to use Telegram publishing tools."
+                    title="You don't have Telegram yet"
+                    description="Ask your institute admin to switch it on for you."
                     size="lg"
                 />
             </div>
@@ -647,10 +650,10 @@ export function TelegramWorkspace() {
 
     if (loading && !dashboard) {
         return (
-            <div className="flex h-[75vh] min-h-[560px] animate-pulse flex-col overflow-hidden rounded-[32px] border border-slate-200 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
+            <div className="flex h-[75vh] min-h-[560px] animate-pulse flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
                 <div className="h-14 border-b border-slate-100 bg-slate-50" />
                 <div className="flex flex-1">
-                    <div className="w-64 border-r border-slate-100 bg-[#f0f2f5]" />
+                    <div className="w-64 border-r border-slate-100 bg-slate-50" />
                     <div className="flex-1 bg-white" />
                     <div className="w-80 border-l border-slate-100 bg-slate-50" />
                 </div>
@@ -661,22 +664,22 @@ export function TelegramWorkspace() {
     if (!loading && dashboard !== null && !dashboard.connected) {
         return (
             <div className="flex min-h-[520px] items-center justify-center py-10">
-                <div className="w-full max-w-[460px] rounded-[34px] border border-sky-100 bg-white p-8 shadow-[0_40px_100px_-40px_rgba(15,23,42,0.18)]">
+                <div className="w-full max-w-[460px] rounded-2xl border border-sky-100 bg-white p-8 shadow-[0_40px_100px_-40px_rgba(15,23,42,0.18)]">
                     <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-sky-100 bg-sky-50">
                         <Bot className="h-6 w-6 text-sky-600" />
                     </div>
                     <h2 className="mt-5 text-2xl font-semibold tracking-tight text-slate-950">
-                        Connect Telegram Bot
+                        Connect a Telegram bot
                     </h2>
                     <p className="mt-2 text-sm leading-6 text-slate-500">
-                        Paste your BotFather token to link a Telegram bot and start sending to channels and groups.
+                        Make a bot with @BotFather in Telegram, then paste the token it gives you here.
                     </p>
                     <ul className="mt-5 space-y-2">
                         {[
                             "Send messages to channels, groups, and chats",
-                            "Pin frequently-used targets for fast sends",
-                            "Broadcast images and videos from Media Studio",
-                            "Schedule automated sends to multiple targets",
+                            "Keep the groups you use most at hand",
+                            "Send images and videos you made in Media Studio",
+                            "Schedule a message for several groups",
                         ].map((benefit) => (
                             <li key={benefit} className="flex items-center gap-2.5 text-sm text-slate-700">
                                 <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
@@ -686,7 +689,7 @@ export function TelegramWorkspace() {
                     </ul>
                     <div className="mt-6 space-y-3">
                         <label className="block">
-                            <span className="mb-1.5 block text-sm font-semibold text-slate-700">BotFather token</span>
+                            <span className="mb-1.5 block text-sm font-semibold text-slate-700">Bot token</span>
                             <input
                                 type="password"
                                 value={botToken}
@@ -712,7 +715,7 @@ export function TelegramWorkspace() {
                                     disabled={connecting}
                                     className="btn btn-secondary"
                                 >
-                                    Use server token
+                                    Use Nexora&apos;s bot
                                 </button>
                             ) : null}
                         </div>
@@ -727,7 +730,7 @@ export function TelegramWorkspace() {
 
     /* ─── Main 3-panel layout (connected) ─── */
     return (
-        <div className="flex h-[75vh] min-h-[560px] flex-col overflow-hidden rounded-[32px] border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
+        <div className="flex flex-col overflow-hidden xl:h-[calc(100dvh-196px)] xl:min-h-[600px] rounded-2xl border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
 
             {/* ── Top Header Bar ── */}
             <div className="flex flex-shrink-0 items-center gap-4 border-b border-slate-100 bg-white px-5 py-3">
@@ -742,9 +745,9 @@ export function TelegramWorkspace() {
                         <p className="truncate text-sm font-semibold text-slate-900">
                             {dashboard?.bot?.username ? `@${dashboard.bot.username}` : dashboard?.bot?.firstName || "Telegram Bot"}
                         </p>
-                        <p className="text-[11px] text-slate-500 leading-none mt-0.5">
-                            {dashboard?.webhook?.canPoll ? "Polling active" : "Webhook active"} ·{" "}
-                            {dashboard?.analytics.savedTargets || 0} targets
+                        <p className="text-xs text-slate-500 leading-none mt-0.5">
+                            {dashboard?.webhook?.canPoll ? "Connected" : "Connected"} ·{" "}
+                            {dashboard?.analytics.savedTargets || 0} saved chats
                         </p>
                     </div>
                 </div>
@@ -753,7 +756,7 @@ export function TelegramWorkspace() {
                     <div className="flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5">
                         <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                         <span className="text-xs font-semibold text-emerald-700">
-                            {userConnection.displayName || userConnection.username || "User linked"}
+                            {userConnection.displayName || userConnection.username || "Personal account linked"}
                         </span>
                     </div>
                 )}
@@ -781,10 +784,10 @@ export function TelegramWorkspace() {
             </div>
 
             {/* ── 3-Column Body ── */}
-            <div className="flex flex-1 overflow-hidden">
+            <div className="flex flex-1 flex-col xl:flex-row xl:overflow-hidden">
 
                 {/* ── LEFT PANEL: Chats / Targets / Schedule ── */}
-                <div className="flex w-[240px] shrink-0 flex-col border-r border-slate-100 bg-[#f4f6f8]">
+                <div className="order-3 flex w-full shrink-0 flex-col border-t xl:order-none xl:w-[250px] xl:border-r xl:border-t-0 border-slate-100 bg-slate-50">
                     {/* Tab bar */}
                     <div className="flex shrink-0 border-b border-slate-200/60">
                         {(["chats", "targets", "schedule"] as LeftTab[]).map((tab) => (
@@ -792,12 +795,12 @@ export function TelegramWorkspace() {
                                 key={tab}
                                 type="button"
                                 onClick={() => setLeftTab(tab)}
-                                className={`flex-1 py-2.5 text-[11px] font-semibold capitalize transition ${leftTab === tab
+                                className={`flex-1 py-2.5 text-xs font-semibold capitalize transition ${leftTab === tab
                                     ? "border-b-2 border-sky-500 text-sky-700 bg-white"
                                     : "text-slate-500 hover:text-slate-700"
                                     }`}
                             >
-                                {tab}
+                                {tab === "targets" ? "Saved" : tab}
                             </button>
                         ))}
                     </div>
@@ -813,17 +816,17 @@ export function TelegramWorkspace() {
                                         onClick={() => appendTarget(dialog.username || dialog.peerRef)}
                                         className="w-full flex items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition hover:bg-white hover:shadow-sm"
                                     >
-                                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-200 text-sky-700 text-sm font-bold uppercase">
+                                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-200 text-sky-700 text-sm font-semibold ">
                                             {(dialog.title || "?")[0]}
                                         </div>
                                         <div className="min-w-0 flex-1">
                                             <p className="truncate text-[13px] font-semibold text-slate-900">{dialog.title}</p>
-                                            <p className="truncate text-[11px] text-slate-500">
-                                                {dialog.type} · {formatRelative(dialog.lastMessageAt)}
+                                            <p className="truncate text-xs text-slate-500">
+                                                {humanize(dialog.type)} · {formatRelative(dialog.lastMessageAt)}
                                             </p>
                                         </div>
                                         {dialog.unreadCount ? (
-                                            <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-sky-500 px-1.5 text-[10px] font-bold text-white">
+                                            <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-sky-500 px-1.5 text-[11px] font-bold text-white">
                                                 {dialog.unreadCount}
                                             </span>
                                         ) : null}
@@ -831,7 +834,7 @@ export function TelegramWorkspace() {
                                 )) : (
                                     <div className="p-4 text-center">
                                         <UserRound className="mx-auto h-8 w-8 text-slate-300" />
-                                        <p className="mt-2 text-xs text-slate-500">No dialogs yet. Connect a user account to see chats.</p>
+                                        <p className="mt-2 text-xs text-slate-500">No chats yet. Connect your own Telegram account to see them.</p>
                                     </div>
                                 )}
                             </div>
@@ -844,16 +847,16 @@ export function TelegramWorkspace() {
                                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                                 <img src={userConnection.qrCodeDataUrl} alt="QR" className="h-28 w-28 mx-auto rounded-lg object-cover" />
                                             </div>
-                                            <p className="text-[11px] text-center text-slate-500">Scan in Telegram app</p>
+                                            <p className="text-xs text-center text-slate-500">Scan in Telegram app</p>
                                             <button type="button" onClick={handleStartUserConnection} disabled={startingUserConnection}
-                                                className="w-full rounded-xl border border-slate-200 bg-white py-1.5 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-50">
+                                                className="w-full rounded-xl border border-slate-200 bg-white py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50">
                                                 {startingUserConnection ? "Refreshing…" : "Refresh QR"}
                                             </button>
                                         </div>
                                     ) : userConnection.status === "awaiting_password" ? (
                                         <div className="space-y-2">
                                             <input type="password" value={userPassword} onChange={(e) => setUserPassword(e.target.value)}
-                                                placeholder="2FA password" className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-sky-300" />
+                                                placeholder="Telegram password" className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-sky-300" />
                                             <button type="button" onClick={handleSubmitUserPassword} disabled={submittingUserPassword || !userPassword.trim()}
                                                 className="btn btn-primary w-full text-xs py-1.5">
                                                 {submittingUserPassword ? <Loader2 className="h-3 w-3 animate-spin" /> : <KeyRound className="h-3 w-3" />}
@@ -862,7 +865,7 @@ export function TelegramWorkspace() {
                                         </div>
                                     ) : (
                                         <button type="button" onClick={handleStartUserConnection} disabled={startingUserConnection}
-                                            className="w-full flex items-center justify-center gap-2 rounded-xl border border-sky-200 bg-sky-50 py-2 text-[11px] font-semibold text-sky-700 transition hover:bg-sky-100">
+                                            className="w-full flex items-center justify-center gap-2 rounded-xl border border-sky-200 bg-sky-50 py-2 text-xs font-semibold text-sky-700 transition hover:bg-sky-100">
                                             <QrCode className="h-3.5 w-3.5" />
                                             {startingUserConnection ? "Starting…" : "Connect via QR"}
                                         </button>
@@ -872,9 +875,9 @@ export function TelegramWorkspace() {
                             {userConnection?.connected && (
                                 <div className="shrink-0 border-t border-slate-200/60 p-3">
                                     <div className="flex items-center justify-between">
-                                        <span className="text-[11px] text-emerald-700 font-semibold">User linked</span>
+                                        <span className="text-xs text-emerald-700 font-semibold">Personal account linked</span>
                                         <button type="button" onClick={handleDisconnectUserConnection} disabled={disconnectingUserConnection}
-                                            className="text-[11px] text-rose-500 hover:text-rose-700 transition">
+                                            className="text-xs text-rose-500 hover:text-rose-700 transition">
                                             Disconnect
                                         </button>
                                     </div>
@@ -896,7 +899,7 @@ export function TelegramWorkspace() {
                                             </div>
                                             <div className="min-w-0">
                                                 <p className="truncate text-[13px] font-semibold text-slate-900">{target.title}</p>
-                                                <p className="truncate text-[11px] text-slate-500">{target.username ? `@${target.username}` : target.chatId}</p>
+                                                <p className="truncate text-xs text-slate-500">{target.username ? `@${target.username}` : target.chatId}</p>
                                             </div>
                                         </button>
                                         <button type="button" onClick={() => void handleRemoveTarget(target.id)} disabled={removingTargetId === target.id}
@@ -907,7 +910,7 @@ export function TelegramWorkspace() {
                                 )) : (
                                     <div className="p-4 text-center">
                                         <Pin className="mx-auto h-8 w-8 text-slate-300" />
-                                        <p className="mt-2 text-xs text-slate-500">No pinned targets yet.</p>
+                                        <p className="mt-2 text-xs text-slate-500">No saved chats yet.</p>
                                     </div>
                                 )}
                             </div>
@@ -916,9 +919,9 @@ export function TelegramWorkspace() {
                                 <input value={targetTitle} onChange={(e) => setTargetTitle(e.target.value)}
                                     placeholder="Label (optional)" className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-sky-300" />
                                 <button type="button" onClick={handleSaveTarget} disabled={savingTarget || !dashboard?.connected || !targetInput.trim()}
-                                    className="w-full flex items-center justify-center gap-2 rounded-xl bg-sky-500 py-2 text-[11px] font-semibold text-white transition hover:bg-sky-600 disabled:opacity-50">
+                                    className="w-full flex items-center justify-center gap-2 rounded-xl bg-sky-500 py-2 text-xs font-semibold text-white transition hover:bg-sky-600 disabled:opacity-50">
                                     {savingTarget ? <Loader2 className="h-3 w-3 animate-spin" /> : <Pin className="h-3 w-3" />}
-                                    Pin targets from compose
+                                    Save the chats you typed
                                 </button>
                             </div>
                         </div>
@@ -929,9 +932,9 @@ export function TelegramWorkspace() {
                         <div className="flex flex-1 flex-col overflow-hidden">
                             <div className="shrink-0 p-3">
                                 <button type="button" onClick={() => setShowScheduleForm((s) => !s)}
-                                    className="w-full flex items-center justify-center gap-2 rounded-xl border border-sky-200 bg-sky-50 py-2 text-[11px] font-semibold text-sky-700 transition hover:bg-sky-100">
+                                    className="w-full flex items-center justify-center gap-2 rounded-xl border border-sky-200 bg-sky-50 py-2 text-xs font-semibold text-sky-700 transition hover:bg-sky-100">
                                     <Plus className="h-3.5 w-3.5" />
-                                    New Scheduled Send
+                                    Schedule a message
                                 </button>
                             </div>
                             {showScheduleForm && (
@@ -947,7 +950,7 @@ export function TelegramWorkspace() {
                                     <div className="flex gap-2">
                                         {(["text", "photo", "video"] as const).map((t) => (
                                             <button key={t} type="button" onClick={() => setScheduleType(t)}
-                                                className={`flex-1 rounded-xl py-1.5 text-[11px] font-semibold capitalize transition ${scheduleType === t ? "bg-sky-500 text-white" : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
+                                                className={`flex-1 rounded-xl py-1.5 text-xs font-semibold capitalize transition ${scheduleType === t ? "bg-sky-500 text-white" : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
                                                 {t}
                                             </button>
                                         ))}
@@ -955,7 +958,7 @@ export function TelegramWorkspace() {
                                     <div className="flex gap-2">
                                         <button type="button" onClick={handleCreateSchedule}
                                             disabled={schedulingNew || !scheduleTargets.trim() || !scheduleContent.trim() || !scheduleAt}
-                                            className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-sky-500 py-2 text-[11px] font-semibold text-white transition hover:bg-sky-600 disabled:opacity-50">
+                                            className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-sky-500 py-2 text-xs font-semibold text-white transition hover:bg-sky-600 disabled:opacity-50">
                                             {schedulingNew ? <Loader2 className="h-3 w-3 animate-spin" /> : <Calendar className="h-3 w-3" />}
                                             Schedule
                                         </button>
@@ -971,14 +974,14 @@ export function TelegramWorkspace() {
                                     <div key={item.id} className="rounded-2xl border border-slate-200 bg-white p-3">
                                         <div className="flex items-start justify-between gap-2">
                                             <p className="text-[12px] font-semibold text-slate-900 line-clamp-2 flex-1">{item.title}</p>
-                                            <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${item.status === "SCHEDULED" ? "bg-amber-100 text-amber-700" : item.status === "PUBLISHED" ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
-                                                {item.status}
+                                            <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize ${item.status === "SCHEDULED" ? "bg-amber-100 text-amber-700" : item.status === "PUBLISHED" ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
+                                                {humanize(item.status)}
                                             </span>
                                         </div>
                                         {item.metadata?.targets && (
-                                            <p className="mt-1 text-[11px] text-slate-500 truncate">→ {item.metadata.targets}</p>
+                                            <p className="mt-1 text-xs text-slate-500 truncate">→ {item.metadata.targets}</p>
                                         )}
-                                        <div className="mt-2 flex items-center gap-1.5 text-[10px] text-slate-400">
+                                        <div className="mt-2 flex items-center gap-1.5 text-[11px] text-slate-400">
                                             <Clock className="h-3 w-3" />
                                             {formatDateTime(item.scheduledFor)}
                                         </div>
@@ -986,7 +989,7 @@ export function TelegramWorkspace() {
                                 )) : (
                                     <div className="pt-2 text-center">
                                         <Clock className="mx-auto h-8 w-8 text-slate-300" />
-                                        <p className="mt-2 text-xs text-slate-500">No scheduled sends yet.</p>
+                                        <p className="mt-2 text-xs text-slate-500">Nothing scheduled yet.</p>
                                     </div>
                                 )}
                             </div>
@@ -995,25 +998,24 @@ export function TelegramWorkspace() {
                 </div>
 
                 {/* ── CENTER PANEL: Activity Stream ── */}
-                <div className="flex flex-1 flex-col overflow-hidden bg-white">
-                    <div className="shrink-0 flex items-center justify-between border-b border-slate-100 px-5 py-3">
+                <div className="order-2 flex flex-1 flex-col overflow-hidden bg-white xl:order-none">
+                    <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3">
                         <div>
-                            <p className="text-sm font-semibold text-slate-900">Activity Stream</p>
-                            <p className="text-[11px] text-slate-500">
-                                {allActivity.length} event{allActivity.length !== 1 ? "s" : ""} ·{" "}
-                                {dashboard?.analytics.inboundToday || 0} in · {dashboard?.analytics.outboundToday || 0} out today
+                            <p className="text-sm font-semibold text-slate-900">Messages</p>
+                            <p className="text-xs text-slate-500">
+                                {allActivity.length} message{allActivity.length !== 1 ? "s" : ""}. Today: {dashboard?.analytics.inboundToday || 0} received, {dashboard?.analytics.outboundToday || 0} sent
                             </p>
                         </div>
                         {/* Connection mode toggle */}
                         <div className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-1">
                             <button type="button" onClick={() => setConnectionMode("bot")}
-                                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-semibold transition ${connectionMode === "bot" ? "bg-sky-500 text-white shadow-sm" : "text-slate-500 hover:text-slate-700"}`}>
+                                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${connectionMode === "bot" ? "bg-sky-500 text-white shadow-sm" : "text-slate-500 hover:text-slate-700"}`}>
                                 <Bot className="h-3.5 w-3.5" /> Bot
                             </button>
                             <button type="button" onClick={() => setConnectionMode("user")}
                                 disabled={!userConnection?.connected}
-                                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-semibold transition disabled:opacity-40 ${connectionMode === "user" ? "bg-emerald-500 text-white shadow-sm" : "text-slate-500 hover:text-slate-700"}`}>
-                                <UserRound className="h-3.5 w-3.5" /> User
+                                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition disabled:opacity-40 ${connectionMode === "user" ? "bg-emerald-500 text-white shadow-sm" : "text-slate-500 hover:text-slate-700"}`}>
+                                <UserRound className="h-3.5 w-3.5" /> Personal
                             </button>
                         </div>
                     </div>
@@ -1025,23 +1027,23 @@ export function TelegramWorkspace() {
                             return (
                                 <div key={item.id}
                                     className={`flex gap-3 ${isInbound ? "flex-row" : "flex-row-reverse"}`}>
-                                    <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white text-[10px] font-bold ${isInbound ? "bg-sky-400" : isFailed ? "bg-rose-400" : "bg-slate-700"}`}>
-                                        {isInbound ? "IN" : "OUT"}
+                                    <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white text-[11px] font-bold ${isInbound ? "bg-sky-400" : isFailed ? "bg-rose-400" : "bg-slate-700"}`}>
+                                        {isInbound ? <ArrowDownLeft className="h-3.5 w-3.5" aria-label="Received" /> : <ArrowUpRight className="h-3.5 w-3.5" aria-label="Sent" />}
                                     </div>
                                     <div className={`max-w-[70%] rounded-[18px] px-4 py-3 ${isInbound
-                                        ? "rounded-tl-[4px] bg-[#f0f2f5]"
+                                        ? "rounded-tl-[4px] bg-slate-50"
                                         : isFailed
                                             ? "rounded-tr-[4px] bg-rose-50 border border-rose-200"
                                             : "rounded-tr-[4px] bg-sky-500 text-white"
                                         }`}>
                                         <p className={`text-sm leading-relaxed ${isInbound ? "text-slate-800" : isFailed ? "text-rose-800" : "text-white"}`}>
-                                            {item.textBody || (item.mediaUrl ? "📎 Media" : "—")}
+                                            {item.textBody || (item.mediaUrl ? "Media" : "—")}
                                         </p>
-                                        <div className={`mt-1.5 flex items-center gap-2 text-[10px] ${isInbound ? "text-slate-500" : isFailed ? "text-rose-500" : "text-sky-100"}`}>
+                                        <div className={`mt-1.5 flex items-center gap-2 text-[11px] ${isInbound ? "text-slate-500" : isFailed ? "text-rose-500" : "text-sky-100"}`}>
                                             <span>{item.targetLabel || item.targetChatId}</span>
                                             <span>·</span>
                                             <span>{formatRelative(item.createdAt)}</span>
-                                            {isFailed && <span className="font-semibold">· FAILED</span>}
+                                            {isFailed && <span className="font-semibold">· Not sent</span>}
                                         </div>
                                     </div>
                                 </div>
@@ -1071,16 +1073,16 @@ export function TelegramWorkspace() {
                 </div>
 
                 {/* ── RIGHT PANEL: Compose / Docs / Media ── */}
-                <div className="flex w-[300px] shrink-0 flex-col border-l border-slate-100 bg-[#f9fafb]">
+                <div className="order-1 flex w-full shrink-0 flex-col border-b xl:order-none xl:w-[320px] xl:border-b-0 xl:border-l border-slate-100 bg-slate-50">
                     {/* Tab bar */}
                     <div className="flex shrink-0 border-b border-slate-200/60 bg-white">
                         {(["compose", "docs", "media"] as RightTab[]).map((tab) => (
                             <button key={tab} type="button" onClick={() => setRightTab(tab)}
-                                className={`flex-1 py-2.5 text-[11px] font-semibold capitalize transition ${rightTab === tab
+                                className={`flex-1 py-2.5 text-xs font-semibold capitalize transition ${rightTab === tab
                                     ? "border-b-2 border-sky-500 text-sky-700"
                                     : "text-slate-500 hover:text-slate-700"
                                     }`}>
-                                {tab === "compose" ? "Compose" : tab === "docs" ? "Documents" : "Media"}
+                                {tab === "compose" ? "Write" : tab === "docs" ? "Files" : "Media"}
                             </button>
                         ))}
                     </div>
@@ -1090,13 +1092,13 @@ export function TelegramWorkspace() {
                         <div className="flex flex-1 flex-col overflow-hidden">
                             <div className="flex-1 overflow-y-auto p-4 space-y-3">
                                 {/* Send mode pills */}
-                                <div className="flex gap-1.5">
+                                <div className="flex flex-wrap gap-1.5">
                                     {(["text", "photo", "video", "document"] as SendMode[]).map((mode) => (
                                         <button key={mode} type="button" onClick={() => {
                                             setSendMode(mode);
                                             if (mode === "document" && connectionMode === "user") setConnectionMode("bot");
                                         }}
-                                            className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${sendMode === mode ? "bg-sky-500 text-white" : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
+                                            className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition ${sendMode === mode ? "bg-sky-500 text-white" : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}>
                                             {mode === "text" ? <MessageSquare className="h-3 w-3" /> : mode === "photo" ? <ImageIcon className="h-3 w-3" /> : mode === "video" ? <Video className="h-3 w-3" /> : <FileText className="h-3 w-3" />}
                                             {mode.charAt(0).toUpperCase() + mode.slice(1)}
                                         </button>
@@ -1105,7 +1107,7 @@ export function TelegramWorkspace() {
 
                                 {/* Target input */}
                                 <div>
-                                    <label className="mb-1 block text-[11px] font-semibold text-slate-600">Targets</label>
+                                    <label className="mb-1 block text-xs font-semibold text-slate-600">Send to</label>
                                     <textarea
                                         value={targetInput}
                                         onChange={(e) => setTargetInput(e.target.value)}
@@ -1117,13 +1119,13 @@ export function TelegramWorkspace() {
                                     <div className="mt-1.5 flex flex-wrap gap-1">
                                         {targetsPreview.slice(0, 5).map((t) => (
                                             <button key={t.id} type="button" onClick={() => appendTarget(t.username || t.chatId)}
-                                                className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-600 transition hover:border-sky-200 hover:bg-sky-50 hover:text-sky-700">
+                                                className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 transition hover:border-sky-200 hover:bg-sky-50 hover:text-sky-700">
                                                 {t.title}
                                             </button>
                                         ))}
                                         {dialogPreview.slice(0, 4).map((d) => (
                                             <button key={d.id} type="button" onClick={() => appendTarget(d.username || d.peerRef)}
-                                                className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 transition hover:bg-emerald-100">
+                                                className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-100">
                                                 {d.title}
                                             </button>
                                         ))}
@@ -1133,7 +1135,7 @@ export function TelegramWorkspace() {
                                 {/* Message body */}
                                 {sendMode === "text" ? (
                                     <div>
-                                        <label className="mb-1 block text-[11px] font-semibold text-slate-600">Message</label>
+                                        <label className="mb-1 block text-xs font-semibold text-slate-600">Message</label>
                                         <textarea
                                             value={body}
                                             onChange={(e) => setBody(e.target.value)}
@@ -1168,9 +1170,9 @@ export function TelegramWorkspace() {
                                                             ? <ImageIcon className="h-6 w-6 text-sky-500" />
                                                             : <FileText className="h-6 w-6 text-sky-500" />
                                                     }
-                                                    <p className="text-[11px] text-slate-600 break-all line-clamp-2">{mediaUrl.split("/").pop()}</p>
+                                                    <p className="text-xs text-slate-600 break-all line-clamp-2">{mediaUrl.split("/").pop()}</p>
                                                     <button type="button" onClick={() => { setMediaUrl(""); setSelectedAsset(null); }}
-                                                        className="flex items-center gap-1 text-[11px] text-rose-500 hover:text-rose-700">
+                                                        className="flex items-center gap-1 text-xs text-rose-500 hover:text-rose-700">
                                                         <X className="h-3 w-3" /> Remove
                                                     </button>
                                                 </div>
@@ -1178,7 +1180,7 @@ export function TelegramWorkspace() {
                                                 <div className="flex flex-col items-center gap-2">
                                                     <Upload className="h-6 w-6 text-slate-400" />
                                                     <p className="text-xs text-slate-500">Drop image or video here</p>
-                                                    <label className="cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-100">
+                                                    <label className="cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600 transition hover:bg-slate-100">
                                                         <Paperclip className="mr-1 inline h-3 w-3" />
                                                         Select file
                                                         <input type="file" accept="image/*,video/mp4,video/quicktime,video/webm,application/pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx"
@@ -1189,14 +1191,14 @@ export function TelegramWorkspace() {
                                         </div>
                                         {!mediaUrl && (
                                             <div>
-                                                <label className="mb-1 block text-[11px] font-semibold text-slate-600">Or paste URL</label>
+                                                <label className="mb-1 block text-xs font-semibold text-slate-600">Or paste URL</label>
                                                 <input value={mediaUrl} onChange={(e) => { setMediaUrl(e.target.value); setSelectedAsset(null); }}
                                                     placeholder="https://example.com/image.jpg"
                                                     className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-sky-300" />
                                             </div>
                                         )}
                                         <div>
-                                            <label className="mb-1 block text-[11px] font-semibold text-slate-600">Caption (optional)</label>
+                                            <label className="mb-1 block text-xs font-semibold text-slate-600">Caption (optional)</label>
                                             <textarea value={caption} onChange={(e) => setCaption(e.target.value)} rows={3}
                                                 placeholder="Optional caption…"
                                                 className="w-full resize-none rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-sky-300" />
@@ -1209,7 +1211,7 @@ export function TelegramWorkspace() {
                                     <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
                                         <input type="checkbox" checked={pinTargets} onChange={(e) => setPinTargets(e.target.checked)}
                                             className="h-3.5 w-3.5 rounded border-slate-300 text-sky-600" />
-                                        Save targets to bot deck after send
+                                        Remember these chats
                                     </label>
                                 )}
                             </div>
@@ -1223,11 +1225,11 @@ export function TelegramWorkspace() {
                                     className="flex w-full items-center justify-center gap-2 rounded-xl bg-sky-500 py-2.5 text-sm font-semibold text-white shadow-[0_8px_20px_-8px_rgba(14,165,233,0.5)] transition hover:bg-sky-600 disabled:opacity-50 disabled:shadow-none"
                                 >
                                     {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                                    {sending ? "Sending…" : connectionMode === "user" ? "Send via user account" : "Send via bot"}
+                                    {sending ? "Sending…" : connectionMode === "user" ? "Send from my account" : "Send"}
                                 </button>
                                 {!connectionModeReady && (
-                                    <p className="mt-2 text-center text-[11px] text-slate-400">
-                                        {connectionMode === "user" ? "Connect a user account first" : "Bot not connected"}
+                                    <p className="mt-2 text-center text-xs text-slate-400">
+                                        {connectionMode === "user" ? "Connect your personal account first" : "Connect a bot first"}
                                     </p>
                                 )}
                             </div>
@@ -1238,7 +1240,7 @@ export function TelegramWorkspace() {
                     {rightTab === "docs" && (
                         <div className="flex flex-1 flex-col overflow-hidden">
                             <div className="shrink-0 border-b border-slate-100 bg-white px-4 py-2.5">
-                                <p className="text-[11px] text-slate-500">Uploads, generated PDFs, and Books — sent as real Telegram documents.</p>
+                                <p className="text-xs text-slate-500">Choose a PDF, book or file to send.</p>
                             </div>
                             <div className="flex-1 overflow-y-auto p-3">
                                 <OrganizationAssetPicker
@@ -1262,7 +1264,7 @@ export function TelegramWorkspace() {
                     {rightTab === "media" && (
                         <div className="flex flex-1 flex-col overflow-hidden">
                             <div className="shrink-0 border-b border-slate-100 bg-white px-4 py-2.5">
-                                <p className="text-[11px] text-slate-500">Choose generated or uploaded visual media.</p>
+                                <p className="text-xs text-slate-500">Choose an image or video to send.</p>
                             </div>
                             <div className="flex-1 overflow-y-auto p-3">
                                 <OrganizationAssetPicker

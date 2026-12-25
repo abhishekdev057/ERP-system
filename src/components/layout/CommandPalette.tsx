@@ -222,7 +222,7 @@ export default function CommandPalette() {
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                         className="command-input"
-                        placeholder="Search apps, capabilities, and system actions…"
+                        placeholder="Search apps and pages…"
                     />
                     <button className="btn btn-ghost text-xs" onClick={() => setIsOpen(false)}>
                         Close

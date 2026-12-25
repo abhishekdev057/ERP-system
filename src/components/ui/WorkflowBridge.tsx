@@ -28,7 +28,7 @@ export function WorkflowBridge({
     return (
         <div className={cn("flex flex-col gap-2", className)}>
             {title && (
-                <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest">
+                <p className="text-xs font-semibold text-slate-400 ">
                     {title}
                 </p>
             )}

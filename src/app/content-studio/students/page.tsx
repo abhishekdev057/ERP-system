@@ -9,16 +9,14 @@ import { StudentsWorkspace } from "@/components/students/StudentsWorkspace";
 
 export default function StudentsWorkspacePage() {
     return (
-        <Suspense fallback={<WorkspaceRouteFallback label="Loading Students Hub..." />}>
+        <Suspense fallback={<WorkspaceRouteFallback label="Loading…" />}>
             <WorkspaceRouteShell
-                theme="students"
-                eyebrow="Organization · CRM"
-                title="Students Hub"
-                description="Manage students from lead to enrollment — profiles, conversations, and address details."
-                highlights={["Lead Pipelines", "Conversation History", "Address Intelligence"]}
+                title="Students"
+                description="Every student from first enquiry to alumni: profile, fees and conversations."
                 actions={[
-                    { href: "/content-studio", label: "Tool Hub", tone: "secondary" },
-                    { href: "/content-studio/members", label: "Staff Members", tone: "ghost" },
+                    { href: "/operations/attendance", label: "Attendance" },
+                    { href: "/content-studio/members", label: "Staff" },
+                    { href: "/content-studio/whatsapp", label: "WhatsApp" },
                 ]}
             >
                 <StudentsWorkspace />

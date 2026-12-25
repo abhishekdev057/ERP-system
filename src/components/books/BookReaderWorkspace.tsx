@@ -28,6 +28,7 @@ import {
 } from "@/lib/book-reader-state";
 import { Question } from "@/types/pdf";
 import { fetchUploadWithRetry } from "@/lib/client-upload";
+import { plural } from "@/lib/utils";
 
 type BookReaderWorkspaceProps = {
     book: {
@@ -920,7 +921,7 @@ export default function BookReaderWorkspace({ book, onWorkspaceChange }: BookRea
 
             toast.success(
                 questions.length > 0
-                    ? `Extracted ${questions.length} structured question(s) from page ${currentPage}.`
+                    ? `Extracted ${plural(questions.length, "structured question")} from page ${currentPage}.`
                     : `Formatted text extracted for page ${currentPage}.`
             );
         } catch (error) {
@@ -1112,9 +1113,9 @@ export default function BookReaderWorkspace({ book, onWorkspaceChange }: BookRea
             });
 
             if (errorCount === 0) {
-                toast.success(`Whole book extracted across ${successCount} page(s).`);
+                toast.success(`Whole book extracted across ${plural(successCount, "page")}.`);
             } else if (successCount > 0) {
-                toast.success(`Book extraction finished. ${successCount} page(s) succeeded, ${errorCount} failed.`);
+                toast.success(`Book extraction finished. ${plural(successCount, "page")} succeeded, ${errorCount} failed.`);
             } else {
                 toast.error("Whole-book extraction could not complete on any page.");
             }
@@ -1196,7 +1197,7 @@ export default function BookReaderWorkspace({ book, onWorkspaceChange }: BookRea
 
             toast.success(
                 nextQuestions.length > 0
-                    ? `Selection parsed into ${nextQuestions.length} question(s).`
+                    ? `Selection parsed into ${plural(nextQuestions.length, "question")}.`
                     : "Selection text captured."
             );
         } catch (error) {
@@ -1350,12 +1351,9 @@ export default function BookReaderWorkspace({ book, onWorkspaceChange }: BookRea
                 <article className="workspace-panel overflow-visible">
                     <div className="workspace-panel-header flex flex-wrap items-center justify-between gap-3">
                         <div>
-                            <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
-                                Custom Book Reader
-                            </p>
+                            
                             <p className="text-sm text-slate-500 mt-1">
-                                Navigate page-wise, draw a rectangle to capture content, and build question
-                                sets directly from the book.
+                                Turn pages, draw a box around questions, and turn them into a paper.
                             </p>
                         </div>
 
@@ -1454,10 +1452,10 @@ export default function BookReaderWorkspace({ book, onWorkspaceChange }: BookRea
 
                     {wholeBookProgress ? (
                         <div className="px-4 pt-4">
-                            <section className="rounded-[24px] border border-marigold-200 bg-marigold-50/75 p-4 shadow-[0_18px_40px_rgba(37,99,235,0.12)]">
+                            <section className="rounded-2xl border border-marigold-200 bg-marigold-50/75 p-4 shadow-[0_18px_40px_rgba(37,99,235,0.12)]">
                                 <div className="flex flex-wrap items-center justify-between gap-3">
                                     <div>
-                                        <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-marigold-500">
+                                        <p className="text-xs font-semibold text-marigold-500">
                                             Whole Book Extraction
                                         </p>
                                         <p className="mt-1 text-base font-semibold text-slate-900">
@@ -1494,12 +1492,12 @@ export default function BookReaderWorkspace({ book, onWorkspaceChange }: BookRea
                     ) : null}
 
                     <div className="grid grid-cols-1 items-start gap-4 p-4 lg:grid-cols-[290px_minmax(0,1fr)]">
-                        <aside className="flex flex-col gap-4 rounded-[28px] border border-slate-200 bg-white/86 p-4 shadow-[0_24px_80px_rgba(15,23,42,0.07)]">
-                            <section className="rounded-[24px] border border-slate-200 bg-[linear-gradient(180deg,rgba(248,250,252,0.98),rgba(241,245,249,0.92))] p-4">
+                        <aside className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white/86 p-4 shadow-[0_24px_80px_rgba(15,23,42,0.07)]">
+                            <section className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                                 <div className="flex items-start justify-between gap-3">
                                     <div>
-                                        <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-400">
-                                            Document Intelligence
+                                        <p className="text-xs font-semibold text-slate-400">
+                                            Progress
                                         </p>
                                         <h3 className="mt-2 text-lg font-semibold text-slate-900">{book.title}</h3>
                                         <p className="mt-1 text-sm text-slate-500">
@@ -1517,48 +1515,48 @@ export default function BookReaderWorkspace({ book, onWorkspaceChange }: BookRea
                                 </div>
 
                                 <div className="mt-4 grid grid-cols-2 gap-3">
-                                    <div className="rounded-[20px] border border-slate-200 bg-white/90 p-3">
+                                    <div className="rounded-2xl border border-slate-200 bg-white/90 p-3">
                                         <div className="flex items-center gap-2 text-slate-500">
                                             <BookOpenText className="h-4 w-4" />
-                                            <span className="text-[11px] font-semibold uppercase tracking-[0.2em]">Pages</span>
+                                            <span className="text-xs font-semibold ">Pages</span>
                                         </div>
                                         <p className="mt-2 text-2xl font-bold text-slate-900">{workspaceStats.totalPages || pageCount || 0}</p>
                                         <p className="text-xs text-slate-500">{workspaceStats.notExtractedPages} pending</p>
                                     </div>
-                                    <div className="rounded-[20px] border border-slate-200 bg-white/90 p-3">
+                                    <div className="rounded-2xl border border-slate-200 bg-white/90 p-3">
                                         <div className="flex items-center gap-2 text-slate-500">
                                             <ScanText className="h-4 w-4" />
-                                            <span className="text-[11px] font-semibold uppercase tracking-[0.2em]">Extracted</span>
+                                            <span className="text-xs font-semibold ">Extracted</span>
                                         </div>
                                         <p className="mt-2 text-2xl font-bold text-slate-900">{workspaceStats.extractedPages}</p>
                                         <p className="text-xs text-slate-500">
                                             {workspaceStats.searchablePages} text / {workspaceStats.ocrPages} OCR
                                         </p>
                                     </div>
-                                    <div className="rounded-[20px] border border-slate-200 bg-white/90 p-3">
+                                    <div className="rounded-2xl border border-slate-200 bg-white/90 p-3">
                                         <div className="flex items-center gap-2 text-slate-500">
                                             <SquareDashedMousePointer className="h-4 w-4" />
-                                            <span className="text-[11px] font-semibold uppercase tracking-[0.2em]">Selections</span>
+                                            <span className="text-xs font-semibold ">Selections</span>
                                         </div>
                                         <p className="mt-2 text-2xl font-bold text-slate-900">{selectionEntries.length}</p>
-                                        <p className="text-xs text-slate-500">{totalSelectedQuestions} question(s) ready</p>
+                                        <p className="text-xs text-slate-500">{plural(totalSelectedQuestions, "question")} ready</p>
                                     </div>
-                                    <div className="rounded-[20px] border border-slate-200 bg-white/90 p-3">
+                                    <div className="rounded-2xl border border-slate-200 bg-white/90 p-3">
                                         <div className="flex items-center gap-2 text-slate-500">
                                             <Sparkles className="h-4 w-4" />
-                                            <span className="text-[11px] font-semibold uppercase tracking-[0.2em]">Prepared</span>
+                                            <span className="text-xs font-semibold ">Prepared</span>
                                         </div>
                                         <p className="mt-2 text-2xl font-bold text-slate-900">{workspaceStats.preparedSetCount}</p>
-                                        <p className="text-xs text-slate-500">{workspaceStats.extractedQuestionCount} extracted question(s)</p>
+                                        <p className="text-xs text-slate-500">{plural(workspaceStats.extractedQuestionCount, "extracted question")}</p>
                                     </div>
                                 </div>
                             </section>
 
-                            <section className="flex flex-col rounded-[24px] border border-slate-200 bg-slate-50/80 p-3">
+                            <section className="flex flex-col rounded-2xl border border-slate-200 bg-slate-50/80 p-3">
                                 <div className="flex items-center justify-between gap-3 px-1">
                                     <div>
-                                        <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-400">
-                                            Page Deck
+                                        <p className="text-xs font-semibold text-slate-400">
+                                            Pages
                                         </p>
                                         <p className="mt-1 text-sm font-semibold text-slate-900">
                                             {pageCount || book.pageCount || 0} pages
@@ -1587,7 +1585,7 @@ export default function BookReaderWorkspace({ book, onWorkspaceChange }: BookRea
                                                 key={pageNumber}
                                                 type="button"
                                                 onClick={() => setCurrentPage(pageNumber)}
-                                                className={`w-full rounded-[24px] border px-3 py-3 text-left transition ${
+                                                className={`w-full rounded-2xl border px-3 py-3 text-left transition ${
                                                     pageNumber === currentPage
                                                         ? "border-marigold-300 bg-marigold-50 shadow-[0_20px_55px_rgba(59,130,246,0.14)]"
                                                         : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
@@ -1615,10 +1613,10 @@ export default function BookReaderWorkspace({ book, onWorkspaceChange }: BookRea
                                                         persistedPage?.preview ||
                                                         (pageNumber === currentPage && renderingPage
                                                             ? "Loading page preview..."
-                                                            : "Open this page in the custom reader.")}
+                                                            : "Open this page.")}
                                                 </p>
                                                 <div className="mt-3 flex flex-wrap gap-2">
-                                                    <span className="status-badge">{questionCount} question(s)</span>
+                                                    <span className="status-badge">{plural(questionCount, "question")}</span>
                                                     {selectionCount > 0 ? (
                                                         <span className="status-badge">{selectionCount} selected</span>
                                                     ) : null}
@@ -1630,7 +1628,7 @@ export default function BookReaderWorkspace({ book, onWorkspaceChange }: BookRea
                             </section>
                         </aside>
 
-                        <div className="flex flex-col rounded-[28px] border border-slate-200 bg-white/92 p-4 shadow-[0_24px_80px_rgba(15,23,42,0.08)]">
+                        <div className="flex flex-col rounded-2xl border border-slate-200 bg-white/92 p-4 shadow-[0_24px_80px_rgba(15,23,42,0.08)]">
                             <div className="flex flex-wrap items-center justify-between gap-3">
                                 <div className="flex flex-wrap items-center gap-2">
                                     <button
@@ -1668,7 +1666,7 @@ export default function BookReaderWorkspace({ book, onWorkspaceChange }: BookRea
 
                                 <div className="flex flex-wrap items-center gap-2">
                                     <span className="status-badge">
-                                        {currentPageContent?.questions.length || 0} parsed question(s)
+                                        {plural(currentPageContent?.questions.length || 0, "parsed question")}
                                     </span>
                                     <span className="status-badge">
                                         {currentPageContent?.source === "ocr"
@@ -1683,16 +1681,14 @@ export default function BookReaderWorkspace({ book, onWorkspaceChange }: BookRea
                                 </div>
                             </div>
 
-                            <div className="mt-4 flex flex-col rounded-[28px] border border-slate-200 bg-slate-50/70 p-3">
+                            <div className="mt-4 flex flex-col rounded-2xl border border-slate-200 bg-slate-50/70 p-3">
                                 <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                                     <div>
-                                        <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-400">
-                                            Page Canvas
-                                        </p>
+                                        
                                         <p className="mt-1 text-sm text-slate-500">
                                             {toolMode === "select"
-                                                ? "Drag a rectangle over the page to capture that region as a temporary text/question set."
-                                                : "Use click-and-drag to pan around the zoomed page. Pinch or Ctrl/Cmd + wheel to zoom."}
+                                                ? "Drag a box over the page to pick text or questions."
+                                                : "Drag to move around. Pinch, or hold Ctrl/Cmd and scroll, to zoom."}
                                         </p>
                                     </div>
                                     <div className="flex flex-wrap items-center gap-2">
@@ -1714,7 +1710,7 @@ export default function BookReaderWorkspace({ book, onWorkspaceChange }: BookRea
                                                     onClick={handleCaptureSelection}
                                                 >
                                                     <Crop className="h-4 w-4" />
-                                                    Capture Selection
+                                                    Use this selection
                                                 </button>
                                             </>
                                         )}
@@ -1723,14 +1719,14 @@ export default function BookReaderWorkspace({ book, onWorkspaceChange }: BookRea
 
                                 <div
                                     ref={pageRenderHostRef}
-                                    className="relative overflow-auto rounded-[24px] border border-slate-200 bg-white"
+                                    className="relative overflow-auto rounded-2xl border border-slate-200 bg-white"
                                     onWheel={handleReaderWheel}
                                     style={{ minHeight: "clamp(760px, 86vh, 1320px)" }}
                                 >
                                     {loadingDocument ? (
                                         <div className="flex min-h-[560px] items-center justify-center text-sm text-slate-500">
                                             <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                                            Loading book into the custom reader...
+                                            Opening the book…
                                         </div>
                                     ) : loadError ? (
                                         <div className="flex min-h-[560px] items-center justify-center px-6 text-center text-sm text-rose-600">
@@ -1812,18 +1808,18 @@ export default function BookReaderWorkspace({ book, onWorkspaceChange }: BookRea
                 <article className="workspace-panel xl:sticky xl:top-4">
                     <div className="workspace-panel-header flex flex-wrap items-center justify-between gap-3">
                         <div>
-                            <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
-                                Extracted Content + Sets Desk
+                            <p className="text-xs font-semibold text-slate-500">
+                                Text and question sets
                             </p>
                             <p className="text-sm text-slate-500 mt-1">
-                                Review formatted page text, inspect selected regions, reopen prepared sets, and push ready questions into Extractor.
+                                Check the text, look at the parts you selected, and send questions to the Question extractor.
                             </p>
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">
-                            <span className="status-badge">{selectionEntries.length} selection(s)</span>
-                            <span className="status-badge">{totalSelectedQuestions} question(s) ready</span>
-                            <span className="status-badge">{preparedSets.length} saved set(s)</span>
+                            <span className="status-badge">{plural(selectionEntries.length, "selection")}</span>
+                            <span className="status-badge">{plural(totalSelectedQuestions, "question")} ready</span>
+                            <span className="status-badge">{plural(preparedSets.length, "saved set")}</span>
                         </div>
                     </div>
 
@@ -1831,10 +1827,10 @@ export default function BookReaderWorkspace({ book, onWorkspaceChange }: BookRea
                         className="workspace-scroll space-y-4 p-4"
                         style={{ maxHeight: "calc(100vh - 10rem)" }}
                     >
-                        <section className="rounded-[28px] border border-slate-200 bg-white/80 p-4 shadow-[0_24px_80px_rgba(15,23,42,0.06)]">
+                        <section className="rounded-2xl border border-slate-200 bg-white/80 p-4 shadow-[0_24px_80px_rgba(15,23,42,0.06)]">
                             <div className="flex items-center justify-between gap-3">
                                 <div>
-                                    <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-400">
+                                    <p className="text-xs font-semibold text-slate-400">
                                         Current Page Content
                                     </p>
                                     <h3 className="mt-2 text-lg font-semibold text-slate-900">
@@ -1852,53 +1848,53 @@ export default function BookReaderWorkspace({ book, onWorkspaceChange }: BookRea
 
                             {currentPageContent?.text ? (
                                 <>
-                                    <div className="mt-3 rounded-[22px] border border-slate-200 bg-slate-50/80 p-4">
+                                    <div className="mt-3 rounded-2xl border border-slate-200 bg-slate-50/80 p-4">
                                         <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-slate-700">
                                             {currentPageContent.text}
                                         </pre>
                                     </div>
                                     {currentPageContent.questions.length > 0 && (
-                                        <div className="mt-3 rounded-[22px] border border-emerald-200 bg-emerald-50/70 p-3">
+                                        <div className="mt-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3">
                                             <p className="text-sm font-semibold text-emerald-900">
-                                                {currentPageContent.questions.length} structured question(s) detected on this
+                                                {plural(currentPageContent.questions.length, "structured question")} detected on this
                                                 page.
                                             </p>
                                             <p className="mt-1 text-xs text-emerald-700">
-                                                These are visible for review and can also be gathered from rectangle selections.
+                                                You can check them here.
                                             </p>
                                         </div>
                                     )}
                                 </>
                             ) : (
-                                <div className="mt-3 rounded-[24px] border border-dashed border-slate-200 bg-slate-50/80 p-5 text-sm text-slate-500">
+                                <div className="mt-3 rounded-2xl border border-dashed border-slate-200 bg-slate-50/80 p-5 text-sm text-slate-500">
                                     <p>No formatted page content is available yet for this page.</p>
                                     <p className="mt-2">
-                                        Use <strong>Extract This Page</strong> when the PDF does not expose searchable text.
+                                        Use <strong>Extract This Page</strong> if the page has no text yet.
                                     </p>
                                 </div>
                             )}
                         </section>
 
-                        <section className="rounded-[28px] border border-slate-200 bg-white/80 p-4 shadow-[0_24px_80px_rgba(15,23,42,0.06)]">
+                        <section className="rounded-2xl border border-slate-200 bg-white/80 p-4 shadow-[0_24px_80px_rgba(15,23,42,0.06)]">
                             <div className="flex flex-wrap items-center justify-between gap-3">
                                 <div>
-                                    <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-400">
+                                    <p className="text-xs font-semibold text-slate-400">
                                         Prepared Sets
                                     </p>
                                     <h3 className="mt-2 text-lg font-semibold text-slate-900">
-                                        Extractor-ready saved sets
+                                        Saved question sets
                                     </h3>
                                 </div>
                                 {preparedDocumentId ? (
                                     <Link href={`/content-studio/extractor?load=${preparedDocumentId}`} className="btn btn-primary">
-                                        Open Latest In Extractor
+                                        Open the latest
                                     </Link>
                                 ) : null}
                             </div>
 
                             <div className="mt-3 space-y-3">
                                 {preparedSets.length === 0 ? (
-                                    <div className="rounded-[24px] border border-dashed border-slate-200 bg-slate-50/80 p-5 text-sm text-slate-500">
+                                    <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/80 p-5 text-sm text-slate-500">
                                         Saved prepared sets will appear here after you capture question regions and click <strong>Prepare Question Set</strong>.
                                     </div>
                                 ) : (
@@ -1906,13 +1902,13 @@ export default function BookReaderWorkspace({ book, onWorkspaceChange }: BookRea
                                         <Link
                                             key={`${setItem.extractorDocumentId}_${index}`}
                                             href={`/content-studio/extractor?load=${encodeURIComponent(setItem.extractorDocumentId)}`}
-                                            className="block rounded-[22px] border border-slate-200 bg-slate-50/80 p-4 transition hover:border-marigold-200 hover:bg-marigold-50/50"
+                                            className="block rounded-2xl border border-slate-200 bg-slate-50/80 p-4 transition hover:border-marigold-200 hover:bg-marigold-50/50"
                                         >
                                             <div className="flex items-center justify-between gap-3">
                                                 <div>
                                                     <p className="text-sm font-semibold text-slate-900">{setItem.name}</p>
                                                     <p className="mt-1 text-xs text-slate-500">
-                                                        {setItem.questionCount} question(s) • {new Date(setItem.createdAt).toLocaleString("en-IN")}
+                                                        {plural(setItem.questionCount, "question")} • {new Date(setItem.createdAt).toLocaleString("en-IN")}
                                                     </p>
                                                 </div>
                                                 <span className="status-badge">Open</span>
@@ -1923,51 +1919,50 @@ export default function BookReaderWorkspace({ book, onWorkspaceChange }: BookRea
                             </div>
                         </section>
 
-                        <section className="rounded-[28px] border border-slate-200 bg-white/80 p-4 shadow-[0_24px_80px_rgba(15,23,42,0.06)]">
+                        <section className="rounded-2xl border border-slate-200 bg-white/80 p-4 shadow-[0_24px_80px_rgba(15,23,42,0.06)]">
                             <div className="flex flex-wrap items-center justify-between gap-3">
                                 <div>
-                                    <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-400">
+                                    <p className="text-xs font-semibold text-slate-400">
                                         Selected Sets
                                     </p>
                                     <h3 className="mt-2 text-lg font-semibold text-slate-900">
-                                        Temporary question snippets
+                                        Parts you selected
                                     </h3>
                                 </div>
                                 {preparedDocumentId ? (
                                     <Link href={`/content-studio/extractor?load=${preparedDocumentId}`} className="btn btn-primary">
-                                        Open In Extractor
+                                        Open
                                     </Link>
                                 ) : null}
                             </div>
 
                             {preparedSetName ? (
-                                <div className="mt-3 rounded-[22px] border border-marigold-200 bg-marigold-50/80 p-4">
+                                <div className="mt-3 rounded-2xl border border-marigold-200 bg-marigold-50/80 p-4">
                                     <p className="text-sm font-semibold text-marigold-900">
                                         Prepared set ready: {preparedSetName}
                                     </p>
                                     <p className="mt-1 text-xs text-marigold-700">
-                                        This set has been saved as an extractor workspace and can be reopened anytime.
+                                        Saved. You can open it any time.
                                     </p>
                                 </div>
                             ) : null}
 
                             <div className="mt-3 space-y-3">
                                 {selectionEntries.length === 0 ? (
-                                    <div className="rounded-[24px] border border-dashed border-slate-200 bg-slate-50/80 p-5 text-sm text-slate-500">
-                                        Draw a rectangle on the page and capture it. The selected region will appear here
-                                        as text plus any structured questions detected inside it.
+                                    <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/80 p-5 text-sm text-slate-500">
+                                        Draw a box on the page. Its text and questions will appear here.
                                     </div>
                                 ) : (
                                     selectionEntries.map((entry, index) => (
                                         <div
                                             key={entry.id}
-                                            className="rounded-[24px] border border-slate-200 bg-slate-50/80 p-4"
+                                            className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4"
                                         >
                                             <div className="flex flex-wrap items-center justify-between gap-2">
                                                 <div className="flex flex-wrap items-center gap-2">
                                                     <span className="status-badge">Set {selectionEntries.length - index}</span>
                                                     <span className="status-badge">Page {entry.pageNumber}</span>
-                                                    <span className="status-badge">{entry.questions.length} question(s)</span>
+                                                    <span className="status-badge">{plural(entry.questions.length, "question")}</span>
                                                 </div>
                                                 <div className="flex flex-wrap items-center gap-2">
                                                     {entry.status === "processing" ? (
@@ -1994,7 +1989,7 @@ export default function BookReaderWorkspace({ book, onWorkspaceChange }: BookRea
                                                 </div>
                                             </div>
 
-                                            <div className="mt-3 rounded-[20px] border border-slate-200 bg-white p-3">
+                                            <div className="mt-3 rounded-2xl border border-slate-200 bg-white p-3">
                                                 <p className="text-sm font-medium text-slate-900">Selected text</p>
                                                 <pre className="mt-2 whitespace-pre-wrap font-sans text-sm leading-relaxed text-slate-600">
                                                     {entry.text || "No text was detected inside this region yet."}
@@ -2006,7 +2001,7 @@ export default function BookReaderWorkspace({ book, onWorkspaceChange }: BookRea
                                                     {entry.questions.map((question, questionIndex) => (
                                                         <div
                                                             key={`${entry.id}_${questionIndex}`}
-                                                            className="rounded-[20px] border border-emerald-200 bg-emerald-50/70 p-3"
+                                                            className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3"
                                                         >
                                                             <p className="text-sm font-semibold text-emerald-900">
                                                                 Q{questionIndex + 1}.{" "}
@@ -2046,15 +2041,15 @@ export default function BookReaderWorkspace({ book, onWorkspaceChange }: BookRea
                         aria-label="Close set name dialog"
                     />
 
-                    <div className="relative w-full max-w-lg rounded-[32px] border border-slate-200 bg-white p-6 shadow-[0_32px_120px_rgba(15,23,42,0.22)]">
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-400">
+                    <div className="relative w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_32px_120px_rgba(15,23,42,0.22)]">
+                        <p className="text-xs font-semibold text-slate-400">
                             Prepare Question Set
                         </p>
                         <h3 className="mt-3 text-2xl font-bold text-slate-900">
-                            Name the set before saving it to Extractor
+                            Name this question set
                         </h3>
                         <p className="mt-2 text-sm leading-relaxed text-slate-500">
-                            This will create an extractor-compatible workspace from the selected question regions.
+                            The questions you selected will be saved as a paper.
                         </p>
 
                         <label className="mt-5 block text-sm font-semibold text-slate-700">
@@ -2068,10 +2063,10 @@ export default function BookReaderWorkspace({ book, onWorkspaceChange }: BookRea
                             />
                         </label>
 
-                        <div className="mt-5 rounded-[22px] border border-slate-200 bg-slate-50/80 p-4">
+                        <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50/80 p-4">
                             <div className="flex flex-wrap items-center gap-2">
-                                <span className="status-badge">{selectionEntries.length} selection(s)</span>
-                                <span className="status-badge">{totalSelectedQuestions} question(s)</span>
+                                <span className="status-badge">{plural(selectionEntries.length, "selection")}</span>
+                                <span className="status-badge">{plural(totalSelectedQuestions, "question")}</span>
                                 <span className="status-badge">{book.title}</span>
                             </div>
                         </div>
@@ -2099,7 +2094,7 @@ export default function BookReaderWorkspace({ book, onWorkspaceChange }: BookRea
                                 ) : (
                                     <>
                                         <Plus className="h-4 w-4" />
-                                        Save To Extractor
+                                        Save
                                     </>
                                 )}
                             </button>

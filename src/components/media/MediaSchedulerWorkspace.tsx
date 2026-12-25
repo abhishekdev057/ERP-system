@@ -257,17 +257,17 @@ function itemSort(a: MediaScheduleItem, b: MediaScheduleItem) {
 
 function LoadingSurface() {
   return (
-    <div className="rounded-[34px] border border-marigold-100 bg-[linear-gradient(160deg,#ffffff,#f8fbff)] p-10 shadow-[0_28px_80px_-40px_rgba(15,23,42,0.34)]">
+    <div className="rounded-2xl border border-marigold-100 bg-white p-10 shadow-[0_28px_80px_-40px_rgba(15,23,42,0.34)]">
       <div className="flex flex-col items-center justify-center gap-4 py-20 text-center">
-        <div className="flex h-20 w-20 items-center justify-center rounded-[28px] border border-marigold-100 bg-white shadow-[0_20px_50px_-26px_rgba(59,130,246,0.32)]">
+        <div className="flex h-20 w-20 items-center justify-center rounded-2xl border border-marigold-100 bg-white shadow-[0_20px_50px_-26px_rgba(59,130,246,0.32)]">
           <LoaderCircle className="h-8 w-8 animate-spin text-marigold-500" />
         </div>
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-marigold-600">
-            Scheduler Booting
+          <p className="text-xs font-semibold text-marigold-700">
+            Opening the scheduler
           </p>
           <p className="mt-2 text-sm text-slate-500">
-            Loading calendar, media assets, and publishing schedule.
+            Loading your calendar.
           </p>
         </div>
       </div>
@@ -432,7 +432,7 @@ export function MediaSchedulerWorkspace() {
 
   const handleSave = async () => {
     if (!plannerDraft.title.trim()) {
-      toast.error("Planner title is required.");
+      toast.error("Add a title first.");
       return;
     }
 
@@ -640,7 +640,7 @@ export function MediaSchedulerWorkspace() {
       setShowGenerator(false);
       setSelectedDateKey(resolvedGenerationDates[0]);
       toast.success(
-        `${generatedItems.length} content drafts added without reloading. Review them, then choose platforms and schedule.`,
+        `${generatedItems.length} drafts added. Check them, then choose the channel and time.`,
       );
     } catch (error: any) {
       toast.error(error.message || "Failed to generate calendar posts.");
@@ -652,9 +652,9 @@ export function MediaSchedulerWorkspace() {
   if (!hasAccess) {
     return (
       <div className="surface p-10 text-center">
-        <h2 className="heading-xl">Media Scheduler Access Required</h2>
+        <h2 className="heading-xl">You don&apos;t have the scheduler yet</h2>
         <p className="mt-2 text-sm text-slate-500">
-          Ask your workspace admin to grant `media-studio` access.
+          Ask your institute admin to switch it on for you.
         </p>
       </div>
     );
@@ -671,47 +671,34 @@ export function MediaSchedulerWorkspace() {
   return (
     <div className="page-container page-container-studio">
       <StudioWorkspaceHero
-        theme="media"
-        eyebrow="Institute Suite · Scheduler"
-        title="Media Scheduler"
-        description="Schedule generated media into a publishing calendar."
-        highlights={[
-          "Calendar view",
-          "Linked media assets",
-          "Publishing rhythm",
-        ]}
+        title="Media scheduler"
+        description="Plan what goes out, on which channel and when."
         actions={[
           {
             href: "/content-studio/media",
-            label: "Back to Media Studio",
-            tone: "primary",
+            label: "Media Studio"
           },
-          { href: "/content-studio", label: "Tool Hub", tone: "secondary" },
         ]}
-        compact
-        helperText="Link generated assets to slots, or plan slots before the creative is ready."
       />
 
-      <div className="mb-6 flex h-[calc(100dvh-112px)] min-h-[520px] flex-col overflow-hidden rounded-[32px] md:h-[85vh] md:min-h-[640px] border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
+      <div className="mb-6 flex h-[calc(100dvh-112px)] min-h-[520px] flex-col overflow-hidden rounded-2xl md:h-[calc(100dvh-196px)] md:min-h-[580px] border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
         {/* Header bar */}
         <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-slate-100 px-3 py-3 sm:px-5">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-marigold-500 text-white">
             <CalendarDays className="h-4 w-4" />
           </div>
           <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">
-              Publishing Calendar
-            </p>
+            
             <p className="text-sm font-bold text-slate-900">Media Scheduler</p>
           </div>
           <div className="hidden shrink-0 items-center gap-2 xl:flex">
-            <span className="rounded-full border border-marigold-100 bg-marigold-50 px-3 py-1 text-[11px] font-semibold text-marigold-700">
+            <span className="rounded-full border border-marigold-100 bg-marigold-50 px-3 py-1 text-xs font-semibold text-marigold-700">
               {stats.scheduledCount} scheduled
             </span>
-            <span className="rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700">
+            <span className="rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
               {stats.publishedCount} published
             </span>
-            <span className="rounded-full border border-amber-100 bg-amber-50 px-3 py-1 text-[11px] font-semibold text-amber-700">
+            <span className="rounded-full border border-amber-100 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">
               {dueThisWeek} due this week
             </span>
           </div>
@@ -728,7 +715,7 @@ export function MediaSchedulerWorkspace() {
               className="btn btn-secondary text-xs"
             >
               <Sparkles className="mr-1.5 h-4 w-4" />
-              Generate plan
+              Plan with AI
             </button>
             <button
               type="button"
@@ -739,7 +726,7 @@ export function MediaSchedulerWorkspace() {
               className="btn btn-primary text-xs"
             >
               <Plus className="mr-1.5 h-4 w-4" />
-              New Slot
+              New post
             </button>
           </div>
         </div>
@@ -774,7 +761,7 @@ export function MediaSchedulerWorkspace() {
         {/* 3-column body */}
         <div className="flex flex-1 overflow-hidden">
           {/* LEFT: Calendar (260px) */}
-          <div className={`${mobilePane === "calendar" ? "flex" : "hidden"} w-full shrink-0 flex-col overflow-y-auto border-r border-slate-100 bg-[#f4f6f8] md:flex md:w-[260px] md:overflow-hidden`}>
+          <div className={`${mobilePane === "calendar" ? "flex" : "hidden"} w-full shrink-0 flex-col overflow-y-auto border-r border-slate-100 bg-slate-50 md:flex md:w-[260px] md:overflow-hidden`}>
             {/* Month nav */}
             <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200/70 px-3 py-2.5">
               <button
@@ -790,7 +777,7 @@ export function MediaSchedulerWorkspace() {
                   setActiveMonth(startOfMonth(new Date()));
                   setSelectedDateKey(formatDateKey(new Date()));
                 }}
-                className="flex-1 rounded-full border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-50"
+                className="flex-1 rounded-full border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
               >
                 {monthTitle(activeMonth)}
               </button>
@@ -807,7 +794,7 @@ export function MediaSchedulerWorkspace() {
               {WEEKDAY_LABELS.map((label) => (
                 <div
                   key={label}
-                  className="text-center text-[9px] font-bold uppercase tracking-[0.18em] text-slate-400"
+                  className="text-center text-[11px] font-semibold text-slate-400"
                 >
                   {label}
                 </div>
@@ -862,7 +849,7 @@ export function MediaSchedulerWorkspace() {
                       )}
                       {itemsForDay.length > 1 ? (
                         <span
-                          className={`text-[9px] font-bold leading-none ${isSelected ? "text-white/80" : "text-marigold-500"}`}
+                          className={`text-[11px] font-bold leading-none ${isSelected ? "text-white/80" : "text-marigold-500"}`}
                         >
                           {itemsForDay.length}
                         </span>
@@ -875,15 +862,15 @@ export function MediaSchedulerWorkspace() {
             {/* Stats at bottom */}
             <div className="shrink-0 space-y-1.5 border-t border-slate-200/70 p-3">
               <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2">
-                <span className="text-[11px] font-semibold text-slate-500">
-                  Asset attach rate
+                <span className="text-xs font-semibold text-slate-500">
+                  Posts with an image
                 </span>
                 <span className="text-[13px] font-bold text-slate-900">
                   {linkedAssetRate}%
                 </span>
               </div>
               <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2">
-                <span className="text-[11px] font-semibold text-slate-500">
+                <span className="text-xs font-semibold text-slate-500">
                   Paused
                 </span>
                 <span className="text-[13px] font-bold text-amber-700">
@@ -898,14 +885,12 @@ export function MediaSchedulerWorkspace() {
             {/* Day header */}
             <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-slate-100 px-4 py-3">
               <div className="min-w-0 flex-1">
-                <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">
-                  Day View
-                </p>
+                
                 <p className="text-sm font-bold text-slate-900">
                   {dateLabel(selectedDateKey)}
                 </p>
               </div>
-              <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-600">
+              <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600">
                 {selectedDayItems.length} slot
                 {selectedDayItems.length !== 1 ? "s" : ""}
               </span>
@@ -918,7 +903,7 @@ export function MediaSchedulerWorkspace() {
                 className="inline-flex items-center gap-1.5 rounded-full border border-marigold-200 bg-marigold-50 px-3 py-1.5 text-xs font-semibold text-marigold-700 transition hover:bg-marigold-100"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Add Slot
+                Add post
               </button>
             </div>
             {/* Scrollable agenda */}
@@ -936,23 +921,23 @@ export function MediaSchedulerWorkspace() {
                     return (
                       <div
                         key={item.id}
-                        className={`rounded-[24px] border p-4 transition ${
+                        className={`rounded-2xl border p-4 transition ${
                           selectedItemId === item.id
                             ? "border-marigold-300 bg-marigold-50/60"
-                            : "border-slate-200 bg-[linear-gradient(180deg,#fff,#f8fafc)]"
+                            : "border-slate-200 bg-white"
                         }`}
                       >
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div>
                             <div className="flex flex-wrap items-center gap-2">
                               <span
-                                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${platform.tone}`}
+                                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold ${platform.tone}`}
                               >
                                 <PlatformIcon className="h-3.5 w-3.5" />
                                 {platform.label}
                               </span>
                               <span
-                                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${status.tone}`}
+                                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold ${status.tone}`}
                               >
                                 <StatusIcon className="h-3.5 w-3.5" />
                                 {status.label}
@@ -994,7 +979,7 @@ export function MediaSchedulerWorkspace() {
                               onClick={() =>
                                 quickStatusUpdate(item, "PUBLISHED")
                               }
-                              className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-100"
+                              className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
                             >
                               Mark Published
                             </button>
@@ -1003,7 +988,7 @@ export function MediaSchedulerWorkspace() {
                             <button
                               type="button"
                               onClick={() => quickStatusUpdate(item, "PAUSED")}
-                              className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-semibold text-amber-700 transition hover:bg-amber-100"
+                              className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700 transition hover:bg-amber-100"
                             >
                               Pause
                             </button>
@@ -1014,7 +999,7 @@ export function MediaSchedulerWorkspace() {
                               onClick={() =>
                                 quickStatusUpdate(item, "SCHEDULED")
                               }
-                              className="rounded-full border border-marigold-200 bg-marigold-50 px-3 py-1 text-[11px] font-semibold text-marigold-700 transition hover:bg-marigold-100"
+                              className="rounded-full border border-marigold-200 bg-marigold-50 px-3 py-1 text-xs font-semibold text-marigold-700 transition hover:bg-marigold-100"
                             >
                               Resume
                             </button>
@@ -1026,14 +1011,14 @@ export function MediaSchedulerWorkspace() {
                 </div>
               ) : (
                 <div className="flex h-full flex-col items-center justify-center text-center">
-                  <div className="flex h-16 w-16 items-center justify-center rounded-[20px] border border-slate-200 bg-slate-50">
+                  <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50">
                     <CalendarDays className="h-7 w-7 text-slate-300" />
                   </div>
                   <p className="mt-4 text-sm font-semibold text-slate-500">
-                    No slots for this day
+                    Nothing planned for this day
                   </p>
                   <p className="mt-1 text-xs text-slate-400">
-                    Use the planner on the right to add one.
+                    Add a post with the form.
                   </p>
                 </div>
               )}
@@ -1041,22 +1026,20 @@ export function MediaSchedulerWorkspace() {
           </div>
 
           {/* RIGHT: Planner form (320px) */}
-          <div className={`${mobilePane === "planner" ? "flex flex-1" : "hidden"} w-full min-w-0 flex-col overflow-hidden border-l border-slate-100 bg-[#f4f6f8] xl:flex xl:w-[320px] xl:flex-none xl:shrink-0`}>
+          <div className={`${mobilePane === "planner" ? "flex flex-1" : "hidden"} w-full min-w-0 flex-col overflow-hidden border-l border-slate-100 bg-slate-50 xl:flex xl:w-[320px] xl:flex-none xl:shrink-0`}>
             {/* Planner header */}
             <div className="flex shrink-0 items-center gap-3 border-b border-slate-200/70 px-4 py-3">
               <div className="min-w-0 flex-1">
-                <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">
-                  Planner Desk
-                </p>
+                
                 <p className="text-sm font-bold text-slate-900">
-                  {selectedItemId ? "Edit Slot" : "New Slot"}
+                  {selectedItemId ? "Edit post" : "New post"}
                 </p>
               </div>
               {selectedItemId ? (
                 <button
                   type="button"
                   onClick={() => startCreate(selectedDateKey)}
-                  className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-50"
+                  className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
                 >
                   Clear
                 </button>
@@ -1066,7 +1049,7 @@ export function MediaSchedulerWorkspace() {
             <div className="flex-1 overflow-y-auto p-4">
               <div className="space-y-3">
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-500">
                     Title
                   </label>
                   <input
@@ -1078,13 +1061,13 @@ export function MediaSchedulerWorkspace() {
                       }))
                     }
                     className="w-full rounded-[16px] border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-marigold-300 focus:ring-3 focus:ring-marigold-100"
-                    placeholder="Slot title..."
+                    placeholder="Post title"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">
+                    <label className="mb-1.5 block text-xs font-semibold text-slate-500">
                       Platform
                     </label>
                     <select
@@ -1105,7 +1088,7 @@ export function MediaSchedulerWorkspace() {
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">
+                    <label className="mb-1.5 block text-xs font-semibold text-slate-500">
                       Status
                     </label>
                     <select
@@ -1128,7 +1111,7 @@ export function MediaSchedulerWorkspace() {
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-500">
                     Schedule Time
                   </label>
                   <input
@@ -1145,7 +1128,7 @@ export function MediaSchedulerWorkspace() {
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-500">
                     Timezone
                   </label>
                   <input
@@ -1163,7 +1146,7 @@ export function MediaSchedulerWorkspace() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">
+                    <label className="mb-1.5 block text-xs font-semibold text-slate-500">
                       Campaign
                     </label>
                     <input
@@ -1179,8 +1162,8 @@ export function MediaSchedulerWorkspace() {
                     />
                   </div>
                   <div>
-                    <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">
-                      Slot Label
+                    <label className="mb-1.5 block text-xs font-semibold text-slate-500">
+                      Label
                     </label>
                     <input
                       value={plannerDraft.slotLabel}
@@ -1191,13 +1174,13 @@ export function MediaSchedulerWorkspace() {
                         }))
                       }
                       className="w-full rounded-[16px] border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-marigold-300 focus:ring-3 focus:ring-marigold-100"
-                      placeholder="Evening drop"
+                      placeholder="For example: Evening"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-500">
                     Notes
                   </label>
                   <textarea
@@ -1209,14 +1192,14 @@ export function MediaSchedulerWorkspace() {
                       }))
                     }
                     className="min-h-[72px] w-full rounded-[16px] border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-marigold-300 focus:ring-3 focus:ring-marigold-100"
-                    placeholder="Notes for this slot..."
+                    placeholder="Notes for this post"
                   />
                 </div>
 
                 {/* Linked asset row */}
                 <div className="rounded-[18px] border border-slate-200 bg-white p-3">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">
-                    Linked Asset
+                  <p className="text-xs font-semibold text-slate-500">
+                    Image or video
                   </p>
                   <p className="mt-1 text-sm font-semibold text-slate-900 line-clamp-2">
                     {plannerDraft.generatedMediaId
@@ -1225,8 +1208,8 @@ export function MediaSchedulerWorkspace() {
                             (asset) =>
                               asset.id === plannerDraft.generatedMediaId,
                           )
-                          ?.prompt.slice(0, 48) || "Asset linked"
-                      : "No asset attached"}
+                          ?.prompt.slice(0, 48) || "Attached"
+                      : "Nothing attached"}
                   </p>
                   {plannerDraft.generatedMediaId ? (
                     <button
@@ -1237,14 +1220,14 @@ export function MediaSchedulerWorkspace() {
                           generatedMediaId: null,
                         }))
                       }
-                      className="mt-2 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-100"
+                      className="mt-2 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-600 transition hover:bg-slate-100"
                     >
-                      Clear link
+                      Remove
                     </button>
                   ) : null}
                   <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
-                    <p className="text-xs text-slate-500">{plannerDraft.assetKeys.length ? `${plannerDraft.assetKeys.length} institute asset${plannerDraft.assetKeys.length === 1 ? "" : "s"} selected` : "No institute gallery asset selected"}</p>
-                    <button type="button" onClick={() => setAssetPickerOpen(true)} className="rounded-full border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-600">Choose assets</button>
+                    <p className="text-xs text-slate-500">{plannerDraft.assetKeys.length ? `${plannerDraft.assetKeys.length} institute asset${plannerDraft.assetKeys.length === 1 ? "" : "s"} selected` : "No image chosen"}</p>
+                    <button type="button" onClick={() => setAssetPickerOpen(true)} className="rounded-full border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-600">Choose files</button>
                   </div>
                 </div>
 
@@ -1276,8 +1259,8 @@ export function MediaSchedulerWorkspace() {
                 {/* Recent assets to link */}
                 {recentAssets.length > 0 ? (
                   <div className="pt-2">
-                    <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">
-                      Link an Asset
+                    <p className="mb-2 text-xs font-semibold text-slate-500">
+                      Attach a recent file
                     </p>
                     <div className="space-y-2">
                       {recentAssets.slice(0, 6).map((asset) => (
@@ -1312,10 +1295,10 @@ export function MediaSchedulerWorkspace() {
                             )}
                           </div>
                           <div className="min-w-0 flex-1">
-                            <p className="line-clamp-2 text-[11px] font-semibold text-slate-900">
+                            <p className="line-clamp-2 text-xs font-semibold text-slate-900">
                               {asset.prompt}
                             </p>
-                            <p className="mt-0.5 text-[10px] text-slate-500">
+                            <p className="mt-0.5 text-[11px] text-slate-500">
                               {asset.type === "video" ? "Video" : "Image"} ·{" "}
                               {new Date(asset.createdAt).toLocaleDateString(
                                 "en-IN",
@@ -1341,20 +1324,19 @@ export function MediaSchedulerWorkspace() {
           onMouseDown={() => !generating && setShowGenerator(false)}
         >
           <div
-            className="max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-[28px] border border-white/60 bg-white p-5 shadow-2xl"
+            className="max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-2xl border border-white/60 bg-white p-5 shadow-2xl"
             onMouseDown={(event) => event.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-marigold-600">
-                  AI calendar builder
+                <p className="text-[11px] font-semibold text-marigold-700">
+                  Plan with AI
                 </p>
                 <h2 className="mt-1 text-xl font-bold text-slate-950">
-                  Choose the period, shape each day, then generate drafts
+                  Plan posts for a week or a month
                 </h2>
                 <p className="mt-1 text-sm text-slate-500">
-                  Review exact included dates and content ideas first. Platforms
-                  are selected later, after the drafts are ready.
+                  Choose the days and add ideas. You pick the channels after the drafts are ready.
                 </p>
               </div>
               <button
@@ -1427,7 +1409,7 @@ export function MediaSchedulerWorkspace() {
                   {WEEKDAY_LABELS.map((label) => (
                     <span
                       key={label}
-                      className="text-center text-[9px] font-bold text-slate-400"
+                      className="text-center text-[11px] font-bold text-slate-400"
                     >
                       {label[0]}
                     </span>
@@ -1444,7 +1426,7 @@ export function MediaSchedulerWorkspace() {
                           day.getMonth() !== activeMonth.getMonth()
                         }
                         onClick={() => toggleGenerationDate(key)}
-                        className={`rounded-lg py-1 text-[11px] font-semibold ${chosen ? "bg-marigold-500 text-white" : "bg-white text-slate-600"} disabled:opacity-35`}
+                        className={`rounded-lg py-1 text-xs font-semibold ${chosen ? "bg-marigold-500 text-white" : "bg-white text-slate-600"} disabled:opacity-35`}
                       >
                         {day.getDate()}
                       </button>
@@ -1462,7 +1444,7 @@ export function MediaSchedulerWorkspace() {
             </div>
             <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-3">
               <div className="flex items-center justify-between gap-3">
-                <div><p className="text-xs font-bold text-slate-800">Included days and content ideas</p><p className="mt-1 text-[11px] text-slate-500">Ideas are optional. Add a direction for any slot, or let AI propose one from institute knowledge.</p></div>
+                <div><p className="text-xs font-bold text-slate-800">Included days and content ideas</p><p className="mt-1 text-xs text-slate-500">Ideas are optional. Leave one blank and the AI will suggest something.</p></div>
                 <span className="shrink-0 rounded-full bg-white px-3 py-1 text-xs font-bold text-slate-600">{resolvedGenerationDates.length} days</span>
               </div>
               <div className="mt-3 grid max-h-64 gap-2 overflow-y-auto md:grid-cols-2">
@@ -1498,7 +1480,7 @@ export function MediaSchedulerWorkspace() {
                 ) : (
                   <Sparkles className="h-4 w-4" />
                 )}{" "}
-                {generating ? "Generating drafts…" : "Generate content drafts"}
+                {generating ? "Making drafts…" : "Make drafts"}
               </button>
             </div>
           </div>
@@ -1506,8 +1488,8 @@ export function MediaSchedulerWorkspace() {
       ) : null}
       {assetPickerOpen ? (
         <div className="fixed inset-0 z-[110] grid place-items-center bg-slate-950/45 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) setAssetPickerOpen(false); }}>
-          <div className="w-full max-w-2xl rounded-[26px] bg-white p-4 shadow-2xl">
-            <div className="mb-3 flex items-center justify-between"><div><h2 className="text-base font-bold text-slate-950">Select institute assets</h2><p className="mt-1 text-xs text-slate-500">Logo, students, staff, media gallery, documents, and uploads stay organization-scoped.</p></div><button type="button" onClick={() => setAssetPickerOpen(false)} className="rounded-full border border-slate-200 px-3 py-1 text-xs">Close</button></div>
+          <div className="w-full max-w-2xl rounded-2xl bg-white p-4 shadow-2xl">
+            <div className="mb-3 flex items-center justify-between"><div><h2 className="text-base font-bold text-slate-950">Choose files</h2><p className="mt-1 text-xs text-slate-500">Your logo, photos and uploads. Only your institute can see them.</p></div><button type="button" onClick={() => setAssetPickerOpen(false)} className="rounded-full border border-slate-200 px-3 py-1 text-xs">Close</button></div>
             <OrganizationAssetPicker value={plannerDraft.assetKeys.at(-1)} onSelect={(asset) => { if (!asset) return; setPlannerDraft((draft) => { const exists = draft.assetKeys.includes(asset.assetKey); return { ...draft, assetKeys: exists ? draft.assetKeys.filter((key) => key !== asset.assetKey) : [...draft.assetKeys, asset.assetKey].slice(-6) }; }); }} />
             <div className="mt-3 flex justify-end"><button type="button" onClick={() => setAssetPickerOpen(false)} className="btn btn-primary text-xs">Use {plannerDraft.assetKeys.length || "no"} assets</button></div>
           </div>

@@ -214,11 +214,11 @@ export function TimetableWorkspace() {
                 canManage ? "hover:border-marigold-300 hover:shadow-sm" : "cursor-default"
             )}
         >
-            <p className="flex items-center gap-1.5 text-[11px] font-bold tabular-nums text-marigold-700">
+            <p className="flex items-center gap-1.5 text-xs font-bold tabular-nums text-marigold-700">
                 <Clock className="h-3 w-3" aria-hidden="true" /> {slot.startTime}–{slot.endTime}
             </p>
             <p className="mt-1 text-sm font-bold leading-snug text-ink">{slot.subject}</p>
-            <div className="mt-1.5 space-y-0.5 text-[11px] text-ink-soft">
+            <div className="mt-1.5 space-y-0.5 text-xs text-ink-soft">
                 {!isScopeView ? <p className="truncate font-semibold text-ink">{scopeLabel(slot)}</p> : null}
                 {view.kind !== "mine" && view.kind !== "teacher" ? (
                     <p className="flex items-center gap-1 truncate"><UserRound className="h-3 w-3 shrink-0" aria-hidden="true" />{slot.teacherName || "No teacher"}</p>
@@ -231,10 +231,8 @@ export function TimetableWorkspace() {
     return (
         <PageShell width="wide">
             <AdminHeader
-                icon={CalendarClock}
-                eyebrow="Operations"
                 title="Timetable"
-                description="Weekly periods for every batch and class. Teachers see their own week; clashes for a batch or a teacher are blocked automatically."
+                description="The week for every batch and class. A teacher or batch can't be booked twice at the same time."
                 meta={
                     <>
                         <Pill tone="brand">{slots.length} period{slots.length === 1 ? "" : "s"} in this view</Pill>
@@ -330,7 +328,7 @@ export function TimetableWorkspace() {
                                         )}
                                     >
                                         {day.short}
-                                        <span className={cn("text-[10px] font-semibold", active ? "text-white/70" : "text-ink-soft/70")}>{count}</span>
+                                        <span className={cn("text-[11px] font-semibold", active ? "text-white/70" : "text-ink-soft/70")}>{count}</span>
                                     </button>
                                 );
                             })}
@@ -353,7 +351,7 @@ export function TimetableWorkspace() {
                         {visibleDays.map((day) => (
                             <div key={day.n} className="flex min-w-0 flex-col gap-2 rounded-2xl border border-parchment-line bg-parchment/50 p-2.5">
                                 <div className="flex items-center justify-between px-1">
-                                    <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-ink">{day.short}</p>
+                                    <p className="text-xs font-semibold text-ink">{day.short}</p>
                                     {canManage && isScopeView ? (
                                         <button
                                             type="button"
@@ -366,7 +364,7 @@ export function TimetableWorkspace() {
                                     ) : null}
                                 </div>
                                 {(byDay.get(day.n) || []).map(slotCard)}
-                                {(byDay.get(day.n)?.length ?? 0) === 0 ? <p className="px-1 py-3 text-[11px] text-ink-soft/70">—</p> : null}
+                                {(byDay.get(day.n)?.length ?? 0) === 0 ? <p className="px-1 py-3 text-xs text-ink-soft/70">—</p> : null}
                             </div>
                         ))}
                     </section>

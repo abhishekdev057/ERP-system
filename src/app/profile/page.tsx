@@ -21,6 +21,7 @@ import {
   normalizeToolIds,
   TOOL_IDS,
 } from "@/lib/tool-registry";
+import { humanize } from "@/lib/utils";
 
 function formatDate(date: Date | null): string {
   if (!date) return "Not set";
@@ -37,7 +38,7 @@ function formatCurrency(value: number | null): string {
 }
 
 function formatRole(role: string) {
-  if (role === "ORG_ADMIN") return "Workspace Admin";
+  if (role === "ORG_ADMIN") return "Institute admin";
   if (role === "SYSTEM_ADMIN") return "System Admin";
   return role;
 }
@@ -87,9 +88,9 @@ export default async function ProfilePage() {
             </div>
             <div>
               <span className="eyebrow">Profile</span>
-              <h1 className="heading-xl mt-4">Database unreachable</h1>
+              <h1 className="heading-xl mt-4">We can&apos;t load your profile right now</h1>
               <p className="text-sm text-muted mt-3 leading-relaxed">
-                The server could not connect to the database right now. Please refresh the page in a moment.
+                Please try again in a moment.
               </p>
             </div>
             <a href="/profile" className="btn btn-secondary text-xs">Try again</a>
@@ -134,7 +135,7 @@ export default async function ProfilePage() {
       <section className="dashboard-hero surface-premium fade-in-up !flex !flex-col gap-6">
         <div>
           <div className="dashboard-hero-copy">
-            <span className="eyebrow">Member Profile</span>
+
             <div className="mt-6 flex flex-col gap-5 sm:flex-row sm:items-start">
               {user.image ? (
                 <Image
@@ -145,7 +146,7 @@ export default async function ProfilePage() {
                   className="rounded-2xl border border-slate-200 bg-white object-cover"
                 />
               ) : (
-                <div className="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-2xl bg-marigold-50/60 text-2xl font-extrabold text-marigold-600">
+                <div className="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-2xl bg-marigold-50/60 text-2xl font-extrabold text-marigold-700">
                   {initials || "N"}
                 </div>
               )}
@@ -153,14 +154,14 @@ export default async function ProfilePage() {
                 <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">
                   {user.name || "Profile Details"}
                 </h1>
-                <p className="text-sm font-semibold text-marigold-600 mt-1">
+                <p className="text-sm font-semibold text-marigold-700 mt-1">
                   {formatRole(user.role)}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {user.designation ? (
                     <span className="pill pill-active">
                       <Briefcase className="h-3.5 w-3.5" />
-                      {user.designation}
+                      {humanize(user.designation)}
                     </span>
                   ) : null}
                   {user.location ? (
@@ -171,13 +172,11 @@ export default async function ProfilePage() {
                   ) : null}
                   <span className="pill">
                     <Building2 className="h-3.5 w-3.5" />
-                    {user.organization?.name || "No organization"}
+                    {user.organization?.name || "No institute"}
                   </span>
                 </div>
                 <p className="text-sm text-slate-500 mt-5 max-w-xl leading-relaxed">
-                  Personal identity, organization alignment, employment
-                  metadata, and tool permissions are all visible from one
-                  polished workspace profile.
+                  Your details, your role and the apps you can open.
                 </p>
               </div>
             </div>
@@ -191,7 +190,7 @@ export default async function ProfilePage() {
               {effectiveTools.length}
             </div>
             <div className="text-xs text-slate-500 font-medium">
-              Active workspace tool area(s) available to this member right now.
+              Apps you can open.
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -212,19 +211,19 @@ export default async function ProfilePage() {
       <section className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <article className="surface surface-premium p-5">
           <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-marigold-50 text-marigold-600">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-marigold-50 text-marigold-700">
               <User2 className="h-6 w-6" />
             </div>
             <div>
               <p className="text-sm font-semibold text-slate-900">Identity</p>
               <p className="text-xs text-slate-500">
-                Core member credentials and account identity
+                Your name and sign-in details
               </p>
             </div>
           </div>
           <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="rounded-2xl border border-slate-200 bg-white/80 p-4">
-              <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">
+              <p className="text-xs font-semibold text-slate-500">
                 Full Name
               </p>
               <p className="text-base font-semibold text-slate-900 mt-2">
@@ -232,7 +231,7 @@ export default async function ProfilePage() {
               </p>
             </div>
             <div className="rounded-2xl border border-slate-200 bg-white/80 p-4">
-              <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">
+              <p className="text-xs font-semibold text-slate-500">
                 Role
               </p>
               <p className="text-base font-semibold text-slate-900 mt-2">
@@ -240,7 +239,7 @@ export default async function ProfilePage() {
               </p>
             </div>
             <div className="rounded-2xl border border-slate-200 bg-white/80 p-4">
-              <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">
+              <p className="text-xs font-semibold text-slate-500">
                 Email
               </p>
               <p className="text-sm font-semibold text-slate-900 mt-2 break-all">
@@ -248,7 +247,7 @@ export default async function ProfilePage() {
               </p>
             </div>
             <div className="rounded-2xl border border-slate-200 bg-white/80 p-4">
-              <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">
+              <p className="text-xs font-semibold text-slate-500">
                 Username
               </p>
               <p className="text-base font-semibold text-slate-900 mt-2">
@@ -265,20 +264,20 @@ export default async function ProfilePage() {
             </div>
             <div>
               <p className="text-sm font-semibold text-slate-900">
-                Organization
+                Institute
               </p>
               <p className="text-xs text-slate-500">
-                Current workspace and inherited access structure
+                Where you work
               </p>
             </div>
           </div>
           <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-5 text-slate-800">
             <div className="flex items-center gap-2 text-sm font-semibold">
-              <BadgeCheck className="h-4 w-4 text-marigold-600" />
-              {user.organization?.name || "No organization linked"}
+              <BadgeCheck className="h-4 w-4 text-marigold-700" />
+              {user.organization?.name || "Not linked to an institute"}
             </div>
             <p className="text-xs text-slate-400 mt-2">
-              Organization ID: {user.organization?.id || "N/A"}
+              Institute ID: {user.organization?.id || "N/A"}
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               {orgAllowedTools.map((toolId) => (
@@ -301,10 +300,10 @@ export default async function ProfilePage() {
             </div>
             <div>
               <p className="text-sm font-semibold text-slate-900">
-                Employment Details
+                Your job
               </p>
               <p className="text-xs text-slate-500">
-                Designation, tenure, and payroll metadata
+                Role, joining date and salary
               </p>
             </div>
           </div>
@@ -315,7 +314,7 @@ export default async function ProfilePage() {
                 {user.designation || "Not set"}
               </p>
               <p className="kpi-footnote">
-                Current role title inside the organization.
+                Your role here.
               </p>
             </div>
             <div className="kpi-card surface-premium">
@@ -324,7 +323,7 @@ export default async function ProfilePage() {
                 {formatDate(user.dateOfJoining)}
               </p>
               <p className="kpi-footnote">
-                Date recorded in the workspace profile.
+                When you joined.
               </p>
             </div>
             <div className="kpi-card surface-premium">
@@ -333,15 +332,15 @@ export default async function ProfilePage() {
                 {formatCurrency(user.salaryMonthly)}
               </p>
               <p className="kpi-footnote">
-                Monthly compensation metadata stored for the member.
+                Per month.
               </p>
             </div>
           </div>
         </article>
 
         <article className="surface surface-premium p-5">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">
-            Quick Profile Actions
+          <p className="text-xs font-semibold text-slate-500">
+            Go to
           </p>
           <div className="mt-4 space-y-3">
             {effectiveTools.includes("pdf-to-pdf") && (
@@ -354,10 +353,9 @@ export default async function ProfilePage() {
                 </div>
                 <div className="dashboard-quick-copy">
                   <span className="dashboard-quick-kicker">Extractor</span>
-                  <strong>Resume question workflows</strong>
+                  <strong>Question extractor</strong>
                   <span>
-                    Jump back into structured question documents and review
-                    decks.
+                    Open your saved papers and keep checking questions.
                   </span>
                 </div>
                 <ArrowRight className="dashboard-quick-arrow h-4 w-4" />
@@ -373,10 +371,9 @@ export default async function ProfilePage() {
                 </div>
                 <div className="dashboard-quick-copy">
                   <span className="dashboard-quick-kicker">Library</span>
-                  <strong>Open reference materials</strong>
+                  <strong>Books</strong>
                   <span>
-                    Browse institute books, notes, and PDFs without leaving
-                    profile context.
+                    Read the books and notes your institute shares.
                   </span>
                 </div>
                 <ArrowRight className="dashboard-quick-arrow h-4 w-4" />
@@ -392,10 +389,9 @@ export default async function ProfilePage() {
                 </div>
                 <div className="dashboard-quick-copy">
                   <span className="dashboard-quick-kicker">Whiteboard</span>
-                  <strong>Continue saved boards</strong>
+                  <strong>Whiteboard</strong>
                   <span>
-                    Open whiteboard sessions with autosave, document restore,
-                    and board history.
+                    Open a saved board or start a new one.
                   </span>
                 </div>
                 <ArrowRight className="dashboard-quick-arrow h-4 w-4" />

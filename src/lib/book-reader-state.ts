@@ -127,10 +127,10 @@ export function computeBookReaderStats(
     const hasAnyExtraction = extractedPages > 0 || preparedSetCount > 0 || extractedQuestionCount > 0;
     const statusLabel =
         totalPages > 0 && extractedPages >= totalPages
-            ? "Fully extracted"
+            ? "All pages read"
             : hasAnyExtraction
-              ? "Partially extracted"
-              : "Nothing extracted yet";
+              ? "Some pages read"
+              : "Nothing read yet";
 
     return {
         totalPages,

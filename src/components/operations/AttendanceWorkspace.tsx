@@ -246,10 +246,8 @@ export function AttendanceWorkspace() {
     return (
         <PageShell width="wide">
             <AdminHeader
-                icon={CalendarCheck2}
-                eyebrow="Operations"
                 title="Attendance"
-                description="Take a roll call for any batch or class, then review the whole day at a glance. Marks are saved per student, so you can finish a register in parts."
+                description="Choose a batch, mark who came, and save. You can finish a register in parts."
                 meta={
                     <>
                         <Pill tone="brand" icon={ClipboardList}>{daySessions.length} roll call{daySessions.length === 1 ? "" : "s"} on this day</Pill>
@@ -264,7 +262,7 @@ export function AttendanceWorkspace() {
             <section className="surface p-4 sm:p-5">
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[180px_minmax(0,1fr)_220px]">
                     <label className="flex flex-col gap-1.5">
-                        <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-soft">Date</span>
+                        <span className="text-xs font-semibold text-ink-soft">Date</span>
                         <input
                             type="date"
                             value={date}
@@ -278,7 +276,7 @@ export function AttendanceWorkspace() {
                         />
                     </label>
                     <label className="flex flex-col gap-1.5">
-                        <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-soft">Batch or class</span>
+                        <span className="text-xs font-semibold text-ink-soft">Batch or class</span>
                         <select
                             value={scope}
                             disabled={options === null || noClasses}
@@ -307,7 +305,7 @@ export function AttendanceWorkspace() {
                         </select>
                     </label>
                     <label className="flex flex-col gap-1.5 sm:col-span-2 lg:col-span-1">
-                        <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-soft">Period / subject (optional)</span>
+                        <span className="text-xs font-semibold text-ink-soft">Period / subject (optional)</span>
                         <input
                             value={labelInput}
                             onChange={(event) => setLabelInput(event.target.value)}
@@ -332,7 +330,7 @@ export function AttendanceWorkspace() {
                 <p className="mt-3 text-xs text-ink-soft">{formatLongDate(date)}</p>
             </section>
 
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-6">
+            <div className="mt-5 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-6">
                 {/* Roster */}
                 <section className="surface flex min-w-0 flex-col overflow-hidden">
                     {noClasses ? (
@@ -417,7 +415,7 @@ export function AttendanceWorkspace() {
                                                     </span>
                                                     <div className="min-w-0">
                                                         <p className="truncate text-sm font-bold text-ink">{student.name}</p>
-                                                        {student.studentCode ? <p className="truncate font-mono text-[11px] text-ink-soft">{student.studentCode}</p> : null}
+                                                        {student.studentCode ? <p className="truncate font-mono text-xs text-ink-soft">{student.studentCode}</p> : null}
                                                     </div>
                                                 </div>
                                                 <div className="grid grid-cols-4 gap-1.5 sm:flex sm:shrink-0" role="radiogroup" aria-label={`Attendance for ${student.name}`}>
@@ -506,8 +504,8 @@ export function AttendanceWorkspace() {
                                                 </span>
                                                 <span className="shrink-0 text-sm font-bold text-ink">{session.percent ?? 0}%</span>
                                             </span>
-                                            {session.label ? <span className="text-[11px] font-semibold text-ink-soft">{session.label}</span> : null}
-                                            <span className="text-[11px] text-ink-soft">
+                                            {session.label ? <span className="text-xs font-semibold text-ink-soft">{session.label}</span> : null}
+                                            <span className="text-xs text-ink-soft">
                                                 {session.counts.PRESENT} P · {session.counts.ABSENT} A · {session.counts.LATE} L · {session.counts.LEAVE} Lv
                                                 {session.takenBy ? ` · ${session.takenBy}` : ""}
                                             </span>

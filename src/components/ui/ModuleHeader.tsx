@@ -42,7 +42,7 @@ export function ModuleHeader({
                     <div className="flex items-center gap-2 flex-wrap">
                         <h1 className="nx-module-title text-lg font-bold text-slate-900 leading-tight">{title}</h1>
                         {badge && (
-                            <span className="nx-badge text-[10px] font-semibold uppercase tracking-widest bg-marigold-100 text-marigold-700 px-2 py-0.5 rounded-full">
+                            <span className="nx-badge text-[11px] font-semibold bg-marigold-100 text-marigold-700 px-2 py-0.5 rounded-full">
                                 {badge}
                             </span>
                         )}

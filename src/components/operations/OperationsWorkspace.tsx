@@ -12,14 +12,12 @@ import {
 import { useSession } from "next-auth/react";
 import toast from "react-hot-toast";
 import {
-  ArrowRight,
   BookOpen,
   Bus,
   CalendarCheck2,
   ClipboardCheck,
   Clock3,
   Download,
-  FileCheck2,
   GraduationCap,
   Library,
   ListFilter,
@@ -37,6 +35,7 @@ import { OmrWorkspace } from "@/components/operations/OmrWorkspace";
 import { AttendanceWorkspace } from "@/components/operations/AttendanceWorkspace";
 import { TimetableWorkspace } from "@/components/operations/TimetableWorkspace";
 import { TasksWorkspace } from "@/components/operations/TasksWorkspace";
+import { humanize } from "@/lib/utils";
 
 export type OperationsModuleId =
   | "classes"
@@ -90,7 +89,7 @@ const MODULES: OperationsModule[] = [
     label: "Classes",
     shortLabel: "Classes",
     description:
-      "Maintain class-level programs, academic ownership, rooms, and current status.",
+      "Every class you run, with its teacher, room and timing.",
     icon: GraduationCap,
     tone: "blue",
     actionLabel: "Create class",
@@ -107,7 +106,7 @@ const MODULES: OperationsModule[] = [
     label: "Batches",
     shortLabel: "Batches",
     description:
-      "Manage teaching groups separately from classes, with schedules, faculty, capacity, and admission state.",
+      "The groups inside each class, with timing, teacher and seats.",
     icon: Users,
     tone: "indigo",
     actionLabel: "Create batch",
@@ -121,10 +120,10 @@ const MODULES: OperationsModule[] = [
   {
     id: "transport",
     permission: "transport",
-    label: "Transport Management",
+    label: "Transport",
     shortLabel: "Transport",
     description:
-      "Track routes, vehicles, drivers, pickup coverage, and today’s transport exceptions.",
+      "Routes, vehicles and drivers, and anything that needs attention today.",
     icon: Bus,
     tone: "emerald",
     actionLabel: "Add route",
@@ -155,10 +154,10 @@ const MODULES: OperationsModule[] = [
   {
     id: "documents",
     permission: "library",
-    label: "Document Library",
+    label: "Documents",
     shortLabel: "Documents",
     description:
-      "Organize books, PDFs, notes, policies, question sets, and AI-indexed institute knowledge.",
+      "Collections of notes, policies and question sets your team shares.",
     icon: Library,
     tone: "amber",
     actionLabel: "Add collection",
@@ -398,19 +397,19 @@ export default function OperationsWorkspace({
     ).size;
     return [
       {
-        label: `Total ${activeModule.shortLabel}`,
+        label: `All ${activeModule.shortLabel.toLowerCase()}`,
         value: String(currentRows.length),
-        note: `In this workspace`,
+        note: "Added so far",
       },
       {
         label: primaryStatus,
         value: String(primaryCount),
-        note: `Records with this status`,
+        note: "Marked this way right now",
       },
       {
-        label: "Team members",
+        label: `${activeModule.columns[2]}s`,
         value: String(uniqueOwners),
-        note: "Unique owners",
+        note: "Different people assigned",
       },
     ];
   }, [currentRows, activeModule.shortLabel, activeModule.statuses]);
@@ -565,21 +564,16 @@ export default function OperationsWorkspace({
 
   return (
     <PageShell width="editor" className="operations-page">
-      <header className={`operations-hero tone-${activeModule.tone}`}>
-        <div className="operations-hero-copy">
-          <div className="operations-hero-icon">
-            <ActiveIcon className="h-6 w-6" />
-          </div>
-          <div>
-            <h1>{activeModule.label}</h1>
-            <p>{activeModule.description}</p>
-          </div>
+      <header className="page-header">
+        <div>
+          <h1>{activeModule.label}</h1>
+          <p>{activeModule.description}</p>
         </div>
-        <div className="operations-hero-actions">
+        <div>
           {activeModule.libraryHref ? (
             <Link href={activeModule.libraryHref} className="btn btn-secondary">
               <BookOpen className="h-4 w-4" />
-              Open full library
+              Open books
             </Link>
           ) : null}
           <button
@@ -610,7 +604,7 @@ export default function OperationsWorkspace({
         {showComposer ? (
           <form className="operations-composer" onSubmit={createRecord}>
             <div>
-              <span>Quick create</span>
+              <span>New entry</span>
               <strong>{activeModule.actionLabel}</strong>
             </div>
             <label>
@@ -694,7 +688,7 @@ export default function OperationsWorkspace({
                 Cancel
               </button>
               <button type="submit" className="btn btn-primary">
-                Create record
+                Save
               </button>
             </div>
           </form>
@@ -703,9 +697,9 @@ export default function OperationsWorkspace({
         <section className="operations-workbench">
           <div className="operations-toolbar">
             <div>
-              <h2>Workspace records</h2>
+              <h2>All {activeModule.shortLabel.toLowerCase()}</h2>
               <p>
-                {filteredRows.length} of {currentRows.length} visible
+                Showing {filteredRows.length} of {currentRows.length}
               </p>
             </div>
             <div className="operations-toolbar-controls">
@@ -763,17 +757,15 @@ export default function OperationsWorkspace({
                     >
                       <td>
                         <strong>{row.title}</strong>
-                        <small>{row.status}</small>
-                      </td>
-                      <td>{row.secondary}</td>
-                      <td>{row.owner}</td>
-                      <td>
                         <span
                           className={`operations-status ${statusClass(row.status)}`}
                         >
-                          {row.meta}
+                          {humanize(row.status)}
                         </span>
                       </td>
+                      <td>{row.secondary || "Not set"}</td>
+                      <td>{row.owner || "Not assigned"}</td>
+                      <td>{row.meta}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -781,8 +773,8 @@ export default function OperationsWorkspace({
               {loadingRecords ? (
                 <div className="operations-no-results">
                   <Loader2 className="h-6 w-6 animate-spin" />
-                  <strong>Loading records…</strong>
-                  <span>Fetching from your organization database.</span>
+                  <strong>Loading…</strong>
+                  <span>This takes a moment.</span>
                 </div>
               ) : filteredRows.length === 0 ? (
                 <div className="operations-no-results">
@@ -790,7 +782,7 @@ export default function OperationsWorkspace({
                   <strong>
                     {currentRows.length === 0
                       ? `No ${activeModule.shortLabel.toLowerCase()} yet`
-                      : "No matching records"}
+                      : "Nothing matches"}
                   </strong>
                   <span>
                     {currentRows.length === 0
@@ -811,18 +803,18 @@ export default function OperationsWorkspace({
                       <ActiveIcon className="h-4 w-4" />
                     </span>
                     <div>
-                      <small>Selected record</small>
+                      <small>Details</small>
                       <h3>{selectedRow.title}</h3>
                     </div>
                   </div>
                   <dl>
                     <div>
                       <dt>{activeModule.columns[1]}</dt>
-                      <dd>{selectedRow.secondary}</dd>
+                      <dd>{selectedRow.secondary || "Not set"}</dd>
                     </div>
                     <div>
                       <dt>{activeModule.columns[2]}</dt>
-                      <dd>{selectedRow.owner}</dd>
+                      <dd>{selectedRow.owner || "Not assigned"}</dd>
                     </div>
                     <div>
                       <dt>{activeModule.columns[3]}</dt>
@@ -847,35 +839,11 @@ export default function OperationsWorkspace({
                 </>
               ) : (
                 <div className="operations-detail-empty">
-                  Select a record to see its details.
+                  Choose a row to see its details.
                 </div>
               )}
             </aside>
           </div>
-        </section>
-
-        <section className="operations-flow">
-          <div>
-            <Route className="h-5 w-5" />
-            <span>Connected workflow</span>
-          </div>
-          <Link href="/content-studio/students">
-            <Users className="h-4 w-4" />
-            Students Hub
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-          <Link href="/books">
-            <FileCheck2 className="h-4 w-4" />
-            Document Library
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-          <Link
-            href={role === "SYSTEM_ADMIN" ? "/admin/workspaces" : "/org/tools"}
-          >
-            <ClipboardCheck className="h-4 w-4" />
-            Tool access
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
         </section>
       </main>
     </PageShell>

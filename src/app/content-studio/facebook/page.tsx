@@ -9,18 +9,14 @@ import { SocialWorkspace } from "@/components/media/SocialWorkspace";
 
 export default function FacebookWorkspacePage() {
     return (
-        <Suspense fallback={<WorkspaceRouteFallback label="Loading Facebook Workspace..." />}>
+        <Suspense fallback={<WorkspaceRouteFallback label="Loading…" />}>
             <WorkspaceRouteShell
-                theme="facebook"
-                eyebrow="Institute Suite · Social Publishing"
-                title="Facebook Workspace"
-                description="Post to Facebook — page posts, media uploads, campaign assets."
-                highlights={["Page publishing", "Photo + video upload", "Media Hub linked"]}
+                title="Facebook"
+                description="Post updates, photos and videos to your institute's page."
                 actions={[
-                    { href: "/content-studio", label: "Tool Hub", tone: "secondary" },
-                    { href: "/content-studio/media", label: "Media Studio", tone: "ghost" },
-                    { href: "/content-studio/instagram", label: "Instagram Workspace", tone: "ghost" },
-                    { href: "/content-studio/x", label: "X Workspace", tone: "ghost" },
+                    { href: "/content-studio/media", label: "Media Studio" },
+                    { href: "/content-studio/instagram", label: "Instagram" },
+                    { href: "/content-studio/x", label: "X" },
                 ]}
             >
                 <SocialWorkspace platform="facebook" />

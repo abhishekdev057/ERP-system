@@ -92,7 +92,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
             secondary: joinedSecondary(record.schedule, record.room),
             owner: record.teacherName || "",
             status: record.status,
-            meta: `${record._count.students} students · ${record._count.batches} batches`,
+            meta: `${record._count.students} ${record._count.students === 1 ? "student" : "students"} · ${record._count.batches} ${record._count.batches === 1 ? "batch" : "batches"}`,
             metadata: {
               code: record.code,
               description: record.description,

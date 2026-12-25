@@ -9,18 +9,14 @@ import { SocialWorkspace } from "@/components/media/SocialWorkspace";
 
 export default function InstagramWorkspacePage() {
     return (
-        <Suspense fallback={<WorkspaceRouteFallback label="Loading Instagram Workspace..." />}>
+        <Suspense fallback={<WorkspaceRouteFallback label="Loading…" />}>
             <WorkspaceRouteShell
-                theme="instagram"
-                eyebrow="Institute Suite · Social Publishing"
-                title="Instagram Workspace"
-                description="Publish to Instagram — Meta Graph API, recent feed sync, Media Hub assets."
-                highlights={["Meta Graph API", "Recent feed sync", "Media Hub linked"]}
+                title="Instagram"
+                description="Publish posts, reels and stories, and see what went out recently."
                 actions={[
-                    { href: "/content-studio", label: "Tool Hub", tone: "secondary" },
-                    { href: "/content-studio/media", label: "Media Studio", tone: "ghost" },
-                    { href: "/content-studio/facebook", label: "Facebook Workspace", tone: "ghost" },
-                    { href: "/content-studio/x", label: "X Workspace", tone: "ghost" },
+                    { href: "/content-studio/media", label: "Media Studio" },
+                    { href: "/content-studio/facebook", label: "Facebook" },
+                    { href: "/content-studio/x", label: "X" },
                 ]}
             >
                 <SocialWorkspace platform="instagram" />

@@ -39,7 +39,7 @@ import {
   type SlideVisualizationContentType,
   type SlideVisualizationTopicSnapshot,
 } from "@/lib/slide-topics";
-import { downloadBlobAsFile, formatDateTime } from "@/lib/utils";
+import { downloadBlobAsFile, formatDateTime, formatDay } from "@/lib/utils";
 import type { Question } from "@/types/pdf";
 
 type WorkspaceStats = {
@@ -573,7 +573,7 @@ export function SlidesVisualizationWorkspace() {
       );
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(data.error || "Failed to prepare topic chunks.");
+        throw new Error(data.error || "Topics could not be prepared.");
       }
 
       setSelectedDocument((current) =>
@@ -593,15 +593,15 @@ export function SlidesVisualizationWorkspace() {
       handleSelectMode("topic");
       toast.success(
         data.generated === false
-          ? "Saved topic chunks are already available."
-          : "Topic chunks prepared and saved.",
+          ? "Topics are already here."
+          : "Topics are ready.",
       );
     } catch (error) {
       console.error(error);
       toast.error(
         error instanceof Error
           ? error.message
-          : "Failed to prepare topic chunks.",
+          : "Topics could not be prepared.",
       );
     } finally {
       setChunkingTopics(false);
@@ -666,8 +666,8 @@ export function SlidesVisualizationWorkspace() {
         const label = contentMode === "topic" ? "Slide" : "Question";
         toast.success(
           generation.fallbackUsed
-            ? `${label} ${entry.number} saved with visual fallback.`
-            : `${label} ${entry.number} visualized.`,
+            ? `${label} ${entry.number} saved.`
+            : `${label} ${entry.number} is ready.`,
         );
       }
       return savedItem;
@@ -683,16 +683,16 @@ export function SlidesVisualizationWorkspace() {
     if (!targets.length) {
       toast.success(
         contentMode === "topic"
-          ? "All topic slides already have visualized artwork."
-          : "All questions already have visualized slides.",
+          ? "Every topic already has a slide."
+          : "Every question already has a slide.",
       );
       return;
     }
     if (usage?.blocked) {
       toast.error(
         usage.blockedUntil
-          ? `Gemini is cooling down till ${formatDateTime(usage.blockedUntil)}.`
-          : "Gemini usage is currently paused due to limits.",
+          ? `The AI is busy until ${formatDateTime(usage.blockedUntil)}.`
+          : "The AI limit is reached for now.",
       );
       return;
     }
@@ -700,7 +700,7 @@ export function SlidesVisualizationWorkspace() {
     const concurrency = getGenerationConcurrency(usage, targets.length);
     if (concurrency <= 0) {
       toast.error(
-        "Generation throughput is paused right now due to limit pressure.",
+        "Slide making is paused for now. Please try again later.",
       );
       return;
     }
@@ -771,7 +771,7 @@ export function SlidesVisualizationWorkspace() {
 
     if (completed && !failed) {
       toast.success(
-        `${completed} visualized slide${completed === 1 ? "" : "s"} ready.`,
+        `${completed} slide${completed === 1 ? "" : "s"} ready.`,
       );
     } else if (completed || failed) {
       toast.success(`${completed} completed · ${failed} failed.`);
@@ -843,43 +843,31 @@ export function SlidesVisualizationWorkspace() {
   return (
     <div className="page-container page-container-workspace">
       <StudioWorkspaceHero
-        theme="slides"
-        eyebrow="Institute Suite · Slides Visuals"
-        title="Question-and-topic visual slide pipeline"
-        description="Generate 16:9 visual slides from questions or topic chunks and export as PDF."
-        highlights={[
-          "Nexen 2 visual slides",
-          "Topic-note chunk mode",
-          "Batch remaining slides",
-          "Saved visual PDF export",
-        ]}
+        title="Visual slides"
+        description="Create an illustrated slide for each question or topic, then download the PDF."
         actions={[
           {
             href: "/content-studio/slides",
-            label: "Slides Workspace",
-            tone: "secondary",
+            label: "Slides"
           },
-          { href: "/content-studio", label: "Tool Hub", tone: "ghost" },
           {
             href: "/content-studio/media",
-            label: "Media Studio",
-            tone: "ghost",
+            label: "Media Studio"
           },
         ]}
-        helperText="Each saved asset is a complete 16:9 slide — branded, illustrated, export-ready."
       />
 
-      <div className="mb-6 flex h-[82vh] min-h-[600px] overflow-hidden rounded-[32px] border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
-        <div className="flex w-[280px] shrink-0 flex-col overflow-hidden border-r border-slate-100 bg-[#f4f6f8]">
+      <div className="mb-6 flex flex-col overflow-hidden lg:h-[calc(100dvh-196px)] lg:min-h-[600px] lg:flex-row rounded-2xl border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
+        <div className="flex max-h-[420px] w-full shrink-0 flex-col overflow-hidden border-b lg:max-h-none lg:w-[280px] lg:border-b-0 lg:border-r border-slate-100 bg-slate-50">
         <div className="flex flex-1 flex-col overflow-hidden p-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <span className="eyebrow">Slides Browser</span>
+              
               <h3 className="mt-2 text-lg font-bold text-slate-950">
-                Select document
+                Saved papers
               </h3>
             </div>
-            <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold text-slate-500">
+            <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-500">
               {pagination.total} total
             </span>
           </div>
@@ -914,8 +902,7 @@ export function SlidesVisualizationWorkspace() {
               <LoadingPanel label="Loading slide documents..." />
             ) : documents.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-5 text-sm text-slate-500">
-                No saved slide-ready documents मिले. Extractor me koi deck save
-                karke yahan wapas aao.
+                No saved papers yet. Make one in the Question extractor, then come back.
               </div>
             ) : (
               documents.map((document) => (
@@ -925,7 +912,7 @@ export function SlidesVisualizationWorkspace() {
                   onClick={() => handleSelectDocument(document.id)}
                   className={`w-full rounded-xl border p-4 text-left transition ${
                     document.id === selectedDocumentId
-                      ? "border-marigold-300 bg-[linear-gradient(180deg,#fbf3e3,#fff)] shadow-[0_24px_60px_-42px_rgba(193,134,31,0.35)]"
+                      ? "border-marigold-300 bg-white shadow-[0_24px_60px_-42px_rgba(193,134,31,0.35)]"
                       : "border-slate-200 bg-white hover:border-marigold-200 hover:bg-slate-50"
                   }`}
                 >
@@ -935,19 +922,19 @@ export function SlidesVisualizationWorkspace() {
                         {document.title}
                       </p>
                       <p className="mt-1 text-xs text-slate-500">
-                        {document.subject} · {document.date}
+                        {document.subject} · {formatDay(document.date)}
                       </p>
                     </div>
                     <span
-                      className={`shrink-0 rounded-full border px-2 py-1 text-[10px] font-bold uppercase ${statusTone(document.workspaceStats?.extractionState)}`}
+                      className={`shrink-0 rounded-full border px-2 py-1 text-[11px] font-semibold capitalize ${statusTone(document.workspaceStats?.extractionState)}`}
                     >
                       {document.workspaceStats?.extractionState || "ready"}
                     </span>
                   </div>
 
-                  <div className="mt-4 grid grid-cols-2 gap-2 text-[11px] text-slate-500">
+                  <div className="mt-4 grid grid-cols-2 gap-2 text-xs text-slate-500">
                     <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-                      <span className="block text-[10px] font-semibold uppercase tracking-[0.22em] text-slate-400">
+                      <span className="block text-[11px] font-semibold text-slate-400">
                         Pages
                       </span>
                       <span className="mt-1 block text-sm font-semibold text-slate-900">
@@ -955,7 +942,7 @@ export function SlidesVisualizationWorkspace() {
                       </span>
                     </div>
                     <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-                      <span className="block text-[10px] font-semibold uppercase tracking-[0.22em] text-slate-400">
+                      <span className="block text-[11px] font-semibold capitalize text-slate-400">
                         {contentMode === "topic" ? "Topics" : "Questions"}
                       </span>
                       <span className="mt-1 block text-sm font-semibold text-slate-900">
@@ -1009,14 +996,14 @@ export function SlidesVisualizationWorkspace() {
         <div className="flex flex-1 flex-col overflow-y-auto p-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <span className="eyebrow">Visualization Lane</span>
+              
               <h3 className="mt-2 text-xl font-bold tracking-tight text-slate-950">
                 {selectedDocumentCard?.title || "Choose a document to start"}
               </h3>
               <p className="mt-1 text-sm text-slate-500">
                 {selectedDocumentCard
-                  ? `${selectedDocumentCard.subject} · ${selectedDocumentCard.date} · ${getContentTypeLabel(contentMode, currentEntries.length)}`
-                  : "Load a document to switch between question and topic-note visuals."}
+                  ? `${selectedDocumentCard.subject} · ${formatDay(selectedDocumentCard.date)} · ${getContentTypeLabel(contentMode, currentEntries.length)}`
+                  : "Choose a paper to make slides from its questions or notes."}
               </p>
             </div>
 
@@ -1054,8 +1041,8 @@ export function SlidesVisualizationWorkspace() {
                     <Layers3 className="mr-2 h-4 w-4" />
                   )}
                   {topicEntries.length > 0
-                    ? "Refresh Topic Chunks"
-                    : "Build Topic Chunks"}
+                    ? "Refresh topics"
+                    : "Find topics"}
                 </button>
               ) : null}
               <button
@@ -1072,8 +1059,8 @@ export function SlidesVisualizationWorkspace() {
                   <Wand2 className="mr-2 h-4 w-4" />
                 )}
                 {contentMode === "topic"
-                  ? "Generate This Topic Slide"
-                  : "Generate This Slide"}
+                  ? "Make this slide"
+                  : "Make this slide"}
               </button>
               <button
                 type="button"
@@ -1086,7 +1073,7 @@ export function SlidesVisualizationWorkspace() {
                 ) : (
                   <Sparkles className="mr-2 h-4 w-4" />
                 )}
-                Generate Remaining ({remainingCount})
+                Make the rest ({remainingCount})
               </button>
               <button
                 type="button"
@@ -1099,16 +1086,16 @@ export function SlidesVisualizationWorkspace() {
                 ) : (
                   <Download className="mr-2 h-4 w-4" />
                 )}
-                Download Visual PDF
+                Download PDF
               </button>
             </div>
           </div>
 
           <div className="mt-4 grid gap-3 md:grid-cols-4">
             <MetricCard
-              label="Saved Visual Slides"
+              label="Slides made"
               value={String(generatedCount)}
-              detail="Already generated and reusable."
+              detail="Saved and ready to use."
               icon={FileImage}
             />
             <MetricCard
@@ -1116,19 +1103,19 @@ export function SlidesVisualizationWorkspace() {
               value={String(remainingCount)}
               detail={
                 contentMode === "topic"
-                  ? "Topic slides still waiting for visual generation."
-                  : "Questions still waiting for visual generation."
+                  ? "Topics without a slide yet."
+                  : "Questions without a slide yet."
               }
               icon={Layers3}
             />
             <MetricCard
-              label="Throughput"
+              label="Speed"
               value={batchConcurrency ? `${batchConcurrency}x` : "Paused"}
-              detail="Batch workers chosen from Gemini load."
+              detail="Slides made at the same time."
               icon={Sparkles}
             />
             <MetricCard
-              label="Gemini Load"
+              label="AI usage"
               value={
                 usage
                   ? `${usage.usedWeightedUsage}/${usage.usedWeightedUsage + usage.remainingWeightedUsage}`
@@ -1139,18 +1126,18 @@ export function SlidesVisualizationWorkspace() {
                   ? `Cooldown till ${usage.blockedUntil ? formatDateTime(usage.blockedUntil) : "later"}`
                   : usage
                     ? `${usage.hourlyPercent}% hourly · resets ${formatDateTime(usage.nextResetAt)}`
-                    : "Usage sync pending."
+                    : "Shown after the first slide."
               }
               icon={RefreshCcw}
             />
           </div>
 
           {batchState && (
-            <div className="mt-4 rounded-xl border border-marigold-200 bg-[linear-gradient(180deg,#fbf3e3,#fff)] p-4">
+            <div className="mt-4 rounded-xl border border-marigold-200 bg-white p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-marigold-600">
-                    Batch Generation Live
+                  <p className="text-xs font-semibold text-marigold-700">
+                    Making slides
                   </p>
                   <p className="mt-1 text-sm font-medium text-slate-900">
                     {batchState.currentLabel
@@ -1177,14 +1164,14 @@ export function SlidesVisualizationWorkspace() {
             <div className="flex flex-col rounded-2xl border border-slate-200 bg-slate-50 p-4">
               <div className="flex items-center justify-between gap-2 mb-3">
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">
-                    {contentMode === "topic" ? "Topic Queue" : "Question Queue"}
+                  <p className="text-xs font-semibold capitalize text-slate-500">
+                    {contentMode === "topic" ? "Topics" : "Questions"}
                   </p>
                   <p className="mt-1 text-sm font-semibold text-slate-900">
                     {currentEntries.length
                       ? `${getContentTypeLabel(contentMode, currentEntries.length)} ready`
                       : contentMode === "topic"
-                        ? "No topic chunks yet"
+                        ? "No topics yet"
                         : "No questions yet"}
                   </p>
                 </div>
@@ -1198,7 +1185,7 @@ export function SlidesVisualizationWorkspace() {
                   <LoadingPanel
                     label={
                       contentMode === "topic"
-                        ? "Loading topic chunks..."
+                        ? "Loading topics…"
                         : "Loading questions..."
                     }
                   />
@@ -1206,9 +1193,9 @@ export function SlidesVisualizationWorkspace() {
                   <div className="rounded-xl border border-dashed border-slate-200 bg-white p-4 text-sm text-slate-500 w-full">
                     {contentMode === "topic"
                       ? topicSourceCount > 0
-                        ? "Topic-source pages found. Click Build Topic Chunks to prepare slides."
-                        : "This document does not have topic-source pages yet."
-                      : "This document does not have structured questions yet."}
+                        ? "This paper has notes. Press Find topics to begin."
+                        : "This paper has no notes to make topics from."
+                      : "This paper has no questions yet."}
                   </div>
                 ) : (
                   currentEntries.map((entry) => {
@@ -1229,16 +1216,16 @@ export function SlidesVisualizationWorkspace() {
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2">
-                              <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">
+                              <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold capitalize text-slate-500">
                                 {contentMode === "topic" ? "Slide" : "Q"}{" "}
                                 {entry.number}
                               </span>
                               {generated ? (
-                                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-700">
+                                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
                                   Saved
                                 </span>
                               ) : (
-                                <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-amber-700">
+                                <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">
                                   Pending
                                 </span>
                               )}
@@ -1268,7 +1255,7 @@ export function SlidesVisualizationWorkspace() {
               <div className="flex min-h-0 flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_20px_60px_-46px_rgba(15,23,42,0.28)]">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">
+                    <p className="text-xs font-semibold capitalize text-slate-500">
                       {contentMode === "topic"
                         ? "Full Topic Slide"
                         : "Full Question"}
@@ -1291,7 +1278,7 @@ export function SlidesVisualizationWorkspace() {
                       ) : (
                         <Sparkles className="mr-2 h-4 w-4" />
                       )}
-                      Generate visualized slide
+                      Make this slide
                     </button>
                   ) : null}
                 </div>
@@ -1301,16 +1288,16 @@ export function SlidesVisualizationWorkspace() {
                   (!activeTopicLayout && !activeQuestionLayout) ? (
                     <div className="flex min-h-[320px] items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50 text-sm text-slate-500">
                       {contentMode === "topic"
-                        ? "Pick a topic chunk from the left rail."
-                        : "Pick a question from the left rail."}
+                        ? "Choose a topic above."
+                        : "Choose a question above."}
                     </div>
                   ) : (
-                    <div className="rounded-xl border border-slate-200 bg-[linear-gradient(180deg,#fff,#f8fafc)] p-5">
+                    <div className="rounded-xl border border-slate-200 bg-white p-5">
                       {activeDirection ? (
                         <div className="mb-4 grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,0.92fr)]">
                           <div className="rounded-xl border border-marigold-100 bg-marigold-50 px-4 py-4">
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-marigold-700">
-                              Visual Direction
+                            <p className="text-xs font-semibold text-marigold-700">
+                              Style
                             </p>
                             <p className="mt-2 text-base font-bold text-slate-950">
                               {activeDirection.layoutName}
@@ -1320,8 +1307,8 @@ export function SlidesVisualizationWorkspace() {
                             </p>
                           </div>
                           <div className="rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-4">
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-emerald-700">
-                              Prompt Intent
+                            <p className="text-xs font-semibold text-emerald-700">
+                              What it will show
                             </p>
                             <div className="mt-2 space-y-2 text-sm leading-relaxed text-slate-700">
                               <p>{activeDirection.visualCue}</p>
@@ -1330,8 +1317,8 @@ export function SlidesVisualizationWorkspace() {
                           </div>
                         </div>
                       ) : null}
-                      <div className="rounded-lg border border-marigold-100 bg-marigold-50 px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-marigold-700">
-                        Exact exported text
+                      <div className="rounded-lg border border-marigold-100 bg-marigold-50 px-4 py-3 text-xs font-semibold text-marigold-700">
+                        Text on the slide
                       </div>
                       <div className="mt-4 space-y-5">
                         {isTopicSnapshot(activeQuestion.snapshot) ? (
@@ -1356,7 +1343,7 @@ export function SlidesVisualizationWorkspace() {
                             </div>
                             {activeTopicLayout?.noteLines.length ? (
                               <div className="rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-4">
-                                <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-emerald-700">
+                                <p className="text-xs font-semibold text-emerald-700">
                                   Teaching Notes
                                 </p>
                                 <div className="mt-3 space-y-2 text-sm leading-relaxed text-slate-800">
@@ -1376,7 +1363,7 @@ export function SlidesVisualizationWorkspace() {
                           "match" ? (
                           <div className="grid gap-4 md:grid-cols-2">
                             <div className="rounded-xl border border-slate-200 bg-white p-4">
-                              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">
+                              <p className="text-xs font-semibold text-slate-500">
                                 Column I
                               </p>
                               <div className="mt-3 space-y-2 text-sm leading-relaxed text-slate-900">
@@ -1388,7 +1375,7 @@ export function SlidesVisualizationWorkspace() {
                               </div>
                             </div>
                             <div className="rounded-xl border border-slate-200 bg-white p-4">
-                              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">
+                              <p className="text-xs font-semibold text-slate-500">
                                 Column II
                               </p>
                               <div className="mt-3 space-y-2 text-sm leading-relaxed text-slate-900">
@@ -1431,13 +1418,11 @@ export function SlidesVisualizationWorkspace() {
                 <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_20px_60px_-46px_rgba(15,23,42,0.28)]">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">
-                        Saved Slide Preview
-                      </p>
+                      
                       <h4 className="mt-2 text-lg font-bold text-slate-950">
                         {activeQuestion?.saved?.assetUrl
-                          ? "Full slide ready"
-                          : "Awaiting generation"}
+                          ? "Slide ready"
+                          : "Not made yet"}
                       </h4>
                     </div>
                     {activeQuestion?.saved?.assetUrl ? (
@@ -1447,7 +1432,7 @@ export function SlidesVisualizationWorkspace() {
                         rel="noreferrer"
                         className="btn btn-ghost text-xs"
                       >
-                        Open asset
+                        Open
                         <ArrowUpRight className="ml-2 h-4 w-4" />
                       </a>
                     ) : null}
@@ -1464,7 +1449,7 @@ export function SlidesVisualizationWorkspace() {
                         />
                       </div>
                     ) : (
-                      <div className="flex aspect-video flex-col items-center justify-center gap-3 bg-[radial-gradient(circle_at_top,_rgba(56,189,248,0.12),_transparent_42%),linear-gradient(180deg,#0f172a,#020617)] p-6 text-center">
+                      <div className="flex aspect-video flex-col items-center justify-center gap-3 bg-slate-950 p-6 text-center">
                         <div className="flex h-16 w-16 items-center justify-center rounded-xl border border-white/10 bg-white/5">
                           <ImageIcon className="h-8 w-8 text-marigold-300" />
                         </div>
@@ -1474,8 +1459,8 @@ export function SlidesVisualizationWorkspace() {
                           </p>
                           <p className="mt-1 text-xs text-slate-300">
                             {contentMode === "topic"
-                              ? "Generate to save this topic slide and include it in the PDF."
-                              : "Generate to save this question slide and include it in the PDF."}
+                              ? "Make it to include it in the PDF."
+                              : "Make it to include it in the PDF."}
                           </p>
                         </div>
                       </div>
@@ -1491,7 +1476,7 @@ export function SlidesVisualizationWorkspace() {
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-2">
-                        <span>Generation mode</span>
+                        <span>Made with</span>
                         <span className="font-medium text-slate-700">
                           {activeQuestion.saved.imageModel || "nexen_2"}
                         </span>
@@ -1507,26 +1492,21 @@ export function SlidesVisualizationWorkspace() {
                 </div>
 
                 <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-[0_20px_60px_-46px_rgba(15,23,42,0.28)]">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">
-                    Generation Standards
+                  <p className="text-xs font-semibold text-slate-500">
+                    Good to know
                   </p>
                   <div className="mt-3 space-y-3 text-sm text-slate-600">
                     <p>
-                      Nexen 2 output should feel like a premium coaching
-                      infographic slide, not a plain document page.
+                      Each slide is drawn as a picture that explains the question.
                     </p>
                     <p>
-                      Every new slide now carries institute branding with the
-                      logo on the left, institute name beside it, and one shared
-                      short intro line in the footer.
+                      Your logo and institute name appear on every slide.
                     </p>
                     <p>
-                      If the first visual comes back weak or document-like, the
-                      pipeline retries with a stronger visual brief before
-                      falling back.
+                      If the first picture is weak, it is tried once more on its own.
                     </p>
                     <p>
-                      {`Batch generation targets only remaining ${contentMode === "topic" ? "topic slides" : "questions"} and still respects Gemini load pressure.`}
+                      {`Batch generation targets only remaining ${contentMode === "topic" ? "topic slides" : "questions"} and slows down when the AI is busy.`}
                     </p>
                   </div>
                 </div>
@@ -1553,7 +1533,7 @@ function MetricCard({
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.28)]">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">
+        <span className="text-xs font-semibold text-slate-500">
           {label}
         </span>
         <Icon className="h-4 w-4 text-marigold-500" />

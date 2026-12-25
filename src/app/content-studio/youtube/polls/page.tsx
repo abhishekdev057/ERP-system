@@ -10,17 +10,12 @@ import { YouTubeSectionNav } from "@/components/media/youtube/YouTubeSectionNav"
 
 export default function YouTubePollsPage() {
     return (
-        <Suspense fallback={<WorkspaceRouteFallback label="Loading YouTube Poll Command..." />}>
+        <Suspense fallback={<WorkspaceRouteFallback label="Loading…" />}>
             <WorkspaceRouteShell
-                theme="youtube"
-                eyebrow="Institute Suite · Poll Command"
-                title="YouTube Poll Command"
-                description="Push extracted questions as live YouTube polls — pick stream, load document, post."
-                highlights={["Broadcast selector", "Hindi-only candidates", "Poll memory per live stream"]}
+                title="YouTube polls"
+                description="Turn extracted questions into live polls: pick the stream, load a paper, post."
                 actions={[
-                    { href: "/content-studio/youtube", label: "Overview", tone: "secondary" },
-                    { href: "/content-studio/youtube/comments", label: "Comment Desk", tone: "ghost" },
-                    { href: "/content-studio/extractor", label: "Question Extractor", tone: "ghost" },
+                    { href: "/content-studio/extractor", label: "Question extractor" },
                 ]}
                 beforeContent={<YouTubeSectionNav />}
             >

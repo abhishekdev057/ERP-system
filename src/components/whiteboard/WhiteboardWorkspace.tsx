@@ -48,6 +48,7 @@ import {
 import Modal from "@/components/ui/Modal";
 import { PDF_TEMPLATE_IDS, PdfTemplateId, resolvePdfTemplate } from "@/lib/pdf-templates";
 import getStroke from "perfect-freehand";
+import { plural } from "@/lib/utils";
 
 function getSvgPathFromStroke(stroke: number[][]) {
     if (!stroke.length) return "";
@@ -378,9 +379,9 @@ function summarizeWhiteboardAnnotations(snapshot: WhiteboardSnapshot) {
     const summaryParts = [
         snapshot.title ? `Board ${snapshot.title}` : "Whiteboard snapshot",
         snapshot.documentId ? `linked to workspace document` : "ad-hoc board",
-        textCount ? `${textCount} text note(s)` : "",
-        shapeCount ? `${shapeCount} shape(s)` : "",
-        strokeCount ? `${strokeCount} stroke path(s)` : "",
+        textCount ? `${plural(textCount, "text note")}` : "",
+        shapeCount ? `${plural(shapeCount, "shape")}` : "",
+        strokeCount ? `${plural(strokeCount, "stroke path")}` : "",
         snapshot.pageNumber ? `currently on page ${snapshot.pageNumber}` : "",
     ].filter(Boolean);
 
@@ -899,7 +900,7 @@ export default function WhiteboardWorkspace() {
     const searchParams = useSearchParams();
     const documentId = searchParams.get("documentId");
     const titleParam = searchParams.get("title");
-    const initialTitle = titleParam?.trim() || "PDF Whiteboard";
+    const initialTitle = titleParam?.trim() || "Whiteboard";
 
     const [pdfUrl, setPdfUrl] = useState<string | null>(null);
     const [pdfTitle, setPdfTitle] = useState(initialTitle);
@@ -1552,7 +1553,7 @@ export default function WhiteboardWorkspace() {
                 documentCache[documentId] = {
                     pdfData: bytes,
                     pdfUrl: objectUrl,
-                    pdfTitle: pdfTitle || "PDF Whiteboard",
+                    pdfTitle: pdfTitle || "Whiteboard",
                     docProxy: null,
                     numPages: 0,
                     pdfPageMapping: {},
@@ -1704,7 +1705,7 @@ export default function WhiteboardWorkspace() {
                 const message = String(error?.message || "PDF document could not be loaded.");
                 setLoadError(
                     /Object\.defineProperty called on non-object/i.test(message)
-                        ? "PDF renderer crashed during initialization. Please refresh once; the new renderer path should recover."
+                        ? "The PDF could not be opened. Please refresh the page once."
                         : message
                 );
                 setPdfDocumentProxy(null);
@@ -4277,12 +4278,12 @@ export default function WhiteboardWorkspace() {
                         <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
                                 <p className="text-sm font-semibold truncate text-slate-900">{pdfTitle}</p>
-                                <span className="rounded-full border border-marigold-200 bg-marigold-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-marigold-700">
-                                    {documentId ? "Saved Doc" : "Ad-Hoc"}
+                                <span className="rounded-full border border-marigold-200 bg-marigold-50 px-2 py-0.5 text-[11px] font-semibold text-marigold-700">
+                                    {documentId ? "Saved Doc" : "Not linked to a paper"}
                                 </span>
                             </div>
-                            <p className="text-[11px] text-slate-400 mt-1">
-                                {numPages || 0} page(s) · autosave active{lastSavedAt ? ` · saved ${lastSavedAt}` : ""}
+                            <p className="text-xs text-slate-400 mt-1">
+                                {plural(numPages || 0, "page")} · autosave active{lastSavedAt ? ` · saved ${lastSavedAt}` : ""}
                             </p>
                         </div>
                     </div>
@@ -4440,7 +4441,7 @@ export default function WhiteboardWorkspace() {
                             )}
 
                             {isRenderingPage && (
-                                <div className="absolute top-3 right-3 rounded-xl border border-marigold-500/50 bg-marigold-900/40 backdrop-blur text-marigold-300 px-2 py-1 text-[11px] font-semibold">
+                                <div className="absolute top-3 right-3 rounded-xl border border-marigold-500/50 bg-marigold-900/40 backdrop-blur text-marigold-300 px-2 py-1 text-xs font-semibold">
                                     Rendering page...
                                 </div>
                             )}
@@ -4534,7 +4535,7 @@ export default function WhiteboardWorkspace() {
                     <div className={`whiteboard-menu-panel absolute z-40 border border-slate-200 bg-white/95 shadow-2xl rounded-[18px] flex flex-col overflow-hidden backdrop-blur-xl ${isMobileViewport ? "left-2 right-2 bottom-24 max-h-[72vh]" : "left-4 bottom-24 w-[320px] max-h-[70vh]"}`}>
                         <div className="flex items-center justify-between p-3 border-b border-slate-200">
                             <span className="text-slate-900 text-sm font-semibold flex items-center gap-2">
-                                <Menu className="w-4 h-4" /> Workspace Panel
+                                <Menu className="w-4 h-4" /> Board menu
                             </span>
                             <button onClick={() => setShowMenuPanel(false)} className="text-slate-400 hover:text-slate-900 p-1">
                                 <X className="h-4 w-4" />
@@ -4542,15 +4543,15 @@ export default function WhiteboardWorkspace() {
                         </div>
                         <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-5">
                             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
-                                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Board Status</p>
+                                <p className="text-[11px] font-semibold text-slate-500">Board Status</p>
                                 <div className="mt-3 flex items-start justify-between gap-3">
                                     <div>
                                         <p className="text-sm font-semibold text-slate-900 truncate">{pdfTitle || "Blank Canvas Board"}</p>
                                         <p className="text-xs text-slate-400 mt-1">
-                                            {documentId ? "Linked to your saved document workspace" : "Working on an ad-hoc board"}
+                                            {documentId ? "Linked to a saved paper" : "Not linked to a saved paper"}
                                         </p>
                                     </div>
-                                    <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+                                    <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">
                                         Autosave On
                                     </span>
                                 </div>
@@ -4561,20 +4562,20 @@ export default function WhiteboardWorkspace() {
                             </div>
 
                             <div className="flex flex-col gap-2">
-                                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Board Files</p>
+                                <p className="text-[11px] font-semibold text-slate-500">Board Files</p>
                                 <button
                                     onClick={() => { setImportMode("replace"); importInputRef.current?.click(); setShowMenuPanel(false); }}
                                     className="btn p-2.5 rounded-xl bg-marigold-600/15 hover:bg-marigold-600/25 text-marigold-300 border border-marigold-500/25 flex items-center justify-center gap-2 transition-colors"
                                 >
                                     <FileText className="h-4 w-4" />
-                                    Load Board (.json)
+                                    Open a board file
                                 </button>
                                 <button
                                     onClick={() => { setImportMode("merge"); importInputRef.current?.click(); setShowMenuPanel(false); }}
                                     className="btn p-2.5 rounded-xl bg-teal-600/15 hover:bg-teal-600/25 text-teal-300 border border-teal-500/25 flex items-center justify-center gap-2 transition-colors"
                                 >
                                     <Plus className="h-4 w-4" />
-                                    Append Board (.json)
+                                    Add a board file to this one
                                 </button>
                                 <button
                                     onClick={() => { pdfInputRef.current?.click(); setShowMenuPanel(false); }}
@@ -4593,13 +4594,13 @@ export default function WhiteboardWorkspace() {
                             </div>
 
                             <div className="flex flex-col gap-2">
-                                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Canvas Theme</p>
+                                <p className="text-[11px] font-semibold text-slate-500">Canvas Theme</p>
                                 <div className="grid grid-cols-2 gap-2">
                                     {PDF_TEMPLATE_IDS.map(t => (
                                         <button
                                             key={t}
                                             onClick={() => setCanvasTheme(t)}
-                                            className={`px-2 py-2 flex items-center justify-center rounded border text-[10px] uppercase font-semibold tracking-wide transition-colors ${canvasTheme === t ? "border-marigold-500 bg-marigold-600/20 text-marigold-400" : "border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-300"}`}
+                                            className={`px-2 py-2 flex items-center justify-center rounded border text-[11px] font-semibold transition-colors ${canvasTheme === t ? "border-marigold-500 bg-marigold-600/20 text-marigold-400" : "border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-300"}`}
                                         >
                                             {t}
                                         </button>
@@ -4608,7 +4609,7 @@ export default function WhiteboardWorkspace() {
                             </div>
 
                             <div className="flex flex-col gap-2">
-                                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Custom Background</p>
+                                <p className="text-[11px] font-semibold text-slate-500">Custom Background</p>
                                 <div className="flex flex-wrap gap-2 items-center">
                                     {COLOR_SWATCHES.slice(0, 8).map((color) => (
                                         <button
@@ -4620,14 +4621,14 @@ export default function WhiteboardWorkspace() {
                                             title={color}
                                         />
                                     ))}
-                                    <button onClick={() => setCustomBgColor(null)} className="h-7 px-3 flex items-center justify-center rounded border border-slate-600 bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-medium transition-colors">
+                                    <button onClick={() => setCustomBgColor(null)} className="h-7 px-3 flex items-center justify-center rounded border border-slate-600 bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-medium transition-colors">
                                         None
                                     </button>
                                 </div>
                             </div>
 
                             <div className="flex flex-col gap-2 border-t border-slate-800 pt-3">
-                                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5 mb-1">
+                                <p className="text-[11px] font-semibold text-slate-500 flex items-center gap-1.5 mb-1">
                                     <FileText className="h-3 w-3" />
                                     My Documents
                                 </p>
@@ -4635,7 +4636,7 @@ export default function WhiteboardWorkspace() {
                                     <div className="text-xs text-slate-400 italic px-1">Loading your documents...</div>
                                 ) : recentDocs.length === 0 ? (
                                     <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-xs text-slate-500">
-                                        No saved workspace documents available yet. You can still open an external PDF from your device.
+                                        No saved papers yet. You can still open a PDF from your device.
                                     </div>
                                 ) : (
                                     <div className="flex flex-col gap-1 max-h-48 overflow-y-auto pr-1 custom-scrollbar">
@@ -4655,7 +4656,7 @@ export default function WhiteboardWorkspace() {
                                                 <span className={`text-xs font-semibold truncate ${doc.id === documentId ? 'text-marigold-400' : 'text-slate-200'}`}>
                                                     {doc.title}
                                                 </span>
-                                                <span className="text-[10px] text-slate-500 truncate flex justify-between gap-2">
+                                                <span className="text-[11px] text-slate-500 truncate flex justify-between gap-2">
                                                     <span>{new Date(doc.createdAt).toLocaleDateString()}</span>
                                                     {doc.subject && <span className="truncate">{doc.subject}</span>}
                                                     {doc.id === documentId && <span>(Current)</span>}
@@ -4686,7 +4687,7 @@ export default function WhiteboardWorkspace() {
                                         {activePopup === "pen" && (
                                             <div className="flex gap-4 p-2">
                                                 <div className="flex flex-col gap-2 justify-center px-2">
-                                                    <span className="text-xs uppercase text-slate-400 font-bold tracking-wider">Pen Size</span>
+                                                    <span className="text-xs text-slate-400 font-semibold ">Pen Size</span>
                                                     <div className="flex gap-2">
                                                         {STROKE_SIZE_PRESETS.map((size) => (
                                                             <button
@@ -4702,7 +4703,7 @@ export default function WhiteboardWorkspace() {
                                                 </div>
                                                 <div className="w-px bg-slate-700" />
                                                 <div className="flex flex-col gap-2 justify-center px-2">
-                                                    <span className="text-xs uppercase text-slate-400 font-bold tracking-wider">Color</span>
+                                                    <span className="text-xs text-slate-400 font-semibold ">Color</span>
                                                     <div className="flex items-center gap-2">
                                                         {COLOR_SWATCHES.slice(0, 8).map((color) => (
                                                             <button
@@ -4723,7 +4724,7 @@ export default function WhiteboardWorkspace() {
                                         {activePopup === "highlighter" && (
                                             <div className="flex gap-4 p-2">
                                                 <div className="flex flex-col gap-2 justify-center px-2">
-                                                    <span className="text-xs uppercase text-slate-400 font-bold tracking-wider">Highlighter Size</span>
+                                                    <span className="text-xs text-slate-400 font-semibold ">Highlighter Size</span>
                                                     <div className="flex gap-2">
                                                         {STROKE_SIZE_PRESETS.map((size) => (
                                                             <button
@@ -4738,7 +4739,7 @@ export default function WhiteboardWorkspace() {
                                                 </div>
                                                 <div className="w-px bg-slate-700" />
                                                 <div className="flex flex-col gap-2 justify-center px-2">
-                                                    <span className="text-xs uppercase text-slate-400 font-bold tracking-wider">Color</span>
+                                                    <span className="text-xs text-slate-400 font-semibold ">Color</span>
                                                     <div className="flex items-center gap-2">
                                                         {COLOR_SWATCHES.slice(0, 8).map((color) => (
                                                             <button
@@ -4758,7 +4759,7 @@ export default function WhiteboardWorkspace() {
                                         {activePopup === "eraser" && (
                                             <div className="flex gap-4 p-2">
                                                 <div className="flex flex-col gap-2 justify-center px-2">
-                                                    <span className="text-xs uppercase text-slate-400 font-bold tracking-wider">Eraser Size</span>
+                                                    <span className="text-xs text-slate-400 font-semibold ">Eraser Size</span>
                                                     <div className="flex gap-2">
                                                         {ERASER_SIZE_PRESETS.map((size) => (
                                                             <button
@@ -4778,7 +4779,7 @@ export default function WhiteboardWorkspace() {
                                         {activePopup === "text" && (
                                             <div className="flex gap-4 p-2">
                                                 <div className="flex flex-col gap-2 justify-center px-2">
-                                                    <span className="text-xs uppercase text-slate-400 font-bold tracking-wider">Handwriting</span>
+                                                    <span className="text-xs text-slate-400 font-semibold ">Handwriting</span>
                                                     <select
                                                         value={fontFamily}
                                                         onChange={(e) => setFontFamily(e.target.value)}
@@ -4791,7 +4792,7 @@ export default function WhiteboardWorkspace() {
                                                 </div>
                                                 <div className="w-px bg-slate-700" />
                                                 <div className="flex flex-col gap-2 justify-center px-2">
-                                                    <span className="text-xs uppercase text-slate-400 font-bold tracking-wider">Font Size</span>
+                                                    <span className="text-xs text-slate-400 font-semibold ">Font Size</span>
                                                     <div className="flex gap-2">
                                                         {FONT_SIZE_PRESETS.map((size) => (
                                                             <button
@@ -4807,7 +4808,7 @@ export default function WhiteboardWorkspace() {
                                                 </div>
                                                 <div className="w-px bg-slate-700" />
                                                 <div className="flex flex-col gap-2 justify-center px-2">
-                                                    <span className="text-xs uppercase text-slate-400 font-bold tracking-wider">Color</span>
+                                                    <span className="text-xs text-slate-400 font-semibold ">Color</span>
                                                     <div className="flex items-center gap-2">
                                                         {COLOR_SWATCHES.slice(0, 8).map((color) => (
                                                             <button
@@ -4828,7 +4829,7 @@ export default function WhiteboardWorkspace() {
                                         {activePopup === "shapes" && (
                                             <div className="flex gap-4 p-2">
                                                 <div className="flex flex-col gap-2 justify-center px-2">
-                                                    <span className="text-xs uppercase text-slate-400 font-bold tracking-wider">Shape Type</span>
+                                                    <span className="text-xs text-slate-400 font-semibold ">Shape Type</span>
                                                     <div className="flex gap-2">
                                                         {TOOL_ITEMS.filter(item => ["line", "arrow", "rectangle", "ellipse", "triangle", "diamond"].includes(item.id)).map((item) => (
                                                             <button
@@ -4844,7 +4845,7 @@ export default function WhiteboardWorkspace() {
                                                 </div>
                                                 <div className="w-px bg-slate-700" />
                                                 <div className="flex flex-col gap-2 justify-center px-2">
-                                                    <span className="text-xs uppercase text-slate-400 font-bold tracking-wider">Stroke Size</span>
+                                                    <span className="text-xs text-slate-400 font-semibold ">Stroke Size</span>
                                                     <div className="flex gap-2">
                                                         {STROKE_SIZE_PRESETS.map((size) => (
                                                             <button
@@ -4859,7 +4860,7 @@ export default function WhiteboardWorkspace() {
                                                 </div>
                                                 <div className="w-px bg-slate-700" />
                                                 <div className="flex flex-col gap-2 justify-center px-2">
-                                                    <span className="text-xs uppercase text-slate-400 font-bold tracking-wider">Stroke Color</span>
+                                                    <span className="text-xs text-slate-400 font-semibold ">Stroke Color</span>
                                                     <div className="flex items-center gap-2">
                                                         {COLOR_SWATCHES.slice(0, 6).map((color) => (
                                                             <button
@@ -4879,7 +4880,7 @@ export default function WhiteboardWorkspace() {
                                         {activePopup === "clean" && (
                                             <div className="flex gap-4 p-2">
                                                 <div className="flex flex-col gap-2 justify-center px-2">
-                                                    <span className="text-xs uppercase text-slate-400 font-bold tracking-wider">Clear Canvas</span>
+                                                    <span className="text-xs text-slate-400 font-semibold ">Clear Canvas</span>
                                                     <div className="flex gap-3">
                                                         <button onClick={() => { clearCurrentPageAnnotations(); setActivePopup(null); }} className="btn btn-ghost flex items-center gap-2 p-2 px-4 min-h-[48px] rounded-lg text-sm hover:bg-red-900/40 border border-slate-700 hover:border-red-500/50 text-slate-300 hover:text-red-300 transition-colors">
                                                             <Trash2 className="h-5 w-5" />
@@ -4898,7 +4899,7 @@ export default function WhiteboardWorkspace() {
                                         {activePopup === "addSlide" && (
                                             <div className="flex gap-4 p-2">
                                                 <div className="flex flex-col gap-2 justify-center px-2">
-                                                    <span className="text-xs uppercase text-slate-400 font-bold tracking-wider">Insert Slide</span>
+                                                    <span className="text-xs text-slate-400 font-semibold ">Insert Slide</span>
                                                     <div className="flex gap-3">
                                                         <button onClick={() => insertBlankSlide('prev')} className="btn btn-ghost flex items-center gap-2 p-2 px-4 min-h-[48px] rounded-lg text-sm hover:bg-green-900/40 border border-slate-700 hover:border-green-500/50 text-slate-300 hover:text-green-400 transition-colors">
                                                             <ChevronLeft className="h-5 w-5" />
@@ -4926,10 +4927,10 @@ export default function WhiteboardWorkspace() {
                                     <button
                                         onClick={() => setShowMenuPanel(prev => !prev)}
                                         className={`btn relative h-12 w-12 rounded-2xl flex items-center justify-center transition-colors ${showMenuPanel ? "bg-marigold-600 text-white shadow-lg" : "text-white hover:bg-slate-800"}`}
-                                        title="Workspace Panel"
+                                        title="Board menu"
                                     >
                                         <Menu className="h-5 w-5" />
-                                        <span className="absolute bottom-1 right-1 text-[10px] text-slate-300">{showMenuPanel ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}</span>
+                                        <span className="absolute bottom-1 right-1 text-[11px] text-slate-300">{showMenuPanel ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}</span>
                                     </button>
 
                                     <div className="w-px h-8 bg-slate-700 mx-1" />
@@ -4939,19 +4940,19 @@ export default function WhiteboardWorkspace() {
                                     </button>
                                     <button onClick={() => { if (!["pen", "highlighter"].includes(tool)) setTool("pen"); setActivePopup(activePopup === "pen" || activePopup === "highlighter" ? null : "pen"); }} className={`btn relative h-12 w-12 rounded-2xl flex items-center justify-center transition-colors ${["pen", "highlighter"].includes(tool) ? "bg-marigold-600 text-white shadow-lg" : "hover:bg-slate-800 text-white"}`} title="Draw Tools">
                                         <PenTool className="h-5 w-5" />
-                                        <span className="absolute bottom-1 right-1 text-[10px] text-slate-300">{activePopup === "pen" || activePopup === "highlighter" ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}</span>
+                                        <span className="absolute bottom-1 right-1 text-[11px] text-slate-300">{activePopup === "pen" || activePopup === "highlighter" ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}</span>
                                     </button>
                                     <button onClick={() => { setTool("text"); setActivePopup(activePopup === "text" ? null : "text"); }} className={`btn relative h-12 w-12 rounded-2xl flex items-center justify-center transition-colors ${tool === "text" ? "bg-marigold-600 text-white shadow-lg" : "hover:bg-slate-800 text-white"}`} title="Text Tools">
                                         <Type className="h-5 w-5" />
-                                        <span className="absolute bottom-1 right-1 text-[10px] text-slate-300">{activePopup === "text" ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}</span>
+                                        <span className="absolute bottom-1 right-1 text-[11px] text-slate-300">{activePopup === "text" ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}</span>
                                     </button>
                                     <button onClick={() => { if (!["rectangle", "ellipse", "triangle", "diamond", "line", "arrow"].includes(tool)) setTool("rectangle"); setActivePopup(activePopup === "shapes" ? null : "shapes"); }} className={`btn relative h-12 w-12 rounded-2xl flex items-center justify-center transition-colors ${["rectangle", "ellipse", "triangle", "diamond", "line", "arrow"].includes(tool) ? "bg-marigold-600 text-white shadow-lg" : "hover:bg-slate-800 text-white"}`} title="Shapes">
                                         <Square className="h-5 w-5" />
-                                        <span className="absolute bottom-1 right-1 text-[10px] text-slate-300">{activePopup === "shapes" ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}</span>
+                                        <span className="absolute bottom-1 right-1 text-[11px] text-slate-300">{activePopup === "shapes" ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}</span>
                                     </button>
                                     <button onClick={() => { setTool("eraser"); setActivePopup(activePopup === "eraser" ? null : "eraser"); }} className={`btn relative h-12 w-12 rounded-2xl flex items-center justify-center transition-colors ${tool === "eraser" ? "bg-marigold-600 text-white shadow-lg" : "hover:bg-slate-800 text-white"}`} title="Eraser">
                                         <Eraser className="h-5 w-5" />
-                                        <span className="absolute bottom-1 right-1 text-[10px] text-slate-300">{activePopup === "eraser" ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}</span>
+                                        <span className="absolute bottom-1 right-1 text-[11px] text-slate-300">{activePopup === "eraser" ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}</span>
                                     </button>
 
                                     <div className="w-px h-8 bg-slate-700 mx-1" />
@@ -4968,13 +4969,13 @@ export default function WhiteboardWorkspace() {
                                                 title="Clean Tools"
                                             >
                                                 <Trash2 className="h-5 w-5" />
-                                                <span className="absolute bottom-1 right-1 text-[10px] text-slate-300">{activePopup === "clean" ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}</span>
+                                                <span className="absolute bottom-1 right-1 text-[11px] text-slate-300">{activePopup === "clean" ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}</span>
                                             </button>
                                         );
                                     })()}
                                     <button onClick={() => setActivePopup(activePopup === "addSlide" ? null : "addSlide")} className={`btn relative h-12 w-12 rounded-2xl flex items-center justify-center transition-colors ${activePopup === "addSlide" ? "bg-marigold-600 text-white shadow-lg" : "hover:bg-slate-800 text-white"}`} title="Slide Tools">
                                         <Plus className="h-5 w-5" />
-                                        <span className="absolute bottom-1 right-1 text-[10px] text-slate-300">{activePopup === "addSlide" ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}</span>
+                                        <span className="absolute bottom-1 right-1 text-[11px] text-slate-300">{activePopup === "addSlide" ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}</span>
                                     </button>
 
                                     <div className="w-px h-8 bg-slate-700 mx-1" />
@@ -5005,8 +5006,8 @@ export default function WhiteboardWorkspace() {
                                         <ChevronRight className="h-5 w-5" />
                                     </button>
                                     <div className="px-2 text-center">
-                                        <div className="text-[11px] font-bold text-white leading-none">{pageNumber}/{numPages || 0}</div>
-                                        <div className="text-[9px] uppercase tracking-wider text-slate-500 mt-1">Pages</div>
+                                        <div className="text-xs font-bold text-white leading-none">{pageNumber}/{numPages || 0}</div>
+                                        <div className="text-[11px] text-slate-500 mt-1">Pages</div>
                                     </div>
 
                                     <div className="w-px h-8 bg-slate-700 mx-1" />
@@ -5017,7 +5018,7 @@ export default function WhiteboardWorkspace() {
                                     <button onClick={toggleFullscreen} className="btn h-12 w-12 rounded-2xl flex items-center justify-center transition-colors hover:bg-slate-800 text-white" title={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}>
                                         {isFullscreen ? <Minimize2 className="h-5 w-5" /> : <Maximize2 className="h-5 w-5" />}
                                     </button>
-                                    <button onClick={() => setShowDock(false)} className="btn h-12 w-12 rounded-2xl flex items-center justify-center transition-colors hover:bg-slate-800 text-yellow-300" title="Hide Dock">
+                                    <button onClick={() => setShowDock(false)} className="btn h-12 w-12 rounded-2xl flex items-center justify-center transition-colors hover:bg-slate-800 text-yellow-300" title="Hide tools">
                                         <Minus className="h-5 w-5" />
                                     </button>
                                     <button onClick={() => { if (isImmersiveMode) { if (isFocusMode) toggleFocusMode(); if (isFullscreen) toggleFullscreen(); } else { persistAndNavigate('/content-studio'); } }} className="btn h-12 w-12 rounded-2xl flex items-center justify-center transition-colors hover:bg-slate-800 text-rose-300" title={isImmersiveMode ? "Exit Fullscreen" : "Close Whiteboard"}>
@@ -5035,7 +5036,7 @@ export default function WhiteboardWorkspace() {
                         <button
                             onClick={() => setShowDock(true)}
                             className="btn btn-primary h-12 px-6 rounded-full flex items-center justify-center gap-2 shadow-2xl hover:scale-105 hover:-translate-y-1 transition-all border border-marigold-500/30 font-bold"
-                            title="Show Dock"
+                            title="Show tools"
                         >
                             <Menu className="h-5 w-5" />
                             <span className="text-sm tracking-wide">Show Toolbar</span>

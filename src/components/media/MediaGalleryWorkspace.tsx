@@ -1,9 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-    ArrowLeft,
     ArrowUpRight,
     Clapperboard,
     ImageIcon,
@@ -51,14 +49,14 @@ function buildGalleryAssetUrl(asset: Pick<MediaResult, "assetUrl" | "createdAt" 
 function prettyModeLabel(mode: MediaMode) {
     switch (mode) {
         case "text_to_video":
-            return "Text to Video";
+            return "Video";
         case "image_from_reference":
-            return "Image from Reference";
+            return "Image from a photo";
         case "video_from_reference":
-            return "Video from Reference";
+            return "Video from a photo";
         case "text_to_image":
         default:
-            return "Text to Image";
+            return "Image";
     }
 }
 
@@ -73,6 +71,7 @@ export function MediaGalleryWorkspace() {
     const [loading, setLoading] = useState(true);
     const [loadingMore, setLoadingMore] = useState(false);
     const [loadedIds, setLoadedIds] = useState<string[]>([]);
+    const [failedIds, setFailedIds] = useState<string[]>([]);
     const [publishConfig, setPublishConfig] = useState<PublishConfig | null>(null);
     const sentinelRef = useRef<HTMLDivElement | null>(null);
 
@@ -153,44 +152,35 @@ export function MediaGalleryWorkspace() {
     return (
         <div className="page-container page-container-studio">
             <StudioWorkspaceHero
-                theme="media"
-                eyebrow="Institute Suite · Gallery"
-                title="Creative Output Gallery"
-                description="Browse the full Media Studio archive — preview images and videos."
-                highlights={["Full media history", "Infinite scroll archive", "Fast lazy loading", "Instant asset reopening"]}
+                title="Gallery"
+                description="Every image and video made in Media Studio."
                 actions={[
-                    { href: "/content-studio/media", label: "Back to Media Studio", tone: "secondary" },
-                    { href: "/content-studio", label: "Tool Hub", tone: "ghost" },
+                    { href: "/content-studio/media", label: "Media Studio" },
                 ]}
-                helperText="Older media loads automatically as you scroll."
             />
 
-            <div className="mb-6 flex h-[82vh] min-h-[600px] flex-col overflow-hidden rounded-[32px] border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
+            <div className="mb-6 flex h-[calc(100dvh-196px)] min-h-[600px] flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
                 {/* Header bar */}
                 <div className="flex shrink-0 items-center gap-3 border-b border-slate-100 px-5 py-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-violet-500 text-white">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-ink text-white">
                         <ImageIcon className="h-4 w-4" />
                     </div>
                     <div className="min-w-0">
-                        <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Creative Output Gallery</p>
-                        <p className="text-sm font-bold text-slate-900">Media Archive</p>
+                        
+                        <p className="text-sm font-bold text-slate-900">Everything you made</p>
                     </div>
                     <div className="hidden shrink-0 items-center gap-2 xl:flex">
-                        <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-600">
+                        <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600">
                             {results.length} loaded{pageInfo.total !== null ? ` / ${pageInfo.total}` : ""}
                         </span>
-                        <span className="rounded-full border border-violet-100 bg-violet-50 px-3 py-1 text-[11px] font-semibold text-violet-700">
+                        <span className="rounded-full border border-parchment-line bg-parchment-deep px-3 py-1 text-xs font-semibold text-ink">
                             {stats.images} images
                         </span>
-                        <span className="rounded-full border border-marigold-100 bg-marigold-50 px-3 py-1 text-[11px] font-semibold text-marigold-700">
+                        <span className="rounded-full border border-marigold-100 bg-marigold-50 px-3 py-1 text-xs font-semibold text-marigold-700">
                             {stats.videos} videos
                         </span>
                     </div>
                     <div className="ml-auto flex shrink-0 items-center gap-2">
-                        <Link href="/content-studio/media" className="btn btn-ghost text-xs">
-                            <ArrowLeft className="mr-1.5 h-4 w-4" />
-                            Media Studio
-                        </Link>
                         <button type="button" onClick={() => void loadPage()} disabled={loading} className="btn btn-secondary text-xs">
                             {loading ? <LoaderCircle className="mr-1.5 h-4 w-4 animate-spin" /> : <RefreshCcw className="mr-1.5 h-4 w-4" />}
                             Refresh
@@ -202,7 +192,7 @@ export function MediaGalleryWorkspace() {
                 {loading && results.length === 0 ? (
                     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                         {Array.from({ length: 9 }, (_, index) => (
-                            <div key={index} className="overflow-hidden rounded-[24px] border border-slate-200 bg-white">
+                            <div key={index} className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
                                 <div className="aspect-[4/5] animate-pulse bg-slate-100" />
                                 <div className="space-y-3 p-4">
                                     <div className="h-4 w-24 animate-pulse rounded-full bg-slate-100" />
@@ -213,24 +203,29 @@ export function MediaGalleryWorkspace() {
                         ))}
                     </div>
                 ) : results.length === 0 ? (
-                    <div className="rounded-[24px] border border-dashed border-slate-200 bg-slate-50 p-8 text-center text-sm text-slate-500">
-                        No saved media. Generate in Media Studio first.
+                    <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center text-sm text-slate-500">
+                        Nothing here yet. Make an image or video in Media Studio.
                     </div>
                 ) : (
                     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                         {results.map((item) => {
                             const isLoaded = loadedIds.includes(item.id);
+                            const hasFailed = failedIds.includes(item.id);
+                            const markFailed = () => setFailedIds((current) => (current.includes(item.id) ? current : [...current, item.id]));
                             const assetUrl = buildGalleryAssetUrl(item);
                             return (
-                                <article key={item.id} className="overflow-hidden rounded-[26px] border border-slate-200 bg-white shadow-[0_22px_60px_-42px_rgba(15,23,42,0.3)]">
-                                    <div className="relative aspect-[4/5] overflow-hidden bg-[linear-gradient(180deg,#f8fafc,#e2e8f0)]">
-                                        {!isLoaded && <div className="absolute inset-0 animate-pulse bg-slate-100" />}
+                                <article key={item.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_22px_60px_-42px_rgba(15,23,42,0.3)]">
+                                    <div className="relative aspect-[4/5] overflow-hidden bg-parchment-deep">
+                                        {hasFailed ? (
+                                            <p className="absolute inset-0 grid place-items-center px-6 text-center text-sm text-ink-soft">This file can&apos;t be shown right now.</p>
+                                        ) : !isLoaded ? <div className="absolute inset-0 animate-pulse bg-slate-100" /> : null}
                                         {item.type === "video" ? (
                                             <video
                                                 src={assetUrl}
                                                 controls
                                                 preload="metadata"
                                                 className={`h-full w-full bg-black object-cover transition duration-500 ${isLoaded ? "opacity-100" : "opacity-0"}`}
+                                                onError={markFailed}
                                                 onLoadedData={() => setLoadedIds((current) => (current.includes(item.id) ? current : [...current, item.id]))}
                                             />
                                         ) : (
@@ -238,11 +233,12 @@ export function MediaGalleryWorkspace() {
                                                 src={assetUrl}
                                                 alt={item.prompt}
                                                 loading="lazy"
-                                                className={`h-full w-full object-cover transition duration-500 ${isLoaded ? "scale-100 opacity-100" : "scale-[1.02] opacity-0"}`}
+                                                className={`h-full w-full object-contain transition duration-500 ${isLoaded ? "opacity-100" : "opacity-0"}`}
+                                                onError={markFailed}
                                                 onLoad={() => setLoadedIds((current) => (current.includes(item.id) ? current : [...current, item.id]))}
                                             />
                                         )}
-                                        <div className="absolute left-3 top-3 inline-flex items-center gap-2 rounded-full bg-slate-950/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-white">
+                                        <div className="absolute left-3 top-3 inline-flex items-center gap-2 rounded-full bg-slate-950/80 px-3 py-1 text-xs font-semibold text-white">
                                             {item.type === "video" ? <Clapperboard className="h-3.5 w-3.5" /> : <ImageIcon className="h-3.5 w-3.5" />}
                                             {prettyModeLabel(item.mode)}
                                         </div>
@@ -250,7 +246,7 @@ export function MediaGalleryWorkspace() {
 
                                     <div className="space-y-3 p-4">
                                         <p className="line-clamp-3 text-sm leading-relaxed text-slate-700">{item.prompt}</p>
-                                        <div className="flex flex-wrap gap-2 text-[11px] text-slate-500">
+                                        <div className="flex flex-wrap gap-2 text-xs text-slate-500">
                                             <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1">{item.aspectRatio}</span>
                                             <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1">
                                                 {item.createdAt ? formatDateTime(item.createdAt) : "Saved"}
@@ -274,7 +270,7 @@ export function MediaGalleryWorkspace() {
                                             </button> : <span />}
                                             {assetUrl ? (
                                                 <a href={assetUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm font-semibold text-slate-600">
-                                                    Open asset
+                                                    Open
                                                     <ArrowUpRight className="h-4 w-4" />
                                                 </a>
                                             ) : null}
@@ -293,9 +289,9 @@ export function MediaGalleryWorkspace() {
                             Loading older media...
                         </div>
                     ) : pageInfo.hasMore ? (
-                        <div className="text-xs font-medium text-slate-400">Scroll for older outputs</div>
+                        <div className="text-xs font-medium text-slate-400">Scroll for older ones</div>
                     ) : results.length > 0 ? (
-                        <div className="text-xs font-medium text-slate-400">You have reached the end of the saved gallery.</div>
+                        <div className="text-xs font-medium text-slate-400">That&apos;s everything.</div>
                     ) : null}
                 </div>
                 </div>

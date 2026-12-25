@@ -62,10 +62,10 @@ export function TaskList({
                         </button>
                         <button type="button" onClick={() => onOpen(task)} className="min-w-0 flex-1 text-left">
                             <p className={cn("text-sm font-bold leading-snug text-ink", closed && "text-ink-soft line-through")}>{task.title}</p>
-                            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink-soft">
-                                {task.priority !== "MEDIUM" ? <Pill tone={PRIORITY_TONES[task.priority]} className="px-2 py-0.5 text-[10px]">{PRIORITY_LABELS[task.priority]}</Pill> : null}
-                                {task.status === "IN_PROGRESS" ? <Pill tone="info" className="px-2 py-0.5 text-[10px]">In progress</Pill> : null}
-                                {task.status === "CANCELLED" ? <Pill className="px-2 py-0.5 text-[10px]">Cancelled</Pill> : null}
+                            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-soft">
+                                {task.priority !== "MEDIUM" ? <Pill tone={PRIORITY_TONES[task.priority]} className="px-2 py-0.5 text-[11px]">{PRIORITY_LABELS[task.priority]}</Pill> : null}
+                                {task.status === "IN_PROGRESS" ? <Pill tone="info" className="px-2 py-0.5 text-[11px]">In progress</Pill> : null}
+                                {task.status === "CANCELLED" ? <Pill className="px-2 py-0.5 text-[11px]">Cancelled</Pill> : null}
                                 {task.dueDate ? (
                                     <span className={cn("inline-flex items-center gap-1", overdue && "font-bold text-seal-600")}>
                                         {overdue ? <AlertTriangle className="h-3 w-3" aria-hidden="true" /> : <CalendarDays className="h-3 w-3" aria-hidden="true" />}
@@ -206,10 +206,8 @@ export function TasksWorkspace() {
     return (
         <PageShell width="wide">
             <AdminHeader
-                icon={ClipboardCheck}
-                eyebrow="Operations"
                 title="Tasks"
-                description="Follow-ups for staff — calls, fee reminders, document checks. Link a task to a student and it also shows on their profile in the Students hub."
+                description="Calls, fee reminders and other follow-ups. A task linked to a student also shows on their profile."
                 meta={
                     <>
                         <Pill tone="brand">{tasks.length} in this view</Pill>

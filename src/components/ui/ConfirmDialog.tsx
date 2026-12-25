@@ -60,7 +60,7 @@ export function ConfirmDialog({
             aria-label={title}
             onMouseDown={(e) => { if (e.target === e.currentTarget) onCancel(); }}
         >
-            <div className="w-full max-w-sm overflow-hidden rounded-[28px] border border-slate-200/80 bg-white shadow-[0_32px_90px_-40px_rgba(15,23,42,0.4)]">
+            <div className="w-full max-w-sm overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_32px_90px_-40px_rgba(15,23,42,0.4)]">
                 {/* Coloured top strip */}
                 <div className={cn(
                     "flex items-center gap-3 px-5 py-4",

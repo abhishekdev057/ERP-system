@@ -4,34 +4,32 @@ import { useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import toast from "react-hot-toast";
 import {
-    ArrowLeft,
-    Briefcase,
-    CalendarDays,
-    ChevronDown,
-    Filter,
-    GraduationCap,
-    KeyRound,
-    LoaderCircle,
-    Mail,
-    Plus,
-    Search,
-    Settings,
-    Sparkles,
-    Trash2,
-    Upload,
-    UserCircle2,
-    Users,
-    X,
+  ArrowLeft,
+  Briefcase,
+  CalendarDays,
+  ChevronDown,
+  GraduationCap,
+  KeyRound,
+  LoaderCircle,
+  Mail,
+  Plus,
+  Search,
+  Settings,
+  Trash2,
+  Upload,
+  UserCircle2,
+  Users,
+  X,
 } from "lucide-react";
 import { AddressLookupInput, type AddressSuggestion } from "@/components/ui/AddressLookupInput";
 import { ModuleHeader } from "@/components/ui/ModuleHeader";
-import { WorkflowBridge } from "@/components/ui/WorkflowBridge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { TOOL_REGISTRY, getToolLabel } from "@/lib/tool-registry";
 import { fetchUploadWithRetry } from "@/lib/client-upload";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { OrganizationAssetPicker, type OrganizationAsset } from "@/components/media/OrganizationAssetPicker";
+import { humanize } from "@/lib/utils";
 
 type Member = {
     id: string;
@@ -125,7 +123,7 @@ function formatDate(value: string | null | undefined) {
 
 function MemberSkeletonCard() {
     return (
-        <div className="rounded-[26px] border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <div className="flex items-start gap-3">
                 <div className="h-12 w-12 animate-pulse rounded-2xl bg-slate-200" />
                 <div className="flex-1">
@@ -350,7 +348,7 @@ export function MembersWorkspace() {
         const onboarded = members.filter((member) => member.onboardingDone).length;
         const pending = members.length - onboarded;
         const teachers = members.filter((member) =>
-            ["TEACHER", "CLASS_TEACHER", "SUBJECT_TEACHER"].includes(member.staffRole || "")
+            member.designation === "TEACHER" || ["TEACHER", "CLASS_TEACHER", "SUBJECT_TEACHER"].includes(member.staffRole || "")
         ).length;
         const leaders = members.filter((member) =>
             ["PRINCIPAL", "DIRECTOR", "MANAGER"].includes(member.staffRole || "")
@@ -360,32 +358,25 @@ export function MembersWorkspace() {
 
 
     return (
-        <div className="page-container page-container-studio">
-            <div className="mb-6 flex h-[calc(100dvh-112px)] min-h-[520px] flex-col overflow-hidden rounded-[32px] md:h-[88vh] md:min-h-[680px] border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
+        <div className="nx-people">
+            <div className="mb-6 flex h-[calc(100dvh-112px)] min-h-[520px] flex-col overflow-hidden rounded-2xl md:h-[calc(100dvh-196px)] md:min-h-[580px] border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
                 {/* Header bar */}
                 <div className="flex shrink-0 items-center gap-3 border-b border-slate-100 px-5 py-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-marigold-500 text-white">
-                        <Users className="h-4 w-4" />
-                    </div>
                     <div className="hidden shrink-0 items-center gap-2 xl:flex">
-                        <span className="rounded-full border border-marigold-100 bg-marigold-50 px-3 py-1 text-[11px] font-semibold text-marigold-700">
+                        <span className="rounded-full border border-marigold-100 bg-marigold-50 px-3 py-1 text-xs font-semibold text-marigold-700">
                             {members.length} total
                         </span>
-                        <span className="rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700">
-                            {metrics.onboarded} onboarded
+                        <span className="rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+                            {metrics.onboarded} ready
                         </span>
-                        <span className="rounded-full border border-marigold-100 bg-marigold-50 px-3 py-1 text-[11px] font-semibold text-marigold-700">
+                        <span className="rounded-full border border-marigold-100 bg-marigold-50 px-3 py-1 text-xs font-semibold text-marigold-700">
                             {metrics.teachers} teachers
                         </span>
-                        <span className="rounded-full border border-violet-100 bg-violet-50 px-3 py-1 text-[11px] font-semibold text-violet-700">
-                            {metrics.leaders} leadership
+                        <span className="rounded-full border border-violet-100 bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-700">
+                            {metrics.leaders} leaders
                         </span>
                     </div>
                     <div className="ml-auto flex shrink-0 items-center gap-2">
-                        <a href="/org/tools" className="btn btn-secondary text-xs">
-                            <Settings className="mr-1.5 h-4 w-4" />
-                            Tool Access
-                        </a>
                         {isOrgAdmin ? (
                             <button
                                 type="button"
@@ -393,7 +384,7 @@ export function MembersWorkspace() {
                                 className="btn btn-primary text-xs"
                             >
                                 <Plus className="mr-1.5 h-4 w-4" />
-                                Add Member
+                                Add staff
                             </button>
                         ) : null}
                     </div>
@@ -407,7 +398,7 @@ export function MembersWorkspace() {
                             onClick={() => setMobilePane("list")}
                             className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 md:hidden"
                         >
-                            <ArrowLeft className="h-3.5 w-3.5" /> All members
+                            <ArrowLeft className="h-3.5 w-3.5" /> All staff
                         </button>
                         <div className="ml-auto inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 md:ml-0">
                             {(["profile", "summary"] as const).map((pane) => {
@@ -431,7 +422,7 @@ export function MembersWorkspace() {
                 {/* 3-column body */}
                 <div className="flex flex-1 overflow-hidden">
                     {/* LEFT: Member list (260px) */}
-                    <div className={`${mobilePane === "list" ? "flex" : "hidden"} w-full shrink-0 flex-col overflow-hidden border-r border-slate-100 bg-[#f4f6f8] md:flex md:w-[240px] xl:w-[260px]`}>
+                    <div className={`${mobilePane === "list" ? "flex" : "hidden"} w-full shrink-0 flex-col overflow-hidden border-r border-slate-100 bg-slate-50 md:flex md:w-[240px] xl:w-[260px]`}>
                         <div className="shrink-0 border-b border-slate-200/70 p-3">
                             <div className="relative">
                                 <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
@@ -446,16 +437,16 @@ export function MembersWorkspace() {
                         <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-slate-200/70 px-3 py-2">
                             {[
                                 { id: "ALL", label: "All" },
-                                { id: "ONBOARDED", label: "Onboarded" },
+                                { id: "ONBOARDED", label: "Ready" },
                                 { id: "PENDING", label: "Pending" },
                             ].map((item) => (
                                 <button
                                     key={item.id}
                                     type="button"
                                     onClick={() => setOnboardingFilter(item.id as typeof onboardingFilter)}
-                                    className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em] transition ${
+                                    className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
                                         onboardingFilter === item.id
-                                            ? "border-marigold-500 bg-marigold-500 text-white"
+                                            ? "border-ink bg-ink text-white"
                                             : "border-slate-200 bg-white text-slate-500 hover:border-marigold-200"
                                     }`}
                                 >
@@ -495,12 +486,12 @@ export function MembersWorkspace() {
                                                 </div>
                                                 <div className="min-w-0 flex-1">
                                                     <p className="truncate text-sm font-semibold text-slate-900">{member.name || "Unnamed"}</p>
-                                                    <p className="truncate text-[10px] text-slate-500">{member.email || "No email"}</p>
+                                                    <p className="truncate text-[11px] text-slate-500">{member.email || "No email"}</p>
                                                     {member.staffRole ? (
-                                                        <p className="mt-1 text-[10px] font-semibold text-marigold-600">{member.staffRole.replace(/_/g, " ")}</p>
+                                                        <p className="mt-1 text-[11px] font-semibold text-marigold-700">{member.staffRole.replace(/_/g, " ")}</p>
                                                     ) : null}
                                                 </div>
-                                                <span className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                                                <span className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[11px] font-semibold ${
                                                     member.onboardingDone
                                                         ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                                                         : "border-amber-200 bg-amber-50 text-amber-700"
@@ -515,7 +506,7 @@ export function MembersWorkspace() {
                                 <div className="flex h-full flex-col items-center justify-center text-center">
                                     <Users className="h-8 w-8 text-slate-300" />
                                     <p className="mt-3 text-xs font-semibold text-slate-500">No staff match</p>
-                                    <button type="button" onClick={() => { setSearchQuery(""); setOnboardingFilter("ALL"); }} className="mt-2 text-xs text-marigold-600 underline">
+                                    <button type="button" onClick={() => { setSearchQuery(""); setOnboardingFilter("ALL"); }} className="mt-2 text-xs text-marigold-700 underline">
                                         Clear filter
                                     </button>
                                 </div>
@@ -527,7 +518,7 @@ export function MembersWorkspace() {
                     <div className={`${mobilePane === "profile" ? "flex" : mobilePane === "list" ? "hidden md:flex" : "hidden"} min-w-0 flex-1 flex-col overflow-hidden xl:flex`}>
                         {!selectedMember && !detailsLoading ? (
                             <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center px-10">
-                                <div className="flex h-16 w-16 items-center justify-center rounded-[20px] border border-slate-200 bg-slate-50">
+                                <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50">
                                     <Briefcase className="h-7 w-7 text-slate-300" />
                                 </div>
                                 <div>
@@ -536,7 +527,7 @@ export function MembersWorkspace() {
                                 </div>
                                 {isOrgAdmin ? (
                                     <button type="button" onClick={() => setShowAddModal(true)} className="btn btn-primary text-xs">
-                                        <Plus className="mr-1.5 h-4 w-4" /> Add Member
+                                        <Plus className="mr-1.5 h-4 w-4" /> Add staff
                                     </button>
                                 ) : null}
                             </div>
@@ -550,25 +541,25 @@ export function MembersWorkspace() {
                         ) : selectedMember ? (
                             <>
                                 {/* Profile hero */}
-                                <div className="flex shrink-0 items-center gap-4 border-b border-slate-100 px-5 py-3">
+                                <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-3 border-b border-slate-100 px-5 py-3">
                                     <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[linear-gradient(135deg,#c1861f,#8a5a11)] text-base font-semibold text-white shadow">
                                         <SafeImage src={selectedMember.image} alt="" className="h-full w-full object-cover" fallback={(selectedMember.name || "U").charAt(0)} />
                                     </div>
-                                    <div className="min-w-0 flex-1">
+                                    <div className="min-w-0 flex-1 basis-48">
                                         <p className="truncate text-base font-bold text-slate-950">{selectedMember.name || "Unnamed"}</p>
                                         <div className="flex flex-wrap items-center gap-2 mt-0.5">
-                                            <span className="text-[11px] text-slate-500">{selectedMember.email}</span>
+                                            <span className="text-xs text-slate-500">{selectedMember.email}</span>
                                             {selectedMember.staffRole ? (
-                                                <span className="rounded-full border border-marigold-100 bg-marigold-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.18em] text-marigold-700">
-                                                    {selectedMember.staffRole.replace(/_/g, " ")}
+                                                <span className="rounded-full border border-marigold-100 bg-marigold-50 px-2 py-0.5 text-[11px] font-semibold capitalize text-marigold-700">
+                                                    {humanize(selectedMember.staffRole.replace(/_/g, " "))}
                                                 </span>
                                             ) : null}
-                                            <span className={`rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase ${
+                                            <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
                                                 selectedMember.onboardingDone
                                                     ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                                                     : "border-amber-200 bg-amber-50 text-amber-700"
                                             }`}>
-                                                {selectedMember.onboardingDone ? "Onboarded" : "Pending"}
+                                                {selectedMember.onboardingDone ? "Ready" : "Pending"}
                                             </span>
                                         </div>
                                     </div>
@@ -600,13 +591,13 @@ export function MembersWorkspace() {
                                             key={tab}
                                             type="button"
                                             onClick={() => setMemberTab(tab)}
-                                            className={`rounded-t-xl border border-b-0 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] transition ${
+                                            className={`rounded-t-xl border border-b-0 px-4 py-2 text-xs font-semibold transition ${
                                                 memberTab === tab
                                                     ? "border-slate-200 bg-white text-marigold-700"
                                                     : "border-transparent text-slate-500 hover:text-slate-700"
                                             }`}
                                         >
-                                            {tab}
+                                            {humanize(tab)}
                                         </button>
                                     ))}
                                 </div>
@@ -615,32 +606,32 @@ export function MembersWorkspace() {
                                 <div className="flex-1 overflow-y-auto p-5">
                                     {memberTab === "profile" ? (
                                         <div className="space-y-5">
-                                            <div onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); const file = event.dataTransfer.files?.[0]; if (file) void updateMemberImage(file); }} className="flex flex-wrap items-center gap-4 rounded-[24px] border border-dashed border-slate-200 bg-white p-4">
+                                            <div onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); const file = event.dataTransfer.files?.[0]; if (file) void updateMemberImage(file); }} className="flex flex-wrap items-center gap-4 rounded-2xl border border-dashed border-slate-200 bg-white p-4">
                                                 <div className="grid h-20 w-20 place-items-center overflow-hidden rounded-2xl bg-slate-100 text-2xl font-bold text-slate-500"><SafeImage src={selectedMember.image} alt={`${selectedMember.name || "Staff"} profile`} className="h-full w-full object-cover" fallback={(selectedMember.name || "U").charAt(0)} /></div>
-                                                <div className="min-w-0 flex-1"><p className="text-sm font-bold text-slate-900">Staff identity photo</p><p className="mt-1 text-xs text-slate-500">Upload, drop, or select an institute library image. The saved photo becomes available to Media Studio and RAG.</p></div>
+                                                <div className="min-w-0 flex-1"><p className="text-sm font-bold text-slate-900">Photo</p><p className="mt-1 text-xs text-slate-500">Upload one, drop it here, or choose from your files.</p></div>
                                                 <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-slate-950 px-3.5 py-2.5 text-xs font-bold text-white"><Upload className="h-4 w-4" />{uploadingImage ? "Uploading…" : selectedMember.image ? "Replace" : "Upload"}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled={uploadingImage} onChange={(event) => { const file = event.target.files?.[0]; if (file) void updateMemberImage(file); event.currentTarget.value = ""; }} className="hidden" /></label>
                                                 <button type="button" disabled={uploadingImage} onClick={() => setMemberAssetPickerOpen(true)} className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs font-bold text-slate-600">Library</button>
                                                 {selectedMember.image ? <button type="button" disabled={uploadingImage} onClick={() => void updateMemberImage()} className="rounded-xl border border-rose-200 px-3.5 py-2.5 text-xs font-bold text-rose-600">Remove</button> : null}
                                             </div>
                                             <div className="grid gap-3 md:grid-cols-3">
                                                 <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
-                                                    <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Designation</p>
-                                                    <p className="mt-2 text-sm font-semibold text-slate-900">{selectedMember.designation || "Not assigned"}</p>
+                                                    <p className="text-[11px] font-semibold text-slate-400">Designation</p>
+                                                    <p className="mt-2 text-sm font-semibold text-slate-900">{humanize(selectedMember.designation) || "Not assigned"}</p>
                                                 </div>
                                                 <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
-                                                    <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Joined</p>
+                                                    <p className="text-[11px] font-semibold text-slate-400">Joined</p>
                                                     <p className="mt-2 text-sm font-semibold text-slate-900">{formatDate(selectedMember.dateOfJoining)}</p>
                                                 </div>
                                                 <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
-                                                    <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Tool Access</p>
-                                                    <p className="mt-2 text-sm font-semibold text-slate-900">{selectedMember.allowedTools?.length || 0} areas</p>
+                                                    <p className="text-[11px] font-semibold text-slate-400">Apps</p>
+                                                    <p className="mt-2 text-sm font-semibold text-slate-900">{selectedMember.allowedTools?.length || 0} apps</p>
                                                 </div>
                                             </div>
-                                            <div className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm">
-                                                <p className="mb-4 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Role & Identity</p>
+                                            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                                                <p className="mb-4 text-[11px] font-semibold text-slate-400">Role and details</p>
                                                 <div className="grid gap-4 md:grid-cols-2">
                                                     <label className="space-y-1.5">
-                                                        <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500">Full Name</span>
+                                                        <span className="text-[11px] font-semibold text-slate-500">Full Name</span>
                                                         <input
                                                             value={memberDraft.name}
                                                             onChange={(event) => setMemberDraft((current) => ({ ...current, name: event.target.value }))}
@@ -648,7 +639,7 @@ export function MembersWorkspace() {
                                                         />
                                                     </label>
                                                     <label className="space-y-1.5">
-                                                        <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500">Designation</span>
+                                                        <span className="text-[11px] font-semibold text-slate-500">Designation</span>
                                                         <input
                                                             value={memberDraft.designation}
                                                             onChange={(event) => setMemberDraft((current) => ({ ...current, designation: event.target.value }))}
@@ -656,7 +647,7 @@ export function MembersWorkspace() {
                                                         />
                                                     </label>
                                                     <label className="space-y-1.5">
-                                                        <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500">System Staff Role</span>
+                                                        <span className="text-[11px] font-semibold text-slate-500">Staff role</span>
                                                         <div className="relative">
                                                             <select
                                                                 value={memberDraft.staffRole}
@@ -672,7 +663,7 @@ export function MembersWorkspace() {
                                                         </div>
                                                     </label>
                                                     <label className="space-y-1.5">
-                                                        <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500">Salary / Month</span>
+                                                        <span className="text-[11px] font-semibold text-slate-500">Salary / Month</span>
                                                         <input
                                                             value={memberDraft.salaryMonthly}
                                                             onChange={(event) => setMemberDraft((current) => ({ ...current, salaryMonthly: event.target.value }))}
@@ -681,7 +672,7 @@ export function MembersWorkspace() {
                                                         />
                                                     </label>
                                                     <label className="space-y-1.5">
-                                                        <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500">Hire Date</span>
+                                                        <span className="text-[11px] font-semibold text-slate-500">Hire Date</span>
                                                         <div className="relative">
                                                             <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                                                             <input
@@ -693,19 +684,19 @@ export function MembersWorkspace() {
                                                         </div>
                                                     </label>
                                                     <label className="space-y-1.5 md:col-span-2">
-                                                        <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500">Location intelligence</span>
+                                                        <span className="text-[11px] font-semibold text-slate-500">Location</span>
                                                         <AddressLookupInput
                                                             value={memberDraft.location}
                                                             onChange={(value) => setMemberDraft((current) => ({ ...current, location: value }))}
                                                             onSelectSuggestion={setLocationSuggestion}
                                                             placeholder="Search village, city, district, state..."
                                                             inputClassName="w-full rounded-2xl border border-slate-200 bg-slate-50 pl-10 pr-4 py-3 text-sm outline-none transition focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100/70"
-                                                            panelClassName="relative z-20 mt-3 space-y-2 rounded-[24px] border border-slate-200 bg-white p-3 shadow-[0_24px_50px_-24px_rgba(15,23,42,0.3)]"
-                                                            helperText="Search for village, district, city, and state context."
+                                                            panelClassName="relative z-20 mt-3 space-y-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-[0_24px_50px_-24px_rgba(15,23,42,0.3)]"
+                                                            helperText="Search for a village, city or district."
                                                         />
                                                     </label>
                                                     <label className="space-y-1.5 md:col-span-2">
-                                                        <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500">Bio / Notes</span>
+                                                        <span className="text-[11px] font-semibold text-slate-500">Bio / Notes</span>
                                                         <textarea
                                                             value={memberDraft.bio}
                                                             onChange={(event) => setMemberDraft((current) => ({ ...current, bio: event.target.value }))}
@@ -719,39 +710,39 @@ export function MembersWorkspace() {
                                     ) : (
                                         /* Access tab */
                                         <div className="space-y-4">
-                                            <div className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm">
-                                                <p className="mb-4 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">System Role & Access</p>
+                                            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                                                <p className="mb-4 text-[11px] font-semibold text-slate-400">Sign-in and access</p>
                                                 <div className="space-y-3">
                                                     <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
-                                                        <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">System Role</p>
-                                                        <p className="mt-2 text-sm font-semibold text-slate-900">{selectedMember.role}</p>
+                                                        <p className="text-[11px] font-semibold text-slate-400">Account type</p>
+                                                        <p className="mt-2 text-sm font-semibold text-slate-900">{humanize(selectedMember.role)}</p>
                                                     </div>
                                                     <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
-                                                        <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Onboarding State</p>
+                                                        <p className="text-[11px] font-semibold text-slate-400">Profile</p>
                                                         <p className="mt-2 text-sm font-semibold text-slate-900">
-                                                            {selectedMember.onboardingDone ? "Fully onboarded" : "Still pending profile completion"}
+                                                            {selectedMember.onboardingDone ? "Complete" : "Not completed yet"}
                                                         </p>
                                                         <p className="mt-1 text-xs text-slate-500">Last update {formatDate(selectedMember.updatedAt || selectedMember.createdAt)}</p>
                                                     </div>
                                                     <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
-                                                        <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Allowed Tools</p>
+                                                        <p className="text-[11px] font-semibold text-slate-400">Apps</p>
                                                         <div className="mt-2 flex flex-wrap gap-2">
                                                             {(selectedMember.allowedTools || []).length ? (
                                                                 selectedMember.allowedTools!.map((tool) => (
-                                                                    <span key={tool} className="rounded-full border border-marigold-100 bg-marigold-50 px-2.5 py-1 text-[10px] font-semibold text-marigold-700">
+                                                                    <span key={tool} className="rounded-full border border-marigold-100 bg-marigold-50 px-2.5 py-1 text-[11px] font-semibold text-marigold-700">
                                                                         {getToolLabel(tool)}
                                                                     </span>
                                                                 ))
                                                             ) : (
-                                                                <span className="text-xs text-slate-500">No tools explicitly set — using org defaults.</span>
+                                                                <span className="text-xs text-slate-500">No apps chosen yet.</span>
                                                             )}
                                                         </div>
-                                                        <a href="/org/tools" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-marigold-600 hover:text-marigold-800">
-                                                            <Settings className="h-3 w-3" /> Manage tool access →
+                                                        <a href="/org/tools" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-marigold-700 hover:text-marigold-800">
+                                                            <Settings className="h-3 w-3" /> Change apps
                                                         </a>
                                                     </div>
                                                     <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
-                                                        <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Location Intelligence</p>
+                                                        <p className="text-[11px] font-semibold text-slate-400">Location</p>
                                                         <div className="mt-2 grid grid-cols-2 gap-2">
                                                             {[
                                                                 { label: "Village", value: locationSuggestion?.village || "—" },
@@ -760,7 +751,7 @@ export function MembersWorkspace() {
                                                                 { label: "State", value: locationSuggestion?.state || "—" },
                                                             ].map((item) => (
                                                                 <div key={item.label} className="rounded-xl border border-slate-200 bg-white p-3">
-                                                                    <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-400">{item.label}</p>
+                                                                    <p className="text-[11px] font-semibold text-slate-400">{item.label}</p>
                                                                     <p className="mt-1 text-xs font-semibold text-slate-900">{item.value}</p>
                                                                 </div>
                                                             ))}
@@ -776,40 +767,40 @@ export function MembersWorkspace() {
                     </div>
 
                     {/* RIGHT: Summary panel (280px) */}
-                    <div className={`${mobilePane === "summary" ? "flex flex-1" : "hidden"} w-full min-w-0 flex-col overflow-hidden border-l border-slate-100 bg-[#f4f6f8] xl:flex xl:w-[280px] xl:flex-none xl:shrink-0`}>
+                    <div className={`${mobilePane === "summary" ? "flex flex-1" : "hidden"} w-full min-w-0 flex-col overflow-hidden border-l border-slate-100 bg-slate-50 ${selectedMember || detailsLoading ? "xl:flex" : "xl:hidden"} xl:w-[280px] xl:flex-none xl:shrink-0`}>
                         <div className="flex-1 overflow-y-auto p-4">
                             {selectedMember ? (
                                 <div className="space-y-4">
-                                    <div className="rounded-[20px] border border-slate-200 bg-white p-4 shadow-sm">
-                                        <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Stats</p>
+                                    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                                        <p className="text-[11px] font-semibold text-slate-400">Stats</p>
                                         <div className="mt-3 space-y-2">
                                             <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 px-3 py-2">
-                                                <span className="text-[11px] font-semibold text-slate-500">System role</span>
-                                                <span className="text-[11px] font-bold text-slate-900">{selectedMember.role}</span>
+                                                <span className="text-xs font-semibold text-slate-500">Account type</span>
+                                                <span className="text-xs font-bold text-slate-900">{humanize(selectedMember.role)}</span>
                                             </div>
                                             <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 px-3 py-2">
-                                                <span className="text-[11px] font-semibold text-slate-500">Tools</span>
-                                                <span className="text-[11px] font-bold text-slate-900">{selectedMember.allowedTools?.length || 0}</span>
+                                                <span className="text-xs font-semibold text-slate-500">Tools</span>
+                                                <span className="text-xs font-bold text-slate-900">{selectedMember.allowedTools?.length || 0}</span>
                                             </div>
                                             <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 px-3 py-2">
-                                                <span className="text-[11px] font-semibold text-slate-500">Status</span>
-                                                <span className={`text-[11px] font-bold ${selectedMember.onboardingDone ? "text-emerald-700" : "text-amber-700"}`}>
-                                                    {selectedMember.onboardingDone ? "Onboarded" : "Pending"}
+                                                <span className="text-xs font-semibold text-slate-500">Status</span>
+                                                <span className={`text-xs font-bold ${selectedMember.onboardingDone ? "text-emerald-700" : "text-amber-700"}`}>
+                                                    {selectedMember.onboardingDone ? "Ready" : "Pending"}
                                                 </span>
                                             </div>
                                         </div>
                                     </div>
-                                    <div className="rounded-[20px] border border-slate-200 bg-white p-4 shadow-sm">
-                                        <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Quick Links</p>
+                                    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                                        <p className="text-[11px] font-semibold text-slate-400">Quick Links</p>
                                         <div className="mt-3 space-y-2">
                                             <a href="/org/tools" className="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-marigold-200 hover:text-marigold-700">
-                                                <Settings className="h-3.5 w-3.5" /> Manage Tool Access
+                                                <Settings className="h-3.5 w-3.5" /> Change apps
                                             </a>
                                             <a href="/content-studio/students" className="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-marigold-200 hover:text-marigold-700">
-                                                <GraduationCap className="h-3.5 w-3.5" /> Students Hub
+                                                <GraduationCap className="h-3.5 w-3.5" /> Students
                                             </a>
                                             <a href="/org/profile" className="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-marigold-200 hover:text-marigold-700">
-                                                <Users className="h-3.5 w-3.5" /> Organization Profile
+                                                <Users className="h-3.5 w-3.5" /> Institute profile
                                             </a>
                                         </div>
                                     </div>
@@ -825,19 +816,9 @@ export function MembersWorkspace() {
                 </div>
             </div>
 
-            <WorkflowBridge
-                title="Connected workflows"
-                links={[
-                    { label: "Students Hub", href: "/content-studio/students", icon: GraduationCap, description: "assign staff to students" },
-                    { label: "Tool Access", href: "/org/tools", icon: Settings, description: "enable modules per member" },
-                    { label: "Media Studio", href: "/content-studio/media", icon: Sparkles, description: "generate staff content" },
-                    { label: "Organization Profile", href: "/org/profile", icon: Users, description: "institute identity and access" },
-                ]}
-            />
-
             {showAddModal ? (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4">
-                    <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-[28px] border border-slate-200 bg-white p-6 shadow-[0_32px_90px_-40px_rgba(15,23,42,0.5)]">
+                    <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_32px_90px_-40px_rgba(15,23,42,0.5)]">
                         <div className="flex items-center justify-between">
                             <h2 className="text-base font-extrabold text-slate-950">Add a staff member</h2>
                             <button type="button" onClick={() => setShowAddModal(false)} className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600">
@@ -868,7 +849,7 @@ export function MembersWorkspace() {
 
                         <div className="mt-4 space-y-3">
                             <label className="block space-y-1">
-                                <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">Full name</span>
+                                <span className="text-xs font-semibold text-slate-500">Full name</span>
                                 <input
                                     value={addForm.name}
                                     onChange={(event) => setAddForm((current) => ({ ...current, name: event.target.value }))}
@@ -878,7 +859,7 @@ export function MembersWorkspace() {
 
                             {addForm.mode === "email" ? (
                                 <label className="block space-y-1">
-                                    <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">Email</span>
+                                    <span className="text-xs font-semibold text-slate-500">Email</span>
                                     <input
                                         type="email"
                                         value={addForm.email}
@@ -889,7 +870,7 @@ export function MembersWorkspace() {
                             ) : (
                                 <div className="grid gap-3 sm:grid-cols-2">
                                     <label className="block space-y-1">
-                                        <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">Username</span>
+                                        <span className="text-xs font-semibold text-slate-500">Username</span>
                                         <input
                                             value={addForm.username}
                                             onChange={(event) => setAddForm((current) => ({ ...current, username: event.target.value }))}
@@ -897,7 +878,7 @@ export function MembersWorkspace() {
                                         />
                                     </label>
                                     <label className="block space-y-1">
-                                        <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">Password</span>
+                                        <span className="text-xs font-semibold text-slate-500">Password</span>
                                         <input
                                             type="text"
                                             value={addForm.password}
@@ -910,7 +891,7 @@ export function MembersWorkspace() {
 
                             <div className="grid gap-3 sm:grid-cols-2">
                                 <label className="block space-y-1">
-                                    <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">Designation</span>
+                                    <span className="text-xs font-semibold text-slate-500">Designation</span>
                                     <input
                                         value={addForm.designation}
                                         onChange={(event) => setAddForm((current) => ({ ...current, designation: event.target.value }))}
@@ -919,7 +900,7 @@ export function MembersWorkspace() {
                                     />
                                 </label>
                                 <label className="block space-y-1">
-                                    <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">Salary / month</span>
+                                    <span className="text-xs font-semibold text-slate-500">Salary / month</span>
                                     <input
                                         value={addForm.salaryMonthly}
                                         onChange={(event) => setAddForm((current) => ({ ...current, salaryMonthly: event.target.value }))}
@@ -930,7 +911,7 @@ export function MembersWorkspace() {
                             </div>
 
                             <label className="block space-y-1">
-                                <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">Hire date</span>
+                                <span className="text-xs font-semibold text-slate-500">Hire date</span>
                                 <input
                                     type="date"
                                     value={addForm.dateOfJoining}
@@ -941,7 +922,7 @@ export function MembersWorkspace() {
 
                             {orgAllowedTools.length ? (
                                 <div>
-                                    <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">App access</span>
+                                    <span className="text-xs font-semibold text-slate-500">App access</span>
                                     <div className="mt-1.5 grid max-h-40 grid-cols-2 gap-1.5 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-2.5">
                                         {TOOL_REGISTRY.filter((tool) => orgAllowedTools.includes(tool.id)).map((tool) => (
                                             <label key={tool.id} className="flex items-center gap-1.5 text-xs text-slate-700">
@@ -979,9 +960,9 @@ export function MembersWorkspace() {
             ) : null}
             {memberAssetPickerOpen ? (
                 <div className="fixed inset-0 z-[120] grid place-items-center bg-slate-950/50 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) setMemberAssetPickerOpen(false); }}>
-                    <div className="w-full max-w-2xl rounded-[28px] bg-white p-4 shadow-2xl">
+                    <div className="w-full max-w-2xl rounded-2xl bg-white p-4 shadow-2xl">
                         <div className="mb-3 flex items-center justify-between gap-3">
-                            <div><h2 className="text-base font-bold text-slate-950">Choose staff photo</h2><p className="mt-1 text-xs text-slate-500">Select an image already owned by this institute.</p></div>
+                            <div><h2 className="text-base font-bold text-slate-950">Choose staff photo</h2><p className="mt-1 text-xs text-slate-500">Files your institute has saved.</p></div>
                             <button type="button" onClick={() => setMemberAssetPickerOpen(false)} className="rounded-full border border-slate-200 px-3 py-1 text-xs">Close</button>
                         </div>
                         <OrganizationAssetPicker allowedKinds={["image"]} onSelect={(asset) => { if (asset) void updateMemberImage(undefined, asset); }} />

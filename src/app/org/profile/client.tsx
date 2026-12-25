@@ -4,12 +4,8 @@ import { useMemo, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import {
-    BookOpen,
     Building2,
-    CheckCircle2,
-    FileText,
     Globe,
-    GraduationCap,
     ImagePlus,
     Languages,
     Mail,
@@ -20,7 +16,6 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { SafeImage } from "@/components/ui/SafeImage";
-import { WorkflowBridge } from "@/components/ui/WorkflowBridge";
 import {
     BRAND_TONE_OPTIONS,
     DOCUMENT_TYPE_SUGGESTIONS,
@@ -199,12 +194,12 @@ export default function OrganizationProfileClient({ organization }: Props) {
 
             const data = await response.json();
             if (!response.ok) {
-                throw new Error(data.error || "Failed to save institution profile");
+                throw new Error(data.error || "Failed to save institute profile");
             }
 
-            toast.success("Institution profile updated");
+            toast.success("Institute profile updated");
         } catch (error) {
-            const message = error instanceof Error ? error.message : "Failed to save institution profile";
+            const message = error instanceof Error ? error.message : "Failed to save institute profile";
             toast.error(message);
         } finally {
             setSaving(false);
@@ -238,10 +233,10 @@ export default function OrganizationProfileClient({ organization }: Props) {
     }
 
     const infoCards = [
-        { label: "Team Members", value: organization._count.users, icon: Building2 },
-        { label: "Workspace Documents", value: organization._count.pdfDocuments, icon: FileText },
-        { label: "Library Files", value: organization._count.books, icon: BookOpen },
-        { label: "Generated Media", value: organization._count.generatedMedia, icon: Sparkles },
+        { label: "Team members", value: organization._count.users },
+        { label: "Papers and documents", value: organization._count.pdfDocuments },
+        { label: "Books", value: organization._count.books },
+        { label: "Images and videos made", value: organization._count.generatedMedia },
     ];
 
     const enabledTools = useMemo(
@@ -251,87 +246,36 @@ export default function OrganizationProfileClient({ organization }: Props) {
 
     return (
         <div className="space-y-8">
-            <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <header className="page-header">
                 <div>
-                    <span className="text-xs font-bold uppercase tracking-[0.28em] text-marigold-600">
-                        Institution Profile
-                    </span>
-                    <h1 className="mt-3 text-3xl font-black tracking-tight text-slate-950">
-                        Make the institute understandable to the product
-                    </h1>
-                    <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-600">
-                        Fill the profile the way an AI operator would need it: what the institution teaches, who it serves,
-                        what documents it works with, how the workflow runs, and what kind of creative output it expects.
-                    </p>
+                    <h1>Institute profile</h1>
+                    <p>Your name, classes and contact details. The AI tools read this too, so papers, posts and replies come out in your institute&apos;s own style.</p>
                 </div>
-                <div className="flex items-center gap-3">
-                    <div className="rounded-2xl border border-marigold-100 bg-marigold-50 px-4 py-3">
-                        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-marigold-700">
-                            Profile Completion
+                <div className="w-full max-w-[240px]">
+                    <div className="w-full">
+                        <p className="flex justify-between text-sm text-ink-soft">
+                            <span>{completion.completed} of {completion.total} parts filled</span>
+                            <strong className="text-ink">{completion.percent}%</strong>
                         </p>
-                        <p className="mt-1 text-2xl font-black text-slate-950">{completion.percent}%</p>
-                        <p className="text-xs text-slate-600">
-                            {completion.completed} of {completion.total} key context blocks filled
-                        </p>
+                        <div className="mt-2 h-2 overflow-hidden rounded-full bg-parchment-deep" aria-hidden="true">
+                            <div className="h-full rounded-full bg-marigold-500" style={{ width: `${completion.percent}%` }} />
+                        </div>
                     </div>
-                    <button
-                        type="button"
-                        onClick={handleSave}
-                        disabled={saving}
-                        className="inline-flex items-center gap-2 rounded-2xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                        <Save className="h-4 w-4" />
-                        {saving ? "Saving..." : "Save Profile"}
-                    </button>
                 </div>
             </header>
 
-            <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            <section className="operations-metric-grid is-four" aria-label="What is in Nexora so far">
                 {infoCards.map((card) => (
-                    <div key={card.label} className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-                        <div className="flex items-center gap-3">
-                            <div className="rounded-2xl bg-slate-100 p-3">
-                                <card.icon className="h-5 w-5 text-slate-700" />
-                            </div>
-                            <div>
-                                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">{card.label}</p>
-                                <p className="mt-1 text-2xl font-black text-slate-950">{card.value}</p>
-                            </div>
-                        </div>
-                    </div>
+                    <article key={card.label}>
+                        <span>{card.label}</span>
+                        <strong>{card.value}</strong>
+                    </article>
                 ))}
-            </section>
-
-            <section className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <h2 className="text-lg font-bold text-slate-950">Workspace coverage</h2>
-                        <p className="mt-1 text-sm text-slate-600">Product areas currently assigned by the system administrator.</p>
-                    </div>
-                    <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-600">
-                        {enabledTools.length} available
-                    </span>
-                </div>
-                {enabledTools.length ? (
-                    <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                        {enabledTools.map((tool) => (
-                            <div key={tool.id} className="flex items-start gap-2.5 rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5">
-                                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
-                                <div className="min-w-0">
-                                    <p className="text-sm font-semibold text-slate-900">{tool.id === "library" ? "Books" : tool.shortLabel}</p>
-                                    <p className="mt-0.5 text-xs text-slate-500">{tool.description}</p>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                ) : (
-                    <p className="mt-5 text-sm text-slate-500">No workspaces have been granted by system administration yet.</p>
-                )}
             </section>
 
             <div className="grid gap-6 xl:grid-cols-[minmax(0,1.55fr)_minmax(320px,0.95fr)]">
                 <div className="space-y-6">
-                    <section className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm">
+                    <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                         <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
                             <div className="flex items-start gap-4">
                                 <SafeImage
@@ -347,8 +291,7 @@ export default function OrganizationProfileClient({ organization }: Props) {
                                 <div className="space-y-2">
                                     <h2 className="text-lg font-bold text-slate-950">Identity and contact</h2>
                                     <p className="max-w-2xl text-sm text-slate-600">
-                                        Start with the basics the team and the AI both need: institution identity, location,
-                                        public contact points, and a short positioning statement.
+                                        Your name, place and how people reach you.
                                     </p>
                                     <button
                                         type="button"
@@ -357,7 +300,7 @@ export default function OrganizationProfileClient({ organization }: Props) {
                                         className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
                                     >
                                         <ImagePlus className="h-4 w-4" />
-                                        {uploadingLogo ? "Uploading logo..." : "Upload Logo"}
+                                        {uploadingLogo ? "Uploading logo..." : "Upload logo"}
                                     </button>
                                     <input
                                         ref={fileRef}
@@ -369,25 +312,25 @@ export default function OrganizationProfileClient({ organization }: Props) {
                                 </div>
                             </div>
                             <div className="rounded-2xl border border-amber-100 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-                                <p className="font-semibold">Priority fields</p>
+                                <p className="font-semibold">Fill these first</p>
                                 <p className="mt-1 text-xs leading-5 text-amber-800">
-                                    Institution type, audience, subjects, document types, workflow needs, AI goals.
+                                    Type, students, subjects and the papers you make.
                                 </p>
                             </div>
                         </div>
 
                         <div className="mt-6 grid gap-4 md:grid-cols-2">
                             <div className="space-y-2">
-                                <FieldLabel title="Institution name" hint="This appears across the workspace and in AI context." />
+                                <FieldLabel title="Institute name" hint="Shown on your pages, papers and slides." />
                                 <input
                                     value={form.name}
                                     onChange={(event) => updateField("name", event.target.value)}
                                     className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100"
-                                    placeholder="NACC Agriculture Institute"
+                                    placeholder="Greenfield Institute"
                                 />
                             </div>
                             <div className="space-y-2">
-                                <FieldLabel title="Institution type" hint="School, coaching institute, academy, college, etc." />
+                                <FieldLabel title="Type" hint="School, coaching institute, academy, college, etc." />
                                 <input
                                     list="org-type-options"
                                     value={form.orgType}
@@ -402,7 +345,7 @@ export default function OrganizationProfileClient({ organization }: Props) {
                                 </datalist>
                             </div>
                             <div className="space-y-2 md:col-span-2">
-                                <FieldLabel title="Tagline" hint="One-line positioning statement used in briefs and creatives." />
+                                <FieldLabel title="Tagline" hint="One line used on posters and posts." />
                                 <input
                                     value={form.tagline}
                                     onChange={(event) => updateField("tagline", event.target.value)}
@@ -411,13 +354,13 @@ export default function OrganizationProfileClient({ organization }: Props) {
                                 />
                             </div>
                             <div className="space-y-2 md:col-span-2">
-                                <FieldLabel title="About the institution" hint="What you do, what you are known for, and what kind of learners you serve." />
+                                <FieldLabel title="About" hint="What you teach, and what you are known for." />
                                 <textarea
                                     value={form.description}
                                     onChange={(event) => updateField("description", event.target.value)}
                                     rows={5}
                                     className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm leading-6 text-slate-900 outline-none transition focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100"
-                                    placeholder="Describe the institute in a way that helps AI understand the academic and business context."
+                                    placeholder="For example: coaching for classes 9 to 12, with weekly tests and small batches."
                                 />
                             </div>
                             <div className="space-y-2">
@@ -445,16 +388,16 @@ export default function OrganizationProfileClient({ organization }: Props) {
                                 </div>
                             </div>
                             <div className="space-y-2">
-                                <FieldLabel title="Primary contact name" hint="Main person for approvals or strategic instructions." />
+                                <FieldLabel title="Primary contact name" hint="The person we should talk to." />
                                 <input
                                     value={form.primaryContactName}
                                     onChange={(event) => updateField("primaryContactName", event.target.value)}
                                     className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100"
-                                    placeholder="Abhishek Mahala"
+                                    placeholder="Full name"
                                 />
                             </div>
                             <div className="space-y-2">
-                                <FieldLabel title="Contact phone" hint="Useful for internal reference and admin workflows." />
+                                <FieldLabel title="Contact phone" hint="For your own records." />
                                 <div className="relative">
                                     <Phone className="pointer-events-none absolute left-4 top-3.5 h-4 w-4 text-slate-400" />
                                     <input
@@ -466,7 +409,7 @@ export default function OrganizationProfileClient({ organization }: Props) {
                                 </div>
                             </div>
                             <div className="space-y-2 md:col-span-2">
-                                <FieldLabel title="Contact email" hint="Email that should be associated with institution-level communication." />
+                                <FieldLabel title="Contact email" hint="For messages about your institute." />
                                 <div className="relative">
                                     <Mail className="pointer-events-none absolute left-4 top-3.5 h-4 w-4 text-slate-400" />
                                     <input
@@ -480,15 +423,14 @@ export default function OrganizationProfileClient({ organization }: Props) {
                         </div>
                     </section>
 
-                    <section className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm">
-                        <h2 className="text-lg font-bold text-slate-950">Academic footprint</h2>
+                    <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                        <h2 className="text-lg font-bold text-slate-950">What you teach</h2>
                         <p className="mt-2 text-sm text-slate-600">
-                            These fields help the platform understand the academic scope before generating documents, exam material,
-                            study resources, or campaign content.
+                            The AI uses this when it makes papers, notes and posts.
                         </p>
                         <div className="mt-6 grid gap-4 md:grid-cols-2">
                             <div className="space-y-2 md:col-span-2">
-                                <FieldLabel title="Audience summary" hint="Who are your primary students or learners?" />
+                                <FieldLabel title="Your students" hint="Who studies with you?" />
                                 <textarea
                                     value={form.audienceSummary}
                                     onChange={(event) => updateField("audienceSummary", event.target.value)}
@@ -508,7 +450,7 @@ export default function OrganizationProfileClient({ organization }: Props) {
                                 />
                             </div>
                             <div className="space-y-2">
-                                <FieldLabel title="Class levels / cohorts" hint="What levels do you teach?" />
+                                <FieldLabel title="Classes" hint="What levels do you teach?" />
                                 <textarea
                                     value={form.classLevels}
                                     onChange={(event) => updateField("classLevels", event.target.value)}
@@ -518,7 +460,7 @@ export default function OrganizationProfileClient({ organization }: Props) {
                                 />
                             </div>
                             <div className="space-y-2">
-                                <FieldLabel title="Subjects / domains" hint="The key subject areas you repeatedly work on." />
+                                <FieldLabel title="Subjects" hint="The subjects you teach most." />
                                 <textarea
                                     value={form.subjects}
                                     onChange={(event) => updateField("subjects", event.target.value)}
@@ -528,7 +470,7 @@ export default function OrganizationProfileClient({ organization }: Props) {
                                 />
                             </div>
                             <div className="space-y-2">
-                                <FieldLabel title="Languages used" hint="Teaching and document languages." />
+                                <FieldLabel title="Languages" hint="Used in class and on paper." />
                                 <div className="relative">
                                     <Languages className="pointer-events-none absolute left-4 top-3.5 h-4 w-4 text-slate-400" />
                                     <textarea
@@ -543,15 +485,14 @@ export default function OrganizationProfileClient({ organization }: Props) {
                         </div>
                     </section>
 
-                    <section className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm">
-                        <h2 className="text-lg font-bold text-slate-950">Documents, workflow and AI goals</h2>
+                    <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                        <h2 className="text-lg font-bold text-slate-950">Papers, posts and AI</h2>
                         <p className="mt-2 text-sm text-slate-600">
-                            This is the part that makes the institution operationally understandable. If these fields are weak,
-                            the product will stay generic.
+                            The more you write here, the closer the results are to what you want.
                         </p>
                         <div className="mt-6 grid gap-4">
                             <div className="space-y-2">
-                                <FieldLabel title="Document types you work with" hint="One per line or comma-separated." />
+                                <FieldLabel title="Papers you make" hint="One per line or comma-separated." />
                                 <textarea
                                     value={form.documentTypes}
                                     onChange={(event) => updateField("documentTypes", event.target.value)}
@@ -562,7 +503,7 @@ export default function OrganizationProfileClient({ organization }: Props) {
                             </div>
                             <div className="grid gap-4 md:grid-cols-2">
                                 <div className="space-y-2">
-                                    <FieldLabel title="Workflow needs" hint="What recurring work should the product help with?" />
+                                    <FieldLabel title="Work you repeat often" hint="What should Nexora help you with?" />
                                     <textarea
                                         value={form.workflowNeeds}
                                         onChange={(event) => updateField("workflowNeeds", event.target.value)}
@@ -572,19 +513,19 @@ export default function OrganizationProfileClient({ organization }: Props) {
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <FieldLabel title="AI goals" hint="What outcomes do you want AI to deliver for the institution?" />
+                                    <FieldLabel title="AI goals" hint="What do you want from the AI?" />
                                     <textarea
                                         value={form.aiGoals}
                                         onChange={(event) => updateField("aiGoals", event.target.value)}
                                         rows={6}
                                         className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm leading-6 text-slate-900 outline-none transition focus:border-marigold-400 focus:ring-4 focus:ring-marigold-100"
-                                        placeholder="Higher content throughput, faster question paper prep, admissions creatives, reusable bilingual assets, staff productivity, etc."
+                                        placeholder="For example: faster question papers, admission posters, bilingual notes."
                                     />
                                 </div>
                             </div>
                             <div className="grid gap-4 md:grid-cols-2">
                                 <div className="space-y-2">
-                                    <FieldLabel title="Creative needs" hint="What kind of promotional or visual content do you need?" />
+                                    <FieldLabel title="Posters and posts" hint="What do you usually need designed?" />
                                     <textarea
                                         value={form.creativeNeeds}
                                         onChange={(event) => updateField("creativeNeeds", event.target.value)}
@@ -594,7 +535,7 @@ export default function OrganizationProfileClient({ organization }: Props) {
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <FieldLabel title="Notes for AI" hint="Important constraints, non-negotiables, or recurring instructions." />
+                                    <FieldLabel title="Notes for AI" hint="Anything it must always or never do." />
                                     <textarea
                                         value={form.notesForAI}
                                         onChange={(event) => updateField("notesForAI", event.target.value)}
@@ -605,7 +546,7 @@ export default function OrganizationProfileClient({ organization }: Props) {
                                 </div>
                             </div>
                             <div className="space-y-2">
-                                <FieldLabel title="Brand tone" hint="How should the institution sound across generated content?" />
+                                <FieldLabel title="Brand tone" hint="How should your posts and papers sound?" />
                                 <input
                                     list="brand-tone-options"
                                     value={form.brandTone}
@@ -627,29 +568,41 @@ export default function OrganizationProfileClient({ organization }: Props) {
                     <section className="rounded-2xl border border-slate-200 bg-slate-50 p-6 text-slate-900 shadow-sm">
                         <div className="flex items-center gap-3">
                             <div className="rounded-xl border border-marigold-100 bg-marigold-50 p-3">
-                                <Sparkles className="h-5 w-5 text-marigold-600" />
+                                <Sparkles className="h-5 w-5 text-marigold-700" />
                             </div>
                             <div>
-                                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-marigold-600">AI Context Preview</p>
-                                <h2 className="text-lg font-bold">What the product can understand</h2>
+                                <p className="text-xs font-semibold text-marigold-700">Preview</p>
+                                <h2 className="text-lg font-bold">What the AI knows about you</h2>
                             </div>
                         </div>
                         <pre className="mt-5 whitespace-pre-wrap rounded-xl border border-slate-200 bg-white p-4 text-xs leading-6 text-slate-600">
-                            {aiBrief || "Complete the profile to create institution-specific AI context."}
+                            {aiBrief || "Fill in the profile and it will appear here."}
                         </pre>
                     </section>
 
-                    <WorkflowBridge
-                        title="Next actions"
-                        direction="vertical"
-                        links={[
-                            { label: "AI Knowledge Base", href: "/org/knowledge", icon: Sparkles, description: "Manage what's indexed and retrain the AI" },
-                            { label: "Staff & Members", href: "/content-studio/members", icon: Building2, description: "Add, edit, and remove team members" },
-                            { label: "Question Extractor", href: "/content-studio/extractor", icon: FileText, description: "Extract questions and generate slides" },
-                            { label: "Media Studio", href: "/content-studio/media", icon: Sparkles, description: "Generate AI visuals with institute context" },
-                            { label: "Tool Hub", href: "/content-studio", icon: BookOpen, description: "All studio workspaces in one place" },
-                        ]}
-                    />
+                    <section className="surface p-6">
+                        <h2 className="text-lg font-bold">Apps you can use</h2>
+                        {enabledTools.length ? (
+                            <ul className="mt-4 flex flex-wrap gap-2">
+                                {enabledTools.map((tool) => (
+                                    <li key={tool.id}>
+                                        {tool.route ? (
+                                            <Link href={tool.route} className="block rounded-full border border-parchment-line bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:border-marigold-500">
+                                                {tool.shortLabel}
+                                            </Link>
+                                        ) : (
+                                            <span className="block rounded-full border border-dashed border-parchment-line px-3 py-1.5 text-xs font-semibold text-ink-soft">{tool.shortLabel}</span>
+                                        )}
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <p className="mt-3 text-sm text-ink-soft">No apps are switched on yet. Contact Nexora support to add them.</p>
+                        )}
+                        <Link href="/org/knowledge" className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-marigold-700 hover:underline">
+                            Choose what the AI can read
+                        </Link>
+                    </section>
                 </aside>
             </div>
 
@@ -658,10 +611,10 @@ export default function OrganizationProfileClient({ organization }: Props) {
                     type="button"
                     onClick={handleSave}
                     disabled={saving}
-                    className="inline-flex items-center gap-2 rounded-2xl bg-slate-950 px-5 py-3.5 text-sm font-semibold text-white shadow-[0_20px_50px_-16px_rgba(15,23,42,0.6)] transition hover:bg-slate-800 hover:shadow-[0_24px_60px_-16px_rgba(15,23,42,0.7)] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="btn btn-primary !min-h-[46px] !px-5 !text-sm"
                 >
                     <Save className="h-4 w-4" />
-                    {saving ? "Saving..." : "Save Profile"}
+                    {saving ? "Saving..." : "Save profile"}
                 </button>
             </div>
         </div>

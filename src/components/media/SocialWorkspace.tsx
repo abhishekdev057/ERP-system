@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
+import { humanize } from "@/lib/utils";
 import toast from "react-hot-toast";
 import {
     BadgeCheck,
@@ -112,8 +113,8 @@ const PLATFORM_META: Record<SocialPlatform, PlatformMeta> = {
     instagram: {
         label: "Instagram",
         eyebrow: "Meta Graph publishing",
-        accent: "border-pink-200 bg-[linear-gradient(180deg,#fdf2f8,#fff)]",
-        description: "Publish feed visuals and reels via Instagram Graph.",
+        accent: "border-pink-200 bg-white",
+        description: "Post photos and reels.",
         publishLabel: "Caption",
         primaryActionLabel: "Publish to Instagram",
         secondaryActionLabel: "Connect Instagram",
@@ -121,7 +122,7 @@ const PLATFORM_META: Record<SocialPlatform, PlatformMeta> = {
     facebook: {
         label: "Facebook",
         eyebrow: "Meta Page publishing",
-        accent: "border-blue-200 bg-[linear-gradient(180deg,#fbf3e3,#fff)]",
+        accent: "border-blue-200 bg-white",
         description: "Push posts, photos, and videos to your Facebook page.",
         publishLabel: "Message",
         primaryActionLabel: "Publish to Facebook",
@@ -130,8 +131,8 @@ const PLATFORM_META: Record<SocialPlatform, PlatformMeta> = {
     x: {
         label: "X",
         eyebrow: "X API publishing",
-        accent: "border-slate-200 bg-[linear-gradient(180deg,#f8fafc,#fff)]",
-        description: "Send posts with or without media via X app tokens.",
+        accent: "border-slate-200 bg-white",
+        description: "Post text, with or without a photo.",
         publishLabel: "Post text",
         primaryActionLabel: "Post to X",
         secondaryActionLabel: "Connect X",
@@ -140,22 +141,22 @@ const PLATFORM_META: Record<SocialPlatform, PlatformMeta> = {
 
 const PLATFORM_BENEFITS: Record<SocialPlatform, string[]> = {
     instagram: [
-        "Publish feed posts and reels via Meta Graph API",
-        "Sync recent feed items to this workspace",
-        "Use generated Media Studio assets directly",
-        "Track publish activity in the outbound log",
+        "Post photos and reels to your feed",
+        "See your recent posts here",
+        "Use anything made in Media Studio",
+        "See what was sent and when",
     ],
     facebook: [
         "Post photos, videos, and text to your Facebook page",
-        "Sync recent page posts for reference",
-        "Use generated media from Media Studio",
-        "Track page activity in the outbound log",
+        "See your recent page posts here",
+        "Use anything made in Media Studio",
+        "See what was sent and when",
     ],
     x: [
         "Post text and media directly to X",
-        "Sync recent timeline posts",
-        "Use Media Studio assets in your posts",
-        "Track post delivery in the outbound log",
+        "See your recent posts here",
+        "Use anything made in Media Studio",
+        "See what was sent and when",
     ],
 };
 
@@ -200,9 +201,9 @@ function statusPill(label: string, tone: "sky" | "emerald" | "amber" | "slate" =
 
 function statCard(label: string, value: string, meta: string, tone: string) {
     return (
-        <div className={`relative overflow-hidden rounded-[28px] border p-5 shadow-[0_30px_60px_rgba(15,23,42,0.08)] ${tone}`}>
+        <div className={`relative overflow-hidden rounded-2xl border p-5 shadow-[0_30px_60px_rgba(15,23,42,0.08)] ${tone}`}>
             <div className="absolute right-4 top-4 h-16 w-16 rounded-full bg-white/40 blur-2xl" />
-            <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-500">{label}</p>
+            <p className="text-xs font-semibold text-slate-500">{label}</p>
             <p className="mt-4 text-3xl font-semibold text-slate-950">{value}</p>
             <p className="mt-2 text-sm text-slate-600">{meta}</p>
         </div>
@@ -357,7 +358,7 @@ export function SocialWorkspace({ platform }: SocialWorkspaceProps) {
             <EmptyState
                 icon={Sparkles}
                 title={`${meta.label} Workspace Access Required`}
-                description="Ask your workspace admin to grant media-studio access."
+                description="Ask your institute admin to switch it on for you."
                 size="lg"
             />
         );
@@ -365,7 +366,7 @@ export function SocialWorkspace({ platform }: SocialWorkspaceProps) {
 
     if (loading && !dashboard) {
         return (
-            <div className="rounded-[32px] border border-slate-200 bg-white p-10 shadow-[0_28px_80px_-50px_rgba(15,23,42,0.28)]">
+            <div className="rounded-2xl border border-slate-200 bg-white p-10 shadow-[0_28px_80px_-50px_rgba(15,23,42,0.28)]">
                 <div className="flex items-center gap-3 text-slate-600">
                     <Loader2 className="h-5 w-5 animate-spin" />
                     Loading {meta.label} workspace...
@@ -377,7 +378,7 @@ export function SocialWorkspace({ platform }: SocialWorkspaceProps) {
     if (!loading && dashboard !== null && !dashboard.connected) {
         return (
             <div className="flex min-h-[520px] items-center justify-center py-10">
-                <div className="w-full max-w-[460px] rounded-[34px] border border-slate-200 bg-white p-8 shadow-[0_40px_100px_-40px_rgba(15,23,42,0.18)]">
+                <div className="w-full max-w-[460px] rounded-2xl border border-slate-200 bg-white p-8 shadow-[0_40px_100px_-40px_rgba(15,23,42,0.18)]">
                     <div className={`flex h-14 w-14 items-center justify-center rounded-2xl border ${meta.accent}`}>
                         {platform === "x" ? (
                             <XLogo className="h-6 w-6 text-slate-700" />
@@ -389,7 +390,7 @@ export function SocialWorkspace({ platform }: SocialWorkspaceProps) {
                         Connect {meta.label}
                     </h2>
                     <p className="mt-2 text-sm leading-6 text-slate-500">
-                        Link your {meta.label} account to publish content directly from this workspace.
+                        Link your {meta.label} account to post from here.
                     </p>
                     <ul className="mt-5 space-y-2">
                         {PLATFORM_BENEFITS[platform].map((benefit) => (
@@ -451,7 +452,7 @@ export function SocialWorkspace({ platform }: SocialWorkspaceProps) {
     }
 
     return (
-        <div className="mb-6 flex h-[88vh] min-h-[680px] flex-col overflow-hidden rounded-[32px] border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
+        <div className="mb-6 flex flex-col overflow-hidden xl:h-[calc(100dvh-196px)] xl:min-h-[620px] rounded-2xl border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
             {/* Header */}
             <div className="flex shrink-0 items-center gap-3 border-b border-slate-100 px-5 py-3">
                 <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl text-white ${
@@ -465,13 +466,13 @@ export function SocialWorkspace({ platform }: SocialWorkspaceProps) {
                 </div>
                 <div className="hidden shrink-0 items-center gap-2 xl:flex">
                     {dashboard?.connected
-                        ? <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700">Connected</span>
-                        : <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-semibold text-amber-700">Not connected</span>
+                        ? <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">Connected</span>
+                        : <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">Not connected</span>
                     }
-                    <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-600">
+                    <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600">
                         {dashboard?.analytics.recentContentCount || 0} items
                     </span>
-                    <span className="rounded-full border border-violet-100 bg-violet-50 px-3 py-1 text-[11px] font-semibold text-violet-700">
+                    <span className="rounded-full border border-violet-100 bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-700">
                         {dashboard?.analytics.savedMediaCount || 0} assets
                     </span>
                 </div>
@@ -489,13 +490,13 @@ export function SocialWorkspace({ platform }: SocialWorkspaceProps) {
             </div>
 
             {/* Body */}
-            <div className="flex flex-1 overflow-hidden">
+            <div className="flex flex-1 flex-col-reverse xl:flex-row xl:overflow-hidden">
                 {/* Left panel: connection config + activity */}
-                <div className="flex w-[280px] shrink-0 flex-col overflow-hidden border-r border-slate-100 bg-[#f4f6f8]">
+                <div className="flex w-full shrink-0 flex-col overflow-hidden border-t xl:w-[280px] xl:border-r xl:border-t-0 border-slate-100 bg-slate-50">
                     <div className="flex-1 overflow-y-auto space-y-4 p-4">
                         {/* Profile card */}
                         <div>
-                            <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Connection</p>
+                            <p className="mb-2 text-[11px] font-semibold text-slate-400">Connection</p>
                             {dashboard?.profile?.title ? (
                                 <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3">
                                     <SafeImage
@@ -534,7 +535,7 @@ export function SocialWorkspace({ platform }: SocialWorkspaceProps) {
                                         placeholder={field.placeholder}
                                         className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 outline-none transition focus:border-marigold-300 focus:ring-2 focus:ring-marigold-100"
                                     />
-                                    {field.helper ? <p className="mt-0.5 text-[10px] text-slate-400">{field.helper}</p> : null}
+                                    {field.helper ? <p className="mt-0.5 text-[11px] text-slate-400">{field.helper}</p> : null}
                                 </label>
                             ))}
                         </div>
@@ -548,7 +549,7 @@ export function SocialWorkspace({ platform }: SocialWorkspaceProps) {
                                 className="inline-flex items-center gap-1.5 rounded-xl bg-marigold-500 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-marigold-600 disabled:opacity-60"
                             >
                                 {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <KeyRound className="h-3.5 w-3.5" />}
-                                {meta.secondaryActionLabel}
+                                {dashboard?.connected ? "Save changes" : meta.secondaryActionLabel}
                             </button>
                             <button
                                 type="button"
@@ -564,10 +565,10 @@ export function SocialWorkspace({ platform }: SocialWorkspaceProps) {
                         {/* Capabilities */}
                         {(dashboard?.capabilities || []).length > 0 ? (
                             <div>
-                                <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Capabilities</p>
+                                <p className="mb-2 text-[11px] font-semibold text-slate-400">What you can post</p>
                                 <div className="flex flex-wrap gap-1.5">
                                     {(dashboard?.capabilities || []).map((item) => (
-                                        <span key={item} className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-600">{item}</span>
+                                        <span key={item} className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600">{item}</span>
                                     ))}
                                 </div>
                             </div>
@@ -576,7 +577,7 @@ export function SocialWorkspace({ platform }: SocialWorkspaceProps) {
                         {/* Outbound log */}
                         <div>
                             <div className="mb-2 flex items-center justify-between">
-                                <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Outbound log</p>
+                                <p className="text-[11px] font-semibold text-slate-400">Sent from here</p>
                                 <RadioTower className="h-3.5 w-3.5 text-slate-400" />
                             </div>
                             <div className="space-y-2">
@@ -584,13 +585,13 @@ export function SocialWorkspace({ platform }: SocialWorkspaceProps) {
                                     dashboard.recentActivity.map((item) => (
                                         <div key={item.id} className="rounded-2xl border border-slate-200 bg-white p-3">
                                             <div className="flex items-center justify-between gap-2">
-                                                <p className="truncate text-xs font-semibold text-slate-900">{item.action}</p>
+                                                <p className="truncate text-xs font-semibold text-slate-900">{humanize(item.action.replace(/^publish_?/, "")) || "Post"}</p>
                                                 {statusPill(item.status === "sent" ? "Sent" : "Failed", item.status === "sent" ? "emerald" : "amber")}
                                             </div>
-                                            <p className="mt-1 text-[10px] text-slate-400">{formatDateTime(item.createdAt)}</p>
+                                            <p className="mt-1 text-[11px] text-slate-400">{formatDateTime(item.createdAt)}</p>
                                             {item.textBody ? <p className="mt-1 text-xs text-slate-600 line-clamp-2">{item.textBody}</p> : null}
                                             {item.externalUrl ? (
-                                                <a href={item.externalUrl} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-marigold-700">
+                                                <a href={item.externalUrl} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-marigold-700">
                                                     View post <ExternalLink className="h-3 w-3" />
                                                 </a>
                                             ) : null}
@@ -598,7 +599,7 @@ export function SocialWorkspace({ platform }: SocialWorkspaceProps) {
                                     ))
                                 ) : (
                                     <div className="rounded-2xl border border-dashed border-slate-200 bg-white/60 px-3 py-4 text-xs text-slate-400">
-                                        Publish once to see a delivery trail here.
+                                        Your posts will be listed here.
                                     </div>
                                 )}
                             </div>
@@ -607,27 +608,27 @@ export function SocialWorkspace({ platform }: SocialWorkspaceProps) {
                 </div>
 
                 {/* Right side: publish composer + asset picker + recent content */}
-                <div className="flex flex-1 overflow-hidden">
+                <div className="flex flex-1 flex-col md:flex-row xl:overflow-hidden">
                     {/* Compose column */}
                     <div className="flex flex-1 flex-col overflow-y-auto space-y-4 p-5">
                         <div>
                             <div className="flex items-center gap-2">
                                 <ShieldCheck className="h-4 w-4 text-emerald-500" />
                                 <p className="text-xs font-semibold text-slate-500">
-                                    {dashboard?.connectionSource === "env" ? "Env linked" : dashboard?.connectionSource === "saved" ? "Workspace linked" : "Disconnected"}
+                                    {dashboard?.connectionSource === "env" ? "Connected" : dashboard?.connectionSource === "saved" ? "Connected" : "Not connected"}
                                 </p>
                             </div>
-                            <h3 className="mt-2 text-base font-bold text-slate-900">Push to {meta.label}</h3>
-                            <p className="mt-0.5 text-xs text-slate-500">Pick an asset, write the copy, and publish.</p>
+                            <h3 className="mt-2 text-base font-bold text-slate-900">Post to {meta.label}</h3>
+                            <p className="mt-0.5 text-xs text-slate-500">Write the text, choose a photo or video, and post.</p>
                         </div>
 
                         {platform === "x" ? (
                             <label className="block">
-                                <span className="mb-1 block text-xs font-semibold text-slate-700">Optional title / hook</span>
+                                <span className="mb-1 block text-xs font-semibold text-slate-700">Title (optional)</span>
                                 <input
                                     value={title}
                                     onChange={(event) => setTitle(event.target.value)}
-                                    placeholder="Optional title or hook..."
+                                    placeholder="Title"
                                     className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-marigold-100"
                                 />
                             </label>
@@ -640,19 +641,19 @@ export function SocialWorkspace({ platform }: SocialWorkspaceProps) {
                                 onChange={(event) => setMessage(event.target.value)}
                                 rows={6}
                                 placeholder={`Write the ${meta.publishLabel.toLowerCase()}...`}
-                                className="w-full rounded-[24px] border border-slate-200 px-4 py-4 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-marigold-100"
+                                className="w-full rounded-2xl border border-slate-200 px-4 py-4 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-marigold-100"
                             />
                         </label>
 
                         <label className="block">
-                            <span className="mb-1 block text-xs font-semibold text-slate-700">Public asset URL override</span>
+                            <span className="mb-1 block text-xs font-semibold text-slate-700">Link to a photo or video (optional)</span>
                             <input
                                 value={externalAssetUrl}
                                 onChange={(event) => setExternalAssetUrl(event.target.value)}
-                                placeholder="Public URL to override selected asset (optional)"
+                                placeholder="https://"
                                 className="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-marigold-100"
                             />
-                            <p className="mt-1 text-xs text-slate-400">Empty = use the selected asset below.</p>
+                            <p className="mt-1 text-xs text-slate-400">Leave empty to use the file you choose here.</p>
                         </label>
 
                         <div className="flex flex-wrap items-center gap-3">
@@ -675,35 +676,35 @@ export function SocialWorkspace({ platform }: SocialWorkspaceProps) {
                         </div>
 
                         {resolvedAssetUrl ? (
-                            <div className="overflow-hidden rounded-[26px] border border-slate-200 bg-slate-50">
+                            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
                                 <SafeImage
                                     src={resolvedAssetUrl}
-                                    alt="Selected asset preview"
+                                    alt="Chosen file"
                                     className="aspect-[4/3] w-full object-cover"
                                     fallback={
                                         <div className="flex aspect-[4/3] w-full items-center justify-center text-xs font-semibold text-rose-600">
-                                            Couldn&apos;t load this asset URL
+                                            This link could not be opened
                                         </div>
                                     }
                                 />
                             </div>
                         ) : null}
 
-                        <div className="rounded-[22px] border border-slate-100 bg-slate-50 p-4">
-                            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Routing notes</p>
+                        <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4">
+                            <p className="text-xs font-semibold text-slate-500">Good to know</p>
                             <ul className="mt-2 space-y-1.5 text-xs text-slate-600">
-                                <li>• Media Hub assets link directly to this workspace.</li>
-                                <li>• Instagram needs a public asset URL.</li>
-                                <li>• Facebook and X can upload from saved media.</li>
+                                
+                                <li>Instagram needs a photo or video that opens from a public link.</li>
+                                <li>Facebook and X can use any saved file.</li>
                             </ul>
                         </div>
                     </div>
 
                     {/* Asset picker + recent content */}
-                    <div className="flex w-[320px] shrink-0 flex-col overflow-y-auto border-l border-slate-100 bg-[#f4f6f8] space-y-4 p-4">
+                    <div className="flex w-full shrink-0 flex-col overflow-y-auto border-t md:w-[320px] md:border-l md:border-t-0 border-slate-100 bg-slate-50 space-y-4 p-4">
                         <div>
                             <div className="mb-2 flex items-center justify-between">
-                                <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Organization assets</p>
+                                <p className="text-[11px] font-semibold text-slate-400">Your files</p>
                                 <Sparkles className="h-3.5 w-3.5 text-slate-400" />
                             </div>
                             <div className="rounded-2xl border border-slate-200 bg-white p-3">
@@ -717,15 +718,15 @@ export function SocialWorkspace({ platform }: SocialWorkspaceProps) {
                                         setExternalAssetUrl("");
                                     }}
                                 />
-                                <p className="mt-2 text-[10px] leading-relaxed text-slate-400">
-                                    PDFs and office docs available in Telegram and WhatsApp.
+                                <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
+                                    To send a PDF or document, use WhatsApp or Telegram.
                                 </p>
                             </div>
                         </div>
 
                         <div>
                             <div className="mb-2 flex items-center justify-between">
-                                <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Recent content</p>
+                                <p className="text-[11px] font-semibold text-slate-400">Recent posts</p>
                                 <WandSparkles className="h-3.5 w-3.5 text-slate-400" />
                             </div>
                             <div className="space-y-2">
@@ -743,9 +744,9 @@ export function SocialWorkspace({ platform }: SocialWorkspaceProps) {
                                                 </div>
                                                 <div className="min-w-0 flex-1">
                                                     <p className="text-xs font-semibold text-slate-900 line-clamp-2">{item.title}</p>
-                                                    <p className="mt-0.5 text-[10px] text-slate-400">{item.subtitle || "Published"} · {formatDateTime(item.createdAt)}</p>
+                                                    <p className="mt-0.5 text-[11px] text-slate-400">{item.subtitle || "Published"} · {formatDateTime(item.createdAt)}</p>
                                                     {item.permalink ? (
-                                                        <a href={item.permalink} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-marigold-700">
+                                                        <a href={item.permalink} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-marigold-700">
                                                             Open <ExternalLink className="h-3 w-3" />
                                                         </a>
                                                     ) : null}
@@ -755,7 +756,7 @@ export function SocialWorkspace({ platform }: SocialWorkspaceProps) {
                                     ))
                                 ) : (
                                     <div className="rounded-2xl border border-dashed border-slate-200 bg-white/60 px-3 py-4 text-xs text-slate-400">
-                                        Connect and refresh to see recent platform items.
+                                        Recent posts appear here once you connect.
                                     </div>
                                 )}
                             </div>

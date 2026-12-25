@@ -122,14 +122,14 @@ function wait(milliseconds: number) {
 }
 
 function statusLabel(status: UploadStatus) {
-    if (status === "needs-file") return "Select the same file to resume";
-    if (status === "ready") return "Add optional academic details, then start";
+    if (status === "needs-file") return "Choose the same file to continue";
+    if (status === "ready") return "Add a class or subject if you like, then start";
     if (status === "queued") return "Ready";
-    if (status === "preparing") return "Preparing secure upload";
+    if (status === "preparing") return "Preparing";
     if (status === "uploading") return "Uploading";
-    if (status === "paused") return "Paused — progress saved";
-    if (status === "reconnecting") return "Connection lost — waiting to resume";
-    if (status === "finalizing") return "Finalizing on server";
+    if (status === "paused") return "Paused";
+    if (status === "reconnecting") return "Connection lost, waiting";
+    if (status === "finalizing") return "Finishing";
     if (status === "complete") return "Upload complete";
     return "Needs attention";
 }
@@ -533,15 +533,15 @@ const ResumableAssetUploader = forwardRef<ResumableAssetUploaderHandle, Resumabl
             aria-labelledby="asset-upload-title"
             onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}
         >
-            <div className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-[30px] border border-white/70 bg-[#fffdf7] shadow-[0_40px_120px_-35px_rgba(15,23,42,0.55)]">
+            <div className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-white/70 bg-[#fffdf7] shadow-[0_40px_120px_-35px_rgba(15,23,42,0.55)]">
                 <header className="flex shrink-0 items-start gap-4 border-b border-slate-200/80 px-5 py-5 sm:px-7">
                     <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-marigold-100 text-marigold-700">
                         <CloudUpload className="h-5 w-5" aria-hidden="true" />
                     </span>
                     <div className="min-w-0 flex-1">
-                        <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-marigold-700">Documents &amp; media</p>
+                        <p className="text-[11px] font-semibold text-marigold-700">Documents &amp; media</p>
                         <h2 id="asset-upload-title" className="mt-1 text-2xl font-bold tracking-[-0.03em] text-slate-950">Upload from your computer</h2>
-                        <p className="mt-1 text-sm leading-6 text-slate-500">Up to 10 GB per file. Progress is saved after every 8 MB chunk.</p>
+                        <p className="mt-1 text-sm leading-6 text-slate-500">Up to 10 GB each. If the connection drops, the upload continues from where it stopped.</p>
                     </div>
                     <button type="button" onClick={onClose} className="grid h-9 w-9 place-items-center rounded-full border border-slate-200 bg-white text-slate-500 transition hover:text-slate-900" aria-label="Close uploader">
                         <X className="h-4 w-4" aria-hidden="true" />
@@ -560,7 +560,7 @@ const ResumableAssetUploader = forwardRef<ResumableAssetUploaderHandle, Resumabl
                             setDragging(false);
                             addFiles(event.dataTransfer.files);
                         }}
-                        className={`flex w-full flex-col items-center justify-center rounded-[24px] border-2 border-dashed px-6 py-8 text-center transition ${dragging ? "border-marigold-500 bg-marigold-50" : "border-slate-300 bg-white hover:border-marigold-400 hover:bg-marigold-50/40"}`}
+                        className={`flex w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-8 text-center transition ${dragging ? "border-marigold-500 bg-marigold-50" : "border-slate-300 bg-white hover:border-marigold-400 hover:bg-marigold-50/40"}`}
                     >
                         <span className="grid h-12 w-12 place-items-center rounded-2xl bg-slate-950 text-white shadow-lg shadow-slate-950/15">
                             <FileUp className="h-5 w-5" aria-hidden="true" />
@@ -569,14 +569,14 @@ const ResumableAssetUploader = forwardRef<ResumableAssetUploaderHandle, Resumabl
                         <span className="mt-1 text-xs text-slate-500">Documents, images, audio, video, archives, and other file types</span>
                     </button>
                     <div className="mt-4 grid gap-2 sm:grid-cols-3">
-                        <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] font-semibold text-slate-600">
-                            <ShieldCheck className="h-4 w-4 text-forest-600" /> Private organization storage
+                        <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600">
+                            <ShieldCheck className="h-4 w-4 text-forest-600" /> Only your institute can see them
                         </div>
-                        <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] font-semibold text-slate-600">
+                        <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600">
                             <RotateCcw className="h-4 w-4 text-marigold-700" /> Automatic reconnect &amp; resume
                         </div>
-                        <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] font-semibold text-slate-600">
-                            <Link2 className="h-4 w-4 text-seal-600" /> Available across connected apps
+                        <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600">
+                            <Link2 className="h-4 w-4 text-seal-600" /> Ready to use in every app
                         </div>
                     </div>
 
@@ -592,7 +592,7 @@ const ResumableAssetUploader = forwardRef<ResumableAssetUploaderHandle, Resumabl
                                             <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
                                                 <div className="min-w-0">
                                                     <h3 className="truncate text-sm font-extrabold text-slate-950" title={item.fileName}>{item.fileName}</h3>
-                                                    <p className="mt-0.5 text-[11px] font-semibold text-slate-500">{formatBytes(item.sizeBytes)} · {statusLabel(item.status)}</p>
+                                                    <p className="mt-0.5 text-xs font-semibold text-slate-500">{formatBytes(item.sizeBytes)} · {statusLabel(item.status)}</p>
                                                 </div>
                                                 <strong className="text-sm font-black tabular-nums text-slate-900">{Math.round(item.progress)}%</strong>
                                             </div>
@@ -602,21 +602,21 @@ const ResumableAssetUploader = forwardRef<ResumableAssetUploaderHandle, Resumabl
                                             </div>
 
                                             {item.status === "ready" ? <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                                                <label className="text-[10px] font-extrabold text-slate-600">Class (optional)
+                                                <label className="text-[11px] font-extrabold text-slate-600">Class (optional)
                                                     <select value={item.classLevel} onChange={(event) => updateAcademicLink(item, { classLevel: event.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-marigold-400">
                                                         <option value="">Not linked</option>
                                                         {classLevels.map((value) => <option key={value} value={value}>{value}</option>)}
                                                     </select>
                                                 </label>
-                                                <label className="text-[10px] font-extrabold text-slate-600">Subject (optional)
+                                                <label className="text-[11px] font-extrabold text-slate-600">Subject (optional)
                                                     <select value={item.subject} onChange={(event) => updateAcademicLink(item, { subject: event.target.value })} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-marigold-400">
                                                         <option value="">Not linked</option>
                                                         {subjects.map((value) => <option key={value} value={value}>{value}</option>)}
                                                     </select>
                                                 </label>
-                                            </div> : item.classLevel || item.subject ? <p className="mt-2 text-[10px] font-semibold text-slate-500">Linked to {[item.classLevel, item.subject].filter(Boolean).join(" · ")}</p> : null}
+                                            </div> : item.classLevel || item.subject ? <p className="mt-2 text-[11px] font-semibold text-slate-500">Linked to {[item.classLevel, item.subject].filter(Boolean).join(" · ")}</p> : null}
 
-                                            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+                                            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                                                 <span>{formatBytes(item.uploadedBytes)} of {formatBytes(item.sizeBytes)}</span>
                                                 {item.status === "uploading" ? <span>{formatBytes(item.speedBytes)}/s · {formatDuration(item.etaSeconds)}</span> : null}
                                                 {item.error ? <span className="font-semibold text-seal-700">{item.error}</span> : null}
@@ -649,7 +649,7 @@ const ResumableAssetUploader = forwardRef<ResumableAssetUploaderHandle, Resumabl
 
                 <footer className="flex shrink-0 flex-col gap-3 border-t border-slate-200 bg-white/80 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7">
                     <p className="text-xs font-semibold text-slate-500">
-                        {activeCount > 0 ? `${activeCount} upload${activeCount === 1 ? "" : "s"} running — you can close this panel.` : "Interrupted uploads remain resumable after you return."}
+                        {activeCount > 0 ? `${activeCount} upload${activeCount === 1 ? "" : "s"} running — you can close this panel.` : "You can come back and finish an upload later."}
                     </p>
                     <div className="flex gap-2">
                         <button type="button" onClick={() => fileInputRef.current?.click()} className="btn btn-secondary">Add more</button>

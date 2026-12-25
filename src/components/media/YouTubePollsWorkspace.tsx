@@ -19,6 +19,7 @@ import {
     YouTubeDashboard,
     YouTubeLiveBroadcastSummary,
 } from "@/components/media/youtube/shared";
+import { humanize } from "@/lib/utils";
 
 const POLL_REFRESH_MS = 25000;
 const POLL_REFRESH_IDLE_MS = 60000;
@@ -375,7 +376,7 @@ export function YouTubePollsWorkspace() {
             return;
         }
         if (!nextSequentialCandidate) {
-            toast.error("No next poll is available in the queue.");
+            toast.error("There are no more questions to send.");
             return;
         }
 
@@ -569,9 +570,9 @@ export function YouTubePollsWorkspace() {
     if (!hasAccess) {
         return (
             <div className="surface p-10 text-center">
-                <h2 className="heading-xl">YouTube Workspace Access Required</h2>
+                <h2 className="heading-xl">You don&apos;t have YouTube yet</h2>
                 <p className="mt-2 text-sm text-slate-500">
-                    Ask your workspace admin to grant `media-studio` or `pdf-to-pdf` access.
+                    Ask your institute admin to switch it on for you.
                 </p>
             </div>
         );
@@ -594,21 +595,21 @@ export function YouTubePollsWorkspace() {
     };
 
     return (
-        <div className="overflow-hidden rounded-[32px] border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
+        <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
             {/* Premium header bar */}
             <div className="flex shrink-0 items-center gap-4 border-b border-slate-100 bg-white px-5 py-3.5">
                 <div className="flex h-8 w-8 items-center justify-center rounded-full bg-rose-100">
                     <Vote className="h-4 w-4 text-rose-600" />
                 </div>
                 <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-slate-900">Poll Command</p>
-                    <p className="text-[11px] text-slate-500">
-                        {youtubeDashboard?.channel?.title ? `@${youtubeDashboard.channel.title}` : "Document-driven live polling"}
+                    <p className="text-sm font-semibold text-slate-900">Polls</p>
+                    <p className="text-xs text-slate-500">
+                        {youtubeDashboard?.channel?.title ? `@${youtubeDashboard.channel.title}` : "Run a live poll"}
                     </p>
                 </div>
                 <div className="flex items-center gap-2">
                     {activeBroadcastReady && (
-                        <span className="flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-emerald-700">
+                        <span className="flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
                             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
                             Stream live
                         </span>
@@ -621,34 +622,30 @@ export function YouTubePollsWorkspace() {
             </div>
         <section className="grid grid-cols-1 gap-5 xl:grid-cols-[360px,minmax(0,1fr)] p-5">
             <article className="space-y-5">
-                <div className="overflow-hidden rounded-[30px] border border-red-100 bg-[linear-gradient(180deg,#fff8f7,#fff)] p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
-                    <div className="inline-flex items-center gap-2 rounded-full border border-red-200 bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.24em] text-red-600">
-                        <Vote className="h-4 w-4" />
-                        Poll Lane
-                    </div>
-                    <h3 className="mt-4 text-2xl font-semibold text-slate-950">Document-driven live polling</h3>
+                <div className="overflow-hidden rounded-2xl border border-red-100 bg-white p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
+                    <h3 className="text-xl font-semibold text-slate-950">Run a live poll</h3>
                     <p className="mt-2 text-sm leading-6 text-slate-600">
-                        Choose a live stream, pull a saved extractor document, and run Hindi-only poll questions in sequence.
+                        Choose a live stream, choose a saved paper, then send its questions as polls one by one. Polls go out in Hindi.
                     </p>
-                    <p className="mt-3 text-[11px] text-slate-500">
+                    <p className="mt-3 text-xs text-slate-500">
                         {quotaBlocked
                             ? `Auto refresh paused until quota resets around ${formatDateTime(youtubeDashboard?.quota.nextResetAt)}`
                             : pageVisible
-                            ? `Quota-aware auto refresh ${Math.round((activeBroadcastReady ? POLL_REFRESH_MS : POLL_REFRESH_IDLE_MS) / 1000)}s`
+                            ? `Refreshes every ${Math.round((activeBroadcastReady ? POLL_REFRESH_MS : POLL_REFRESH_IDLE_MS) / 1000)}s`
                             : "Auto refresh paused while this tab is hidden"}
                     </p>
                 </div>
 
-                <div className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
                     <div className="flex items-center justify-between gap-3">
                         <div>
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">Channel</p>
+                            <p className="text-xs font-semibold text-slate-500">Channel</p>
                             <h3 className="mt-2 text-lg font-semibold text-slate-950">
                                 {youtubeDashboard?.channel?.title || "Connect YouTube"}
                             </h3>
                         </div>
                         <span className="status-badge">
-                            {youtubeDashboard?.connected ? "Connected" : youtubeLoading ? "Loading" : "Disconnected"}
+                            {youtubeDashboard?.connected ? "Connected" : youtubeLoading ? "Loading" : "Not connected"}
                         </span>
                     </div>
 
@@ -670,7 +667,7 @@ export function YouTubePollsWorkspace() {
                                         disabled={youtubeAction !== null}
                                         className="btn btn-secondary text-xs"
                                     >
-                                        Enable poll controls
+                                        Allow polls
                                     </button>
                                 )}
                                 <button
@@ -698,12 +695,12 @@ export function YouTubePollsWorkspace() {
                     )}
                 </div>
 
-                <div className="rounded-[28px] border border-amber-100 bg-[linear-gradient(180deg,#fffaf0,#fff)] p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
+                <div className="rounded-2xl border border-amber-100 bg-white p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
                     <div className="flex items-start justify-between gap-3">
                         <div>
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">Quota snapshot</p>
+                            <p className="text-xs font-semibold text-slate-500">YouTube daily limit</p>
                             <h3 className="mt-2 text-lg font-semibold text-slate-950">
-                                {formatPercent(quota.usagePercent)} of daily budget used
+                                {formatPercent(quota.usagePercent)} of today&apos;s limit used
                             </h3>
                         </div>
                         <span className="status-badge">
@@ -714,10 +711,10 @@ export function YouTubePollsWorkspace() {
                         <div
                             className={`h-full rounded-full ${
                                 quota.usagePercent >= 80
-                                    ? "bg-[linear-gradient(90deg,#ef4444,#f97316)]"
+                                    ? "bg-seal-500"
                                     : quota.usagePercent >= 50
-                                        ? "bg-[linear-gradient(90deg,#f59e0b,#f97316)]"
-                                        : "bg-[linear-gradient(90deg,#22c55e,#84cc16)]"
+                                        ? "bg-marigold-500"
+                                        : "bg-emerald-500"
                             }`}
                             style={{ width: `${Math.min(quota.usagePercent, 100)}%` }}
                         />
@@ -728,27 +725,27 @@ export function YouTubePollsWorkspace() {
                     </div>
                     {quota.nextResetAt && (
                         <p className="mt-3 text-xs text-slate-500">
-                            Next reset window: {formatDateTime(quota.nextResetAt)}
+                            Resets: {formatDateTime(quota.nextResetAt)}
                         </p>
                     )}
                     {quota.topConsumers[0] && (
                         <p className="mt-3 text-xs text-slate-600">
-                            Biggest consumer right now: <span className="font-semibold text-slate-900">{quota.topConsumers[0].label}</span>
+                            Used most by: <span className="font-semibold text-slate-900">{quota.topConsumers[0].label}</span>
                         </p>
                     )}
                 </div>
 
-                <div className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
                     <div className="flex items-center justify-between gap-2">
                         <div>
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">Live Context</p>
+                            <p className="text-xs font-semibold text-slate-500">Selected stream</p>
                             <h3 className="mt-2 text-lg font-semibold text-slate-950">
                                 {selectedBroadcast ? selectedBroadcast.title : "No stream selected"}
                             </h3>
                         </div>
                         {selectedBroadcast && (
-                            <span className={`rounded-full px-3 py-1 text-[10px] font-bold uppercase ${statusTone(selectedBroadcast.status)}`}>
-                                {selectedBroadcast.status}
+                            <span className={`rounded-full px-3 py-1 text-[11px] font-semibold capitalize ${statusTone(selectedBroadcast.status)}`}>
+                                {humanize(selectedBroadcast.status)}
                             </span>
                         )}
                     </div>
@@ -770,20 +767,20 @@ export function YouTubePollsWorkspace() {
                             </div>
                             {selectedBroadcast.activePoll && (
                                 <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
-                                    <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-emerald-700">Current poll</p>
+                                    <p className="text-xs font-semibold text-emerald-700">Current poll</p>
                                     <p className="mt-2 text-sm font-semibold text-slate-900">{selectedBroadcast.activePoll.questionText}</p>
                                 </div>
                             )}
                         </>
                     ) : (
-                        <p className="mt-3 text-sm text-slate-600">Pick a stream from the right side to unlock this lane.</p>
+                        <p className="mt-3 text-sm text-slate-600">Choose a stream to begin.</p>
                     )}
                 </div>
 
-                <div className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
-                    <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
                         <FileText className="h-4 w-4" />
-                        Document picker
+                        Paper
                     </div>
                     <select
                         value={selectedDocumentId}
@@ -791,7 +788,7 @@ export function YouTubePollsWorkspace() {
                         disabled={!youtubeDashboard?.connected || documentsLoading || documentLoading}
                         className="select mt-4"
                     >
-                        <option value="">Select document for poll questions</option>
+                        <option value="">Choose a saved paper</option>
                         {documents.map((document) => (
                             <option key={document.id} value={document.id}>
                                 {document.title}
@@ -799,8 +796,8 @@ export function YouTubePollsWorkspace() {
                         ))}
                     </select>
                     <div className="mt-4 flex flex-wrap gap-2">
-                        <span className="tool-chip">Docs: {documents.length}</span>
-                        <span className="tool-chip">Eligible: {pollCandidates.length}</span>
+                        <span className="tool-chip">Papers: {documents.length}</span>
+                        <span className="tool-chip">Usable: {pollCandidates.length}</span>
                         <span className="tool-chip">Done: {completedPollCandidateIds.length}</span>
                         <span className="tool-chip">Skipped: {skippedPolls.length}</span>
                     </div>
@@ -812,17 +809,17 @@ export function YouTubePollsWorkspace() {
 
             <article className="space-y-5">
                 <div className="grid gap-5 xl:grid-cols-[0.92fr,1.08fr]">
-                    <div className="rounded-[30px] border border-slate-200 bg-white p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
                         <div className="flex items-center justify-between gap-3">
                             <div>
-                                <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">Live streams</p>
-                                <h3 className="mt-2 text-xl font-semibold text-slate-950">Select broadcast</h3>
+                                <p className="text-xs font-semibold text-slate-500">Live streams</p>
+                                <h3 className="mt-2 text-xl font-semibold text-slate-950">Choose a stream</h3>
                             </div>
                             <span className="status-badge">{allBroadcasts.length} total</span>
                         </div>
                         <div className="mt-4 space-y-3 max-h-[74vh] overflow-auto pr-1">
                             {allBroadcasts.length === 0 ? (
-                                <div className="rounded-[24px] border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
+                                <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
                                     <p className="text-lg font-semibold text-slate-900">No live broadcasts found</p>
                                     <p className="mt-2 text-sm text-slate-500">
                                         Once the channel has active, upcoming, or completed live streams, they will appear here.
@@ -834,10 +831,10 @@ export function YouTubePollsWorkspace() {
                                         key={broadcast.id}
                                         type="button"
                                         onClick={() => setSelectedBroadcastId(broadcast.id)}
-                                        className={`w-full rounded-[24px] border p-4 text-left transition ${
+                                        className={`w-full rounded-2xl border p-4 text-left transition ${
                                             selectedBroadcastId === broadcast.id
                                                 ? "border-red-200 bg-red-50 shadow-[0_18px_40px_rgba(239,68,68,0.12)]"
-                                                : "border-slate-200 bg-[linear-gradient(180deg,#fff,#f8fafc)] hover:border-slate-300"
+                                                : "border-slate-200 bg-white hover:border-slate-300"
                                         }`}
                                     >
                                         <div className="flex items-start gap-4">
@@ -854,8 +851,8 @@ export function YouTubePollsWorkspace() {
                                             <div className="min-w-0 flex-1">
                                                 <div className="flex items-center justify-between gap-2">
                                                     <p className="line-clamp-2 text-sm font-semibold text-slate-950">{broadcast.title}</p>
-                                                    <span className={`rounded-full px-2 py-1 text-[10px] font-bold uppercase ${statusTone(broadcast.status)}`}>
-                                                        {broadcast.status}
+                                                    <span className={`rounded-full px-2 py-1 text-[11px] font-semibold capitalize ${statusTone(broadcast.status)}`}>
+                                                        {humanize(broadcast.status)}
                                                     </span>
                                                 </div>
                                                 <p className="mt-2 text-xs text-slate-500">
@@ -877,13 +874,13 @@ export function YouTubePollsWorkspace() {
                         </div>
                     </div>
 
-                    <div className="rounded-[30px] border border-slate-200 bg-white p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
                         <div className="flex items-center justify-between gap-3">
                             <div>
-                                <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">Poll queue</p>
-                                <h3 className="mt-2 text-xl font-semibold text-slate-950">Eligible questions</h3>
+                                <p className="text-xs font-semibold text-slate-500">Questions</p>
+                                <h3 className="mt-2 text-xl font-semibold text-slate-950">Ready to send</h3>
                                 <p className="mt-2 text-xs text-slate-500">
-                                    Only Hindi question and Hindi options go to YouTube. Over-limit items are auto-shortened with Gemini while preserving meaning.
+                                    Only the Hindi text is sent. Questions too long for YouTube are shortened by AI, so read them once first.
                                 </p>
                             </div>
                             <div className="flex flex-col items-end gap-2">
@@ -918,29 +915,29 @@ export function YouTubePollsWorkspace() {
                                 {youtubeAction === "next" ? "Ending + Starting..." : "Next Poll"}
                             </button>
                             {liveCandidate && nextSequentialCandidate && (
-                                <p className="text-[11px] text-slate-500">
+                                <p className="text-xs text-slate-500">
                                     End current poll Q{liveCandidate.questionNumber} and immediately start Q{nextSequentialCandidate.questionNumber}.
                                 </p>
                             )}
                         </div>
 
                         {documentLoading ? (
-                            <div className="mt-6 rounded-[24px] border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
-                                <p className="text-lg font-semibold text-slate-900">Preparing poll queue</p>
+                            <div className="mt-6 rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
+                                <p className="text-lg font-semibold text-slate-900">Getting questions ready</p>
                                 <p className="mt-2 text-sm text-slate-500">
-                                    Loading Hindi-only candidates and shortening long items where needed.
+                                    Long questions are being shortened.
                                 </p>
                             </div>
                         ) : !selectedDocumentId ? (
-                            <div className="mt-6 rounded-[24px] border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
-                                <p className="text-lg font-semibold text-slate-900">No document selected</p>
-                                <p className="mt-2 text-sm text-slate-500">Select a document from the left panel to build the poll queue.</p>
+                            <div className="mt-6 rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
+                                <p className="text-lg font-semibold text-slate-900">No paper chosen</p>
+                                <p className="mt-2 text-sm text-slate-500">Choose a saved paper on the left to see its questions.</p>
                             </div>
                         ) : pollCandidates.length === 0 ? (
-                            <div className="mt-6 rounded-[24px] border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
-                                <p className="text-lg font-semibold text-slate-900">No poll-ready questions found</p>
+                            <div className="mt-6 rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
+                                <p className="text-lg font-semibold text-slate-900">No questions can be sent as polls</p>
                                 <p className="mt-2 text-sm text-slate-500">
-                                    This document either has no poll-compatible 2-to-4-option questions, or Gemini could not safely compress them.
+                                    YouTube polls need 2 to 4 short options. This paper has none that fit.
                                 </p>
                             </div>
                         ) : (
@@ -959,12 +956,12 @@ export function YouTubePollsWorkspace() {
                                     return (
                                         <div
                                             key={candidate.id}
-                                            className={`rounded-[24px] border p-4 ${
+                                            className={`rounded-2xl border p-4 ${
                                                 isLiveCandidate
                                                     ? "border-emerald-300 bg-emerald-50/70"
                                                     : isCompletedCandidate
                                                         ? "border-marigold-200 bg-marigold-50/50"
-                                                        : "border-slate-200 bg-[linear-gradient(180deg,#fff,#f8fafc)]"
+                                                        : "border-slate-200 bg-white"
                                             }`}
                                         >
                                             <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
@@ -974,7 +971,7 @@ export function YouTubePollsWorkspace() {
                                                         <span className="tool-chip">Q{candidate.questionNumber}</span>
                                                         <span className="tool-chip">{candidate.promptLanguage}</span>
                                                         {candidate.wasAiShortened && (
-                                                            <span className="tool-chip bg-marigold-50 text-marigold-700 border-marigold-200">AI Shortened</span>
+                                                            <span className="tool-chip bg-marigold-50 text-marigold-700 border-marigold-200">Shortened by AI</span>
                                                         )}
                                                         {isLiveCandidate && (
                                                             <span className="tool-chip bg-emerald-100 text-emerald-700 border-emerald-200">Live Now</span>
@@ -994,7 +991,7 @@ export function YouTubePollsWorkspace() {
                                                     {candidate.shorteningNotes?.length ? (
                                                         <div className="mt-3 space-y-1">
                                                             {candidate.shorteningNotes.map((note, index) => (
-                                                                <p key={`${candidate.id}-note-${index}`} className="text-[11px] text-marigold-700">
+                                                                <p key={`${candidate.id}-note-${index}`} className="text-xs text-marigold-700">
                                                                     {note}
                                                                 </p>
                                                             ))}
@@ -1021,20 +1018,20 @@ export function YouTubePollsWorkspace() {
                                             </div>
 
                                             {!activeBroadcastReady && (
-                                                <p className="mt-3 text-[11px] text-amber-700">Select an active live stream first.</p>
+                                                <p className="mt-3 text-xs text-amber-700">Select an active live stream first.</p>
                                             )}
                                             {activeBroadcastReady && !youtubeDashboard?.canManageLiveChat && (
-                                                <p className="mt-3 text-[11px] text-amber-700">
-                                                    Enable Poll Controls first to request the extra YouTube live poll scope.
+                                                <p className="mt-3 text-xs text-amber-700">
+                                                    Allow Nexora to run polls on YouTube first.
                                                 </p>
                                             )}
                                             {activeBroadcastReady && youtubeDashboard?.canManageLiveChat && isLiveCandidate && (
-                                                <p className="mt-3 text-[11px] text-emerald-700">
+                                                <p className="mt-3 text-xs text-emerald-700">
                                                     This question is currently live on YouTube. Use the same button to end it.
                                                 </p>
                                             )}
                                             {activeBroadcastReady && youtubeDashboard?.canManageLiveChat && anotherPollIsActive && (
-                                                <p className="mt-3 text-[11px] text-amber-700">
+                                                <p className="mt-3 text-xs text-amber-700">
                                                     Another question is already live on YouTube. End that poll first.
                                                 </p>
                                             )}
@@ -1043,7 +1040,7 @@ export function YouTubePollsWorkspace() {
                                                 !isLiveCandidate &&
                                                 !anotherPollIsActive &&
                                                 isCompletedCandidate && (
-                                                    <p className="mt-3 text-[11px] text-slate-600">
+                                                    <p className="mt-3 text-xs text-slate-600">
                                                         This question has already been used on the selected live stream.
                                                     </p>
                                                 )}
@@ -1054,9 +1051,9 @@ export function YouTubePollsWorkspace() {
                         )}
 
                         {skippedPolls.length > 0 && (
-                            <div className="mt-5 rounded-[24px] border border-amber-200 bg-amber-50 p-4">
+                            <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4">
                                 <div className="flex items-center justify-between gap-2">
-                                    <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-amber-700">Skipped questions</p>
+                                    <p className="text-xs font-semibold text-amber-700">Skipped questions</p>
                                     <span className="status-badge">{skippedPolls.length} skipped</span>
                                 </div>
                                 <div className="mt-3 space-y-2">

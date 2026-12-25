@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Crosshair, Loader2, Plus, Save, Trash2, Upload } from "lucide-react";
 import toast from "react-hot-toast";
+import { humanize } from "@/lib/utils";
 
 type RegionOfInterest = { x1: number; y1: number; x2: number; y2: number };
 type Point = { x: number; y: number };
@@ -287,7 +288,7 @@ export function OmrTemplateEditor({ onBack }: { onBack: () => void }) {
       const response = await fetch("/api/operations/omr/templates", { method: "POST", body: formData });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Failed to create template");
-      toast.success("Draft layout detected — review and adjust below");
+      toast.success("Layout found. Check the boxes below.");
       setNewName("");
       await loadTemplates(data.template.id);
     } catch (error: any) {
@@ -346,7 +347,7 @@ export function OmrTemplateEditor({ onBack }: { onBack: () => void }) {
   };
 
   const deleteTemplate = async (id: string) => {
-    if (!confirm("Delete this OMR template? Tests using it will fall back to AI-only reading.")) return;
+    if (!confirm("Delete this template? Tests using it will be read by the AI without a template.")) return;
     try {
       const response = await fetch(`/api/operations/omr/templates/${id}`, { method: "DELETE" });
       if (!response.ok) throw new Error("Failed to delete template");
@@ -362,20 +363,19 @@ export function OmrTemplateEditor({ onBack }: { onBack: () => void }) {
     <div>
       <div className="mb-4 flex items-center gap-3">
         <button type="button" className="btn btn-secondary" onClick={onBack}>
-          <ArrowLeft className="h-4 w-4" /> Back to workflows
+          <ArrowLeft className="h-4 w-4" /> Back to tests
         </button>
         <div>
-          <h2 className="text-lg font-bold text-slate-950">OMR Sheet Templates</h2>
+          <h2 className="text-lg font-bold text-slate-950">Sheet templates</h2>
           <p className="text-xs text-slate-500">
-            Calibrate one template per sheet design; every institute can have its own. AI drafts the layout from a
-            sample sheet — adjust the boxes to match exactly before marking it ready.
+            Upload one blank sheet of each design. The AI finds the boxes, you correct them, then mark it ready.
           </p>
         </div>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
-        <aside className="rounded-[20px] border border-slate-200 bg-white p-4">
-          <div className="flex flex-col gap-2 rounded-2xl border border-dashed border-violet-300 bg-violet-50/60 p-3">
+        <aside className="rounded-2xl border border-slate-200 bg-white p-4">
+          <div className="flex flex-col gap-2 rounded-2xl border border-dashed border-marigold-300 bg-parchment-deep/60 p-3">
             <input
               type="text"
               placeholder="Template name (optional)"
@@ -383,7 +383,7 @@ export function OmrTemplateEditor({ onBack }: { onBack: () => void }) {
               onChange={(event) => setNewName(event.target.value)}
               className="input w-full text-xs"
             />
-            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-violet-200 bg-white py-2 text-xs font-bold text-violet-700 hover:bg-violet-50">
+            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-parchment-line bg-white py-2 text-xs font-bold text-ink hover:bg-parchment-deep">
               {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} Upload sample sheet
               <input
                 type="file"
@@ -405,17 +405,17 @@ export function OmrTemplateEditor({ onBack }: { onBack: () => void }) {
               <div
                 key={item.id}
                 className={`flex items-center gap-2 rounded-xl border p-2 text-left text-xs ${
-                  selectedId === item.id ? "border-violet-300 bg-violet-50" : "border-slate-200 bg-white"
+                  selectedId === item.id ? "border-marigold-300 bg-parchment-deep" : "border-slate-200 bg-white"
                 }`}
               >
                 <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setSelectedId(item.id)}>
                   <strong className="block truncate text-slate-800">{item.name}</strong>
                   <span
-                    className={`mt-0.5 inline-block rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                    className={`mt-0.5 inline-block rounded-full px-1.5 py-0.5 text-[11px] font-semibold capitalize ${
                       item.status === "READY" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"
                     }`}
                   >
-                    {item.status}
+                    {humanize(item.status)}
                   </span>
                 </button>
                 <button type="button" onClick={() => deleteTemplate(item.id)} className="text-slate-300 hover:text-rose-500">
@@ -424,15 +424,15 @@ export function OmrTemplateEditor({ onBack }: { onBack: () => void }) {
               </div>
             ))}
             {!loadingList && !templates.length ? (
-              <p className="text-center text-[11px] text-slate-400">No templates yet — upload a sample sheet to start.</p>
+              <p className="text-center text-xs text-slate-400">No templates yet. Upload a sample sheet to start.</p>
             ) : null}
           </div>
         </aside>
 
-        <section className="rounded-[20px] border border-slate-200 bg-white p-4">
+        <section className="rounded-2xl border border-slate-200 bg-white p-4">
           {!template ? (
             <div className="flex min-h-[300px] items-center justify-center text-sm text-slate-400">
-              {loadingDetail ? <Loader2 className="h-6 w-6 animate-spin" /> : "Select or upload a template to calibrate it."}
+              {loadingDetail ? <Loader2 className="h-6 w-6 animate-spin" /> : "Choose a template, or upload a new sheet."}
             </div>
           ) : (
             <div className="grid gap-4 xl:grid-cols-[1fr_320px]">
@@ -447,10 +447,10 @@ export function OmrTemplateEditor({ onBack }: { onBack: () => void }) {
                     type="button"
                     className="btn btn-secondary text-xs"
                     disabled={redetecting}
-                    title="Re-measure the 4 corner markers on this sample photo -- fixes misalignment if bubble reads on real sheets come back mostly blank"
+                    title="Use this if real sheets come back mostly blank"
                     onClick={() => void redetectCorners()}
                   >
-                    {redetecting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Crosshair className="h-3.5 w-3.5" />} Re-detect corners
+                    {redetecting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Crosshair className="h-3.5 w-3.5" />} Find corners again
                   </button>
                   <button type="button" className="btn btn-secondary text-xs" disabled={saving} onClick={() => void saveTemplate()}>
                     <Save className="h-3.5 w-3.5" /> Save
@@ -461,7 +461,7 @@ export function OmrTemplateEditor({ onBack }: { onBack: () => void }) {
                     disabled={saving}
                     onClick={() => void saveTemplate("READY")}
                   >
-                    Mark ready
+                    Mark as ready
                   </button>
                 </div>
                 <div
@@ -529,7 +529,7 @@ export function OmrTemplateEditor({ onBack }: { onBack: () => void }) {
                     />
                   ))}
                 </div>
-                <p className="mt-2 text-[11px] text-slate-400">
+                <p className="mt-2 text-xs text-slate-400">
                   Drag a box to move it, drag a corner to resize. Drag the red dots to the sheet&apos;s own corner markers.
                 </p>
               </div>
@@ -548,7 +548,7 @@ export function OmrTemplateEditor({ onBack }: { onBack: () => void }) {
                       onClick={() => setActiveRegion(item.key)}
                       className={`rounded-full border px-2.5 py-1 font-semibold ${
                         activeRegion === item.key
-                          ? "border-violet-300 bg-violet-50 text-violet-700"
+                          ? "border-marigold-300 bg-parchment-deep text-ink"
                           : "border-slate-200 text-slate-500"
                       }`}
                     >
@@ -719,7 +719,7 @@ export function OmrTemplateEditor({ onBack }: { onBack: () => void }) {
                       />
                     </label>
                     <label className="block">
-                      <span className="mb-1 block font-semibold text-slate-600">Questions per labeled block</span>
+                      <span className="mb-1 block font-semibold text-slate-600">Questions in each block</span>
                       <input
                         type="number"
                         min={1}

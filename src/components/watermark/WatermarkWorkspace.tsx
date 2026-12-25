@@ -14,7 +14,6 @@ import {
   Loader2,
   Plus,
   Save,
-  Stamp,
   UploadCloud,
 } from "lucide-react";
 import { fetchUploadWithRetry } from "@/lib/client-upload";
@@ -113,13 +112,13 @@ export function WatermarkWorkspace() {
     try {
       const response = await fetch("/api/content-studio/watermark", { cache: "no-store" });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || "Failed to load Watermark Studio");
+      if (!response.ok) throw new Error(data.error || "Watermark could not be opened");
       const nextJobs = Array.isArray(data.jobs) ? data.jobs : [];
       setOrgLogoUrl(data.logoUrl || null);
       setJobs(nextJobs);
       if (!targetFile && !activeJob && nextJobs[0]) setActiveJob(nextJobs[0]);
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "Failed to load Watermark Studio");
+      setErrorMessage(error instanceof Error ? error.message : "Watermark could not be opened");
     } finally {
       setLoading(false);
     }
@@ -275,7 +274,7 @@ export function WatermarkWorkspace() {
     || (activeJob ? (viewKind === "output" ? activeJob.outputMimeType : activeJob.sourceMimeType) === "application/pdf" : false);
 
   const helperText = useMemo(() => watermarkMode === "logo" && !orgLogoUrl
-    ? "No organization logo is saved. Upload a custom watermark or add the logo in Organization Profile."
+    ? "Your institute has no logo saved yet. Choose an image here, or add the logo in Institute profile."
     : null, [watermarkMode, orgLogoUrl]);
 
   const handleApply = async () => {
@@ -298,7 +297,7 @@ export function WatermarkWorkspace() {
       setTargetFile(null);
       setActiveJob(job);
       setViewKind("output");
-      setSuccessMessage("Saved successfully. The original, logo, and processed output are available in history.");
+      setSuccessMessage("Saved. You can find it under Saved history.");
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Failed to apply watermark");
     } finally {
@@ -321,73 +320,79 @@ export function WatermarkWorkspace() {
   };
 
   if (loading) {
-    return <div className="grid min-h-[640px] place-items-center rounded-[28px] border border-slate-200 bg-white"><Loader2 className="h-7 w-7 animate-spin text-marigold-600" /></div>;
+    return <div className="grid min-h-[640px] place-items-center rounded-2xl border border-slate-200 bg-white"><Loader2 className="h-7 w-7 animate-spin text-marigold-700" /></div>;
   }
 
   return (
-    <div className="mb-6 min-h-[760px] overflow-hidden rounded-[30px] border border-slate-200 bg-white shadow-[0_28px_80px_-48px_rgba(15,23,42,.4)]">
-      <header className="flex flex-wrap items-center gap-3 border-b border-slate-100 bg-gradient-to-r from-white via-amber-50/50 to-violet-50/40 px-5 py-4">
-        <span className="grid h-11 w-11 place-items-center rounded-2xl bg-marigold-600 text-white"><Stamp className="h-5 w-5" /></span>
-        <div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-marigold-700">Persistent creative workspace</p><h1 className="text-lg font-extrabold text-slate-950">Watermark Studio</h1><p className="text-xs text-slate-500">Preview the exact placement, save every original and output, and reopen them anytime.</p></div>
-        <button type="button" onClick={startNew} className="btn btn-primary ml-auto"><Plus className="h-4 w-4" /> New watermark</button>
+    <>
+      <header className="page-header">
+        <div>
+          <h1>Watermark</h1>
+          <p>Put your logo on a PDF or image, and keep every version.</p>
+        </div>
+        <div>
+          <button type="button" onClick={startNew} className="btn btn-primary"><Plus className="h-4 w-4" /> New watermark</button>
+        </div>
       </header>
+    <div className="surface mb-6 overflow-hidden">
 
       <div className="grid min-h-[680px] xl:grid-cols-[280px_minmax(0,1fr)_300px]">
         <aside className="border-b border-slate-100 bg-slate-50/70 p-4 xl:border-b-0 xl:border-r">
-          <p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-slate-500">Upload</p>
+          <p className="text-[11px] font-semibold text-slate-500">Upload</p>
           <label className="mt-2 flex cursor-pointer flex-col items-center gap-2 rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-5 text-center transition hover:border-marigold-400 hover:bg-amber-50/40">
-            <UploadCloud className="h-5 w-5 text-marigold-600" />
+            <UploadCloud className="h-5 w-5 text-marigold-700" />
             <strong className="text-xs text-slate-700">Upload PDF or image</strong>
-            <span className="text-[10px] text-slate-400">PNG, JPG, WEBP, GIF or PDF · 25MB</span>
+            <span className="text-[11px] text-slate-400">PNG, JPG, WEBP, GIF or PDF · 25MB</span>
             <input ref={targetInputRef} type="file" accept={ACCEPTED_TARGET_TYPES} className="hidden" onChange={(event) => chooseTarget(event.target.files?.[0] || null)} />
           </label>
-          {targetFile ? <div className="mt-2 flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-2.5">{targetFile.type === "application/pdf" ? <FileText className="h-4 w-4 text-rose-500" /> : <ImageIcon className="h-4 w-4 text-violet-500" />}<div className="min-w-0"><p className="truncate text-xs font-bold text-slate-700">{targetFile.name}</p><p className="text-[10px] text-slate-400">{formatSize(targetFile.size)}{pdfPageCount ? ` · ${pdfPageCount} pages` : ""}</p></div></div> : null}
+          {targetFile ? <div className="mt-2 flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-2.5">{targetFile.type === "application/pdf" ? <FileText className="h-4 w-4 text-rose-500" /> : <ImageIcon className="h-4 w-4 text-violet-500" />}<div className="min-w-0"><p className="truncate text-xs font-bold text-slate-700">{targetFile.name}</p><p className="text-[11px] text-slate-400">{formatSize(targetFile.size)}{pdfPageCount ? ` · ${pdfPageCount} pages` : ""}</p></div></div> : null}
 
-          <div className="mt-6 flex items-center justify-between"><p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-slate-500">Saved history</p><span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-slate-400">{jobs.length}</span></div>
+          <div className="mt-6 flex items-center justify-between"><p className="text-[11px] font-semibold text-slate-500">Saved history</p><span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-slate-400">{jobs.length}</span></div>
           <div className="mt-2 max-h-[420px] space-y-2 overflow-y-auto pr-1">
-            {jobs.map((job) => <button key={job.id} type="button" onClick={() => openJob(job)} className={`w-full rounded-xl border p-3 text-left transition ${activeJob?.id === job.id ? "border-marigold-400 bg-amber-50" : "border-slate-200 bg-white hover:border-slate-300"}`}><div className="flex items-start gap-2">{job.outputMimeType === "application/pdf" ? <FileText className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" /> : <ImageIcon className="mt-0.5 h-4 w-4 shrink-0 text-violet-500" />}<div className="min-w-0 flex-1"><strong className="block truncate text-xs text-slate-800">{job.outputFileName}</strong><p className="mt-0.5 text-[10px] text-slate-400">{job.sourcePageCount ? `${job.sourcePageCount} pages · ` : ""}{formatSize(job.outputSizeBytes)}</p><p className="mt-1 text-[9px] font-semibold uppercase tracking-wide text-marigold-700">{shortDate(job.createdAt)} · {job.watermarkMode === "CUSTOM" ? "Custom" : "Org logo"}</p></div></div></button>)}
-            {!jobs.length ? <div className="rounded-xl border border-dashed border-slate-200 bg-white p-5 text-center"><History className="mx-auto h-5 w-5 text-slate-300" /><p className="mt-2 text-xs text-slate-400">Saved outputs will appear here.</p></div> : null}
+            {jobs.map((job) => <button key={job.id} type="button" onClick={() => openJob(job)} className={`w-full rounded-xl border p-3 text-left transition ${activeJob?.id === job.id ? "border-marigold-400 bg-amber-50" : "border-slate-200 bg-white hover:border-slate-300"}`}><div className="flex items-start gap-2">{job.outputMimeType === "application/pdf" ? <FileText className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" /> : <ImageIcon className="mt-0.5 h-4 w-4 shrink-0 text-violet-500" />}<div className="min-w-0 flex-1"><strong className="block truncate text-xs text-slate-800">{job.outputFileName}</strong><p className="mt-0.5 text-[11px] text-slate-400">{job.sourcePageCount ? `${job.sourcePageCount} pages · ` : ""}{formatSize(job.outputSizeBytes)}</p><p className="mt-1 text-[11px] font-semibold text-marigold-700">{shortDate(job.createdAt)} · {job.watermarkMode === "CUSTOM" ? "Custom" : "Our logo"}</p></div></div></button>)}
+            {!jobs.length ? <div className="rounded-xl border border-dashed border-slate-200 bg-white p-5 text-center"><History className="mx-auto h-5 w-5 text-slate-300" /><p className="mt-2 text-xs text-slate-400">Finished files appear here.</p></div> : null}
           </div>
         </aside>
 
-        <main className="flex min-w-0 flex-col bg-[radial-gradient(circle_at_top,#fff7ed_0,white_45%)] p-4 md:p-6">
+        <main className="flex min-w-0 flex-col bg-white p-4 md:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-slate-400">Live preview</p><h2 className="text-sm font-bold text-slate-800">{activeJob ? activeJob.outputFileName : targetFile?.name || "Your watermarked file"}</h2></div>
-            {activeJob ? <div className="flex rounded-xl border border-slate-200 bg-white p-1"><button type="button" onClick={() => setViewKind("source")} className={`rounded-lg px-3 py-1.5 text-[11px] font-bold ${viewKind === "source" ? "bg-slate-900 text-white" : "text-slate-500"}`}>Original + placement</button><button type="button" onClick={() => setViewKind("output")} className={`rounded-lg px-3 py-1.5 text-[11px] font-bold ${viewKind === "output" ? "bg-slate-900 text-white" : "text-slate-500"}`}>Saved output</button></div> : null}
+            <div><h2 className="text-sm font-bold text-slate-800">{activeJob ? activeJob.outputFileName : targetFile?.name || "Your watermarked file"}</h2></div>
+            {activeJob ? <div className="flex rounded-xl border border-slate-200 bg-white p-1"><button type="button" onClick={() => setViewKind("source")} className={`rounded-lg px-3 py-1.5 text-xs font-bold ${viewKind === "source" ? "bg-slate-900 text-white" : "text-slate-500"}`}>Preview</button><button type="button" onClick={() => setViewKind("output")} className={`rounded-lg px-3 py-1.5 text-xs font-bold ${viewKind === "output" ? "bg-slate-900 text-white" : "text-slate-500"}`}>Saved output</button></div> : null}
           </div>
 
           <div className="relative mt-4 flex min-h-[520px] flex-1 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-slate-100/80 p-4">
-            {previewLoading ? <div className="absolute inset-0 z-20 grid place-items-center bg-white/75"><div className="text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-marigold-600" /><p className="mt-2 text-xs text-slate-500">Rendering preview…</p></div></div> : null}
-            {targetPreviewUrl ? <div className="relative max-h-full max-w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl"><img src={targetPreviewUrl} alt={isPdf ? `PDF page ${pdfPage}` : "Watermark preview"} className="max-h-[540px] max-w-full object-contain" />{showOverlay && previewWatermarkUrl ? <img src={previewWatermarkUrl} alt="Logo placement preview" className="pointer-events-none absolute max-h-[92%] object-contain" style={{ ...POSITION_STYLE[activeJob?.position || position], width: `${(activeJob?.scale || scale / 100) * 100}%`, opacity: activeJob?.opacity ?? opacity / 100 }} /> : null}</div> : <div className="text-center"><span className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-white text-slate-300 shadow-sm"><Eye className="h-7 w-7" /></span><p className="mt-3 text-sm font-semibold text-slate-500">Upload a file or open a saved result</p><p className="mt-1 text-xs text-slate-400">PDF pages and images preview here with the selected logo placement.</p></div>}
+            {previewLoading ? <div className="absolute inset-0 z-20 grid place-items-center bg-white/75"><div className="text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-marigold-700" /><p className="mt-2 text-xs text-slate-500">Rendering preview…</p></div></div> : null}
+            {targetPreviewUrl ? <div className="relative max-h-full max-w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl"><img src={targetPreviewUrl} alt={isPdf ? `PDF page ${pdfPage}` : "Watermark preview"} className="max-h-[540px] max-w-full object-contain" />{showOverlay && previewWatermarkUrl ? <img src={previewWatermarkUrl} alt="Logo placement preview" className="pointer-events-none absolute max-h-[92%] object-contain" style={{ ...POSITION_STYLE[activeJob?.position || position], width: `${(activeJob?.scale || scale / 100) * 100}%`, opacity: activeJob?.opacity ?? opacity / 100 }} /> : null}</div> : <div className="text-center"><span className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-white text-slate-300 shadow-sm"><Eye className="h-7 w-7" /></span><p className="mt-3 text-sm font-semibold text-slate-500">Upload a file or open a saved result</p><p className="mt-1 text-xs text-slate-400">You will see the logo on it before you save.</p></div>}
           </div>
           {pdfPageCount > 0 ? <div className="mt-3 flex items-center justify-center gap-3"><button aria-label="Previous PDF page" type="button" disabled={pdfPage <= 1 || previewLoading} onClick={() => void renderPdfPage(pdfPage - 1)} className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 bg-white disabled:opacity-40"><ChevronLeft className="h-4 w-4" /></button><span className="text-xs font-semibold text-slate-500">Page {pdfPage} of {pdfPageCount}</span><button aria-label="Next PDF page" type="button" disabled={pdfPage >= pdfPageCount || previewLoading} onClick={() => void renderPdfPage(pdfPage + 1)} className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 bg-white disabled:opacity-40"><ChevronRight className="h-4 w-4" /></button></div> : null}
         </main>
 
         <aside className="border-t border-slate-100 bg-slate-50/70 p-4 xl:border-l xl:border-t-0">
           {activeJob ? <>
-            <p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-slate-500">Saved output</p>
-            <div className="mt-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-3"><p className="flex items-center gap-1.5 text-xs font-bold text-emerald-800"><Check className="h-4 w-4" /> Permanently saved</p><p className="mt-1 text-[10px] leading-relaxed text-emerald-700">Original upload, exact logo used, settings and processed output are stored privately.</p></div>
-            <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-3"><p className="text-[10px] font-bold uppercase text-slate-400">Logo used</p><div className="mt-2 flex items-center gap-3"><span className="grid h-14 w-14 place-items-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50"><img src={activeJob.watermarkUrl} alt="Saved watermark logo" className="max-h-12 max-w-12 object-contain" /></span><div><strong className="block text-xs text-slate-800">{activeJob.watermarkMode === "CUSTOM" ? "Custom watermark" : "Organization logo"}</strong><span className="text-[10px] text-slate-400">{activeJob.watermarkFileName}</span></div></div></div>
-            <dl className="mt-4 grid grid-cols-2 gap-2 text-xs"><div className="rounded-xl bg-white p-2.5"><dt className="text-[9px] uppercase text-slate-400">Position</dt><dd className="mt-0.5 font-bold capitalize text-slate-700">{activeJob.position.replace("-", " ")}</dd></div><div className="rounded-xl bg-white p-2.5"><dt className="text-[9px] uppercase text-slate-400">Opacity</dt><dd className="mt-0.5 font-bold text-slate-700">{Math.round(activeJob.opacity * 100)}%</dd></div><div className="rounded-xl bg-white p-2.5"><dt className="text-[9px] uppercase text-slate-400">Logo size</dt><dd className="mt-0.5 font-bold text-slate-700">{Math.round(activeJob.scale * 100)}%</dd></div><div className="rounded-xl bg-white p-2.5"><dt className="text-[9px] uppercase text-slate-400">Output size</dt><dd className="mt-0.5 font-bold text-slate-700">{formatSize(activeJob.outputSizeBytes)}</dd></div></dl>
+            <p className="text-[11px] font-semibold text-slate-500">Saved output</p>
+            <div className="mt-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-3"><p className="flex items-center gap-1.5 text-xs font-bold text-emerald-800"><Check className="h-4 w-4" /> Saved</p><p className="mt-1 text-[11px] leading-relaxed text-emerald-700">The original, the logo and the finished file are kept here for you.</p></div>
+            <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-3"><p className="text-[11px] font-semibold text-slate-400">Logo used</p><div className="mt-2 flex items-center gap-3"><span className="grid h-14 w-14 place-items-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50"><img src={activeJob.watermarkUrl} alt="Saved watermark logo" className="max-h-12 max-w-12 object-contain" /></span><div><strong className="block text-xs text-slate-800">{activeJob.watermarkMode === "CUSTOM" ? "Custom watermark" : "Organization logo"}</strong><span className="text-[11px] text-slate-400">{activeJob.watermarkFileName}</span></div></div></div>
+            <dl className="mt-4 grid grid-cols-2 gap-2 text-xs"><div className="rounded-xl bg-white p-2.5"><dt className="text-[11px] text-slate-400">Position</dt><dd className="mt-0.5 font-bold capitalize text-slate-700">{activeJob.position.replace("-", " ")}</dd></div><div className="rounded-xl bg-white p-2.5"><dt className="text-[11px] text-slate-400">Opacity</dt><dd className="mt-0.5 font-bold text-slate-700">{Math.round(activeJob.opacity * 100)}%</dd></div><div className="rounded-xl bg-white p-2.5"><dt className="text-[11px] text-slate-400">Logo size</dt><dd className="mt-0.5 font-bold text-slate-700">{Math.round(activeJob.scale * 100)}%</dd></div><div className="rounded-xl bg-white p-2.5"><dt className="text-[11px] text-slate-400">Output size</dt><dd className="mt-0.5 font-bold text-slate-700">{formatSize(activeJob.outputSizeBytes)}</dd></div></dl>
             <a href={activeJob.downloadUrl} className="btn btn-primary mt-5 w-full justify-center"><Download className="h-4 w-4" /> Download saved output</a>
             <button type="button" onClick={startNew} className="btn btn-secondary mt-2 w-full justify-center"><Plus className="h-4 w-4" /> Create another</button>
           </> : <>
-            <p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-slate-500">Watermark image</p>
-            <div className="mt-2 grid grid-cols-2 gap-2"><button type="button" onClick={() => setWatermarkMode("logo")} className={`rounded-xl border px-3 py-2 text-xs font-bold ${watermarkMode === "logo" ? "border-marigold-600 bg-marigold-600 text-white" : "border-slate-200 bg-white text-slate-600"}`}>Org logo</button><button type="button" onClick={() => setWatermarkMode("custom")} className={`rounded-xl border px-3 py-2 text-xs font-bold ${watermarkMode === "custom" ? "border-marigold-600 bg-marigold-600 text-white" : "border-slate-200 bg-white text-slate-600"}`}>Custom image</button></div>
-            {watermarkMode === "custom" ? <label className="mt-3 flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white p-3 text-xs font-semibold text-slate-600"><UploadCloud className="h-4 w-4 text-marigold-600" /><span className="min-w-0 truncate">{customWatermarkFile?.name || "Choose logo image"}</span><input ref={watermarkInputRef} type="file" accept={ACCEPTED_WATERMARK_TYPES} className="hidden" onChange={(event) => setCustomWatermarkFile(event.target.files?.[0] || null)} /></label> : null}
-            {previewWatermarkUrl ? <div className="mt-3 flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-2.5"><span className="grid h-12 w-12 place-items-center overflow-hidden rounded-lg bg-slate-50"><img src={previewWatermarkUrl} alt="Selected logo" className="max-h-10 max-w-10 object-contain" /></span><div><strong className="block text-xs text-slate-700">Logo preview</strong><span className="text-[10px] text-slate-400">This exact image will be saved with the job.</span></div></div> : null}
-            {helperText ? <p className="mt-3 flex gap-1.5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[10px] leading-relaxed text-amber-800"><AlertTriangle className="h-4 w-4 shrink-0" />{helperText}</p> : null}
+            <p className="text-[11px] font-semibold text-slate-500">Watermark image</p>
+            <div className="mt-2 grid grid-cols-2 gap-2"><button type="button" onClick={() => setWatermarkMode("logo")} className={`rounded-xl border px-3 py-2 text-xs font-bold ${watermarkMode === "logo" ? "border-marigold-600 bg-marigold-600 text-white" : "border-slate-200 bg-white text-slate-600"}`}>Our logo</button><button type="button" onClick={() => setWatermarkMode("custom")} className={`rounded-xl border px-3 py-2 text-xs font-bold ${watermarkMode === "custom" ? "border-marigold-600 bg-marigold-600 text-white" : "border-slate-200 bg-white text-slate-600"}`}>Custom image</button></div>
+            {watermarkMode === "custom" ? <label className="mt-3 flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white p-3 text-xs font-semibold text-slate-600"><UploadCloud className="h-4 w-4 text-marigold-700" /><span className="min-w-0 truncate">{customWatermarkFile?.name || "Choose logo image"}</span><input ref={watermarkInputRef} type="file" accept={ACCEPTED_WATERMARK_TYPES} className="hidden" onChange={(event) => setCustomWatermarkFile(event.target.files?.[0] || null)} /></label> : null}
+            {previewWatermarkUrl ? <div className="mt-3 flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-2.5"><span className="grid h-12 w-12 place-items-center overflow-hidden rounded-lg bg-slate-50"><img src={previewWatermarkUrl} alt="Selected logo" className="max-h-10 max-w-10 object-contain" /></span><div><strong className="block text-xs text-slate-700">Logo preview</strong><span className="text-[11px] text-slate-400">This image will be saved with the file.</span></div></div> : null}
+            {helperText ? <p className="mt-3 flex gap-1.5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-800"><AlertTriangle className="h-4 w-4 shrink-0" />{helperText}</p> : null}
 
-            <p className="mt-5 text-[10px] font-extrabold uppercase tracking-[.16em] text-slate-500">Position</p>
-            <div className="mt-2 grid grid-cols-2 gap-2">{POSITIONS.map((option) => <button key={option.value} type="button" onClick={() => setPosition(option.value)} className={`rounded-lg border px-2 py-2 text-[11px] font-bold ${position === option.value ? "border-marigold-600 bg-marigold-600 text-white" : "border-slate-200 bg-white text-slate-600"} ${option.value === "center" ? "col-span-2" : ""}`}>{option.label}</button>)}</div>
-            <div className="mt-5"><div className="flex justify-between text-[10px] font-bold uppercase text-slate-500"><span>Opacity</span><span>{opacity}%</span></div><input type="range" min="5" max="100" value={opacity} onChange={(event) => setOpacity(Number(event.target.value))} className="mt-2 w-full accent-marigold-600" /></div>
-            <div className="mt-4"><div className="flex justify-between text-[10px] font-bold uppercase text-slate-500"><span>Logo size</span><span>{scale}%</span></div><input type="range" min="5" max="60" value={scale} onChange={(event) => setScale(Number(event.target.value))} className="mt-2 w-full accent-marigold-600" /></div>
-            <button type="button" disabled={!canSubmit} onClick={() => void handleApply()} className="btn btn-primary mt-6 w-full justify-center disabled:cursor-not-allowed disabled:opacity-50">{isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}{isSubmitting ? "Applying & saving…" : "Apply & save"}</button>
+            <p className="mt-5 text-[11px] font-semibold text-slate-500">Position</p>
+            <div className="mt-2 grid grid-cols-2 gap-2">{POSITIONS.map((option) => <button key={option.value} type="button" onClick={() => setPosition(option.value)} className={`rounded-lg border px-2 py-2 text-xs font-bold ${position === option.value ? "border-marigold-600 bg-marigold-600 text-white" : "border-slate-200 bg-white text-slate-600"} ${option.value === "center" ? "col-span-2" : ""}`}>{option.label}</button>)}</div>
+            <div className="mt-5"><div className="flex justify-between text-[11px] font-semibold text-slate-500"><span>Opacity</span><span>{opacity}%</span></div><input type="range" min="5" max="100" value={opacity} onChange={(event) => setOpacity(Number(event.target.value))} className="mt-2 w-full accent-marigold-600" /></div>
+            <div className="mt-4"><div className="flex justify-between text-[11px] font-semibold text-slate-500"><span>Logo size</span><span>{scale}%</span></div><input type="range" min="5" max="60" value={scale} onChange={(event) => setScale(Number(event.target.value))} className="mt-2 w-full accent-marigold-600" /></div>
+            <button type="button" disabled={!canSubmit} onClick={() => void handleApply()} className="btn btn-primary mt-6 w-full justify-center disabled:cursor-not-allowed disabled:opacity-50">{isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}{isSubmitting ? "Saving…" : "Apply & save"}</button>
           </>}
-          {successMessage ? <p className="mt-3 flex gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-[10px] leading-relaxed text-emerald-800"><Check className="h-4 w-4 shrink-0" />{successMessage}</p> : null}
-          {errorMessage ? <p className="mt-3 flex gap-1.5 rounded-xl border border-rose-200 bg-rose-50 p-3 text-[10px] leading-relaxed text-rose-800"><AlertTriangle className="h-4 w-4 shrink-0" />{errorMessage}</p> : null}
+          {successMessage ? <p className="mt-3 flex gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-[11px] leading-relaxed text-emerald-800"><Check className="h-4 w-4 shrink-0" />{successMessage}</p> : null}
+          {errorMessage ? <p className="mt-3 flex gap-1.5 rounded-xl border border-rose-200 bg-rose-50 p-3 text-[11px] leading-relaxed text-rose-800"><AlertTriangle className="h-4 w-4 shrink-0" />{errorMessage}</p> : null}
         </aside>
       </div>
     </div>
+    </>
   );
 }

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
+import { humanize } from "@/lib/utils";
 import Modal from "@/components/ui/Modal";
 import BookReaderWorkspace from "@/components/books/BookReaderWorkspace";
 
@@ -114,7 +115,7 @@ export default function BookDetailPage({ params }: { params: { id: string } }) {
                 <section className="grid grid-cols-1 gap-4 xl:grid-cols-[1.2fr_0.8fr]">
                     <article className="workspace-panel">
                         <div className="workspace-panel-header">
-                            <p className="text-xs font-bold uppercase tracking-wide text-slate-500">PDF Preview</p>
+                            <p className="text-xs font-semibold text-slate-500">PDF Preview</p>
                         </div>
                         <div className="workspace-scroll p-4" style={{ minHeight: "min(720px, 70vh)" }}>
                             <div className="skeleton skeleton-block h-full min-h-[680px]" />
@@ -123,7 +124,7 @@ export default function BookDetailPage({ params }: { params: { id: string } }) {
 
                     <article className="workspace-panel">
                         <div className="workspace-panel-header">
-                            <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Extracted Text</p>
+                            <p className="text-xs font-semibold text-slate-500">Extracted Text</p>
                         </div>
                         <div className="workspace-scroll p-4 space-y-3" style={{ minHeight: "min(720px, 70vh)" }}>
                             {Array.from({ length: 8 }).map((_, index) => (
@@ -159,13 +160,13 @@ export default function BookDetailPage({ params }: { params: { id: string } }) {
                     <div className="flex flex-wrap items-start justify-between gap-4">
                         <div>
                             <button onClick={() => router.push("/books")} className="btn btn-ghost mb-3">
-                                Back to Library
+                                All books
                             </button>
                             <h1 className="heading-xl">{book.title}</h1>
                             {book.description && <p className="text-sm text-muted mt-3 max-w-3xl">{book.description}</p>}
 
                             <div className="mt-4 flex flex-wrap gap-2">
-                                <span className="status-badge">{book.category}</span>
+                                <span className="status-badge">{humanize(book.category)}</span>
                                 {book.classLevel && <span className="status-badge">Class {book.classLevel}</span>}
                                 <span className="status-badge">{effectivePageCount || "?"} pages</span>
                                 <span className="status-badge">{formatFileSize(book.fileSize)}</span>
@@ -196,32 +197,32 @@ export default function BookDetailPage({ params }: { params: { id: string } }) {
                     </div>
 
                     <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-5">
-                        <article className="rounded-[24px] border border-slate-200 bg-white/88 px-4 py-3">
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-400">Status</p>
+                        <article className="rounded-2xl border border-slate-200 bg-white/88 px-4 py-3">
+                            <p className="text-xs font-semibold text-slate-400">Status</p>
                             <p className="mt-2 text-lg font-bold text-slate-900">
-                                {effectiveStats?.statusLabel || "Nothing extracted yet"}
+                                {effectiveStats?.statusLabel || "Nothing read yet"}
                             </p>
-                            <p className="text-xs text-slate-500">{coverage}% extraction coverage</p>
+                            <p className="text-xs text-slate-500">{coverage}% of pages read</p>
                         </article>
-                        <article className="rounded-[24px] border border-slate-200 bg-white/88 px-4 py-3">
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-400">Pages</p>
+                        <article className="rounded-2xl border border-slate-200 bg-white/88 px-4 py-3">
+                            <p className="text-xs font-semibold text-slate-400">Pages</p>
                             <p className="mt-2 text-lg font-bold text-slate-900">{effectiveStats?.totalPages || effectivePageCount || 0}</p>
                             <p className="text-xs text-slate-500">{effectiveStats?.notExtractedPages || 0} not extracted</p>
                         </article>
-                        <article className="rounded-[24px] border border-slate-200 bg-white/88 px-4 py-3">
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-400">Extracted</p>
+                        <article className="rounded-2xl border border-slate-200 bg-white/88 px-4 py-3">
+                            <p className="text-xs font-semibold text-slate-400">Extracted</p>
                             <p className="mt-2 text-lg font-bold text-slate-900">{effectiveStats?.extractedPages || 0}</p>
                             <p className="text-xs text-slate-500">
                                 {effectiveStats?.searchablePages || 0} searchable • {effectiveStats?.ocrPages || 0} OCR
                             </p>
                         </article>
-                        <article className="rounded-[24px] border border-slate-200 bg-white/88 px-4 py-3">
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-400">Questions</p>
+                        <article className="rounded-2xl border border-slate-200 bg-white/88 px-4 py-3">
+                            <p className="text-xs font-semibold text-slate-400">Questions</p>
                             <p className="mt-2 text-lg font-bold text-slate-900">{effectiveStats?.extractedQuestionCount || 0}</p>
-                            <p className="text-xs text-slate-500">Structured from pages and selections</p>
+                            <p className="text-xs text-slate-500">Found in this book</p>
                         </article>
-                        <article className="rounded-[24px] border border-slate-200 bg-white/88 px-4 py-3">
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-400">Prepared Sets</p>
+                        <article className="rounded-2xl border border-slate-200 bg-white/88 px-4 py-3">
+                            <p className="text-xs font-semibold text-slate-400">Prepared Sets</p>
                             <p className="mt-2 text-lg font-bold text-slate-900">{effectiveStats?.preparedSetCount || 0}</p>
                             <p className="text-xs text-slate-500">{livePreparedSetName || "No prepared set saved yet"}</p>
                         </article>
@@ -243,7 +244,7 @@ export default function BookDetailPage({ params }: { params: { id: string } }) {
                 onClose={() => setConfirmOpen(false)}
                 onConfirm={handleDelete}
                 title="Delete this book"
-                message="This will remove both the database record and uploaded PDF file."
+                message="This removes the book and its PDF. It can't be undone."
                 type="danger"
                 confirmText="Delete"
                 cancelText="Cancel"

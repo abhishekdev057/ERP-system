@@ -142,7 +142,7 @@ export function SlideManualEditorWorkspace() {
 
     const renderEditedPdf = async (mode: "preview" | "download") => {
         if (!payload) {
-            toast.error("No manual editor draft found. Open it from Slides Workspace first.");
+            toast.error("Open a paper in Slides first, then press Edit slides.");
             return;
         }
 
@@ -179,13 +179,13 @@ export function SlideManualEditorWorkspace() {
     if (!payload || !selectedQuestion) {
         return (
             <div className="min-h-screen bg-slate-100 px-6 py-10">
-                <div className="mx-auto max-w-3xl rounded-[32px] border border-slate-200 bg-white p-8 text-center shadow-[0_28px_80px_-48px_rgba(15,23,42,0.32)]">
-                    <h1 className="text-2xl font-bold text-slate-950">Manual slide editor is waiting</h1>
+                <div className="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-[0_28px_80px_-48px_rgba(15,23,42,0.32)]">
+                    <h1 className="text-2xl font-bold text-slate-950">No slides open</h1>
                     <p className="mt-3 text-sm leading-6 text-slate-500">
-                        Open this page from Slides Workspace so it can load the exact deck, theme, and output language.
+                        Open a paper in Slides, then press Edit slides.
                     </p>
                     <Link href="/content-studio/slides" className="btn btn-primary mt-6 text-xs">
-                        Back to Slides Workspace
+                        Go to Slides
                     </Link>
                 </div>
             </div>
@@ -194,18 +194,18 @@ export function SlideManualEditorWorkspace() {
 
     return (
         <div className="page-container page-container-studio">
-            <div className="mb-6 flex h-[85vh] min-h-[640px] flex-col overflow-hidden rounded-[32px] border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
+            <div className="mb-6 flex h-[85vh] min-h-[640px] flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
                 {/* Header bar */}
                 <div className="flex shrink-0 items-center gap-3 border-b border-slate-100 bg-white px-5 py-3">
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-marigold-500 text-white">
                         <SlidersHorizontal className="h-4 w-4" />
                     </div>
                     <div className="min-w-0">
-                        <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-marigold-500">Manual PDF Studio</p>
+                        
                         <p className="line-clamp-1 text-sm font-bold text-slate-900">{deckStatus}</p>
                     </div>
                     {loadedAt && (
-                        <span className="hidden shrink-0 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] text-slate-500 xl:block">
+                        <span className="hidden shrink-0 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs text-slate-500 xl:block">
                             Draft saved {new Date(loadedAt).toLocaleString()}
                         </span>
                     )}
@@ -213,7 +213,7 @@ export function SlideManualEditorWorkspace() {
                         <Link href="/content-studio/slides" className="btn btn-ghost text-xs">Back</Link>
                         <button type="button" onClick={() => void renderEditedPdf("preview")} disabled={rendering} className="btn btn-secondary text-xs">
                             {rendering ? <LoaderCircle className="mr-1.5 h-4 w-4 animate-spin" /> : <RefreshCcw className="mr-1.5 h-4 w-4" />}
-                            Render Preview
+                            Update preview
                         </button>
                         <button type="button" onClick={() => { if (downloadHref) { downloadUrl(downloadHref, filename); return; } void renderEditedPdf("download"); }} disabled={rendering} className="btn btn-primary text-xs">
                             <Download className="mr-1.5 h-4 w-4" />
@@ -225,9 +225,9 @@ export function SlideManualEditorWorkspace() {
                 {/* 3-panel body */}
                 <div className="flex flex-1 overflow-hidden">
                     {/* Left: slides list */}
-                    <div className="flex w-[240px] shrink-0 flex-col overflow-hidden border-r border-slate-100 bg-[#f4f6f8]">
+                    <div className="flex w-[240px] shrink-0 flex-col overflow-hidden border-r border-slate-100 bg-slate-50">
                         <div className="shrink-0 border-b border-slate-200/60 p-3">
-                            <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-slate-400">
+                            <p className="text-[11px] font-semibold text-slate-400">
                                 Slides · {questions.length}
                             </p>
                         </div>
@@ -244,7 +244,7 @@ export function SlideManualEditorWorkspace() {
                                     }`}
                                 >
                                     <p className="text-xs font-bold text-slate-900">Q{question.number || index + 1}</p>
-                                    <p className="mt-0.5 line-clamp-2 text-[10px] leading-5 text-slate-400">
+                                    <p className="mt-0.5 line-clamp-2 text-[11px] leading-5 text-slate-400">
                                         {question.questionHindi || question.questionEnglish || "No text"}
                                     </p>
                                 </button>
@@ -256,22 +256,22 @@ export function SlideManualEditorWorkspace() {
                     <div className="flex flex-1 flex-col overflow-hidden">
                         <div className="shrink-0 flex items-center justify-between border-b border-slate-100 px-5 py-3">
                             <div>
-                                <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-marigold-500">Slide {selectedIndex + 1}</p>
+                                <p className="text-[11px] font-semibold text-marigold-500">Slide {selectedIndex + 1}</p>
                                 <p className="text-sm font-bold text-slate-900">Q{selectedQuestion.number}</p>
                             </div>
                             <div className="flex items-center gap-2">
                                 <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-500">
                                     {selectedQuestion.questionType || "MCQ"}
                                 </span>
-                                <button type="button" onClick={() => toast.success("Manual edits are auto-saved in this browser draft.")} className="btn btn-ghost text-xs">
+                                <button type="button" onClick={() => toast.success("Changes are saved in this browser.")} className="btn btn-ghost text-xs">
                                     <Save className="mr-1.5 h-3.5 w-3.5" />
-                                    Auto Saved
+                                    Saved
                                 </button>
                             </div>
                         </div>
                         <div className="flex-1 space-y-4 overflow-y-auto p-5">
                             <label className="block space-y-2">
-                                <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">Question Hindi</span>
+                                <span className="text-[11px] font-semibold text-slate-500">Question in Hindi</span>
                                 <textarea
                                     value={selectedQuestion.questionHindi || ""}
                                     onChange={(event) => updateQuestionField("questionHindi", event.target.value)}
@@ -279,7 +279,7 @@ export function SlideManualEditorWorkspace() {
                                 />
                             </label>
                             <label className="block space-y-2">
-                                <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">Question English</span>
+                                <span className="text-[11px] font-semibold text-slate-500">Question in English</span>
                                 <textarea
                                     value={selectedQuestion.questionEnglish || ""}
                                     onChange={(event) => updateQuestionField("questionEnglish", event.target.value)}
@@ -289,12 +289,12 @@ export function SlideManualEditorWorkspace() {
                             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                                 <div className="mb-3 flex items-center gap-2">
                                     <SlidersHorizontal className="h-4 w-4 text-marigold-500" />
-                                    <h3 className="text-sm font-bold text-slate-900">Per-slide font controls</h3>
+                                    <h3 className="text-sm font-bold text-slate-900">Text size on this slide</h3>
                                 </div>
                                 {[
                                     ["questionScale", "Question text", questionScale],
                                     ["optionScale", "Options", optionScale],
-                                    ["structureScale", "Structured blocks", structureScale],
+                                    ["structureScale", "Lists and tables", structureScale],
                                 ].map(([field, label, value]) => (
                                     <label key={String(field)} className="mb-3 block">
                                         <div className="mb-1 flex items-center justify-between text-xs font-semibold text-slate-600">
@@ -319,13 +319,13 @@ export function SlideManualEditorWorkspace() {
                                 </label>
                                 <div className="grid gap-2 pt-1 text-sm font-semibold text-slate-700">
                                     <label className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2">
-                                        <span>Transparent diagram bg</span>
+                                        <span>See-through background</span>
                                         <input type="checkbox" checked={Boolean(diagramTransparentBg)}
                                             onChange={(event) => updateDiagramToggle("diagramTransparentBg", event.target.checked)}
                                             className="h-4 w-4 accent-marigold-600" />
                                     </label>
                                     <label className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2">
-                                        <span>Tint to font color</span>
+                                        <span>Match text colour</span>
                                         <input type="checkbox" checked={Boolean(diagramTintToText)}
                                             onChange={(event) => updateDiagramToggle("diagramTintToText", event.target.checked)}
                                             className="h-4 w-4 accent-marigold-600" />
@@ -354,11 +354,11 @@ export function SlideManualEditorWorkspace() {
                     <div className="flex w-[420px] shrink-0 flex-col overflow-hidden border-l border-slate-100 bg-slate-950">
                         <div className="shrink-0 flex items-center justify-between border-b border-white/10 px-4 py-3">
                             <div>
-                                <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Live PDF Preview</p>
-                                <p className="text-xs text-slate-300">Render after edits to inspect final pages.</p>
+                                
+                                <p className="text-xs text-slate-300">Update the preview to see your changes.</p>
                             </div>
                             {previewUrl && (
-                                <span className="rounded-full bg-emerald-500/20 px-3 py-1 text-[10px] font-semibold text-emerald-400">Ready</span>
+                                <span className="rounded-full bg-emerald-500/20 px-3 py-1 text-[11px] font-semibold text-emerald-400">Ready</span>
                             )}
                         </div>
                         <div className="flex-1 overflow-hidden">
@@ -372,7 +372,7 @@ export function SlideManualEditorWorkspace() {
                                             <p className="text-sm text-slate-300">Rendering slides…</p>
                                         </div>
                                     ) : (
-                                        <p className="text-sm text-slate-400">Make edits, then click Render Preview.</p>
+                                        <p className="text-sm text-slate-400">Make changes, then press Update preview.</p>
                                     )}
                                 </div>
                             )}

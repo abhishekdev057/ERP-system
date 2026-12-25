@@ -73,11 +73,11 @@ export function OrganizationAssetPicker({
             try {
                 const response = await fetch("/api/assets?shareable=true", { cache: "no-store" });
                 const data = await response.json().catch(() => ({}));
-                if (!response.ok) throw new Error(data.error || "Assets could not be loaded.");
+                if (!response.ok) throw new Error(data.error || "Your files could not be loaded.");
                 if (!cancelled) setAssets(Array.isArray(data.assets) ? data.assets : []);
             } catch (loadError) {
                 if (!cancelled) {
-                    setError(loadError instanceof Error ? loadError.message : "Assets could not be loaded.");
+                    setError(loadError instanceof Error ? loadError.message : "Your files could not be loaded.");
                 }
             } finally {
                 if (!cancelled) setLoading(false);
@@ -106,7 +106,7 @@ export function OrganizationAssetPicker({
     }, [allowedKinds, assets, extension, search, source]);
 
     return (
-        <div className={`overflow-hidden rounded-[22px] border border-slate-200 bg-white ${className}`}>
+        <div className={`overflow-hidden rounded-2xl border border-slate-200 bg-white ${className}`}>
             <div className="border-b border-slate-100 p-3">
                 <div className="flex flex-wrap items-center gap-2">
                     <div className="flex min-w-[180px] flex-1 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
@@ -114,7 +114,7 @@ export function OrganizationAssetPicker({
                         <input
                             value={search}
                             onChange={(event) => setSearch(event.target.value)}
-                            placeholder="Search organization assets"
+                            placeholder="Search your files"
                             className="min-w-0 flex-1 bg-transparent text-xs text-slate-700 outline-none placeholder:text-slate-400"
                         />
                     </div>
@@ -136,7 +136,7 @@ export function OrganizationAssetPicker({
                             key={tab.id}
                             type="button"
                             onClick={() => setSource(tab.id)}
-                            className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
+                            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                                 source === tab.id
                                     ? "bg-slate-950 text-white"
                                     : "bg-slate-50 text-slate-500 hover:bg-slate-100"
@@ -151,7 +151,7 @@ export function OrganizationAssetPicker({
             <div className={`${compact ? "max-h-64" : "max-h-[420px]"} overflow-y-auto p-2`}>
                 {loading ? (
                     <div className="flex min-h-28 items-center justify-center gap-2 text-xs text-slate-500">
-                        <Loader2 className="h-4 w-4 animate-spin" /> Loading organization assets…
+                        <Loader2 className="h-4 w-4 animate-spin" /> Loading your files…
                     </div>
                 ) : error ? (
                     <div className="m-2 rounded-xl border border-rose-100 bg-rose-50 p-3 text-xs text-rose-700">{error}</div>
@@ -185,7 +185,7 @@ export function OrganizationAssetPicker({
                                     </div>
                                     <div className="min-w-0 flex-1">
                                         <p className="truncate text-xs font-semibold text-slate-900">{asset.name}</p>
-                                        <p className="mt-1 truncate text-[10px] text-slate-500">
+                                        <p className="mt-1 truncate text-[11px] text-slate-500">
                                             {asset.source} · {asset.extension.toUpperCase()}
                                             {asset.size ? ` · ${(asset.size / (1024 * 1024)).toFixed(1)} MB` : ""}
                                         </p>

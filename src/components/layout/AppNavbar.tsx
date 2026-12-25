@@ -85,7 +85,7 @@ const organizationGroups: NavGroup[] = [
         label: "Overview",
         icon: LayoutDashboard,
         children: [
-            { id: "organization-profile", href: "/org/profile", label: "Organization profile", icon: Building2 },
+            { id: "organization-profile", href: "/org/profile", label: "Institute profile", icon: Building2 },
             { id: "app-directory", href: "/org/workspaces", label: "Apps & Website", icon: FolderKanban },
             { id: "build-studio", href: "/org/build-studio", label: "Build Studio", icon: Braces },
             { id: "command-center", href: "/content-studio", label: "Command Center", icon: Sparkles },
@@ -174,7 +174,7 @@ export default function AppNavbar() {
     const roleLabel = role === "SYSTEM_ADMIN"
         ? "System admin"
         : role === "ORG_ADMIN"
-            ? "Organization admin"
+            ? "Institute admin"
             : session?.user?.designation
                 ? session.user.designation.replaceAll("_", " ").toLowerCase()
                 : "Member";
@@ -194,6 +194,9 @@ export default function AppNavbar() {
 
     useEffect(() => {
         setMobileOpen(false);
+        // Bring the current page's link into view when the list is long.
+        document.querySelector<HTMLElement>(".nx-sidebar .nx-nav-children > a.is-active")
+            ?.scrollIntoView({ block: "nearest" });
     }, [pathname]);
 
     useEffect(() => {
@@ -256,7 +259,7 @@ export default function AppNavbar() {
                                         const Icon = item.icon;
                                         const active = activeItem?.id === item.id;
                                         return (
-                                            <Link key={item.id} href={item.href} className={active ? "is-active" : ""}>
+                                            <Link key={item.id} href={item.href} className={active ? "is-active" : ""} aria-current={active ? "page" : undefined}>
                                                 <Icon aria-hidden="true" />
                                                 <span>{item.label}</span>
                                             </Link>

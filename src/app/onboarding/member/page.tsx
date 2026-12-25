@@ -216,7 +216,7 @@ export default function MemberOnboardingWizard() {
               Nexora by Sigma Fusion
             </span>
           </div>
-          <p className="text-slate-500 text-sm font-medium">{`Let's personalize your workspace profile`}</p>
+          <p className="text-slate-500 text-sm font-medium">{`Let's set up your profile`}</p>
         </div>
 
         <div className="flex gap-2 mb-8">
@@ -238,7 +238,7 @@ export default function MemberOnboardingWizard() {
                   <User className="w-5 h-5 text-violet-600" />
                 </div>
                 <div>
-                  <p className="text-xs text-slate-400 font-semibold uppercase tracking-widest">
+                  <p className="text-xs text-slate-400 font-semibold ">
                     Step 1 of 3
                   </p>
                   <h2 className="text-xl font-extrabold text-slate-900 leading-tight">
@@ -248,8 +248,7 @@ export default function MemberOnboardingWizard() {
               </div>
 
               <p className="text-sm text-slate-500 mb-6">
-                Your photo will appear in the workspace so your team can
-                recognize you.
+                So your team can recognise you.
               </p>
 
               <div
@@ -321,10 +320,10 @@ export default function MemberOnboardingWizard() {
             <div className="p-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
               <div className="flex items-center gap-3 mb-6">
                 <div className="w-10 h-10 rounded-2xl bg-marigold-50 flex items-center justify-center">
-                  <BookOpen className="w-5 h-5 text-marigold-600" />
+                  <BookOpen className="w-5 h-5 text-marigold-700" />
                 </div>
                 <div>
-                  <p className="text-xs text-slate-400 font-semibold uppercase tracking-widest">
+                  <p className="text-xs text-slate-400 font-semibold ">
                     Step 2 of 3
                   </p>
                   <h2 className="text-xl font-extrabold text-slate-900 leading-tight">
@@ -360,13 +359,13 @@ export default function MemberOnboardingWizard() {
                 <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 space-y-4">
                   <div className="flex items-center gap-2 text-slate-600 mb-1">
                     <MapPin className="w-4 h-4" />
-                    <span className="text-xs font-bold uppercase tracking-wider">
+                    <span className="text-xs font-semibold ">
                       My Base Location
                     </span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">
+                      <label className="block text-[11px] font-semibold text-slate-400 mb-1.5 ml-1">
                         Pincode
                       </label>
                       <div className="relative">
@@ -386,7 +385,7 @@ export default function MemberOnboardingWizard() {
                         )}
                       </div>
                       {pincodeError && (
-                        <p className="text-[10px] text-red-500 mt-1 ml-1 font-bold">
+                        <p className="text-[11px] text-red-500 mt-1 ml-1 font-bold">
                           {pincodeError}
                         </p>
                       )}
@@ -394,7 +393,7 @@ export default function MemberOnboardingWizard() {
 
                     {locations && (
                       <div className="animate-in fade-in duration-300">
-                        <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">
+                        <label className="block text-[11px] font-semibold text-slate-400 mb-1.5 ml-1">
                           Village/Area
                         </label>
                         <select
@@ -412,7 +411,7 @@ export default function MemberOnboardingWizard() {
                     )}
                   </div>
                   {district && (
-                    <p className="text-[11px] text-slate-500 font-semibold ml-1 flex items-center gap-1.5">
+                    <p className="text-xs text-slate-500 font-semibold ml-1 flex items-center gap-1.5">
                       <span className="w-1 h-1 bg-violet-400 rounded-full" />{" "}
                       {district}, {state}
                     </p>
@@ -476,7 +475,7 @@ export default function MemberOnboardingWizard() {
               </div>
 
               <h2 className="text-2xl font-extrabold text-slate-900 mb-3 tracking-tight">
-                Your profile is set!
+                Your profile is ready
               </h2>
               <p className="text-slate-500 text-sm mb-8 max-w-md mx-auto leading-relaxed italic">
                 {`"Nexora by Sigma Fusion is the complete operating system for
@@ -494,9 +493,9 @@ export default function MemberOnboardingWizard() {
           )}
         </div>
 
-        <p className="text-center text-[11px] text-slate-400 mt-6 font-bold tracking-widest uppercase">
-          POWERED BY{" "}
-          <span className="text-slate-700">NEXORA BY SIGMA FUSION</span>
+        <p className="text-center text-xs text-slate-400 mt-6 font-semibold ">
+          Powered by{" "}
+          <span className="text-slate-700">Nexora by Sigma Fusion</span>
         </p>
       </div>
     </div>

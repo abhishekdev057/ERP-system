@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import {
+    X,
     ArrowUpRight,
     BarChart3,
     CheckCircle2,
@@ -36,6 +37,7 @@ import {
     usePageVisibility,
     YouTubeDashboard,
 } from "@/components/media/youtube/shared";
+import { humanize } from "@/lib/utils";
 
 const DASHBOARD_REFRESH_MS = 60000;
 
@@ -220,8 +222,8 @@ export function YouTubeWorkspace() {
         return (
             <EmptyState
                 icon={CirclePlay}
-                title="YouTube Workspace Access Required"
-                description="Ask your workspace admin to grant media-studio access."
+                title="You don't have YouTube yet"
+                description="Ask your institute admin to switch it on for you."
                 size="lg"
             />
         );
@@ -229,7 +231,7 @@ export function YouTubeWorkspace() {
 
     if (loading && !dashboard) {
         return (
-            <div className="flex h-[75vh] min-h-[560px] animate-pulse flex-col overflow-hidden rounded-[32px] border border-slate-200 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
+            <div className="flex h-[75vh] min-h-[560px] animate-pulse flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
                 <div className="h-16 border-b border-slate-100 bg-slate-50" />
                 <div className="flex flex-1">
                     <div className="w-72 border-r border-slate-100 bg-slate-50" />
@@ -243,7 +245,7 @@ export function YouTubeWorkspace() {
     if (!loading && !action && dashboard !== null && !dashboard.connected) {
         return (
             <div className="flex min-h-[520px] items-center justify-center py-10">
-                <div className="w-full max-w-[460px] rounded-[34px] border border-red-100 bg-white p-8 shadow-[0_40px_100px_-40px_rgba(15,23,42,0.18)]">
+                <div className="w-full max-w-[460px] rounded-2xl border border-red-100 bg-white p-8 shadow-[0_40px_100px_-40px_rgba(15,23,42,0.18)]">
                     <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-red-100 bg-red-50">
                         <CirclePlay className="h-6 w-6 text-red-600" />
                     </div>
@@ -251,14 +253,14 @@ export function YouTubeWorkspace() {
                         Connect YouTube Channel
                     </h2>
                     <p className="mt-2 text-sm leading-6 text-slate-500">
-                        Link your YouTube channel to manage live streams, run polls, and respond to comments.
+                        Link your channel to see streams, run polls and answer comments from here.
                     </p>
                     <ul className="mt-5 space-y-2">
                         {[
-                            "Live broadcast tracking and management",
-                            "Hindi poll sequences from Extractor documents",
+                            "See live and upcoming streams",
+                            "Send questions from a paper as live polls",
                             "AI-powered comment replies with org context",
-                            "Upload performance and quota analytics",
+                            "Upload videos and see how they do",
                         ].map((benefit) => (
                             <li key={benefit} className="flex items-center gap-2.5 text-sm text-slate-700">
                                 <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
@@ -291,11 +293,11 @@ export function YouTubeWorkspace() {
 
     /* ─── Main 3-panel layout (connected) ─── */
     return (
-        <div className="flex h-[75vh] min-h-[560px] flex-col overflow-hidden rounded-[32px] border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
+        <div className="flex flex-col overflow-hidden xl:h-[calc(100dvh-240px)] xl:min-h-[600px] rounded-2xl border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
 
             {/* ── Header Bar ── */}
-            <div className="flex shrink-0 items-center gap-4 border-b border-slate-100 bg-white px-5 py-3">
-                <div className="flex items-center gap-3 min-w-0 flex-1">
+            <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-3 border-b border-slate-100 bg-white px-5 py-3">
+                <div className="flex min-w-0 flex-1 basis-52 items-center gap-3">
                     <SafeImage
                         src={dashboard?.channel?.thumbnailUrl}
                         alt={dashboard?.channel?.title || "YouTube channel"}
@@ -312,16 +314,16 @@ export function YouTubeWorkspace() {
                         </p>
                         <div className="flex items-center gap-2 mt-0.5">
                             {dashboard?.channel?.subscriberCount && (
-                                <span className="text-[11px] text-slate-500">{dashboard.channel.subscriberCount} subscribers</span>
+                                <span className="text-xs text-slate-500">{dashboard.channel.subscriberCount} subscribers</span>
                             )}
                             {dashboard?.channel?.videoCount && (
-                                <span className="text-[11px] text-slate-400">· {dashboard.channel.videoCount} videos</span>
+                                <span className="text-xs text-slate-400">· {dashboard.channel.videoCount} videos</span>
                             )}
                         </div>
                     </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                     {/* Live viewers pill */}
                     {analytics.liveViewersNow > 0 && (
                         <div className="flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-3 py-1.5">
@@ -357,7 +359,7 @@ export function YouTubeWorkspace() {
                                     disabled={action !== null}
                                     className="rounded-full border border-marigold-200 bg-marigold-50 px-3 py-1.5 text-xs font-semibold text-marigold-700 transition hover:bg-marigold-100"
                                 >
-                                    Enable Polls
+                                    Allow polls
                                 </button>
                             )}
                             <button
@@ -366,7 +368,7 @@ export function YouTubeWorkspace() {
                                 disabled={action !== null}
                                 className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
                             >
-                                {action === "connect" ? "Connecting…" : "Switch Channel"}
+                                {action === "connect" ? "Connecting…" : "Switch channel"}
                             </button>
                             <button
                                 type="button"
@@ -375,7 +377,7 @@ export function YouTubeWorkspace() {
                                 className="flex h-8 w-8 items-center justify-center rounded-full border border-rose-200 bg-rose-50 text-rose-500 transition hover:bg-rose-100"
                                 title="Disconnect"
                             >
-                                {action === "disconnect" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <span className="text-xs">✕</span>}
+                                {action === "disconnect" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <X className="h-3.5 w-3.5" aria-hidden="true" />}
                             </button>
                         </div>
                     )}
@@ -383,15 +385,15 @@ export function YouTubeWorkspace() {
             </div>
 
             {/* ── 3-Column Body ── */}
-            <div className="flex flex-1 overflow-hidden">
+            <div className="flex flex-1 flex-col xl:flex-row xl:overflow-hidden">
 
                 {/* ── LEFT: Broadcasts / Uploads ── */}
-                <div className="flex w-[280px] shrink-0 flex-col border-r border-slate-100 bg-[#f9fafb]">
+                <div className="order-2 flex w-full shrink-0 flex-col border-t xl:order-none xl:w-[290px] xl:border-r xl:border-t-0 border-slate-100 bg-slate-50">
                     {/* Tab bar */}
                     <div className="flex shrink-0 border-b border-slate-200/60 bg-white">
                         {(["broadcasts", "uploads"] as const).map((tab) => (
                             <button key={tab} type="button" onClick={() => setLeftTab(tab)}
-                                className={`flex-1 py-2.5 text-[11px] font-semibold capitalize transition ${leftTab === tab
+                                className={`flex-1 py-2.5 text-xs font-semibold capitalize transition ${leftTab === tab
                                     ? "border-b-2 border-red-500 text-red-700"
                                     : "text-slate-500 hover:text-slate-700"
                                     }`}>
@@ -420,24 +422,24 @@ export function YouTubeWorkspace() {
                                         <div className="min-w-0 flex-1">
                                             <div className="flex items-start justify-between gap-1">
                                                 <p className="line-clamp-2 text-[12px] font-semibold text-slate-900">{broadcast.title}</p>
-                                                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[9px] font-bold uppercase ${statusTone(broadcast.status)}`}>
-                                                    {broadcast.status}
+                                                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize ${statusTone(broadcast.status)}`}>
+                                                    {humanize(broadcast.status)}
                                                 </span>
                                             </div>
                                             <div className="mt-1 flex flex-wrap gap-1">
                                                 {broadcast.concurrentViewers && (
-                                                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                                                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
                                                         {broadcast.concurrentViewers} viewers
                                                     </span>
                                                 )}
                                                 {broadcast.activePoll?.id && (
-                                                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                                                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
                                                         Poll live
                                                     </span>
                                                 )}
                                             </div>
                                             <a href={broadcast.watchUrl} target="_blank" rel="noreferrer"
-                                                className="mt-1.5 inline-flex items-center gap-1 text-[10px] font-semibold text-red-600 hover:text-red-700">
+                                                className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-red-600 hover:text-red-700">
                                                 Open <ArrowUpRight className="h-3 w-3" />
                                             </a>
                                         </div>
@@ -472,18 +474,18 @@ export function YouTubeWorkspace() {
                                             <p className="line-clamp-2 text-[12px] font-semibold text-slate-900">{video.title}</p>
                                             <div className="mt-1 flex flex-wrap gap-1">
                                                 {video.viewCount && (
-                                                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] text-slate-600">
+                                                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">
                                                         {video.viewCount} views
                                                     </span>
                                                 )}
                                                 {video.likeCount && (
-                                                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] text-slate-600">
+                                                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">
                                                         {video.likeCount} likes
                                                     </span>
                                                 )}
                                             </div>
                                             <a href={video.watchUrl} target="_blank" rel="noreferrer"
-                                                className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-red-600 hover:text-red-700">
+                                                className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-red-600 hover:text-red-700">
                                                 Watch <ArrowUpRight className="h-3 w-3" />
                                             </a>
                                         </div>
@@ -502,19 +504,19 @@ export function YouTubeWorkspace() {
                 {/* ── CENTER: Live spotlight + Mission surfaces ── */}
                 <div className="flex flex-1 flex-col overflow-hidden bg-white">
                     <div className="shrink-0 border-b border-slate-100 px-5 py-3">
-                        <p className="text-sm font-semibold text-slate-900">Command Center</p>
-                        <p className="text-[11px] text-slate-500">
-                            {analytics.activeBroadcastCount} live · {analytics.activePollCount} polls · {analytics.recentUploadComments} comment opportunities
+                        <p className="text-sm font-semibold text-slate-900">At a glance</p>
+                        <p className="text-xs text-slate-500">
+                            {analytics.activeBroadcastCount} live · {analytics.activePollCount} polls · {analytics.recentUploadComments} comments
                         </p>
                     </div>
 
                     <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
-                        <div className="rounded-[22px] border border-red-100 bg-[linear-gradient(145deg,#fff,#fff7f7)] p-4">
+                        <div className="rounded-2xl border border-red-100 bg-white p-4">
                             <div className="flex items-start justify-between gap-3">
                                 <div>
-                                    <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-red-500">Publish video</p>
+                                    <p className="text-[11px] font-semibold text-red-500">Publish video</p>
                                     <h3 className="mt-1 text-sm font-semibold text-slate-950">Upload from Documents &amp; media</h3>
-                                    <p className="mt-1 text-[11px] text-slate-500">Only saved video assets are shown. Community posts are not exposed by the public YouTube API.</p>
+                                    <p className="mt-1 text-xs text-slate-500">Shows the videos saved in Documents and media.</p>
                                 </div>
                                 <UploadCloud className="h-5 w-5 text-red-500" />
                             </div>
@@ -566,8 +568,8 @@ export function YouTubeWorkspace() {
                                             {uploadingVideo ? "Uploading…" : "Upload video"}
                                         </button>
                                     </div>
-                                    <p className="text-[10px] leading-relaxed text-slate-500">
-                                        Existing connections may need “Switch Channel” once to approve the YouTube upload scope. New API projects can be restricted to private uploads until Google verification.
+                                    <p className="text-[11px] leading-relaxed text-slate-500">
+                                        If the upload is refused, press Switch channel once and approve uploads. YouTube may keep new uploads private until Google finishes checking the app.
                                     </p>
                                 </div>
                             </div>
@@ -575,29 +577,29 @@ export function YouTubeWorkspace() {
 
                         {/* Live Spotlight */}
                         {spotlightBroadcast && (
-                            <div className="rounded-2xl border border-red-100 bg-[linear-gradient(145deg,#fff5f5,#fff)] p-4">
+                            <div className="rounded-2xl border border-red-100 bg-white p-4">
                                 <div className="flex items-start justify-between gap-3">
                                     <div className="min-w-0">
-                                        <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-red-500">Live Spotlight</p>
+                                        <p className="text-xs font-semibold text-red-500">Live now</p>
                                         <h3 className="mt-1 text-base font-semibold text-slate-900 line-clamp-2">{spotlightBroadcast.title}</h3>
                                     </div>
-                                    <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase ${statusTone(spotlightBroadcast.status)}`}>
-                                        {spotlightBroadcast.status}
+                                    <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold capitalize ${statusTone(spotlightBroadcast.status)}`}>
+                                        {humanize(spotlightBroadcast.status)}
                                     </span>
                                 </div>
                                 <div className="mt-3 grid grid-cols-2 gap-2">
                                     <div className="rounded-xl border border-slate-200 bg-white p-3">
-                                        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500">Viewers</p>
+                                        <p className="text-[11px] font-semibold text-slate-500">Viewers</p>
                                         <p className="mt-1.5 text-xl font-semibold text-slate-900">{spotlightBroadcast.concurrentViewers || "0"}</p>
                                     </div>
                                     <div className="rounded-xl border border-slate-200 bg-white p-3">
-                                        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500">Comments</p>
+                                        <p className="text-[11px] font-semibold text-slate-500">Comments</p>
                                         <p className="mt-1.5 text-xl font-semibold text-slate-900">{spotlightBroadcast.commentCount || "0"}</p>
                                     </div>
                                 </div>
                                 {spotlightBroadcast.activePoll?.questionText && (
                                     <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5">
-                                        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-700">Active Poll</p>
+                                        <p className="text-[11px] font-semibold text-emerald-700">Active Poll</p>
                                         <p className="mt-1 text-sm font-semibold text-slate-900">{spotlightBroadcast.activePoll.questionText}</p>
                                     </div>
                                 )}
@@ -610,28 +612,28 @@ export function YouTubeWorkspace() {
 
                         {/* Mission Surfaces */}
                         <div>
-                            <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">Mission Surfaces</p>
+                            <p className="mb-3 text-xs font-semibold text-slate-500">Go to</p>
                             <div className="space-y-3">
                                 <Link href="/content-studio/youtube/polls"
-                                    className="group flex items-center gap-4 rounded-2xl border border-rose-100 bg-[linear-gradient(145deg,#fff7ed,#fff)] p-4 transition hover:-translate-y-0.5 hover:shadow-md">
+                                    className="group flex items-center gap-4 rounded-2xl border border-rose-100 bg-white p-4 transition hover:-translate-y-0.5 hover:shadow-md">
                                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100">
                                         <Vote className="h-5 w-5 text-rose-500" />
                                     </div>
                                     <div className="min-w-0 flex-1">
-                                        <p className="text-sm font-semibold text-slate-900">Poll Command</p>
-                                        <p className="text-xs text-slate-500">Hindi poll queues from Extractor docs</p>
+                                        <p className="text-sm font-semibold text-slate-900">Polls</p>
+                                        <p className="text-xs text-slate-500">Send questions from a saved paper</p>
                                     </div>
                                     <ArrowUpRight className="h-4 w-4 shrink-0 text-rose-400 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                                 </Link>
 
                                 <Link href="/content-studio/youtube/comments"
-                                    className="group flex items-center gap-4 rounded-2xl border border-marigold-100 bg-[linear-gradient(145deg,#fbf3e3,#fff)] p-4 transition hover:-translate-y-0.5 hover:shadow-md">
+                                    className="group flex items-center gap-4 rounded-2xl border border-marigold-100 bg-white p-4 transition hover:-translate-y-0.5 hover:shadow-md">
                                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-marigold-100">
-                                        <MessagesSquare className="h-5 w-5 text-marigold-600" />
+                                        <MessagesSquare className="h-5 w-5 text-marigold-700" />
                                     </div>
                                     <div className="min-w-0 flex-1">
-                                        <p className="text-sm font-semibold text-slate-900">Comment Desk</p>
-                                        <p className="text-xs text-slate-500">AI-powered replies with institute context</p>
+                                        <p className="text-sm font-semibold text-slate-900">Comments</p>
+                                        <p className="text-xs text-slate-500">Read and answer comments</p>
                                     </div>
                                     <ArrowUpRight className="h-4 w-4 shrink-0 text-marigold-400 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                                 </Link>
@@ -640,20 +642,20 @@ export function YouTubeWorkspace() {
 
                         {/* Ops Stack mini stats */}
                         <div>
-                            <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">Realtime Pulse</p>
+                            <p className="mb-3 text-xs font-semibold text-slate-500">Numbers</p>
                             <div className="grid grid-cols-2 gap-2">
                                 {[
                                     { label: "Live viewers", value: formatNumberCompact(analytics.liveViewersNow), icon: RadioTower, color: "text-red-600 bg-red-50" },
-                                    { label: "Upload views", value: formatNumberCompact(analytics.recentUploadViews), icon: TrendingUp, color: "text-marigold-600 bg-marigold-50" },
+                                    { label: "Upload views", value: formatNumberCompact(analytics.recentUploadViews), icon: TrendingUp, color: "text-marigold-700 bg-marigold-50" },
                                     { label: "Upload likes", value: formatNumberCompact(analytics.recentUploadLikes), icon: Sparkles, color: "text-violet-600 bg-violet-50" },
-                                    { label: "Comment load", value: formatNumberCompact(analytics.recentUploadComments), icon: MessagesSquare, color: "text-emerald-600 bg-emerald-50" },
+                                    { label: "Comments", value: formatNumberCompact(analytics.recentUploadComments), icon: MessagesSquare, color: "text-emerald-600 bg-emerald-50" },
                                 ].map((item) => (
                                     <div key={item.label} className="rounded-xl border border-slate-100 bg-slate-50 p-3">
                                         <div className={`flex h-7 w-7 items-center justify-center rounded-lg ${item.color}`}>
                                             <item.icon className="h-3.5 w-3.5" />
                                         </div>
                                         <p className="mt-2 text-xl font-semibold text-slate-900">{item.value}</p>
-                                        <p className="mt-0.5 text-[10px] text-slate-500">{item.label}</p>
+                                        <p className="mt-0.5 text-[11px] text-slate-500">{item.label}</p>
                                     </div>
                                 ))}
                             </div>
@@ -678,21 +680,21 @@ export function YouTubeWorkspace() {
                 </div>
 
                 {/* ── RIGHT: Quota Watch ── */}
-                <div className="flex w-[280px] shrink-0 flex-col border-l border-slate-100 bg-[#f9fafb]">
+                <div className="order-3 flex w-full shrink-0 flex-col border-t border-slate-100 bg-slate-50 xl:order-none xl:w-[280px] xl:border-l xl:border-t-0">
                     <div className="shrink-0 border-b border-slate-200/60 bg-white px-4 py-2.5">
-                        <p className="text-sm font-semibold text-slate-900">Quota Watch</p>
-                        <p className="text-[11px] text-slate-500">Daily API budget tracker</p>
+                        <p className="text-sm font-semibold text-slate-900">YouTube daily limit</p>
+                        <p className="text-xs text-slate-500">YouTube allows a set number of actions each day</p>
                     </div>
 
                     <div className="flex-1 overflow-y-auto p-4 space-y-4">
                         {/* Gauge card */}
-                        <div className="rounded-2xl border border-amber-100 bg-[linear-gradient(145deg,#fffdf7,#fff)] p-4">
+                        <div className="rounded-2xl border border-amber-100 bg-white p-4">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
                                     <Gauge className="h-4 w-4 text-amber-600" />
-                                    Daily Budget
+                                    Used today
                                 </div>
-                                <p className="text-[11px] font-semibold text-slate-500">{formatPercent(quota.usagePercent)} used</p>
+                                <p className="text-xs font-semibold text-slate-500">{formatPercent(quota.usagePercent)} used</p>
                             </div>
                             <div className="mt-3">
                                 <div className="flex items-baseline justify-between">
@@ -702,28 +704,28 @@ export function YouTubeWorkspace() {
                                 <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-100">
                                     <div
                                         className={`h-full rounded-full transition-all ${quota.usagePercent >= 80
-                                            ? "bg-[linear-gradient(90deg,#ef4444,#f97316)]"
+                                            ? "bg-seal-500"
                                             : quota.usagePercent >= 50
-                                                ? "bg-[linear-gradient(90deg,#f59e0b,#f97316)]"
-                                                : "bg-[linear-gradient(90deg,#22c55e,#84cc16)]"
+                                                ? "bg-marigold-500"
+                                                : "bg-emerald-500"
                                             }`}
                                         style={{ width: `${Math.min(quota.usagePercent, 100)}%` }}
                                     />
                                 </div>
-                                <p className="mt-2 text-[11px] text-slate-500">
+                                <p className="mt-2 text-xs text-slate-500">
                                     {formatNumberCompact(quota.remainingUnits)} units remaining
                                 </p>
                                 {quota.nextResetAt && (
-                                    <p className="mt-1 text-[11px] text-slate-400">
+                                    <p className="mt-1 text-xs text-slate-400">
                                         Resets {formatDateTime(quota.nextResetAt)}
                                     </p>
                                 )}
                             </div>
                             <div className="mt-3 flex flex-wrap gap-1.5">
-                                <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-600">
+                                <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600">
                                     {formatNumberCompact(quota.totalCalls)} calls
                                 </span>
-                                <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-600">
+                                <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600">
                                     {quotaBlocked ? "Refresh paused" : `Auto ${Math.round(DASHBOARD_REFRESH_MS / 1000)}s`}
                                 </span>
                             </div>
@@ -732,18 +734,18 @@ export function YouTubeWorkspace() {
                         {/* Top consumers */}
                         {quota.topConsumers.length > 0 && (
                             <div>
-                                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">Top Consumers</p>
+                                <p className="mb-2 text-xs font-semibold text-slate-500">Used most by</p>
                                 <div className="space-y-2">
                                     {quota.topConsumers.slice(0, 5).map((consumer) => (
                                         <div key={consumer.key} className="rounded-xl border border-slate-200 bg-white p-3">
                                             <div className="flex items-start justify-between gap-2">
                                                 <div className="min-w-0">
                                                     <p className="truncate text-[12px] font-semibold text-slate-900">{consumer.label}</p>
-                                                    <p className="text-[10px] text-slate-500">{consumer.method}</p>
+                                                    <p className="text-[11px] text-slate-500">{consumer.method}</p>
                                                 </div>
                                                 <div className="shrink-0 text-right">
                                                     <p className="text-[12px] font-semibold text-slate-900">{formatNumberCompact(consumer.units)}</p>
-                                                    <p className="text-[10px] text-slate-500">{formatPercent(consumer.sharePercent)}</p>
+                                                    <p className="text-[11px] text-slate-500">{formatPercent(consumer.sharePercent)}</p>
                                                 </div>
                                             </div>
                                         </div>
@@ -757,16 +759,16 @@ export function YouTubeWorkspace() {
                             <div>
                                 <div className="mb-2 flex items-center gap-1.5">
                                     <Zap className="h-3.5 w-3.5 text-amber-500" />
-                                    <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">High-Cost Actions</p>
+                                    <p className="text-xs font-semibold text-slate-500">Actions that use the most</p>
                                 </div>
                                 <div className="space-y-1.5">
                                     {quota.expensiveActions.slice(0, 3).map((act) => (
                                         <div key={act.key} className="flex items-center justify-between rounded-xl bg-white px-3 py-2 border border-slate-100">
                                             <div>
                                                 <p className="text-[12px] font-semibold text-slate-900">{act.label}</p>
-                                                <p className="text-[10px] text-slate-500">{act.note}</p>
+                                                <p className="text-[11px] text-slate-500">{act.note}</p>
                                             </div>
-                                            <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 border border-amber-200">
+                                            <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 border border-amber-200">
                                                 {act.unitsPerCall} units
                                             </span>
                                         </div>
@@ -779,7 +781,7 @@ export function YouTubeWorkspace() {
                         {quota.topConsumers.length === 0 && (
                             <div className="py-6 text-center">
                                 <BarChart3 className="mx-auto h-8 w-8 text-slate-300" />
-                                <p className="mt-2 text-xs text-slate-500">No tracked usage yet.</p>
+                                <p className="mt-2 text-xs text-slate-500">Nothing used yet today.</p>
                             </div>
                         )}
                     </div>

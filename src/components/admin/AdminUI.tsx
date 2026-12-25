@@ -51,15 +51,11 @@ const METER_TONES: Record<AdminTone, string> = {
 };
 
 export function AdminHeader({
-    icon: Icon,
-    eyebrow = "System administration",
     title,
     description,
     meta,
     actions,
 }: {
-    icon: LucideIcon;
-    eyebrow?: string;
     title: string;
     description?: ReactNode;
     meta?: ReactNode;
@@ -68,10 +64,7 @@ export function AdminHeader({
     return (
         <header className="page-header">
             <div className="min-w-0">
-                <span className="eyebrow inline-flex items-center gap-2">
-                    <Icon className="h-3.5 w-3.5" aria-hidden="true" /> {eyebrow}
-                </span>
-                <h1 className="heading-xl mt-2">{title}</h1>
+                <h1 className="heading-xl">{title}</h1>
                 {description ? <p className="max-w-3xl">{description}</p> : null}
                 {meta ? <div className="mt-4 flex flex-wrap items-center gap-2">{meta}</div> : null}
             </div>

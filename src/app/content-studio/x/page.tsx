@@ -9,18 +9,14 @@ import { SocialWorkspace } from "@/components/media/SocialWorkspace";
 
 export default function XWorkspacePage() {
     return (
-        <Suspense fallback={<WorkspaceRouteFallback label="Loading X Workspace..." />}>
+        <Suspense fallback={<WorkspaceRouteFallback label="Loading…" />}>
             <WorkspaceRouteShell
-                theme="x"
-                eyebrow="Institute Suite · Social Publishing"
-                title="X Workspace"
-                description="Post to X — quick updates, media uploads, timeline sync."
-                highlights={["X API v2", "Timeline sync", "Media Hub linked"]}
+                title="X"
+                description="Post short updates and media, and follow your timeline."
                 actions={[
-                    { href: "/content-studio", label: "Tool Hub", tone: "secondary" },
-                    { href: "/content-studio/media", label: "Media Studio", tone: "ghost" },
-                    { href: "/content-studio/instagram", label: "Instagram Workspace", tone: "ghost" },
-                    { href: "/content-studio/facebook", label: "Facebook Workspace", tone: "ghost" },
+                    { href: "/content-studio/media", label: "Media Studio" },
+                    { href: "/content-studio/instagram", label: "Instagram" },
+                    { href: "/content-studio/facebook", label: "Facebook" },
                 ]}
             >
                 <SocialWorkspace platform="x" />

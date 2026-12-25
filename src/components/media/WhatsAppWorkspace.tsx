@@ -8,15 +8,11 @@ import {
     CheckCheck,
     CheckCircle2,
     Loader2,
-    Megaphone,
     MessageCircle,
     MessagesSquare,
     Paperclip,
     Send,
-    ShieldCheck,
     Smartphone,
-    Sparkles,
-    Zap,
     X,
 } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -24,6 +20,7 @@ import {
     OrganizationAssetPicker,
     type OrganizationAsset,
 } from "@/components/media/OrganizationAssetPicker";
+import { humanize } from "@/lib/utils";
 
 type WhatsAppPublicConfig = {
     ready: boolean;
@@ -254,17 +251,6 @@ function formatNumberCompact(value: number) {
     return value.toString();
 }
 
-function statCard(label: string, value: string, meta: string, tone: string) {
-    return (
-        <div className={`relative overflow-hidden rounded-[28px] border p-5 shadow-[0_30px_60px_rgba(15,23,42,0.08)] ${tone}`}>
-            <div className="absolute right-4 top-4 h-16 w-16 rounded-full bg-white/40 blur-2xl" />
-            <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-500">{label}</p>
-            <p className="mt-4 text-3xl font-semibold text-slate-950">{value}</p>
-            <p className="mt-2 text-sm text-slate-600">{meta}</p>
-        </div>
-    );
-}
-
 export function WhatsAppWorkspace() {
     const { data: session } = useSession();
     const role = (session?.user as any)?.role || "MEMBER";
@@ -383,7 +369,8 @@ export function WhatsAppWorkspace() {
 
     useEffect(() => {
         if (selectedConversation?.waId) {
-            setTextRecipient((current) => current || selectedConversation.waId);
+            // Replies always go to the conversation that is open.
+            setTextRecipient(selectedConversation.waId);
         }
     }, [selectedConversation?.waId]);
 
@@ -482,7 +469,7 @@ export function WhatsAppWorkspace() {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     type: selectedAsset ? "asset" : "text",
-                    to: textRecipient,
+                    to: selectedConversation?.waId || textRecipient,
                     body: textBody,
                     caption: textBody,
                     assetKey: selectedAsset?.assetKey,
@@ -524,16 +511,16 @@ export function WhatsAppWorkspace() {
             });
             const data = await response.json().catch(() => ({}));
             if (!response.ok) {
-                throw new Error(data.error || "Failed to run WhatsApp campaign.");
+                throw new Error(data.error || "The messages could not be sent.");
             }
-            toast.success("WhatsApp campaign sent.");
+            toast.success("Messages sent.");
             setCampaignName("");
             setCampaignRecipients("");
             setCampaignVariables("");
             await loadDashboard();
         } catch (error: any) {
             console.error(error);
-            toast.error(error.message || "Failed to run WhatsApp campaign.");
+            toast.error(error.message || "The messages could not be sent.");
         } finally {
             setAction(null);
         }
@@ -550,8 +537,8 @@ export function WhatsAppWorkspace() {
         return (
             <EmptyState
                 icon={MessagesSquare}
-                title="WhatsApp Workspace Access Required"
-                description="Ask your workspace admin to grant media-studio access."
+                title="You don't have WhatsApp yet"
+                description="Ask your institute admin to switch it on for you."
                 size="lg"
             />
         );
@@ -560,7 +547,7 @@ export function WhatsAppWorkspace() {
     if (!loading && dashboard !== null && !dashboard.connected) {
         return (
             <div className="flex min-h-[520px] items-center justify-center py-10">
-                <div className="w-full max-w-[460px] rounded-[34px] border border-emerald-100 bg-white p-8 shadow-[0_40px_100px_-40px_rgba(15,23,42,0.18)]">
+                <div className="w-full max-w-[460px] rounded-2xl border border-emerald-100 bg-white p-8 shadow-[0_40px_100px_-40px_rgba(15,23,42,0.18)]">
                     <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-100 bg-emerald-50">
                         <Smartphone className="h-6 w-6 text-emerald-600" />
                     </div>
@@ -568,14 +555,14 @@ export function WhatsAppWorkspace() {
                         Connect WhatsApp Business
                     </h2>
                     <p className="mt-2 text-sm leading-6 text-slate-500">
-                        Link your WhatsApp Business number to manage conversations, send templates, and run campaigns.
+                        Link your WhatsApp Business number to chat and send messages from here.
                     </p>
                     <ul className="mt-5 space-y-2">
                         {[
-                            "Live inbox for student conversations",
-                            "Send Meta-approved template campaigns in bulk",
-                            "Monitor template delivery stats",
-                            "Official Meta Cloud API — green-tick verified",
+                            "Answer students and parents from one inbox",
+                            "Send approved messages to many people at once",
+                            "See how many were delivered and read",
+                            "Uses the official WhatsApp Business service from Meta",
                         ].map((benefit) => (
                             <li key={benefit} className="flex items-center gap-2.5 text-sm text-slate-700">
                                 <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
@@ -595,11 +582,11 @@ export function WhatsAppWorkspace() {
                             ) : (
                                 <MessageCircle className="h-4 w-4" />
                             )}
-                            {action === "connect" ? "Opening Meta Signup…" : "Connect WhatsApp Business"}
+                            {action === "connect" ? "Opening Meta…" : "Connect WhatsApp Business"}
                         </button>
                         {!config?.ready ? (
                             <p className="text-xs text-amber-700">
-                                {config?.reason || "Server configuration required first."}
+                                {config?.reason || "WhatsApp is not set up on Nexora yet. Contact Nexora support."}
                             </p>
                         ) : null}
                     </div>
@@ -613,132 +600,65 @@ export function WhatsAppWorkspace() {
 
     return (
         <section className="space-y-6">
-            <div className="grid gap-4 xl:grid-cols-[1.35fr,0.9fr]">
-                <div className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
-                    <div className="flex items-start justify-between gap-4">
-                        <div className="flex items-start gap-4">
-                            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
-                                <Smartphone className="h-7 w-7" />
-                            </div>
-                            <div className="min-w-0 flex-1">
-                                <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-500">Connected Number</p>
-                                <p className="mt-2 text-lg font-semibold text-slate-950 line-clamp-1">
-                                    {dashboard?.connection ? dashboard.connection.accountName || dashboard.connection.verifiedName || "Connected Business" : "Connect your Business Phone"}
-                                </p>
-                                {dashboard?.connection?.displayPhoneNumber && (
-                                    <p className="mt-1 truncate text-sm text-slate-500">{dashboard.connection.displayPhoneNumber}</p>
-                                )}
-                            </div>
-                        </div>
-                        <button
-                            type="button"
-                            onClick={() => void loadDashboard()}
-                            disabled={loading}
-                            className="btn btn-secondary shrink-0 text-xs"
-                        >
-                            {loading ? "Refreshing..." : "Refresh"}
-                        </button>
-                    </div>
-
-                    <div className="mt-4 flex flex-wrap gap-2">
-                        {dashboard?.connection && (
-                            <>
-                                <span className="tool-chip">ID: {dashboard.connection.phoneNumberId}</span>
-                                <span className="tool-chip">WABA: {dashboard.connection.wabaId}</span>
-                            </>
-                        )}
-                    </div>
-
-                    <div className="mt-5 flex flex-wrap gap-2">
-                        {dashboard?.connected ? (
-                            <>
-                                <button
-                                    type="button"
-                                    onClick={handleEmbeddedSignup}
-                                    disabled={action !== null}
-                                    className="btn btn-primary text-xs"
-                                >
-                                    {action === "connect" ? "Connecting..." : "Reconnect"}
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={handleDisconnect}
-                                    disabled={action !== null}
-                                    className="btn btn-ghost text-xs"
-                                >
-                                    {action === "disconnect" ? "Disconnecting..." : "Disconnect"}
-                                </button>
-                            </>
-                        ) : (
-                            <button
-                                type="button"
-                                onClick={handleEmbeddedSignup}
-                                disabled={action !== null || !config?.ready}
-                                className="btn btn-primary text-xs"
-                            >
-                                {action === "connect" ? "Opening Meta..." : "Connect WhatsApp"}
-                            </button>
-                        )}
-                    </div>
-
-                    {!dashboard?.connected && (
-                        <p className="mt-4 text-[10px] text-slate-500 leading-4">
-                            {config?.reason || "Needs Meta App ID and Webhook verify token."}
-                        </p>
-                    )}
-                    {dashboard?.warning && (
-                        <p className="mt-4 text-xs text-amber-700">{dashboard.warning}</p>
-                    )}
+            <div className="surface flex flex-wrap items-center gap-4 p-5">
+                <Smartphone className="h-6 w-6 shrink-0 text-emerald-700" aria-hidden="true" />
+                <div className="min-w-0 flex-1 basis-56">
+                    <h2 className="truncate text-lg font-bold text-ink">
+                        {dashboard?.connection ? dashboard.connection.accountName || dashboard.connection.verifiedName || "Connected number" : "No number connected"}
+                    </h2>
+                    <p className="mt-0.5 text-sm text-ink-soft">
+                        {dashboard?.connection?.displayPhoneNumber || (loading ? "Loading…" : config?.reason || "Connect your WhatsApp Business number to begin.")}
+                    </p>
+                    {dashboard?.warning ? <p className="mt-2 text-sm text-amber-700">{dashboard.warning}</p> : null}
                 </div>
-
-                <div className="rounded-[28px] border border-slate-200 bg-[linear-gradient(160deg,#0f172a,#1e293b)] p-5 text-white shadow-[0_30px_70px_rgba(15,23,42,0.28)]">
-                    <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.28em] text-emerald-200">
-                        <Sparkles className="h-4 w-4" />
-                        Ops Stack
-                    </div>
-                    <div className="mt-5 grid grid-cols-3 gap-3">
-                        {[
-                            { label: "Threads", value: dashboard?.conversations.length || 0, icon: MessagesSquare },
-                            { label: "Campaigns", value: dashboard?.campaigns.length || 0, icon: Megaphone },
-                            { label: "Templates", value: dashboard?.templates.length || 0, icon: CheckCheck },
-                        ].map((item) => (
-                            <div key={item.label} className="rounded-2xl border border-white/10 bg-white/5 p-3">
-                                <item.icon className="h-4 w-4 text-emerald-300" />
-                                <p className="mt-3 text-2xl font-semibold">{formatNumberCompact(item.value)}</p>
-                                <p className="mt-1 text-[11px] uppercase tracking-[0.22em] text-slate-300">{item.label}</p>
-                            </div>
-                        ))}
-                    </div>
+                <div className="flex flex-wrap gap-2">
+                    <button type="button" onClick={() => void loadDashboard()} disabled={loading} className="btn btn-secondary">
+                        {loading ? "Refreshing…" : "Refresh"}
+                    </button>
+                    <button type="button" onClick={handleEmbeddedSignup} disabled={action !== null || (!dashboard?.connected && !config?.ready)} className={dashboard?.connected ? "btn btn-secondary" : "btn btn-primary"}>
+                        {action === "connect" ? "Connecting…" : dashboard?.connected ? "Reconnect" : "Connect WhatsApp"}
+                    </button>
+                    {dashboard?.connected ? (
+                        <button type="button" onClick={handleDisconnect} disabled={action !== null} className="btn btn-ghost">
+                            {action === "disconnect" ? "Disconnecting…" : "Disconnect"}
+                        </button>
+                    ) : null}
                 </div>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-                {statCard("Active Chats", String(dashboard?.conversations.length || 0), "Total threads actively synced.", "border-emerald-100 bg-[linear-gradient(160deg,#ecfdf5,#ffffff)]")}
-                {statCard("Unread Messages", String(dashboard?.conversations.reduce((acc, c) => acc + c.unreadCount, 0) || 0), "Awaiting your reply right now.", "border-amber-100 bg-[linear-gradient(160deg,#fffbeb,#ffffff)]")}
-                {statCard("Templates Approved", String(dashboard?.templates.filter((t) => t.status.toLowerCase() === "approved").length || 0), "Ready for broadcast campaigns.", "border-marigold-100 bg-[linear-gradient(160deg,#fbf3e3,#ffffff)]")}
-                {statCard("Campaigns Sent", String(dashboard?.campaigns.length || 0), "Total templates distributed.", "border-violet-100 bg-[linear-gradient(160deg,#f5f3ff,#ffffff)]")}
+            <div className="operations-metric-grid is-four !mb-0">
+                {[
+                    { label: "Conversations", value: dashboard?.conversations.length || 0 },
+                    { label: "Unread messages", value: dashboard?.conversations.reduce((total, item) => total + item.unreadCount, 0) || 0 },
+                    { label: "Approved messages", value: dashboard?.templates.filter((item) => item.status.toLowerCase() === "approved").length || 0 },
+                    { label: "Sent to many", value: dashboard?.campaigns.length || 0 },
+                ].map((item) => (
+                    <article key={item.label}>
+                        <span>{item.label}</span>
+                        <strong>{formatNumberCompact(item.value)}</strong>
+                    </article>
+                ))}
             </div>
 
             <div className="grid gap-5 xl:grid-cols-[0.9fr,1.1fr]">
-                <article className="rounded-[30px] border border-slate-200 bg-[linear-gradient(180deg,#fff,#f8fafc)] p-6 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
+                <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
                     <div className="flex items-center justify-between gap-3 mb-5">
                         <div>
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-500">Inbox</p>
-                            <h3 className="mt-2 text-2xl font-semibold text-slate-950">Conversations</h3>
+                            <h3 className="text-lg font-bold text-slate-950">Conversations</h3>
                         </div>
-                        <span className="rounded-full px-3 py-1 text-[10px] font-bold uppercase bg-slate-100 text-slate-600">
-                            {dashboard?.conversations.length || 0} Threads
+                        <span className="rounded-full px-3 py-1 text-[11px] font-semibold bg-slate-100 text-slate-600">
+                            {dashboard?.conversations.length || 0}
                         </span>
                     </div>
 
-                    <div className="space-y-3 max-h-[650px] overflow-auto pr-2 scrollbar-thin scrollbar-thumb-slate-200">
+                    <div className="space-y-3 max-h-[470px] overflow-auto pr-2 scrollbar-thin scrollbar-thumb-slate-200">
                         {!dashboard?.connected ? (
-                            <div className="rounded-[28px] border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
+                            <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
                                 <p className="text-lg font-semibold text-slate-900">WhatsApp not connected</p>
                                 <p className="mt-2 text-sm text-slate-500">Connect a business number to get started.</p>
                             </div>
                         ) : dashboard.conversations.length === 0 ? (
-                            <div className="rounded-[28px] border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
+                            <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
                                 <p className="text-lg font-semibold text-slate-900">No conversations yet</p>
                                 <p className="mt-2 text-sm text-slate-500">Incoming messages will appear here.</p>
                             </div>
@@ -748,7 +668,7 @@ export function WhatsAppWorkspace() {
                                     key={conversation.id}
                                     type="button"
                                     onClick={() => setSelectedConversationId(conversation.id)}
-                                    className={`w-full group text-left p-4 rounded-[22px] border transition-all ${
+                                    className={`w-full group text-left p-4 rounded-2xl border transition-all ${
                                         selectedConversationId === conversation.id 
                                             ? "border-emerald-300 bg-emerald-50 shadow-[0_10px_30px_rgba(16,185,129,0.1)]" 
                                             : "border-slate-200 bg-white hover:-translate-y-0.5 hover:shadow-md"
@@ -771,11 +691,11 @@ export function WhatsAppWorkspace() {
                                         </div>
                                         <div className="text-right whitespace-nowrap">
                                             {conversation.unreadCount > 0 && (
-                                                <span className="inline-flex px-2 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">
+                                                <span className="inline-flex px-2 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-bold">
                                                     {conversation.unreadCount} new
                                                 </span>
                                             )}
-                                            <p className="text-[11px] text-slate-400 mt-2">{formatDateTime(conversation.lastMessageAt).split(',')[0]}</p>
+                                            <p className="text-xs text-slate-400 mt-2">{formatDateTime(conversation.lastMessageAt).split(',')[0]}</p>
                                         </div>
                                     </div>
                                 </button>
@@ -784,13 +704,12 @@ export function WhatsAppWorkspace() {
                     </div>
                 </article>
 
-                <article className="rounded-[30px] border border-slate-200 bg-[#efeae2] p-1 flex flex-col shadow-[0_24px_60px_rgba(15,23,42,0.08)] relative overflow-hidden h-[800px]">
-                    <div className="absolute inset-0 opacity-40 mix-blend-multiply pointer-events-none" style={{ backgroundImage: "url('https://static.whatsapp.net/rsrc.php/v3/yl/r/r2-o_4m8qWw.png')", backgroundSize: "400px" }} />
+                <article className="rounded-2xl border border-slate-200 bg-[#efeae2] p-1 flex flex-col shadow-[0_24px_60px_rgba(15,23,42,0.08)] relative overflow-hidden h-[560px]">
                     <div className="relative z-10 bg-white/95 backdrop-blur-md rounded-t-[28px] border-b border-slate-200 p-4 shrink-0 flex items-center justify-between">
                         <div>
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-500">Live Chat</p>
+                            
                             <h3 className="mt-1 text-lg font-semibold text-slate-950">
-                                {selectedConversation ? (selectedConversation.profileName || selectedConversation.waId) : "Select a thread"}
+                                {selectedConversation ? (selectedConversation.profileName || selectedConversation.waId) : "Choose a conversation"}
                             </h3>
                         </div>
                         {selectedConversation && (
@@ -802,20 +721,20 @@ export function WhatsAppWorkspace() {
                          {!selectedConversation ? (
                             <div className="flex h-full items-center justify-center">
                                 <div className="rounded-2xl bg-white/80 backdrop-blur px-6 py-4 text-center shadow-sm">
-                                    <p className="text-sm font-medium text-slate-600">Select a thread to read and reply.</p>
+                                    <p className="text-sm font-medium text-slate-600">Choose a conversation to read and reply.</p>
                                 </div>
                             </div>
                         ) : messagesLoading ? (
                             <div className="flex h-full items-center justify-center">
                                 <div className="rounded-2xl bg-white/80 backdrop-blur px-6 py-4 text-center shadow-sm">
                                     <Activity className="h-5 w-5 text-emerald-600 animate-spin mx-auto mb-2" />
-                                    <p className="text-sm font-medium text-slate-600">Pulling latest messages...</p>
+                                    <p className="text-sm font-medium text-slate-600">Loading messages…</p>
                                 </div>
                             </div>
                         ) : messages.length === 0 ? (
                             <div className="flex h-full items-center justify-center">
                                 <div className="rounded-2xl bg-white/80 backdrop-blur px-6 py-4 text-center shadow-sm">
-                                    <p className="text-sm font-medium text-slate-600">No messages yet. Send a quick reply to start.</p>
+                                    <p className="text-sm font-medium text-slate-600">No messages yet.</p>
                                 </div>
                             </div>
                         ) : (
@@ -828,9 +747,9 @@ export function WhatsAppWorkspace() {
                                                 ? "bg-[#d9fdd3] text-[#111b21] rounded-tr-sm" 
                                                 : "bg-white text-[#111b21] rounded-tl-sm"
                                         }`}>
-                                            <p className="whitespace-pre-wrap breakdown-words">{message.textBody || `[Unsupported ${message.type} message]`}</p>
+                                            <p className="whitespace-pre-wrap break-words">{message.textBody || `This ${message.type} message can't be shown here.`}</p>
                                             <div className={`flex items-center gap-1 mt-1 justify-end ${isOutbound ? "text-[#667781]" : "text-[#667781]"}`}>
-                                                <span className="text-[10px]">{formatDateTime(message.createdAt).split(',')[1]}</span>
+                                                <span className="text-[11px]">{formatDateTime(message.createdAt).split(',')[1]}</span>
                                                 {isOutbound && (
                                                     <CheckCheck className={`h-3.5 w-3.5 ${message.status === 'read' ? 'text-[#53bdeb]' : ''}`} />
                                                 )}
@@ -843,13 +762,13 @@ export function WhatsAppWorkspace() {
                     </div>
 
                     {selectedConversation && (
-                        <div className="relative z-10 shrink-0 rounded-b-[28px] bg-[#f0f2f5] p-3">
+                        <div className="relative z-10 shrink-0 rounded-b-[28px] bg-slate-50 p-3">
                             {assetPickerOpen ? (
-                                <div className="absolute bottom-[calc(100%+8px)] left-3 right-3 z-30 rounded-[24px] bg-white p-3 shadow-[0_28px_80px_-28px_rgba(15,23,42,0.45)]">
+                                <div className="absolute bottom-[calc(100%+8px)] left-3 right-3 z-30 rounded-2xl bg-white p-3 shadow-[0_28px_80px_-28px_rgba(15,23,42,0.45)]">
                                     <div className="mb-2 flex items-center justify-between gap-3 px-1">
                                         <div>
                                             <p className="text-xs font-semibold text-slate-900">Documents &amp; media</p>
-                                            <p className="mt-0.5 text-[10px] text-slate-500">Uploads, generated PDFs, Books, images, and videos</p>
+                                            <p className="mt-0.5 text-[11px] text-slate-500">Anything saved in Nexora</p>
                                         </div>
                                         <button type="button" onClick={() => setAssetPickerOpen(false)} className="rounded-full p-2 text-slate-400 hover:bg-slate-100">
                                             <X className="h-4 w-4" />
@@ -870,7 +789,7 @@ export function WhatsAppWorkspace() {
                                 <div className="mb-2 flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-3 py-2 text-xs text-slate-700">
                                     <Paperclip className="h-3.5 w-3.5 text-emerald-600" />
                                     <span className="min-w-0 flex-1 truncate font-medium">{selectedAsset.name}</span>
-                                    <span className="text-[10px] uppercase text-slate-400">{selectedAsset.extension}</span>
+                                    <span className="text-[11px] text-slate-400">{selectedAsset.extension}</span>
                                     <button type="button" onClick={() => setSelectedAsset(null)} className="rounded-full p-1 text-slate-400 hover:bg-slate-100">
                                         <X className="h-3.5 w-3.5" />
                                     </button>
@@ -908,8 +827,8 @@ export function WhatsAppWorkspace() {
                                     <Send className="h-5 w-5" />
                                 </button>
                             </div>
-                            <p className="mt-2 px-2 text-[10px] text-slate-500">
-                                Sends to the selected contact. Business-initiated sends outside the service window still require an approved template.
+                            <p className="mt-2 px-2 text-[11px] text-slate-500">
+                                WhatsApp allows free replies for 24 hours after their last message. After that, use an approved message.
                             </p>
                         </div>
                     )}
@@ -917,23 +836,23 @@ export function WhatsAppWorkspace() {
             </div>
 
             <div className="grid gap-5 xl:grid-cols-[1.1fr,0.9fr]">
-                <article className="rounded-[30px] border border-slate-200 bg-white p-6 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
+                <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
                     <div className="flex items-center justify-between gap-3 mb-5">
                         <div>
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-500">Live Broadcast Matrix</p>
-                            <h3 className="mt-2 text-2xl font-semibold text-slate-950">Template Campaign Sender</h3>
+                            
+                            <h3 className="text-lg font-bold text-slate-950">Send to many people</h3>
                         </div>
                     </div>
 
                     <div className="grid gap-6 md:grid-cols-2">
                         <div className="space-y-4">
-                            <div className="rounded-[24px] border border-slate-200 bg-[linear-gradient(180deg,#fff,#f8fafc)] p-5">
-                                <p className="text-sm font-semibold text-slate-900 mb-4">Run a new bulk template</p>
+                            <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                                <p className="text-sm font-semibold text-slate-900 mb-4">Message</p>
                                 <div className="space-y-3">
                                     <input
                                         value={campaignName}
                                         onChange={(event) => setCampaignName(event.target.value)}
-                                        placeholder="Campaign name"
+                                        placeholder="Name for your records"
                                         className="input bg-white"
                                         disabled={!dashboard?.connected}
                                     />
@@ -943,7 +862,7 @@ export function WhatsAppWorkspace() {
                                         className="select bg-white"
                                         disabled={!dashboard?.connected}
                                     >
-                                        <option value="">Select approved template</option>
+                                        <option value="">Choose an approved message</option>
                                         {dashboard?.templates.map((template) => (
                                             <option key={template.id} value={template.name}>
                                                 {template.name} ({template.language})
@@ -961,20 +880,20 @@ export function WhatsAppWorkspace() {
                             </div>
                         </div>
                         <div className="space-y-4">
-                            <div className="rounded-[24px] border border-slate-200 bg-[linear-gradient(180deg,#fff,#f8fafc)] p-5 h-full flex flex-col">
-                                <p className="text-sm font-semibold text-slate-900 mb-4">Audience & Variables</p>
+                            <div className="rounded-2xl border border-slate-200 bg-white p-5 h-full flex flex-col">
+                                <p className="text-sm font-semibold text-slate-900 mb-4">People</p>
                                 <div className="space-y-3 flex-1 flex flex-col">
                                     <textarea
                                         value={campaignRecipients}
                                         onChange={(event) => setCampaignRecipients(event.target.value)}
-                                        placeholder="Numbers, one per line or comma separated"
+                                        placeholder="Phone numbers, one on each line"
                                         className="textarea bg-white flex-1 min-h-[100px]"
                                         disabled={!dashboard?.connected}
                                     />
                                     <textarea
                                         value={campaignVariables}
                                         onChange={(event) => setCampaignVariables(event.target.value)}
-                                        placeholder="Variables, e.g. John, Math Course (optional)"
+                                        placeholder="Words to fill in, for example: Class 11, 5 January (optional)"
                                         className="textarea bg-white min-h-[60px]"
                                         disabled={!dashboard?.connected}
                                     />
@@ -989,16 +908,16 @@ export function WhatsAppWorkspace() {
                             disabled={!dashboard?.connected || action !== null || !campaignTemplate || !campaignRecipients}
                             className="btn btn-primary text-sm px-8"
                         >
-                            {action === "campaign" ? "Sending Campaign..." : "Launch Campaign"}
+                            {action === "campaign" ? "Sending…" : "Send"}
                         </button>
                     </div>
                 </article>
 
-                <article className="rounded-[30px] border border-slate-200 bg-white p-6 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
+                <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
                     <div className="flex items-center justify-between gap-3 mb-5">
                         <div>
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-500">Analytics</p>
-                            <h3 className="mt-2 text-2xl font-semibold text-slate-950">Recent Campaigns</h3>
+                            
+                            <h3 className="text-lg font-bold text-slate-950">Sent before</h3>
                         </div>
                         <span className="status-badge">{dashboard?.campaigns.length || 0} run</span>
                     </div>
@@ -1006,7 +925,7 @@ export function WhatsAppWorkspace() {
                     <div className="space-y-3 max-h-[350px] overflow-auto pr-1">
                         {dashboard?.campaigns.length ? (
                             dashboard.campaigns.map((campaign) => (
-                                <div key={campaign.id} className="rounded-[22px] border border-slate-200 bg-[linear-gradient(180deg,#fff,#f8fafc)] p-4">
+                                <div key={campaign.id} className="rounded-2xl border border-slate-200 bg-white p-4">
                                     <div className="flex items-start justify-between gap-3">
                                         <div>
                                             <p className="text-sm font-semibold text-slate-950">{campaign.name}</p>
@@ -1014,8 +933,8 @@ export function WhatsAppWorkspace() {
                                                 {campaign.templateName} · {campaign.templateLanguage}
                                             </p>
                                         </div>
-                                        <span className={`px-2 py-1 rounded-md text-[10px] font-bold uppercase ${campaignTone(campaign.status)}`}>
-                                            {campaign.status}
+                                        <span className={`px-2 py-1 rounded-md text-[11px] font-semibold capitalize ${campaignTone(campaign.status)}`}>
+                                            {humanize(campaign.status)}
                                         </span>
                                     </div>
                                     <div className="flex flex-wrap gap-2 mt-4 text-xs text-slate-600">
@@ -1024,15 +943,15 @@ export function WhatsAppWorkspace() {
                                         <span className="tool-chip bg-white">Failed: {campaign.failedCount}</span>
                                     </div>
                                     {campaign.lastError && (
-                                        <p className="text-[11px] text-amber-700 mt-2">{campaign.lastError}</p>
+                                        <p className="text-xs text-amber-700 mt-2">{campaign.lastError}</p>
                                     )}
                                 </div>
                             ))
                         ) : (
-                            <div className="rounded-[28px] border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
-                                <p className="text-lg font-semibold text-slate-900">No campaigns launched</p>
+                            <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
+                                <p className="text-lg font-semibold text-slate-900">Nothing sent yet</p>
                                 <p className="mt-2 text-sm text-slate-500">
-                                    Template broadcasts and analytics appear here.
+                                    Messages to many people are listed here.
                                 </p>
                             </div>
                         )}
@@ -1040,63 +959,35 @@ export function WhatsAppWorkspace() {
                 </article>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-3">
-                {[
-                    {
-                        icon: MessagesSquare,
-                        title: "Live Chat Threads",
-                        description: "Student queries and automated flows — easy human handoff.",
-                    },
-                    {
-                        icon: Megaphone,
-                        title: "Bulk Templates",
-                        description: "Send approved personalized templates in bulk.",
-                    },
-                    {
-                        icon: ShieldCheck,
-                        title: "Official API Access",
-                        description: "Enterprise Cloud APIs for high delivery rates and green-tick status.",
-                    },
-                ].map((item) => (
-                    <div key={item.title} className="rounded-[26px] border border-slate-200 bg-white p-5 shadow-[0_24px_60px_rgba(15,23,42,0.06)]">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-700">
-                            <item.icon className="h-5 w-5" />
-                        </div>
-                        <h4 className="mt-4 text-lg font-semibold text-slate-950">{item.title}</h4>
-                        <p className="mt-2 text-sm leading-6 text-slate-600">{item.description}</p>
-                    </div>
-                ))}
-            </div>
-
-            <div className="rounded-[30px] border border-slate-200 bg-white p-6 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
                 <div className="flex items-center justify-between gap-3 mb-5">
                     <div>
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-500">Verification & Setup</p>
-                        <h3 className="mt-2 text-lg font-semibold text-slate-950">Approved Business Templates</h3>
+                        
+                        <h3 className="text-lg font-bold text-slate-950">Approved messages</h3>
                     </div>
-                    <span className="status-badge">{dashboard?.templates.length || 0} template(s)</span>
+                    <span className="status-badge">{dashboard?.templates.length || 0} in all</span>
                 </div>
                 <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3 max-h-[400px] overflow-auto pr-1">
                     {!dashboard?.connected ? (
-                        <div className="col-span-full rounded-[24px] border border-dashed border-slate-200 bg-slate-50 p-6 text-center">
-                            <p className="text-sm font-semibold text-slate-900">Templates unavailable</p>
+                        <div className="col-span-full rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center">
+                            <p className="text-sm font-semibold text-slate-900">Connect WhatsApp to see them</p>
                         </div>
                     ) : dashboard.templates.length === 0 ? (
-                        <div className="col-span-full rounded-[24px] border border-dashed border-slate-200 bg-slate-50 p-6 text-center">
-                            <p className="text-sm font-semibold text-slate-900">No templates loaded</p>
+                        <div className="col-span-full rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center">
+                            <p className="text-sm font-semibold text-slate-900">No messages yet. Create them in Meta Business Manager.</p>
                         </div>
                     ) : (
                         dashboard.templates.map((template) => (
-                            <div key={template.id} className="rounded-[22px] border border-slate-200 bg-[linear-gradient(180deg,#fff,#f8fafc)] p-4 flex flex-col">
+                            <div key={template.id} className="rounded-2xl border border-slate-200 bg-white p-4 flex flex-col">
                                 <div className="flex items-start justify-between gap-2">
                                     <p className="text-sm font-semibold text-slate-900 truncate">{template.name}</p>
-                                    <span className={`px-2 py-1 rounded-md text-[10px] font-bold uppercase ${campaignTone(template.status.toLowerCase())}`}>
-                                        {template.status}
+                                    <span className={`px-2 py-1 rounded-md text-[11px] font-semibold capitalize ${campaignTone(template.status.toLowerCase())}`}>
+                                        {humanize(template.status)}
                                     </span>
                                 </div>
                                 <div className="flex flex-wrap gap-2 mt-2">
                                     <span className="tool-chip bg-white">{template.language}</span>
-                                    <span className="tool-chip bg-white">{template.category}</span>
+                                    <span className="tool-chip bg-white">{humanize(template.category)}</span>
                                     {template.qualityScore && <span className="tool-chip bg-white">Quality: {template.qualityScore}</span>}
                                 </div>
                                 {template.bodyPreview && (
@@ -1105,13 +996,6 @@ export function WhatsAppWorkspace() {
                             </div>
                         ))
                     )}
-                </div>
-                <div className="mt-6 border-t border-slate-100 pt-5">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-slate-500 mb-3">API Routing Overrides</p>
-                    <div className="flex flex-wrap gap-4 text-xs text-slate-600">
-                        <p>Webhook: <span className="font-mono bg-slate-100 px-1 py-0.5 rounded">{config?.webhookUrl || "Unknown"}</span></p>
-                        <p>Verify Token: <span className="font-semibold text-slate-900">{config?.webhookVerifyTokenConfigured ? "Setup Complete" : "Missing Token"}</span></p>
-                    </div>
                 </div>
             </div>
         </section>

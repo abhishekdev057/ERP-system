@@ -5,7 +5,6 @@ import toast from "react-hot-toast";
 import {
   ArrowLeft,
   ArrowUpRight,
-  Filter,
   GraduationCap,
   IndianRupee,
   LoaderCircle,
@@ -33,7 +32,6 @@ import {
   type StudentFeeAuditType,
 } from "@/lib/student-fees";
 import { ModuleHeader } from "@/components/ui/ModuleHeader";
-import { WorkflowBridge } from "@/components/ui/WorkflowBridge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { SafeImage } from "@/components/ui/SafeImage";
@@ -42,6 +40,7 @@ import {
   OrganizationAssetPicker,
   type OrganizationAsset,
 } from "@/components/media/OrganizationAssetPicker";
+import { humanize } from "@/lib/utils";
 
 type Student = {
   id: string;
@@ -187,6 +186,13 @@ type AcademicOption = {
 };
 
 const STATUS_OPTIONS = ["ALL", "LEAD", "ACTIVE", "ALUMNI", "DROPOUT"] as const;
+const STATUS_LABELS: Record<(typeof STATUS_OPTIONS)[number], string> = {
+  ALL: "All",
+  LEAD: "Leads",
+  ACTIVE: "Active",
+  ALUMNI: "Alumni",
+  DROPOUT: "Left",
+};
 const CONFIDENCE_OPTIONS = ["COLD", "WARM", "HOT"] as const;
 
 function createEmptyLeadForm(): LeadForm {
@@ -272,6 +278,12 @@ function statusTone(
   return "bg-slate-100 text-slate-700 border-slate-200";
 }
 
+function formatDateOnly(value: string) {
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return value;
+  return parsed.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
 function formatDateTime(value: string) {
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return value;
@@ -294,7 +306,7 @@ function formatCurrency(amount: number | null | undefined) {
 
 function SkeletonCard() {
   return (
-    <div className="rounded-[24px] border border-slate-200 bg-white p-4 shadow-sm">
+    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="h-4 w-28 animate-pulse rounded-full bg-slate-200" />
       <div className="mt-3 h-6 w-3/4 animate-pulse rounded-full bg-slate-200" />
       <div className="mt-2 h-4 w-1/2 animate-pulse rounded-full bg-slate-100" />
@@ -305,7 +317,7 @@ function SkeletonCard() {
 function SectionTitle({ eyebrow, title }: { eyebrow: string; title: string }) {
   return (
     <div>
-      <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-slate-400">
+      <p className="text-[11px] font-semibold text-slate-400">
         {eyebrow}
       </p>
       <h4 className="mt-1 text-base font-semibold text-slate-950">{title}</h4>
@@ -494,7 +506,7 @@ export function StudentsWorkspace() {
       const student = data?.student;
 
       if (data?.duplicate && student?.id) {
-        toast.success("Lead already exists. Opened the existing profile.");
+        toast.success("This student is already here, so their profile was opened.");
         setIsAddLeadModalOpen(false);
         setCreateModalTab("identity");
         setLeadForm(createEmptyLeadForm());
@@ -523,7 +535,7 @@ export function StudentsWorkspace() {
       if (uploadWarnings.length) {
         toast.error(`Student saved. ${uploadWarnings.join(" ")}`);
       } else {
-        toast.success("Lead registered!");
+        toast.success("Student added");
       }
       setLeadForm(createEmptyLeadForm());
       setLeadPhotoFile(null);
@@ -653,7 +665,7 @@ export function StudentsWorkspace() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Could not add fee entry");
-      toast.success("Fee audit updated");
+      toast.success("Fee entry added");
       setFeeAuditDraft(createEmptyFeeAuditDraft());
       await fetchStudentDetails(selectedStudent.id);
     } catch (error) {
@@ -709,7 +721,7 @@ export function StudentsWorkspace() {
       );
       if (!res.ok) throw new Error("Failed to add remark");
       setRemarkText("");
-      toast.success("Timeline updated");
+      toast.success("Note added");
       await fetchStudentDetails(selectedStudent.id);
     } catch {
       toast.error("Error adding remark");
@@ -746,7 +758,7 @@ export function StudentsWorkspace() {
 
       toast.success(
         kind === "gallery"
-          ? "Reference images added"
+          ? "Photos added"
           : kind === "photo"
             ? "Student photo uploaded"
             : "ID proof uploaded",
@@ -773,12 +785,12 @@ export function StudentsWorkspace() {
         { method: "POST", body: formData },
       );
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || "Asset could not be attached.");
+      if (!response.ok) throw new Error(data.error || "The file could not be attached.");
       if (data?.student) syncStudentIntoState(data.student as Student);
       setAssetLibraryKind(null);
       toast.success(kind === "gallery" ? "Library image added." : kind === "photo" ? "Student photo updated." : "ID proof updated.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Asset could not be attached.");
+      toast.error(error instanceof Error ? error.message : "The file could not be attached.");
     } finally {
       setUploadingAssetKind(null);
     }
@@ -797,11 +809,11 @@ export function StudentsWorkspace() {
         body: JSON.stringify({ kind, assetUrl }),
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || "Asset could not be removed.");
+      if (!response.ok) throw new Error(data.error || "The file could not be removed.");
       if (data?.student) syncStudentIntoState(data.student as Student);
-      toast.success("Student asset removed.");
+      toast.success("File removed.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Asset could not be removed.");
+      toast.error(error instanceof Error ? error.message : "The file could not be removed.");
     } finally {
       setUploadingAssetKind(null);
     }
@@ -869,25 +881,22 @@ export function StudentsWorkspace() {
   };
 
   return (
-    <div className="page-container page-container-studio">
+    <div className="nx-people">
       {/* Premium fixed-height 3-panel shell */}
-      <div className="mb-6 flex h-[calc(100dvh-112px)] min-h-[520px] flex-col overflow-hidden rounded-[32px] md:h-[88vh] md:min-h-[680px] border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
+      <div className="mb-6 flex h-[calc(100dvh-112px)] min-h-[520px] flex-col overflow-hidden rounded-2xl md:h-[calc(100dvh-196px)] md:min-h-[580px] border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
         {/* Header bar */}
         <div className="flex shrink-0 items-center gap-3 border-b border-slate-100 px-5 py-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-violet-500 text-white">
-            <GraduationCap className="h-4 w-4" />
-          </div>
           <div className="hidden shrink-0 items-center gap-2 xl:flex">
-            <span className="rounded-full border border-violet-100 bg-violet-50 px-3 py-1 text-[11px] font-semibold text-violet-700">
+            <span className="rounded-full border border-parchment-line bg-parchment-deep px-3 py-1 text-xs font-semibold text-ink">
               {metrics.activeCount} active
             </span>
-            <span className="rounded-full border border-amber-100 bg-amber-50 px-3 py-1 text-[11px] font-semibold text-amber-700">
+            <span className="rounded-full border border-amber-100 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">
               {metrics.leadCount} leads
             </span>
-            <span className="rounded-full border border-rose-100 bg-rose-50 px-3 py-1 text-[11px] font-semibold text-rose-700">
+            <span className="rounded-full border border-rose-100 bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700">
               {metrics.hotCount} hot
             </span>
-            <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-600">
+            <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600">
               {students.length} total
             </span>
           </div>
@@ -898,7 +907,7 @@ export function StudentsWorkspace() {
               className="btn btn-primary text-xs"
             >
               <Plus className="mr-1.5 h-4 w-4" />
-              New Student
+              New student
             </button>
           </div>
         </div>
@@ -936,7 +945,7 @@ export function StudentsWorkspace() {
         {/* 3-column body */}
         <div className="flex flex-1 overflow-hidden">
           {/* LEFT: Student directory (260px) */}
-          <div className={`${mobilePane === "list" ? "flex" : "hidden"} w-full shrink-0 flex-col overflow-hidden border-r border-slate-100 bg-[#f4f6f8] md:flex md:w-[240px] xl:w-[260px]`}>
+          <div className={`${mobilePane === "list" ? "flex" : "hidden"} w-full shrink-0 flex-col overflow-hidden border-r border-slate-100 bg-slate-50 md:flex md:w-[240px] xl:w-[260px]`}>
             {/* Search */}
             <div className="shrink-0 border-b border-slate-200/70 p-3">
               <div className="relative">
@@ -946,24 +955,24 @@ export function StudentsWorkspace() {
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
                   placeholder="Search name, phone..."
-                  className="w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm outline-none transition focus:border-violet-300 focus:ring-2 focus:ring-violet-100"
+                  className="w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm outline-none transition focus:border-marigold-300 focus:ring-2 focus:ring-violet-100"
                 />
               </div>
             </div>
             {/* Status filter */}
-            <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-slate-200/70 px-3 py-2">
+            <div className="flex shrink-0 flex-wrap gap-1 border-b border-slate-200/70 px-3 py-2">
               {STATUS_OPTIONS.map((status) => (
                 <button
                   key={status}
                   type="button"
                   onClick={() => setStatusFilter(status)}
-                  className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em] transition ${
+                  className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold capitalize transition ${
                     statusFilter === status
-                      ? "border-violet-500 bg-violet-500 text-white"
+                      ? "border-ink bg-ink text-white"
                       : "border-slate-200 bg-white text-slate-500 hover:border-slate-300"
                   }`}
                 >
-                  {status === "ALL" ? "All" : status}
+                  {STATUS_LABELS[status]}
                 </button>
               ))}
             </div>
@@ -993,8 +1002,8 @@ export function StudentsWorkspace() {
                       }}
                       className={`w-full rounded-2xl border p-3 text-left transition ${
                         selectedStudent?.id === student.id
-                          ? "border-violet-200 bg-violet-50/80 shadow-sm"
-                          : "border-slate-200 bg-white hover:border-violet-200 hover:bg-violet-50/30"
+                          ? "border-parchment-line bg-parchment-deep/80 shadow-sm"
+                          : "border-slate-200 bg-white hover:border-parchment-line hover:bg-parchment-deep/30"
                       }`}
                     >
                       <div className="flex items-start gap-2.5">
@@ -1003,28 +1012,21 @@ export function StudentsWorkspace() {
                         </div>
                         <div className="min-w-0 flex-1">
                           {student.studentCode ? (
-                            <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-violet-500">
+                            <p className="text-[11px] font-semibold text-slate-500">
                               {student.studentCode}
                             </p>
                           ) : null}
                           <p className="truncate text-sm font-semibold text-slate-900">
                             {student.name}
                           </p>
-                          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-slate-500">
-                            {student.phone ? (
-                              <span>{student.phone}</span>
-                            ) : null}
-                            {student.classLevel ? (
-                              <span>· {student.classLevel}</span>
-                            ) : null}
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+                            {[student.phone, student.classLevel].filter(Boolean).join(" · ") || "No phone or class yet"}
                           </div>
                         </div>
                         <span
-                          className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.18em] ${statusTone(student.status, student.leadConfidence)}`}
+                          className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[11px] font-semibold capitalize ${statusTone(student.status, student.leadConfidence)}`}
                         >
-                          {student.status === "LEAD"
-                            ? student.leadConfidence || "Lead"
-                            : student.status}
+                          {humanize(student.status === "LEAD" ? student.leadConfidence || "Lead" : student.status)}
                         </span>
                       </div>
                     </button>
@@ -1042,7 +1044,7 @@ export function StudentsWorkspace() {
                       setSearchQuery("");
                       setStatusFilter("ALL");
                     }}
-                    className="mt-2 text-xs text-violet-600 underline"
+                    className="mt-2 text-xs text-ink underline"
                   >
                     Clear filter
                   </button>
@@ -1055,7 +1057,7 @@ export function StudentsWorkspace() {
           <div className={`${mobilePane === "profile" ? "flex" : mobilePane === "list" ? "hidden md:flex" : "hidden"} min-w-0 flex-1 flex-col overflow-hidden xl:flex`}>
             {!selectedStudent && !detailsLoading ? (
               <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center px-10">
-                <div className="flex h-16 w-16 items-center justify-center rounded-[20px] border border-slate-200 bg-slate-50">
+                <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50">
                   <UserCircle2 className="h-7 w-7 text-slate-300" />
                 </div>
                 <div>
@@ -1071,13 +1073,13 @@ export function StudentsWorkspace() {
                   onClick={openCreateStudent}
                   className="btn btn-primary text-xs"
                 >
-                  <Plus className="mr-1.5 h-4 w-4" /> Add New Student
+                  <Plus className="mr-1.5 h-4 w-4" /> Add student
                 </button>
               </div>
             ) : detailsLoading ? (
               <div className="flex flex-1 items-center justify-center">
                 <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
-                  <LoaderCircle className="h-5 w-5 animate-spin text-violet-500" />
+                  <LoaderCircle className="h-5 w-5 animate-spin text-slate-500" />
                   <p className="text-sm font-semibold text-slate-900">
                     Loading profile
                   </p>
@@ -1099,7 +1101,7 @@ export function StudentsWorkspace() {
                   />
                   <div className="min-w-0 flex-1">
                     {selectedStudent.studentCode ? (
-                      <p className="text-[9px] font-bold uppercase tracking-[0.24em] text-violet-500">
+                      <p className="text-[11px] font-semibold text-slate-500">
                         {selectedStudent.studentCode}
                       </p>
                     ) : null}
@@ -1108,14 +1110,12 @@ export function StudentsWorkspace() {
                     </p>
                     <div className="flex flex-wrap items-center gap-2 mt-0.5">
                       <span
-                        className={`rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.18em] ${statusTone(selectedStudent.status, selectedStudent.leadConfidence)}`}
+                        className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold capitalize ${statusTone(selectedStudent.status, selectedStudent.leadConfidence)}`}
                       >
-                        {selectedStudent.status === "LEAD"
-                          ? `Lead ${selectedStudent.leadConfidence || ""}`.trim()
-                          : selectedStudent.status}
+                        {humanize(selectedStudent.status === "LEAD" ? `Lead ${selectedStudent.leadConfidence || ""}`.trim() : selectedStudent.status)}
                       </span>
                       {selectedStudent.courseEnrolled ? (
-                        <span className="text-[11px] text-slate-500">
+                        <span className="text-xs text-slate-500">
                           {selectedStudent.courseEnrolled}
                         </span>
                       ) : null}
@@ -1125,7 +1125,7 @@ export function StudentsWorkspace() {
                     {selectedStudent.phone ? (
                       <a
                         href={`tel:${selectedStudent.phone}`}
-                        className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-violet-200 hover:text-violet-600"
+                        className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-parchment-line hover:text-ink"
                       >
                         <Phone className="h-3.5 w-3.5" />
                       </a>
@@ -1133,7 +1133,7 @@ export function StudentsWorkspace() {
                     {selectedStudent.email ? (
                       <a
                         href={`mailto:${selectedStudent.email}`}
-                        className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-violet-200 hover:text-violet-600"
+                        className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-parchment-line hover:text-ink"
                       >
                         <Mail className="h-3.5 w-3.5" />
                       </a>
@@ -1160,13 +1160,13 @@ export function StudentsWorkspace() {
                         key={tab}
                         type="button"
                         onClick={() => setProfileTab(tab)}
-                        className={`rounded-t-xl border border-b-0 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] transition ${
+                        className={`rounded-t-xl border border-b-0 px-4 py-2 text-xs font-semibold transition ${
                           profileTab === tab
-                            ? "border-slate-200 bg-white text-violet-700"
+                            ? "border-slate-200 bg-white text-ink"
                             : "border-transparent text-slate-500 hover:text-slate-700"
                         }`}
                       >
-                        {tab}
+                        {humanize(tab)}
                       </button>
                     ),
                   )}
@@ -1179,7 +1179,7 @@ export function StudentsWorkspace() {
                       {/* Quick info cards */}
                       <div className="grid gap-3 md:grid-cols-3">
                         <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
-                          <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">
+                          <p className="text-[11px] font-semibold text-slate-400">
                             Student Phone
                           </p>
                           <p className="mt-2 text-sm font-semibold text-slate-900">
@@ -1187,7 +1187,7 @@ export function StudentsWorkspace() {
                           </p>
                         </div>
                         <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
-                          <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">
+                          <p className="text-[11px] font-semibold text-slate-400">
                             Parent Phone
                           </p>
                           <p className="mt-2 text-sm font-semibold text-slate-900">
@@ -1195,19 +1195,19 @@ export function StudentsWorkspace() {
                           </p>
                         </div>
                         <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
-                          <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">
+                          <p className="text-[11px] font-semibold text-slate-400">
                             Admission Date
                           </p>
                           <p className="mt-2 text-sm font-semibold text-slate-900">
                             {selectedStudent.admissionDate
-                              ? formatDateTime(selectedStudent.admissionDate)
-                              : formatDateTime(selectedStudent.createdAt)}
+                              ? formatDateOnly(selectedStudent.admissionDate)
+                              : formatDateOnly(selectedStudent.createdAt)}
                           </p>
                         </div>
                       </div>
                       {/* Profile edit form */}
-                      <div className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm">
-                        <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">
+                      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                        <p className="text-[11px] font-semibold text-slate-400">
                           Profile · Details
                         </p>
                         <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -1260,7 +1260,7 @@ export function StudentsWorkspace() {
                             },
                           ].map(({ label, key, placeholder }) => (
                             <label key={key} className="space-y-1.5">
-                              <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500">
+                              <span className="text-[11px] font-semibold text-slate-500">
                                 {label}
                               </span>
                               <input
@@ -1272,12 +1272,12 @@ export function StudentsWorkspace() {
                                   }))
                                 }
                                 placeholder={placeholder}
-                                className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-100/70"
+                                className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-violet-100/70"
                               />
                             </label>
                           ))}
                           <label className="space-y-1.5">
-                            <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500">
+                            <span className="text-[11px] font-semibold text-slate-500">
                               Class
                             </span>
                             <select
@@ -1293,7 +1293,7 @@ export function StudentsWorkspace() {
                                     )?.name || "",
                                 }))
                               }
-                              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-100/70"
+                              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-violet-100/70"
                             >
                               <option value="">Select saved class</option>
                               {academicOptions.map((item) => (
@@ -1304,7 +1304,7 @@ export function StudentsWorkspace() {
                             </select>
                           </label>
                           <label className="space-y-1.5">
-                            <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500">
+                            <span className="text-[11px] font-semibold text-slate-500">
                               Batch
                             </span>
                             <select
@@ -1317,7 +1317,7 @@ export function StudentsWorkspace() {
                                   batchId: event.target.value,
                                 }))
                               }
-                              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-100/70 disabled:bg-slate-100"
+                              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-violet-100/70 disabled:bg-slate-100"
                             >
                               <option value="">Select saved batch</option>
                               {editBatches.map((item) => (
@@ -1328,7 +1328,7 @@ export function StudentsWorkspace() {
                             </select>
                           </label>
                           <label className="space-y-1.5">
-                            <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500">
+                            <span className="text-[11px] font-semibold text-slate-500">
                               Date of Birth
                             </span>
                             <input
@@ -1340,11 +1340,11 @@ export function StudentsWorkspace() {
                                   dateOfBirth: event.target.value,
                                 }))
                               }
-                              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-100/70"
+                              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-violet-100/70"
                             />
                           </label>
                           <label className="space-y-1.5">
-                            <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500">
+                            <span className="text-[11px] font-semibold text-slate-500">
                               Admission Date
                             </span>
                             <input
@@ -1356,11 +1356,11 @@ export function StudentsWorkspace() {
                                   admissionDate: event.target.value,
                                 }))
                               }
-                              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-100/70"
+                              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-violet-100/70"
                             />
                           </label>
                           <label className="space-y-1.5">
-                            <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500">
+                            <span className="text-[11px] font-semibold text-slate-500">
                               Gender
                             </span>
                             <select
@@ -1371,7 +1371,7 @@ export function StudentsWorkspace() {
                                   gender: event.target.value,
                                 }))
                               }
-                              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-100/70"
+                              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-violet-100/70"
                             >
                               <option value="">Select gender</option>
                               <option value="Male">Male</option>
@@ -1382,7 +1382,7 @@ export function StudentsWorkspace() {
                         </div>
                         <div className="mt-4">
                           <label className="space-y-1.5">
-                            <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500">
+                            <span className="text-[11px] font-semibold text-slate-500">
                               Address
                             </span>
                             <AddressLookupInput
@@ -1409,7 +1409,7 @@ export function StudentsWorkspace() {
                                     current.location,
                                 }));
                               }}
-                              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-100/70"
+                              className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-violet-100/70"
                             />
                           </label>
                         </div>
@@ -1439,7 +1439,7 @@ export function StudentsWorkspace() {
                                 : "text-slate-900",
                           },
                           {
-                            label: "Unallocated credit",
+                            label: "Extra amount received",
                             value: formatCurrency(feeSummary.credit),
                             color:
                               feeSummary.credit > 0
@@ -1451,7 +1451,7 @@ export function StudentsWorkspace() {
                             key={item.label}
                             className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
                           >
-                            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">
+                            <p className="text-[11px] font-semibold text-slate-400">
                               {item.label}
                             </p>
                             <p
@@ -1464,16 +1464,14 @@ export function StudentsWorkspace() {
                       </div>
                       {feeSummary.credit > 0 ? (
                         <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-                          This legacy ledger has{" "}
-                          {formatCurrency(feeSummary.credit)} received above
-                          configured fees. Set the correct total fees or record
-                          an eligible refund; new overpayments are blocked.
+                          This student has{" "}
+                          {formatCurrency(feeSummary.credit)} received above the total fee. Correct the total fee or record a refund.
                         </div>
                       ) : null}
-                      <div className="rounded-[24px] border border-violet-200 bg-violet-50/40 p-5">
+                      <div className="rounded-2xl border border-parchment-line bg-parchment-deep/40 p-5">
                         <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
                           <label className="flex-1 space-y-1.5">
-                            <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-violet-700">
+                            <span className="text-[11px] font-semibold text-ink">
                               Base total fees (₹)
                             </span>
                             <input
@@ -1489,7 +1487,7 @@ export function StudentsWorkspace() {
                                 }))
                               }
                               placeholder="Set total fees before recording payments"
-                              className="w-full rounded-2xl border border-violet-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-100/70"
+                              className="w-full rounded-2xl border border-parchment-line bg-white px-4 py-3 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-violet-100/70"
                             />
                           </label>
                           <button
@@ -1502,13 +1500,12 @@ export function StudentsWorkspace() {
                           </button>
                         </div>
                         <p className="mt-2 text-xs text-slate-500">
-                          Payments and waivers cannot exceed the live pending
-                          balance. Refunds cannot exceed received payments.
+                          A payment can&apos;t be more than what is pending, and a refund can&apos;t be more than what was paid.
                         </p>
                       </div>
                       {/* Add fee entry */}
-                      <div className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm">
-                        <p className="mb-4 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">
+                      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                        <p className="mb-4 text-[11px] font-semibold text-slate-400">
                           Add Fee Entry
                         </p>
                         <form
@@ -1517,7 +1514,7 @@ export function StudentsWorkspace() {
                         >
                           <div className="grid gap-3 md:grid-cols-2">
                             <label className="space-y-1.5">
-                              <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500">
+                              <span className="text-[11px] font-semibold text-slate-500">
                                 Entry Type
                               </span>
                               <select
@@ -1529,7 +1526,7 @@ export function StudentsWorkspace() {
                                       .value as StudentFeeAuditType,
                                   }))
                                 }
-                                className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-100/70"
+                                className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-violet-100/70"
                               >
                                 {STUDENT_FEE_AUDIT_TYPES.map((type) => (
                                   <option key={type} value={type}>
@@ -1539,7 +1536,7 @@ export function StudentsWorkspace() {
                               </select>
                             </label>
                             <label className="space-y-1.5">
-                              <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500">
+                              <span className="text-[11px] font-semibold text-slate-500">
                                 Amount (₹)
                               </span>
                               <div className="relative">
@@ -1562,12 +1559,12 @@ export function StudentsWorkspace() {
                                     }))
                                   }
                                   placeholder="0"
-                                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 pl-10 pr-4 py-3 text-sm outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-100/70"
+                                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 pl-10 pr-4 py-3 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-violet-100/70"
                                 />
                               </div>
                             </label>
                             <label className="space-y-1.5">
-                              <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500">
+                              <span className="text-[11px] font-semibold text-slate-500">
                                 Effective Date
                               </span>
                               <input
@@ -1579,11 +1576,11 @@ export function StudentsWorkspace() {
                                     effectiveDate: event.target.value,
                                   }))
                                 }
-                                className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-100/70"
+                                className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-violet-100/70"
                               />
                             </label>
                             <label className="space-y-1.5">
-                              <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500">
+                              <span className="text-[11px] font-semibold text-slate-500">
                                 Note
                               </span>
                               <input
@@ -1595,7 +1592,7 @@ export function StudentsWorkspace() {
                                   }))
                                 }
                                 placeholder="Receipt, waiver, manual note"
-                                className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-100/70"
+                                className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-violet-100/70"
                               />
                             </label>
                           </div>
@@ -1615,7 +1612,7 @@ export function StudentsWorkspace() {
                       </div>
                       {/* Fee history */}
                       <div className="space-y-3">
-                        <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">
+                        <p className="text-[11px] font-semibold text-slate-400">
                           Fee History
                         </p>
                         {(selectedStudent.feeAudits || []).length ? (
@@ -1625,8 +1622,8 @@ export function StudentsWorkspace() {
                               className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
                             >
                               <div className="flex items-center justify-between gap-3">
-                                <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500">
-                                  {entry.type}
+                                <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold capitalize text-slate-500">
+                                  {humanize(entry.type)}
                                 </span>
                                 <span className="text-sm font-bold text-slate-900">
                                   {entry.amount
@@ -1639,9 +1636,9 @@ export function StudentsWorkspace() {
                                   {entry.note}
                                 </p>
                               ) : null}
-                              <div className="mt-2 flex gap-2 text-[11px] text-slate-500">
+                              <div className="mt-2 flex gap-2 text-xs text-slate-500">
                                 <span>
-                                  {formatDateTime(entry.effectiveDate)}
+                                  {formatDateOnly(entry.effectiveDate)}
                                 </span>
                                 {entry.member?.name ? (
                                   <span>· {entry.member.name}</span>
@@ -1659,9 +1656,9 @@ export function StudentsWorkspace() {
                   ) : profileTab === "conversations" ? (
                     <div className="space-y-5">
                       {/* Add conversation note */}
-                      <div className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm">
-                        <p className="mb-4 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">
-                          Add Timeline Note
+                      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                        <p className="mb-4 text-[11px] font-semibold text-slate-400">
+                          Add a note
                         </p>
                         <form onSubmit={handleAddRemark} className="space-y-3">
                           <select
@@ -1669,7 +1666,7 @@ export function StudentsWorkspace() {
                             onChange={(event) =>
                               setRemarkChannel(event.target.value)
                             }
-                            className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-100/70"
+                            className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-violet-100/70"
                           >
                             <option value="PHONE">Phone Call</option>
                             <option value="WHATSAPP">WhatsApp</option>
@@ -1683,7 +1680,7 @@ export function StudentsWorkspace() {
                               setRemarkText(event.target.value)
                             }
                             placeholder="Log a call summary, admission interest, follow-up, scholarship note..."
-                            className="min-h-[110px] w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-100/70"
+                            className="min-h-[110px] w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-violet-100/70"
                           />
                           <button
                             type="submit"
@@ -1703,7 +1700,7 @@ export function StudentsWorkspace() {
                       </div>
                       {/* Conversation history */}
                       <div className="space-y-3">
-                        <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">
+                        <p className="text-[11px] font-semibold text-slate-400">
                           History · {selectedStudent.conversations?.length || 0}{" "}
                           entries
                         </p>
@@ -1711,9 +1708,9 @@ export function StudentsWorkspace() {
                           selectedStudent.conversations.map((conversation) => (
                             <div
                               key={conversation.id}
-                              className="flex gap-4 rounded-[24px] border border-slate-200 bg-white p-4 shadow-sm"
+                              className="flex gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
                             >
-                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-violet-50 text-violet-600">
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-parchment-deep text-ink">
                                 {conversation.channel === "PHONE" ? (
                                   <Phone className="h-4 w-4" />
                                 ) : conversation.channel === "WHATSAPP" ? (
@@ -1726,8 +1723,8 @@ export function StudentsWorkspace() {
                               </div>
                               <div className="min-w-0 flex-1">
                                 <div className="flex flex-wrap items-center gap-2">
-                                  <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500">
-                                    {conversation.channel}
+                                  <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-500">
+                                    {humanize(conversation.channel)}
                                   </span>
                                   <span className="text-xs text-slate-400">
                                     {formatDateTime(conversation.date)}
@@ -1748,8 +1745,8 @@ export function StudentsWorkspace() {
                             </div>
                           ))
                         ) : (
-                          <div className="rounded-[24px] border border-dashed border-slate-200 bg-slate-50/70 p-6 text-center text-sm text-slate-500">
-                            No timeline entries yet.
+                          <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 p-6 text-center text-sm text-slate-500">
+                            No notes yet.
                           </div>
                         )}
                       </div>
@@ -1757,8 +1754,8 @@ export function StudentsWorkspace() {
                   ) : (
                     /* Media tab */
                     <div className="space-y-4">
-                      <div className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm">
-                        <p className="mb-4 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">
+                      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                        <p className="mb-4 text-[11px] font-semibold text-slate-400">
                           Media & Proofs
                         </p>
                         <div className="space-y-3">
@@ -1769,12 +1766,12 @@ export function StudentsWorkspace() {
                               kind: "photo" as const,
                             },
                             {
-                              label: "Upload Aadhaar / ID proof",
+                              label: "Upload Aadhaar or ID proof",
                               accept: "image/*,application/pdf",
                               kind: "idProof" as const,
                             },
                             {
-                              label: "Add reference photos for AI/media",
+                              label: "Add more photos",
                               accept: "image/*",
                               kind: "gallery" as const,
                             },
@@ -1786,9 +1783,9 @@ export function StudentsWorkspace() {
                                   event.preventDefault();
                                   void handleStudentAssetUpload(kind, event.dataTransfer.files);
                                 }}
-                                className="flex flex-1 cursor-pointer items-center justify-between rounded-2xl border border-dashed border-slate-200 bg-slate-50/80 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-violet-200 hover:bg-violet-50/50"
+                                className="flex flex-1 cursor-pointer items-center justify-between rounded-2xl border border-dashed border-slate-200 bg-slate-50/80 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-parchment-line hover:bg-parchment-deep/50"
                               >
-                                <span><span className="block">{label}</span><span className="mt-0.5 block text-[10px] font-normal text-slate-400">Choose or drop files here</span></span>
+                                <span><span className="block">{label}</span><span className="mt-0.5 block text-[11px] font-normal text-slate-400">Choose or drop files here</span></span>
                                 <input
                                   type="file"
                                   accept={accept}
@@ -1800,34 +1797,34 @@ export function StudentsWorkspace() {
                                     event.currentTarget.value = "";
                                   }}
                                 />
-                                <span className="text-xs text-violet-600">{uploadingAssetKind === kind ? "Uploading..." : "Device"}</span>
+                                <span className="text-xs text-ink">{uploadingAssetKind === kind ? "Uploading..." : "Device"}</span>
                               </label>
-                              <button type="button" disabled={uploadingAssetKind !== null} onClick={() => setAssetLibraryKind(kind)} className="rounded-2xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 hover:border-violet-200 hover:text-violet-700">Library</button>
+                              <button type="button" disabled={uploadingAssetKind !== null} onClick={() => setAssetLibraryKind(kind)} className="rounded-2xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 hover:border-parchment-line hover:text-ink">Library</button>
                             </div>
                           ))}
                         </div>
                         {selectedStudent.photoUrl ? (
                           <div className="mt-4 rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
-                            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">
+                            <p className="text-[11px] font-semibold text-slate-400">
                               Primary Photo
                             </p>
                             <div className="relative mt-3">
                               <SafeImage src={selectedStudent.photoUrl} alt={selectedStudent.name} className="h-40 w-full rounded-2xl object-cover" fallback={<div className="flex h-40 w-full items-center justify-center rounded-2xl bg-slate-100 text-xs font-semibold text-slate-400">Photo unavailable</div>} />
-                              <button type="button" disabled={uploadingAssetKind !== null} onClick={() => void removeStudentAsset("photo")} className="absolute right-2 top-2 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-rose-600 shadow">Remove</button>
+                              <button type="button" disabled={uploadingAssetKind !== null} onClick={() => void removeStudentAsset("photo")} className="absolute right-2 top-2 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-rose-600 shadow">Remove</button>
                             </div>
                           </div>
                         ) : null}
                         {selectedStudent.galleryImageUrls?.length ? (
                           <div className="mt-4 rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
-                            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">
-                              Reference Gallery
+                            <p className="text-[11px] font-semibold text-slate-400">
+                              More photos
                             </p>
                             <div className="mt-3 grid grid-cols-2 gap-3">
                               {selectedStudent.galleryImageUrls.map(
                                 (imageUrl) => (
                                   <div key={imageUrl} className="relative">
                                     <SafeImage src={imageUrl} alt="Student reference" className="h-28 w-full rounded-2xl object-cover" fallback={<div className="h-28 w-full rounded-2xl bg-slate-100" />} />
-                                    <button type="button" disabled={uploadingAssetKind !== null} onClick={() => void removeStudentAsset("gallery", imageUrl)} className="absolute right-2 top-2 rounded-full bg-white/95 px-2 py-1 text-[9px] font-bold text-rose-600 shadow">Remove</button>
+                                    <button type="button" disabled={uploadingAssetKind !== null} onClick={() => void removeStudentAsset("gallery", imageUrl)} className="absolute right-2 top-2 rounded-full bg-white/95 px-2 py-1 text-[11px] font-bold text-rose-600 shadow">Remove</button>
                                   </div>
                                 ),
                               )}
@@ -1839,7 +1836,7 @@ export function StudentsWorkspace() {
                             href={selectedStudent.idProofUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="mt-4 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-violet-200 hover:text-violet-700"
+                            className="mt-4 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-parchment-line hover:text-ink"
                           >
                             <ArrowUpRight className="h-4 w-4" />
                             Open uploaded ID proof
@@ -1855,14 +1852,14 @@ export function StudentsWorkspace() {
           </div>
 
           {/* RIGHT: Summary + controls (300px) */}
-          <div className={`${mobilePane === "summary" ? "flex flex-1" : "hidden"} w-full min-w-0 flex-col overflow-hidden border-l border-slate-100 bg-[#f4f6f8] xl:flex xl:w-[300px] xl:flex-none xl:shrink-0`}>
+          <div className={`${mobilePane === "summary" ? "flex flex-1" : "hidden"} w-full min-w-0 flex-col overflow-hidden border-l border-slate-100 bg-slate-50 ${selectedStudent || detailsLoading ? "xl:flex" : "xl:hidden"} xl:w-[300px] xl:flex-none xl:shrink-0`}>
             <div className="flex-1 overflow-y-auto p-4">
               {selectedStudent ? (
                 <div className="space-y-4">
                   {/* Lead state controls */}
-                  <div className="rounded-[20px] border border-slate-200 bg-white p-4 shadow-sm">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">
-                      Lead Pipeline
+                  <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <p className="text-[11px] font-semibold text-slate-400">
+                      Status
                     </p>
                     <div className="mt-3 space-y-2">
                       {CONFIDENCE_OPTIONS.map((confidence) => (
@@ -1873,11 +1870,11 @@ export function StudentsWorkspace() {
                           className={`w-full rounded-xl border px-3 py-2 text-left text-xs font-semibold transition ${
                             selectedStudent.leadConfidence === confidence &&
                             selectedStudent.status === "LEAD"
-                              ? "border-violet-200 bg-violet-50 text-violet-700"
-                              : "border-slate-200 bg-slate-50 text-slate-600 hover:border-violet-200 hover:bg-violet-50/60"
+                              ? "border-parchment-line bg-parchment-deep text-ink"
+                              : "border-slate-200 bg-slate-50 text-slate-600 hover:border-parchment-line hover:bg-parchment-deep/60"
                           }`}
                         >
-                          Mark as {confidence}
+                          Mark as {confidence.toLowerCase()}
                         </button>
                       ))}
                       <button
@@ -1892,8 +1889,8 @@ export function StudentsWorkspace() {
                   </div>
 
                   {/* Fee summary */}
-                  <div className="rounded-[20px] border border-slate-200 bg-white p-4 shadow-sm">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">
+                  <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <p className="text-[11px] font-semibold text-slate-400">
                       Fee Summary
                     </p>
                     <div className="mt-3 space-y-2">
@@ -1915,7 +1912,7 @@ export function StudentsWorkspace() {
                           key={item.label}
                           className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 px-3 py-2"
                         >
-                          <span className="text-[11px] font-semibold text-slate-500">
+                          <span className="text-xs font-semibold text-slate-500">
                             {item.label}
                           </span>
                           <span className="text-sm font-bold text-slate-900">
@@ -1927,13 +1924,13 @@ export function StudentsWorkspace() {
                   </div>
 
                   {/* Signals */}
-                  <div className="rounded-[20px] border border-slate-200 bg-white p-4 shadow-sm">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">
-                      Signals
+                  <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <p className="text-[11px] font-semibold text-slate-400">
+                      Details
                     </p>
                     <div className="mt-3 space-y-2">
                       <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
-                        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
+                        <p className="text-[11px] font-semibold text-slate-400">
                           Location
                         </p>
                         <p className="mt-1 text-sm font-semibold text-slate-900">
@@ -1944,7 +1941,7 @@ export function StudentsWorkspace() {
                         </p>
                       </div>
                       <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
-                        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
+                        <p className="text-[11px] font-semibold text-slate-400">
                           Tags
                         </p>
                         <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -1952,28 +1949,28 @@ export function StudentsWorkspace() {
                             selectedStudent.tags.map((tag) => (
                               <span
                                 key={tag}
-                                className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-600"
+                                className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600"
                               >
                                 {tag}
                               </span>
                             ))
                           ) : (
-                            <span className="text-[11px] text-slate-400">
+                            <span className="text-xs text-slate-400">
                               No tags
                             </span>
                           )}
                         </div>
                       </div>
                       <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
-                        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
+                        <p className="text-[11px] font-semibold text-slate-400">
                           Owner
                         </p>
                         <p className="mt-1 text-sm font-semibold text-slate-900">
                           {selectedStudent.assignedUser?.name || "Unassigned"}
                         </p>
                         {selectedStudent.assignedUser?.designation ? (
-                          <p className="text-[11px] text-slate-500">
-                            {selectedStudent.assignedUser.designation}
+                          <p className="text-xs text-slate-500">
+                            {humanize(selectedStudent.assignedUser.designation)}
                           </p>
                         ) : null}
                       </div>
@@ -1981,9 +1978,9 @@ export function StudentsWorkspace() {
                   </div>
 
                   {/* Danger zone */}
-                  <div className="rounded-[20px] border border-rose-100 bg-rose-50/60 p-4">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-rose-500">
-                      Danger
+                  <div className="rounded-2xl border border-rose-100 bg-rose-50/60 p-4">
+                    <p className="text-[11px] font-semibold text-rose-500">
+                      Delete
                     </p>
                     <button
                       type="button"
@@ -2013,30 +2010,6 @@ export function StudentsWorkspace() {
         </div>
       </div>
 
-      <WorkflowBridge
-        title="Connected workflows"
-        links={[
-          {
-            label: "Staff & Members",
-            href: "/content-studio/members",
-            icon: Users,
-            description: "assign owners to students",
-          },
-          {
-            label: "WhatsApp",
-            href: "/content-studio/whatsapp",
-            icon: Send,
-            description: "send class messages",
-          },
-          {
-            label: "Media Studio",
-            href: "/content-studio/media",
-            icon: Sparkles,
-            description: "generate student content",
-          },
-        ]}
-      />
-
       <ConfirmDialog
         open={showDeleteConfirm}
         title={`Delete ${selectedStudent?.name ?? "this student"}?`}
@@ -2051,14 +2024,14 @@ export function StudentsWorkspace() {
 
       {isAddLeadModalOpen ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 px-4 backdrop-blur-sm">
-          <div className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-[32px] border border-slate-200/80 bg-white shadow-[0_40px_120px_-40px_rgba(15,23,42,0.4)]">
+          <div className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_40px_120px_-40px_rgba(15,23,42,0.4)]">
             {/* Header */}
             <div className="flex shrink-0 items-center gap-4 bg-gradient-to-r from-violet-600 to-violet-500 px-6 py-4">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white/20">
                 <GraduationCap className="h-5 w-5 text-white" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-violet-200">
+                <p className="text-[11px] font-semibold text-violet-200">
                   Admissions
                 </p>
                 <h3 className="text-lg font-bold text-white">
@@ -2066,7 +2039,7 @@ export function StudentsWorkspace() {
                 </h3>
               </div>
               <div className="flex items-center gap-3">
-                <span className="rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold text-white">
+                <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white">
                   Step{" "}
                   {(
                     ["identity", "contact", "address", "proofs"] as const
@@ -2101,7 +2074,7 @@ export function StudentsWorkspace() {
                   onClick={() => setCreateModalTab(tab.key)}
                   className={`rounded-t-xl border border-b-0 px-5 py-2.5 text-xs font-semibold transition ${
                     createModalTab === tab.key
-                      ? "border-slate-200 bg-white text-violet-700"
+                      ? "border-slate-200 bg-white text-ink"
                       : "border-transparent text-slate-500 hover:text-slate-700"
                   }`}
                 >
@@ -2119,7 +2092,7 @@ export function StudentsWorkspace() {
                 {createModalTab === "identity" && (
                   <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                     <label className="space-y-1.5">
-                      <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">
+                      <span className="text-xs font-semibold text-slate-500">
                         Student ID
                       </span>
                       <input
@@ -2131,11 +2104,11 @@ export function StudentsWorkspace() {
                           }))
                         }
                         placeholder="Auto"
-                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
+                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-violet-50"
                       />
                     </label>
                     <label className="space-y-1.5 md:col-span-2">
-                      <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">
+                      <span className="text-xs font-semibold text-slate-500">
                         Full Name <span className="text-rose-500">*</span>
                       </span>
                       <input
@@ -2147,11 +2120,11 @@ export function StudentsWorkspace() {
                             name: event.target.value,
                           }))
                         }
-                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
+                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-violet-50"
                       />
                     </label>
                     <label className="space-y-1.5">
-                      <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">
+                      <span className="text-xs font-semibold text-slate-500">
                         Gender
                       </span>
                       <select
@@ -2162,7 +2135,7 @@ export function StudentsWorkspace() {
                             gender: event.target.value,
                           }))
                         }
-                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
+                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-violet-50"
                       >
                         <option value="">Select</option>
                         <option value="Male">Male</option>
@@ -2174,7 +2147,7 @@ export function StudentsWorkspace() {
                       </select>
                     </label>
                     <label className="space-y-1.5 md:col-span-2">
-                      <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">
+                      <span className="text-xs font-semibold text-slate-500">
                         Father / Mother Name
                       </span>
                       <input
@@ -2185,11 +2158,11 @@ export function StudentsWorkspace() {
                             guardianName: event.target.value,
                           }))
                         }
-                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
+                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-violet-50"
                       />
                     </label>
                     <label className="space-y-1.5">
-                      <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">
+                      <span className="text-xs font-semibold text-slate-500">
                         Date of Birth
                       </span>
                       <input
@@ -2201,11 +2174,11 @@ export function StudentsWorkspace() {
                             dateOfBirth: event.target.value,
                           }))
                         }
-                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
+                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-violet-50"
                       />
                     </label>
                     <label className="space-y-1.5">
-                      <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">
+                      <span className="text-xs font-semibold text-slate-500">
                         Class <span className="text-slate-400">(optional)</span>
                       </span>
                       <select
@@ -2221,7 +2194,7 @@ export function StudentsWorkspace() {
                               )?.name || "",
                           }))
                         }
-                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
+                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-violet-50"
                       >
                         <option value="">Select saved class</option>
                         {academicOptions
@@ -2234,7 +2207,7 @@ export function StudentsWorkspace() {
                       </select>
                     </label>
                     <label className="space-y-1.5">
-                      <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">
+                      <span className="text-xs font-semibold text-slate-500">
                         Batch <span className="text-slate-400">(optional)</span>
                       </span>
                       <select
@@ -2247,7 +2220,7 @@ export function StudentsWorkspace() {
                             batchId: event.target.value,
                           }))
                         }
-                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50 disabled:bg-slate-100"
+                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-violet-50 disabled:bg-slate-100"
                       >
                         <option value="">Select saved batch</option>
                         {leadBatches
@@ -2269,7 +2242,7 @@ export function StudentsWorkspace() {
                 {createModalTab === "contact" && (
                   <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                     <label className="space-y-1.5">
-                      <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">
+                      <span className="text-xs font-semibold text-slate-500">
                         Student Mobile
                       </span>
                       <input
@@ -2282,11 +2255,11 @@ export function StudentsWorkspace() {
                             phone: event.target.value,
                           }))
                         }
-                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
+                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-violet-50"
                       />
                     </label>
                     <label className="space-y-1.5">
-                      <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">
+                      <span className="text-xs font-semibold text-slate-500">
                         Parent Mobile
                       </span>
                       <input
@@ -2299,11 +2272,11 @@ export function StudentsWorkspace() {
                             parentPhone: event.target.value,
                           }))
                         }
-                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
+                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-violet-50"
                       />
                     </label>
                     <label className="space-y-1.5 md:col-span-2">
-                      <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">
+                      <span className="text-xs font-semibold text-slate-500">
                         Email
                       </span>
                       <input
@@ -2315,11 +2288,11 @@ export function StudentsWorkspace() {
                             email: event.target.value,
                           }))
                         }
-                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
+                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-violet-50"
                       />
                     </label>
                     <label className="space-y-1.5">
-                      <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">
+                      <span className="text-xs font-semibold text-slate-500">
                         Admission Date
                       </span>
                       <input
@@ -2331,11 +2304,11 @@ export function StudentsWorkspace() {
                             admissionDate: event.target.value,
                           }))
                         }
-                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
+                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-violet-50"
                       />
                     </label>
                     <label className="space-y-1.5">
-                      <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">
+                      <span className="text-xs font-semibold text-slate-500">
                         Course Enrolled
                       </span>
                       <input
@@ -2346,11 +2319,11 @@ export function StudentsWorkspace() {
                             courseEnrolled: event.target.value,
                           }))
                         }
-                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
+                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-violet-50"
                       />
                     </label>
                     <label className="space-y-1.5">
-                      <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">
+                      <span className="text-xs font-semibold text-slate-500">
                         Total Fees
                       </span>
                       <input
@@ -2366,11 +2339,11 @@ export function StudentsWorkspace() {
                           }))
                         }
                         placeholder="e.g. 45000"
-                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
+                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-violet-50"
                       />
                     </label>
                     <label className="space-y-1.5 md:col-span-2">
-                      <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">
+                      <span className="text-xs font-semibold text-slate-500">
                         Tags
                       </span>
                       <input
@@ -2382,7 +2355,7 @@ export function StudentsWorkspace() {
                           }))
                         }
                         placeholder="biology, agriculture"
-                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
+                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-violet-50"
                       />
                     </label>
                   </div>
@@ -2401,12 +2374,12 @@ export function StudentsWorkspace() {
                       }
                       onSelectSuggestion={setLeadLocationSuggestion}
                       placeholder="Search village, city, district, state..."
-                      inputClassName="w-full rounded-2xl border border-slate-200 bg-white pl-10 pr-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
-                      panelClassName="relative z-20 mt-3 space-y-2 rounded-[20px] border border-slate-200 bg-white p-3 shadow-[0_24px_50px_-24px_rgba(15,23,42,0.3)]"
+                      inputClassName="w-full rounded-2xl border border-slate-200 bg-white pl-10 pr-4 py-3 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-violet-50"
+                      panelClassName="relative z-20 mt-3 space-y-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-[0_24px_50px_-24px_rgba(15,23,42,0.3)]"
                       helperText=""
                     />
                     {leadLocationSuggestion ? (
-                      <div className="grid gap-3 rounded-[20px] border border-slate-200 bg-white p-4 md:grid-cols-4">
+                      <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 md:grid-cols-4">
                         {[
                           {
                             label: "Village",
@@ -2429,7 +2402,7 @@ export function StudentsWorkspace() {
                             key={item.label}
                             className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3"
                           >
-                            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">
+                            <p className="text-[11px] font-semibold text-slate-400">
                               {item.label}
                             </p>
                             <p className="mt-2 text-sm font-semibold text-slate-900">
@@ -2441,7 +2414,7 @@ export function StudentsWorkspace() {
                     ) : null}
                     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                       <label className="space-y-1.5 xl:col-span-2">
-                        <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">
+                        <span className="text-xs font-semibold text-slate-500">
                           Full Address
                         </span>
                         <textarea
@@ -2452,11 +2425,11 @@ export function StudentsWorkspace() {
                               addressLine: event.target.value,
                             }))
                           }
-                          className="min-h-[96px] w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
+                          className="min-h-[96px] w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-violet-50"
                         />
                       </label>
                       <label className="space-y-1.5">
-                        <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">
+                        <span className="text-xs font-semibold text-slate-500">
                           PIN Code
                         </span>
                         <input
@@ -2467,11 +2440,11 @@ export function StudentsWorkspace() {
                               pinCode: event.target.value,
                             }))
                           }
-                          className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
+                          className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-violet-50"
                         />
                       </label>
                       <label className="space-y-1.5">
-                        <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">
+                        <span className="text-xs font-semibold text-slate-500">
                           Aadhaar / ID Number
                         </span>
                         <input
@@ -2482,7 +2455,7 @@ export function StudentsWorkspace() {
                               aadhaarOrIdNumber: event.target.value,
                             }))
                           }
-                          className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
+                          className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-marigold-300 focus:ring-4 focus:ring-violet-50"
                         />
                       </label>
                     </div>
@@ -2493,34 +2466,34 @@ export function StudentsWorkspace() {
                 {createModalTab === "proofs" && (
                   <div className="space-y-4">
                     <div className="grid gap-4 md:grid-cols-2">
-                      <label onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); setLeadPhotoFile(event.dataTransfer.files?.[0] || null); }} className="space-y-1.5 rounded-[20px] border border-dashed border-slate-300 bg-white p-4">
-                        <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">
+                      <label onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); setLeadPhotoFile(event.dataTransfer.files?.[0] || null); }} className="space-y-1.5 rounded-2xl border border-dashed border-slate-300 bg-white p-4">
+                        <span className="text-xs font-semibold text-slate-500">
                           Student photo
                         </span>
                         <input
                           type="file"
                           accept="image/png,image/jpeg,image/webp,image/gif"
                           onChange={(event) => setLeadPhotoFile(event.target.files?.[0] || null)}
-                          className="mt-2 block w-full text-xs text-slate-500 file:mr-3 file:rounded-xl file:border-0 file:bg-violet-50 file:px-3 file:py-2 file:font-semibold file:text-violet-700"
+                          className="mt-2 block w-full text-xs text-slate-500 file:mr-3 file:rounded-xl file:border-0 file:bg-parchment-deep file:px-3 file:py-2 file:font-semibold file:text-ink"
                         />
                         {leadPhotoPreview ? <SafeImage src={leadPhotoPreview} alt="Selected student preview" className="mt-2 h-28 w-full rounded-xl object-cover" fallback={null} /> : null}
                         <span className="block truncate text-xs text-slate-500">{leadPhotoFile?.name || "Choose a clear identity photo from this device."}</span>
                       </label>
-                      <label onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); setLeadIdProofFile(event.dataTransfer.files?.[0] || null); }} className="space-y-1.5 rounded-[20px] border border-dashed border-slate-300 bg-white p-4">
-                        <span className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">
+                      <label onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); setLeadIdProofFile(event.dataTransfer.files?.[0] || null); }} className="space-y-1.5 rounded-2xl border border-dashed border-slate-300 bg-white p-4">
+                        <span className="text-xs font-semibold text-slate-500">
                           ID proof
                         </span>
                         <input
                           type="file"
                           accept="image/png,image/jpeg,image/webp,image/gif,application/pdf"
                           onChange={(event) => setLeadIdProofFile(event.target.files?.[0] || null)}
-                          className="mt-2 block w-full text-xs text-slate-500 file:mr-3 file:rounded-xl file:border-0 file:bg-violet-50 file:px-3 file:py-2 file:font-semibold file:text-violet-700"
+                          className="mt-2 block w-full text-xs text-slate-500 file:mr-3 file:rounded-xl file:border-0 file:bg-parchment-deep file:px-3 file:py-2 file:font-semibold file:text-ink"
                         />
                         <span className="block truncate text-xs text-slate-500">{leadIdProofFile?.name || "Choose an image or PDF. It uploads after the student record is created."}</span>
                       </label>
                     </div>
-                    <div className="rounded-[20px] border border-violet-100 bg-violet-50/40 p-4">
-                      <p className="text-xs font-semibold text-violet-700">
+                    <div className="rounded-2xl border border-parchment-line bg-parchment-deep/40 p-4">
+                      <p className="text-xs font-semibold text-ink">
                         Ready to create
                       </p>
                       <p className="mt-1 text-xs text-slate-500">
@@ -2574,7 +2547,7 @@ export function StudentsWorkspace() {
                         key={tab}
                         type="button"
                         onClick={() => setCreateModalTab(tab)}
-                        className={`h-1.5 rounded-full transition-all ${createModalTab === tab ? "w-5 bg-violet-500" : "w-1.5 bg-slate-200 hover:bg-slate-300"}`}
+                        className={`h-1.5 rounded-full transition-all ${createModalTab === tab ? "w-5 bg-ink" : "w-1.5 bg-slate-200 hover:bg-slate-300"}`}
                       />
                     ))}
                   </div>
@@ -2592,7 +2565,7 @@ export function StudentsWorkspace() {
                         if (idx < tabs.length - 1)
                           setCreateModalTab(tabs[idx + 1]);
                       }}
-                      className="rounded-2xl bg-violet-50 px-5 py-2.5 text-sm font-semibold text-violet-700 transition hover:bg-violet-100"
+                      className="rounded-2xl bg-parchment-deep px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-parchment-deep"
                     >
                       Next →
                     </button>
@@ -2617,9 +2590,9 @@ export function StudentsWorkspace() {
       ) : null}
       {assetLibraryKind ? (
         <div className="fixed inset-0 z-[120] grid place-items-center bg-slate-950/50 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) setAssetLibraryKind(null); }}>
-          <div className="w-full max-w-2xl rounded-[28px] bg-white p-4 shadow-2xl">
+          <div className="w-full max-w-2xl rounded-2xl bg-white p-4 shadow-2xl">
             <div className="mb-3 flex items-center justify-between gap-3">
-              <div><h2 className="text-base font-bold text-slate-950">Choose from institute library</h2><p className="mt-1 text-xs text-slate-500">Only assets available to this institute are shown.</p></div>
+              <div><h2 className="text-base font-bold text-slate-950">Choose from institute library</h2><p className="mt-1 text-xs text-slate-500">Files your institute has saved.</p></div>
               <button type="button" onClick={() => setAssetLibraryKind(null)} className="rounded-full border border-slate-200 px-3 py-1 text-xs">Close</button>
             </div>
             <OrganizationAssetPicker allowedKinds={assetLibraryKind === "idProof" ? ["image", "document"] : ["image"]} onSelect={(asset) => { if (asset) void handleStudentLibraryAsset(asset); }} />

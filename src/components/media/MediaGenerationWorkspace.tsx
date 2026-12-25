@@ -227,59 +227,59 @@ type ActionStage = {
 const MODE_META: ModeMeta[] = [
   {
     id: "text_to_image",
-    label: "Text to Image",
+    label: "Image",
     hint: "Prompt-first still visuals",
     description:
       "Posters, campaign graphics, thumbnails, and institute-ready still creatives.",
     icon: ImageIcon,
     toneClass:
-      "border-marigold-200 bg-[linear-gradient(180deg,#fbf3e3,#fff)] text-marigold-700",
+      "border-marigold-200 bg-white text-marigold-700",
   },
   {
     id: "text_to_video",
-    label: "Text to Video",
+    label: "Video",
     hint: "Prompt-first motion",
     description:
       "Short branded videos and motion-led institute narratives from a single brief.",
     icon: Clapperboard,
     toneClass:
-      "border-violet-200 bg-[linear-gradient(180deg,#f5f3ff,#fff)] text-violet-700",
+      "border-violet-200 bg-white text-violet-700",
   },
   {
     id: "image_from_reference",
-    label: "Image from Reference",
+    label: "Image from a photo",
     hint: "Reference-guided stills",
     description:
       "Follow an existing visual direction while keeping the institute identity intact.",
     icon: Upload,
     toneClass:
-      "border-emerald-200 bg-[linear-gradient(180deg,#ecfdf5,#fff)] text-emerald-700",
+      "border-emerald-200 bg-white text-emerald-700",
   },
   {
     id: "video_from_reference",
-    label: "Video from Reference",
+    label: "Video from a photo",
     hint: "Reference-guided motion",
     description:
       "Use an image or video reference while preserving brand direction and message.",
     icon: Wand2,
     toneClass:
-      "border-amber-200 bg-[linear-gradient(180deg,#fffbeb,#fff)] text-amber-700",
+      "border-amber-200 bg-white text-amber-700",
   },
 ];
 
 const ACTION_STAGES: Record<ActionKind, ActionStage[]> = {
   assistant: [
-    { label: "Parsing", detail: "Reading your prompt..." },
-    { label: "Indexing", detail: "Searching knowledge..." },
+    { label: "Reading", detail: "Reading your prompt..." },
+    { label: "Searching", detail: "Looking through your records…" },
     { label: "Drafting", detail: "Generating response..." },
     { label: "Polishing", detail: "Finalizing..." },
   ],
   generation: [
-    { label: "Igniting", detail: "Starting generation..." },
-    { label: "Aligning", detail: "Applying brand context..." },
-    { label: "Brewing", detail: "Generating..." },
+    { label: "Starting", detail: "Starting generation..." },
+    { label: "Preparing", detail: "Applying brand context..." },
+    { label: "Making", detail: "Generating..." },
     { label: "Refining", detail: "Refining output..." },
-    { label: "Preserving", detail: "Saving to history..." },
+    { label: "Saving", detail: "Saving to history..." },
   ],
 };
 
@@ -583,7 +583,7 @@ function AssetActionsBar({
           );
           const a = document.createElement("a");
           a.href = dataUrl;
-          a.download = `NACC_Eduhub_${asset.id}.${format}`;
+          a.download = `Nexora_${asset.id}.${format}`;
           document.body.appendChild(a);
           a.click();
           document.body.removeChild(a);
@@ -615,7 +615,7 @@ function AssetActionsBar({
             <button
               type="button"
               onClick={() => setOpenMenu(isOpen ? null : opt.id)}
-              className={`flex h-8 w-8 items-center justify-center rounded-full transition-all duration-200 ${isOpen ? "bg-marigold-100 text-marigold-600 ring-2 ring-marigold-200 ring-offset-1" : "bg-slate-50 text-slate-500 hover:bg-slate-100 hover:text-slate-700"}`}
+              className={`flex h-8 w-8 items-center justify-center rounded-full transition-all duration-200 ${isOpen ? "bg-marigold-100 text-marigold-700 ring-2 ring-marigold-200 ring-offset-1" : "bg-slate-50 text-slate-500 hover:bg-slate-100 hover:text-slate-700"}`}
               title={opt.label}
             >
               <Icon className="h-4 w-4" />
@@ -628,7 +628,7 @@ function AssetActionsBar({
                   onClick={() => setOpenMenu(null)}
                 />
                 <div className="absolute bottom-[calc(100%+8px)] left-1/2 -translate-x-1/2 mb-1 w-44 bg-white rounded-[16px] shadow-[0_8px_30px_rgb(0,0,0,0.12)] border border-slate-100/80 p-1.5 z-50 animate-in fade-in slide-in-from-bottom-2 zoom-in-95">
-                  <p className="px-2.5 py-1 text-[9px] uppercase tracking-[0.15em] font-bold text-slate-400 border-b border-slate-50 mb-1">
+                  <p className="px-2.5 py-1 text-[11px] font-semibold text-slate-400 border-b border-slate-50 mb-1">
                     {opt.label}
                   </p>
                   <div className="flex flex-col gap-0.5 mt-1.5">
@@ -637,7 +637,7 @@ function AssetActionsBar({
                         key={action}
                         type="button"
                         onClick={() => handleAction(opt.id, action)}
-                        className="w-full text-left px-2.5 py-2 text-[11.5px] font-semibold text-slate-600 hover:bg-marigold-50 hover:text-marigold-700 rounded-lg transition-colors"
+                        className="w-full text-left px-2.5 py-2 text-xs font-semibold text-slate-600 hover:bg-marigold-50 hover:text-marigold-700 rounded-lg transition-colors"
                       >
                         {action}
                       </button>
@@ -793,7 +793,7 @@ export function MediaGenerationWorkspace() {
       return "Describe a visual or ask about institute data...";
     }
     if (interactionMode === "chat") {
-      return "Ask Copilot...";
+      return "Ask a question…";
     }
     switch (effectiveMode) {
       case "text_to_image":
@@ -1634,7 +1634,7 @@ export function MediaGenerationWorkspace() {
           createdAt: new Date().toISOString(),
           content:
             error.message ||
-            "Generation failed. Please look at the logs or try again.",
+            "That didn't work. Please try again.",
         },
       ]);
     } finally {
@@ -1684,7 +1684,7 @@ export function MediaGenerationWorkspace() {
     : loading
       ? activeStage?.label || "Working"
       : "Ready to generate";
-  const activeLaneTitle = activeThread?.title || "Fresh creative lane";
+  const activeLaneTitle = activeThread?.title || "New";
   const activeLaneDetail = needsReference
     ? referenceFile
       ? "Reference attached and ready."
@@ -1692,7 +1692,7 @@ export function MediaGenerationWorkspace() {
     : selectedMode.hint;
   const usageSummary = usageState
     ? `Daily ${usageState.usagePercent}% · Hour ${usageState.hourlyPercent}%`
-    : "Loading usage telemetry";
+    : "Loading usage";
   const totalIndexedItems =
     mediaContext?.totalIndexedItems ||
     mediaContext?.indexSummary?.totalIndexedItems ||
@@ -1703,8 +1703,8 @@ export function MediaGenerationWorkspace() {
       <PageShell width="workspace" className="py-6">
         <EmptyState
           icon={Sparkles}
-          title="Media Studio Access Required"
-          description="Ask your workspace admin to grant media-studio access to generate visuals and campaign media."
+          title="You don't have Media Studio yet"
+          description="Ask your institute admin to switch it on for you."
           size="lg"
         />
       </PageShell>
@@ -1721,7 +1721,7 @@ export function MediaGenerationWorkspace() {
       )}
       {assetPickerOpen ? (
         <div className="fixed inset-0 z-[420] grid place-items-center bg-slate-950/55 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) setAssetPickerOpen(false); }}>
-          <div className="w-full max-w-2xl rounded-[26px] bg-white p-4 shadow-2xl">
+          <div className="w-full max-w-2xl rounded-2xl bg-white p-4 shadow-2xl">
             <div className="mb-3 flex items-center justify-between">
               <div><h2 className="text-base font-extrabold text-slate-950">Choose institute-owned visuals</h2><p className="mt-1 text-xs text-slate-500">Use the official logo, saved uploads, student photos, or staff photos.</p></div>
               <button type="button" onClick={() => setAssetPickerOpen(false)} className="rounded-xl p-2 text-slate-400 hover:bg-slate-100"><X className="h-4 w-4" /></button>
@@ -1736,14 +1736,14 @@ export function MediaGenerationWorkspace() {
       <div
         className={`absolute inset-0 flex flex-col transition-all duration-500 ease-in-out ${isExpanded ? "pointer-events-none scale-[0.97] opacity-0" : "scale-100 opacity-100"}`}
       >
-        <div className="relative flex h-full flex-col items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_60%_0%,rgba(186,230,255,0.28)_0%,transparent_65%),radial-gradient(ellipse_at_20%_100%,rgba(196,181,253,0.18)_0%,transparent_60%),linear-gradient(180deg,#f8fbff,#ffffff)] px-4">
+        <div className="relative flex h-full flex-col items-center justify-center overflow-hidden bg-parchment px-4">
           {/* Ambient glow orbs */}
           <div className="pointer-events-none absolute left-[15%] top-[18%] h-80 w-80 rounded-full bg-marigold-200/20 blur-3xl" />
           <div className="pointer-events-none absolute right-[12%] bottom-[20%] h-72 w-72 rounded-full bg-violet-200/15 blur-3xl" />
 
           {/* Institute badge */}
           <div className="mb-6 flex flex-col items-center gap-3">
-            <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-[20px] border border-marigold-100 bg-white shadow-[0_8px_32px_-12px_rgba(193,134,31,0.3)]">
+            <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl border border-marigold-100 bg-white shadow-[0_8px_32px_-12px_rgba(193,134,31,0.3)]">
               {mediaContext?.organizationLogoUrl ? (
                 <img
                   src={mediaContext.organizationLogoUrl}
@@ -1759,14 +1759,14 @@ export function MediaGenerationWorkspace() {
                 {mediaContext?.organizationName || "Media Studio"}
               </h1>
               <p className="mt-1 text-sm text-slate-500">
-                Create with your institute knowledge.
+                Describe a poster, reel or thumbnail, or ask about your institute.
               </p>
             </div>
           </div>
 
           {/* Composer card */}
           <div className="w-full max-w-2xl">
-            <div className="overflow-hidden rounded-[28px] border border-slate-200/90 bg-white shadow-[0_24px_80px_-32px_rgba(15,23,42,0.18),0_0_0_1px_rgba(226,232,240,0.5)]">
+            <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_24px_80px_-32px_rgba(15,23,42,0.18),0_0_0_1px_rgba(226,232,240,0.5)]">
               <textarea
                 value={composer}
                 onChange={(e) => setComposer(e.target.value)}
@@ -1789,7 +1789,7 @@ export function MediaGenerationWorkspace() {
                         setMode(e.target.value as MediaMode);
                         setInteractionMode("generate");
                       }}
-                      className="h-9 appearance-none rounded-2xl border border-slate-200 bg-slate-50 pl-8 pr-7 text-[11px] font-semibold text-slate-700 outline-none focus:border-marigold-300 focus:ring-2 focus:ring-marigold-100 cursor-pointer"
+                      className="h-9 appearance-none rounded-2xl border border-slate-200 bg-slate-50 pl-8 pr-7 text-xs font-semibold text-slate-700 outline-none focus:border-marigold-300 focus:ring-2 focus:ring-marigold-100 cursor-pointer"
                     >
                       {MODE_META.map((m) => (
                         <option key={m.id} value={m.id}>
@@ -1815,7 +1815,7 @@ export function MediaGenerationWorkspace() {
                       onClick={() =>
                         setInteractionMode(item.id as MediaInteractionMode)
                       }
-                      className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition border ${
+                      className={`rounded-full px-3 py-1.5 text-xs font-semibold transition border ${
                         interactionMode === item.id
                           ? "border-marigold-200 bg-marigold-50 text-marigold-700"
                           : "border-transparent text-slate-500 hover:text-slate-700"
@@ -1840,19 +1840,19 @@ export function MediaGenerationWorkspace() {
             <div className="mt-4 flex justify-center gap-3">
               <Link
                 href="/content-studio"
-                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600 shadow-sm transition hover:border-marigold-200 hover:text-marigold-700"
+                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-sm transition hover:border-marigold-200 hover:text-marigold-700"
               >
-                Tool Hub
+                All apps
               </Link>
               <Link
                 href="/content-studio/media/scheduler"
-                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600 shadow-sm transition hover:border-marigold-200 hover:text-marigold-700"
+                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-sm transition hover:border-marigold-200 hover:text-marigold-700"
               >
                 Scheduler
               </Link>
               <Link
                 href="/content-studio/media/gallery"
-                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600 shadow-sm transition hover:border-marigold-200 hover:text-marigold-700"
+                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-sm transition hover:border-marigold-200 hover:text-marigold-700"
               >
                 Gallery <ArrowUpRight className="h-3 w-3" />
               </Link>
@@ -1860,7 +1860,7 @@ export function MediaGenerationWorkspace() {
                 <button
                   type="button"
                   onClick={() => setIsExpanded(true)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-marigold-200 bg-marigold-50 px-3 py-1.5 text-[11px] font-semibold text-marigold-700 shadow-sm transition hover:bg-marigold-100"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-marigold-200 bg-marigold-50 px-3 py-1.5 text-xs font-semibold text-marigold-700 shadow-sm transition hover:bg-marigold-100"
                 >
                   <History className="h-3 w-3" /> {chatThreads.length} saved
                   chats
@@ -1879,7 +1879,7 @@ export function MediaGenerationWorkspace() {
           width="editor"
           className="media-studio-page flex min-h-0 flex-1 flex-col py-3"
         >
-          <section className="media-studio-hero workspace-strip-compact mb-3 rounded-[28px] border border-marigold-100/80 px-4 shadow-[0_24px_60px_-44px_rgba(193,134,31,0.38)]">
+          <section className="media-studio-hero workspace-strip-compact mb-3 rounded-2xl border border-marigold-100/80 px-4 shadow-[0_24px_60px_-44px_rgba(193,134,31,0.38)]">
             <div className="workspace-compact-bar">
               <div className="workspace-compact-primary">
                 <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-[18px] border border-marigold-100 bg-white shadow-sm">
@@ -1896,9 +1896,7 @@ export function MediaGenerationWorkspace() {
                 <div className="min-w-0">
                   <div className="workspace-compact-heading">
                     <div className="min-w-0">
-                      <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-marigold-700">
-                        Institute Suite · Creative
-                      </p>
+                      
                       <h1 className="workspace-compact-title mt-1">
                         Media Studio
                       </h1>
@@ -1906,19 +1904,19 @@ export function MediaGenerationWorkspace() {
                     <div className="workspace-compact-statuses">
                       <Link
                         href="/content-studio"
-                        className="workspace-review-mini-btn inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-marigold-200 hover:text-marigold-700"
+                        className="workspace-review-mini-btn inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-marigold-200 hover:text-marigold-700"
                       >
-                        Tool Hub
+                        All apps
                       </Link>
                       <Link
                         href="/content-studio/media/scheduler"
-                        className="workspace-review-mini-btn inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-marigold-200 hover:text-marigold-700"
+                        className="workspace-review-mini-btn inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-marigold-200 hover:text-marigold-700"
                       >
                         Scheduler
                       </Link>
                       <Link
                         href="/content-studio/media/gallery"
-                        className="workspace-review-mini-btn inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-marigold-200 hover:text-marigold-700"
+                        className="workspace-review-mini-btn inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-marigold-200 hover:text-marigold-700"
                       >
                         Gallery <ArrowUpRight className="h-3.5 w-3.5" />
                       </Link>
@@ -1930,7 +1928,7 @@ export function MediaGenerationWorkspace() {
                 <button
                   type="button"
                   onClick={() => setIsContextExpanded((c) => !c)}
-                  className="workspace-review-mini-btn rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:border-marigold-200 hover:bg-marigold-50 hover:text-marigold-700"
+                  className="workspace-review-mini-btn rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-marigold-200 hover:bg-marigold-50 hover:text-marigold-700"
                 >
                   {isContextExpanded ? "Hide context" : "Show context"}
                 </button>
@@ -1938,7 +1936,7 @@ export function MediaGenerationWorkspace() {
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <span
-                className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-semibold shadow-sm ${interactionMode === "auto" ? displayedModeMeta.toneClass : selectedMode.toneClass}`}
+                className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold shadow-sm ${interactionMode === "auto" ? displayedModeMeta.toneClass : selectedMode.toneClass}`}
               >
                 {interactionMode === "auto" ? (
                   <DisplayedModeIcon className="h-3.5 w-3.5" />
@@ -1949,37 +1947,37 @@ export function MediaGenerationWorkspace() {
                   ? displayedModeMeta.label
                   : selectedMode.label}
               </span>
-              <span className="max-w-[320px] truncate rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-600 shadow-sm">
-                Lane: {activeLaneTitle}
+              <span className="max-w-[320px] truncate rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 shadow-sm">
+                Mode: {activeLaneTitle}
               </span>
               {mediaContext?.organizationContextApplied ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-medium text-emerald-700 shadow-sm">
-                  <CheckCircle2 className="h-3.5 w-3.5" /> Knowledge ready
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 shadow-sm">
+                  <CheckCircle2 className="h-3.5 w-3.5" /> Records ready
                 </span>
               ) : null}
             </div>
           </section>
 
           {isContextExpanded ? (
-            <section className="mb-3 rounded-[24px] border border-slate-200/80 bg-white/92 p-3 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.24)]">
+            <section className="mb-3 rounded-2xl border border-slate-200/80 bg-white/92 p-3 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.24)]">
               <div className="grid gap-3 xl:grid-cols-[minmax(0,1.15fr)_0.85fr_auto]">
-                <div className="rounded-[20px] border border-slate-200 bg-slate-50/80 p-3.5">
-                  <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500">
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5">
+                  <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-500">
                     <BrainCircuit className="h-3.5 w-3.5 text-marigold-500" />{" "}
-                    Retrieval Snapshot
+                    What the AI looked at
                   </div>
                   <p className="mt-2 text-sm font-semibold text-slate-900">
                     {summarizeKnowledgeRefs(visibleKnowledgeReferences)}
                   </p>
                   <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
-                    Deeper knowledge pulled only when the prompt needs it.
+                    Your records are read only when the request needs them.
                   </p>
                   {knowledgeSourceBreakdown.length ? (
                     <div className="mt-3 flex flex-wrap gap-2">
                       {knowledgeSourceBreakdown.map((item) => (
                         <span
                           key={item.label}
-                          className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-600"
+                          className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600"
                         >
                           {item.label} · {item.value}
                         </span>
@@ -1987,10 +1985,10 @@ export function MediaGenerationWorkspace() {
                     </div>
                   ) : null}
                 </div>
-                <div className="rounded-[20px] border border-slate-200 bg-slate-50/80 p-3.5">
-                  <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500">
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5">
+                  <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-500">
                     <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />{" "}
-                    Request Health
+                    AI usage
                   </div>
                   <p className="mt-2 text-sm font-semibold text-slate-900">
                     {usageState?.warnings?.[0] ||
@@ -2008,7 +2006,7 @@ export function MediaGenerationWorkspace() {
                   <button
                     type="button"
                     onClick={handleCreateThread}
-                    className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:border-marigold-200 hover:text-marigold-700"
+                    className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-marigold-200 hover:text-marigold-700"
                   >
                     <Plus className="h-3.5 w-3.5" /> New chat
                   </button>
@@ -2016,7 +2014,7 @@ export function MediaGenerationWorkspace() {
                     type="button"
                     onClick={() => void loadMediaContext()}
                     disabled={mediaContextLoading}
-                    className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:border-marigold-200 hover:text-marigold-700 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-marigold-200 hover:text-marigold-700 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     <RefreshCcw
                       className={`h-3.5 w-3.5 ${mediaContextLoading ? "animate-spin" : ""}`}
@@ -2029,7 +2027,7 @@ export function MediaGenerationWorkspace() {
           ) : null}
 
           <div
-            className={`media-studio-shell min-h-0 flex-1 overflow-hidden rounded-[34px] border border-marigold-100/80 bg-white/90 shadow-[0_30px_80px_-52px_rgba(15,23,42,0.34)] xl:grid ${isSidebarCollapsed ? "xl:grid-cols-[76px_minmax(560px,1fr)_360px] 2xl:grid-cols-[82px_minmax(640px,1fr)_390px]" : "xl:grid-cols-[260px_minmax(560px,1fr)_360px] 2xl:grid-cols-[280px_minmax(640px,1fr)_390px]"}`}
+            className={`media-studio-shell min-h-0 flex-1 overflow-hidden rounded-2xl border border-marigold-100/80 bg-white/90 shadow-[0_30px_80px_-52px_rgba(15,23,42,0.34)] xl:grid ${isSidebarCollapsed ? "xl:grid-cols-[76px_minmax(560px,1fr)_360px] 2xl:grid-cols-[82px_minmax(640px,1fr)_390px]" : "xl:grid-cols-[260px_minmax(560px,1fr)_360px] 2xl:grid-cols-[280px_minmax(640px,1fr)_390px]"}`}
           >
             {/* ── Sidebar ── */}
             <aside className="media-studio-sidebar hidden min-h-0 border-r border-slate-100 bg-[linear-gradient(180deg,#f8fbff_0%,#ffffff_100%)] xl:flex xl:flex-col">
@@ -2041,8 +2039,8 @@ export function MediaGenerationWorkspace() {
                 >
                   {!isSidebarCollapsed && (
                     <div>
-                      <p className="text-[9px] font-bold uppercase tracking-[0.28em] text-slate-400">
-                        Creative Chats
+                      <p className="text-[11px] font-semibold text-slate-400">
+                        Chats
                       </p>
                       <p className="mt-1 text-sm font-bold text-slate-900">
                         {chatThreads.length} conversation
@@ -2057,7 +2055,7 @@ export function MediaGenerationWorkspace() {
                       type="button"
                       onClick={handleCreateThread}
                       title="New chat"
-                      className={`inline-flex items-center justify-center rounded-xl border border-marigold-200 bg-marigold-50 text-marigold-700 transition hover:bg-marigold-100 ${isSidebarCollapsed ? "h-10 w-10" : "gap-1.5 px-3 py-2 text-[11px] font-semibold"}`}
+                      className={`inline-flex items-center justify-center rounded-xl border border-marigold-200 bg-marigold-50 text-marigold-700 transition hover:bg-marigold-100 ${isSidebarCollapsed ? "h-10 w-10" : "gap-1.5 px-3 py-2 text-xs font-semibold"}`}
                     >
                       <Plus className="h-3.5 w-3.5" />
                       {!isSidebarCollapsed && "New chat"}
@@ -2066,7 +2064,7 @@ export function MediaGenerationWorkspace() {
                       type="button"
                       onClick={() => setIsSidebarCollapsed((c) => !c)}
                       title={isSidebarCollapsed ? "Expand" : "Collapse"}
-                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-400 transition hover:border-marigold-200 hover:text-marigold-600"
+                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-400 transition hover:border-marigold-200 hover:text-marigold-700"
                     >
                       {isSidebarCollapsed ? (
                         <ChevronRight className="h-4 w-4" />
@@ -2121,7 +2119,7 @@ export function MediaGenerationWorkspace() {
                       >
                         <div className="flex items-center gap-3">
                           <div
-                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[11px] font-bold transition ${isActive ? "bg-marigold-600 text-white shadow-sm" : `${avatarClass}`}`}
+                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-bold transition ${isActive ? "bg-marigold-600 text-white shadow-sm" : `${avatarClass}`}`}
                           >
                             {initial}
                           </div>
@@ -2132,11 +2130,11 @@ export function MediaGenerationWorkspace() {
                               >
                                 {thread.title}
                               </p>
-                              <span className="shrink-0 text-[10px] font-medium text-slate-400">
+                              <span className="shrink-0 text-[11px] font-medium text-slate-400">
                                 {formatDateTime(thread.updatedAt)}
                               </span>
                             </div>
-                            <p className="mt-0.5 line-clamp-1 text-[11px] leading-relaxed text-slate-400">
+                            <p className="mt-0.5 line-clamp-1 text-xs leading-relaxed text-slate-400">
                               {latestMsg?.content || "New conversation"}
                             </p>
                           </div>
@@ -2166,20 +2164,20 @@ export function MediaGenerationWorkspace() {
                           onClick={() =>
                             setInteractionMode(item.id as MediaInteractionMode)
                           }
-                          className={`rounded-full px-2.5 py-1 text-[10px] font-bold tracking-wide transition ${interactionMode === item.id ? "bg-white text-slate-900 shadow-sm" : "text-slate-400 hover:text-slate-600"}`}
+                          className={`rounded-full px-2.5 py-1 text-[11px] font-bold tracking-wide transition ${interactionMode === item.id ? "bg-white text-slate-900 shadow-sm" : "text-slate-400 hover:text-slate-600"}`}
                         >
                           {item.label}
                         </button>
                       ))}
                     </div>
                     <span
-                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[10px] font-semibold ${displayedModeMeta.toneClass}`}
+                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[11px] font-semibold ${displayedModeMeta.toneClass}`}
                     >
                       <DisplayedModeIcon className="h-3 w-3" />{" "}
                       {displayedModeMeta.label}
                     </span>
                     <span
-                      className={`hidden rounded-full border px-2 py-1 text-[10px] font-medium sm:inline ${effectiveAction === "generate" ? "border-marigold-200 bg-marigold-50 text-marigold-700" : "border-slate-200 bg-white text-slate-500"}`}
+                      className={`hidden rounded-full border px-2 py-1 text-[11px] font-medium sm:inline ${effectiveAction === "generate" ? "border-marigold-200 bg-marigold-50 text-marigold-700" : "border-slate-200 bg-white text-slate-500"}`}
                     >
                       {interactionMode === "auto"
                         ? routedPrompt.label
@@ -2190,7 +2188,7 @@ export function MediaGenerationWorkspace() {
                     {effectiveMode === "image_from_reference" ||
                     effectiveMode === "video_from_reference" ? (
                       <span
-                        className={`rounded-full border px-2 py-1 text-[10px] font-medium ${referenceFile ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-amber-200 bg-amber-50 text-amber-700"}`}
+                        className={`rounded-full border px-2 py-1 text-[11px] font-medium ${referenceFile ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-amber-200 bg-amber-50 text-amber-700"}`}
                       >
                         {referenceFile ? "Ref ✓" : "Ref needed"}
                       </span>
@@ -2199,14 +2197,14 @@ export function MediaGenerationWorkspace() {
                   {/* Right actions */}
                   <div className="flex shrink-0 items-center gap-1.5">
                     {usageState ? (
-                      <span className="hidden rounded-full border border-slate-200 bg-white px-2 py-1 text-[10px] font-medium text-slate-500 md:inline">
+                      <span className="hidden rounded-full border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-500 md:inline">
                         {usageState.usagePercent}%·{usageState.hourlyPercent}%
                       </span>
                     ) : null}
                     <button
                       type="button"
                       onClick={handleCreateThread}
-                      className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-600 transition hover:border-marigold-200 hover:text-marigold-700"
+                      className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-marigold-200 hover:text-marigold-700"
                     >
                       + New
                     </button>
@@ -2214,14 +2212,14 @@ export function MediaGenerationWorkspace() {
                       type="button"
                       onClick={() => setIsExpanded(false)}
                       title="Minimize"
-                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-400 transition hover:border-marigold-200 hover:bg-marigold-50 hover:text-marigold-600"
+                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-400 transition hover:border-marigold-200 hover:bg-marigold-50 hover:text-marigold-700"
                     >
                       <Minus className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>
                 {/* Lane label */}
-                <p className="mt-0.5 truncate text-[10px] text-slate-400">
+                <p className="mt-0.5 truncate text-[11px] text-slate-400">
                   {activeThread?.title ? (
                     <span className="font-medium text-slate-500">
                       {activeThread.title}
@@ -2241,8 +2239,8 @@ export function MediaGenerationWorkspace() {
                 className="media-studio-messages min-h-0 flex-1 space-y-6 overflow-y-auto px-4 py-6 md:px-6"
               >
                 {!conversationTurns.length ? (
-                  <div className="rounded-[30px] border border-dashed border-marigold-200 bg-[linear-gradient(180deg,#f8fbff,#ffffff)] p-8 text-center shadow-[0_18px_60px_-40px_rgba(193,134,31,0.32)]">
-                    <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-[22px] bg-marigold-100 text-marigold-700 shadow-inner">
+                  <div className="rounded-2xl border border-dashed border-marigold-200 bg-white p-8 text-center shadow-[0_18px_60px_-40px_rgba(193,134,31,0.32)]">
+                    <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-marigold-100 text-marigold-700 shadow-inner">
                       <Bot className="h-7 w-7" />
                     </div>
                     <h3 className="mt-5 text-xl font-semibold tracking-tight text-slate-950">
@@ -2267,13 +2265,13 @@ export function MediaGenerationWorkspace() {
                       {turn.user ? (
                         <div className="media-studio-message-bubble media-studio-message-user px-5 py-4">
                           <div className="flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-marigold-700">
+                            <div className="flex items-center gap-2 text-[11px] font-semibold text-marigold-700">
                               <Send className="h-3.5 w-3.5 text-marigold-500" />
                               {turn.user.kind === "generation"
                                 ? "Your Brief"
                                 : "You"}
                             </div>
-                            <span className="text-[11px] font-medium text-slate-400">
+                            <span className="text-xs font-medium text-slate-400">
                               {formatSavedAt(turn.user.createdAt)}
                             </span>
                           </div>
@@ -2295,22 +2293,22 @@ export function MediaGenerationWorkspace() {
                               className="media-studio-message-bubble media-studio-message-assistant px-5 py-4"
                             >
                               <div className="flex items-center justify-between gap-3">
-                                <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-marigold-500">
+                                <div className="flex items-center gap-2 text-[11px] font-semibold text-marigold-500">
                                   <Bot className="h-3.5 w-3.5 text-marigold-400" />
                                   {message.kind === "generation"
-                                    ? "Creative Output"
-                                    : "AI Copilot"}
+                                    ? "Result"
+                                    : "Answer"}
                                   {message.answerMode === "clarify" ? (
-                                    <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[9px] tracking-[0.16em] text-amber-700">
+                                    <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] tracking-[0.16em] text-amber-700">
                                       Needs clarity
                                     </span>
                                   ) : null}
                                 </div>
-                                <span className="text-[11px] font-medium text-slate-400">
+                                <span className="text-xs font-medium text-slate-400">
                                   {formatSavedAt(message.createdAt)}
                                 </span>
                               </div>
-                              <div className="media-studio-response-text mt-3 rounded-[18px] border border-slate-100 bg-[linear-gradient(180deg,#ffffff,#f8fbff)] px-4 py-3 shadow-sm">
+                              <div className="media-studio-response-text mt-3 rounded-[18px] border border-slate-100 bg-white px-4 py-3 shadow-sm">
                                 <p className="whitespace-pre-wrap text-[14.5px] leading-relaxed text-slate-700">
                                   {message.content}
                                 </p>
@@ -2322,7 +2320,7 @@ export function MediaGenerationWorkspace() {
                                       key={`${message.id}_${section.title}`}
                                       className={`rounded-[18px] border px-4 py-3 shadow-sm ${getAssistantSectionTone(section.tone)}`}
                                     >
-                                      <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">
+                                      <p className="text-[11px] font-semibold text-slate-500">
                                         {section.title}
                                       </p>
                                       <p className="mt-2 whitespace-pre-wrap text-[13.5px] leading-relaxed text-slate-700">
@@ -2340,7 +2338,7 @@ export function MediaGenerationWorkspace() {
                                         key={`${message.id}_${group.question}`}
                                         className="rounded-[18px] border border-amber-100 bg-amber-50/75 p-3"
                                       >
-                                        <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-amber-700">
+                                        <div className="flex items-center gap-2 text-[11px] font-semibold text-amber-700">
                                           <ListChecks className="h-3.5 w-3.5" />
                                           Not sure yet — pick one
                                         </div>
@@ -2370,7 +2368,7 @@ export function MediaGenerationWorkspace() {
                                           onClick={() =>
                                             setComposer(`${group.question}: `)
                                           }
-                                          className="mt-2 text-[11px] font-semibold text-amber-700 underline decoration-dotted underline-offset-2 hover:text-amber-900"
+                                          className="mt-2 text-xs font-semibold text-amber-700 underline decoration-dotted underline-offset-2 hover:text-amber-900"
                                         >
                                           Type a different answer
                                         </button>
@@ -2381,7 +2379,7 @@ export function MediaGenerationWorkspace() {
                               ) : null}
                               {message.clarificationQuestions?.length ? (
                                 <div className="mt-4 rounded-[18px] border border-amber-100 bg-amber-50/75 p-3">
-                                  <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-amber-700">
+                                  <div className="flex items-center gap-2 text-[11px] font-semibold text-amber-700">
                                     <MessagesSquare className="h-3.5 w-3.5" />{" "}
                                     Clarify this
                                   </div>
@@ -2395,7 +2393,7 @@ export function MediaGenerationWorkspace() {
                                           key={`${message.id}_${question}`}
                                           type="button"
                                           onClick={() => setComposer(question)}
-                                          className="rounded-full border border-amber-200 bg-white px-3 py-1.5 text-left text-[11px] font-semibold text-amber-800 transition hover:border-amber-300 hover:bg-amber-100"
+                                          className="rounded-full border border-amber-200 bg-white px-3 py-1.5 text-left text-xs font-semibold text-amber-800 transition hover:border-amber-300 hover:bg-amber-100"
                                         >
                                           {question}
                                         </button>
@@ -2405,9 +2403,9 @@ export function MediaGenerationWorkspace() {
                                 </div>
                               ) : null}
                               {linkedResult ? (
-                                <div className="mt-4 overflow-hidden rounded-[22px] border border-slate-200 bg-slate-50/70 shadow-sm">
+                                <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/70 shadow-sm">
                                   <div className="flex items-center justify-between border-b border-slate-200/80 px-4 py-2.5">
-                                    <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">
+                                    <div className="flex items-center gap-2 text-[11px] font-semibold capitalize text-slate-500">
                                       {linkedResult.type === "video" ? (
                                         <Video className="h-3.5 w-3.5 text-violet-500" />
                                       ) : (
@@ -2422,7 +2420,7 @@ export function MediaGenerationWorkspace() {
                                           scrollToPreview: true,
                                         })
                                       }
-                                      className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[10px] font-semibold text-slate-600 transition hover:border-marigold-200 hover:text-marigold-700"
+                                      className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-marigold-200 hover:text-marigold-700"
                                     >
                                       Open in gallery
                                     </button>
@@ -2467,15 +2465,11 @@ export function MediaGenerationWorkspace() {
                                     ) : null}
                                     <div className="mt-3 flex flex-wrap items-center gap-2">
                                       <span
-                                        className={`rounded-full border px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] ${resultStatusTone(linkedResult.status)}`}
+                                        className={`rounded-full border px-3 py-1 text-[11px] font-semibold capitalize ${resultStatusTone(linkedResult.status)}`}
                                       >
-                                        {linkedResult.type === "video_plan"
-                                          ? "Plan"
-                                          : linkedResult.type === "video"
-                                            ? "Video"
-                                            : "Image"}
+                                        {linkedResult.type === "video_plan" ? "Plan" : linkedResult.type === "video" ? "Video" : "Image"}
                                       </span>
-                                      <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[10px] font-semibold text-slate-500">
+                                      <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold text-slate-500">
                                         {linkedResult.imageModelLabel ||
                                           selectedMode.label}
                                       </span>
@@ -2485,7 +2479,7 @@ export function MediaGenerationWorkspace() {
                               ) : null}
                               {message.knowledgeReferences?.length ? (
                                 <div className="mt-4 rounded-[18px] border border-slate-100 bg-slate-50/80 p-3">
-                                  <p className="mb-2 text-[9px] font-bold uppercase tracking-[0.24em] text-slate-400">
+                                  <p className="mb-2 text-[11px] font-semibold text-slate-400">
                                     Retrieved for this step
                                   </p>
                                   <div className="space-y-1.5">
@@ -2494,7 +2488,7 @@ export function MediaGenerationWorkspace() {
                                       .map((ref, i) => (
                                         <div
                                           key={i}
-                                          className="rounded-xl border border-white bg-white/70 px-3 py-2 text-[11px] text-slate-600 shadow-sm"
+                                          className="rounded-xl border border-white bg-white/70 px-3 py-2 text-xs text-slate-600 shadow-sm"
                                         >
                                           {formatKnowledgeType(ref.type)} ·{" "}
                                           {ref.title}
@@ -2527,7 +2521,7 @@ export function MediaGenerationWorkspace() {
                                 <LoaderCircle className="relative h-4 w-4 animate-spin" />
                               </div>
                               <div className="flex-1">
-                                <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-marigold-500">
+                                <div className="flex items-center gap-2 text-[11px] font-semibold text-marigold-500">
                                   <Bot className="h-3.5 w-3.5 text-marigold-400" />
                                   {activeAction === "generation"
                                     ? "Generating Reply"
@@ -2565,8 +2559,8 @@ export function MediaGenerationWorkspace() {
                 <div className="space-y-2">
                   {suggestedPrompt ? (
                     <div className="flex items-center justify-between gap-2 rounded-2xl border border-marigold-100 bg-marigold-50/60 px-3 py-2">
-                      <p className="min-w-0 truncate text-[11px] text-slate-600">
-                        <span className="font-bold text-marigold-600">
+                      <p className="min-w-0 truncate text-xs text-slate-600">
+                        <span className="font-bold text-marigold-700">
                           Suggestion:{" "}
                         </span>
                         {suggestedPrompt}
@@ -2577,7 +2571,7 @@ export function MediaGenerationWorkspace() {
                           setComposer(suggestedPrompt);
                           setInteractionMode("generate");
                         }}
-                        className="shrink-0 rounded-full border border-marigold-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-marigold-700 transition hover:bg-marigold-50"
+                        className="shrink-0 rounded-full border border-marigold-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-marigold-700 transition hover:bg-marigold-50"
                       >
                         Use
                       </button>
@@ -2591,7 +2585,7 @@ export function MediaGenerationWorkspace() {
                     needsReference) && (
                     <div className="flex flex-wrap items-center gap-1.5">
                       {needsReference && (
-                        <label className="flex cursor-pointer items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700 transition hover:bg-emerald-100">
+                        <label className="flex cursor-pointer items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-100">
                           <Upload className="h-3 w-3" />
                           <span>
                             {referenceFile
@@ -2615,9 +2609,9 @@ export function MediaGenerationWorkspace() {
                       {attachmentFiles.map((file, index) => (
                         <span
                           key={`${file.name}-${file.lastModified}-${index}`}
-                          className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-1 text-[10px] font-medium text-slate-600"
+                          className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-600"
                         >
-                          <ImageIcon className="h-3 w-3 text-marigold-600" />
+                          <ImageIcon className="h-3 w-3 text-marigold-700" />
                           <span className="max-w-[140px] truncate">
                             {file.name}
                           </span>
@@ -2631,7 +2625,7 @@ export function MediaGenerationWorkspace() {
                         </span>
                       ))}
                       {selectedAssets.map((asset) => (
-                        <span key={asset.assetKey} className="inline-flex items-center gap-1 rounded-full border border-marigold-200 bg-marigold-50 px-2 py-1 text-[10px] font-medium text-marigold-700">
+                        <span key={asset.assetKey} className="inline-flex items-center gap-1 rounded-full border border-marigold-200 bg-marigold-50 px-2 py-1 text-[11px] font-medium text-marigold-700">
                           <ImageIcon className="h-3 w-3" /><span className="max-w-[150px] truncate">{asset.name}</span>
                           <button type="button" onClick={() => setSelectedAssets((items) => items.filter((item) => item.assetKey !== asset.assetKey))} className="text-marigold-500 hover:text-red-500"><X className="h-3 w-3" /></button>
                         </span>
@@ -2641,7 +2635,7 @@ export function MediaGenerationWorkspace() {
 
                   {/* Textarea + controls row */}
                   <div className="flex items-end gap-2">
-                    <div className="relative flex-1 overflow-hidden rounded-[20px] border border-slate-200/90 bg-white shadow-[0_2px_12px_-6px_rgba(15,23,42,0.1)] transition-all focus-within:border-marigold-300 focus-within:ring-2 focus-within:ring-marigold-100">
+                    <div className="relative flex-1 overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_2px_12px_-6px_rgba(15,23,42,0.1)] transition-all focus-within:border-marigold-300 focus-within:ring-2 focus-within:ring-marigold-100">
                       <textarea
                         value={composer}
                         onFocus={() => setIsContextExpanded(false)}
@@ -2689,7 +2683,7 @@ export function MediaGenerationWorkspace() {
                   {/* Bottom bar: selectors + attach + hint */}
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <label className="flex cursor-pointer items-center gap-1 rounded-full border border-marigold-100 bg-marigold-50 px-2.5 py-1 text-[10px] font-semibold text-marigold-600 transition hover:bg-marigold-100">
+                      <label className="flex cursor-pointer items-center gap-1 rounded-full border border-marigold-100 bg-marigold-50 px-2.5 py-1 text-[11px] font-semibold text-marigold-700 transition hover:bg-marigold-100">
                         <Upload className="h-3 w-3" /> Device
                         <input
                           type="file"
@@ -2702,7 +2696,7 @@ export function MediaGenerationWorkspace() {
                           }}
                         />
                       </label>
-                      <button type="button" onClick={() => setAssetPickerOpen(true)} className="flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-600 transition hover:border-marigold-200 hover:text-marigold-700">
+                      <button type="button" onClick={() => setAssetPickerOpen(true)} className="flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-marigold-200 hover:text-marigold-700">
                         <Building2 className="h-3 w-3" /> Institute assets
                       </button>
                       {effectiveAction === "generate" &&
@@ -2716,7 +2710,7 @@ export function MediaGenerationWorkspace() {
                                 e.target.value as ImageModelSelection,
                               )
                             }
-                            className="h-7 appearance-none rounded-full border border-slate-200 bg-white pl-2 pr-6 text-[10px] font-semibold text-slate-600 outline-none focus:border-marigold-300 cursor-pointer"
+                            className="h-7 appearance-none rounded-full border border-slate-200 bg-white pl-2 pr-6 text-[11px] font-semibold text-slate-600 outline-none focus:border-marigold-300 cursor-pointer"
                           >
                             <option value="nexen_2">Nexen 2</option>
                             <option value="nexen">Nexen</option>
@@ -2736,7 +2730,7 @@ export function MediaGenerationWorkspace() {
                             setMode(e.target.value as MediaMode);
                             setInteractionMode("generate");
                           }}
-                          className="h-7 appearance-none rounded-full border border-slate-200 bg-white pl-2 pr-6 text-[10px] font-semibold text-slate-600 outline-none focus:border-marigold-300 cursor-pointer"
+                          className="h-7 appearance-none rounded-full border border-slate-200 bg-white pl-2 pr-6 text-[11px] font-semibold text-slate-600 outline-none focus:border-marigold-300 cursor-pointer"
                         >
                           {MODE_META.map((m) => (
                             <option key={m.id} value={m.id}>
@@ -2749,7 +2743,7 @@ export function MediaGenerationWorkspace() {
                         </div>
                       </div>
                     </div>
-                    <span className="shrink-0 text-[10px] text-slate-400">
+                    <span className="shrink-0 text-[11px] text-slate-400">
                       {quotaBlocked ? (
                         "Cooldown active"
                       ) : loading ? (
@@ -2767,15 +2761,13 @@ export function MediaGenerationWorkspace() {
             </div>
 
             {/* ── Output Gallery ── */}
-            <div className="media-studio-gallery flex min-h-0 flex-col bg-[linear-gradient(180deg,#f8fbff,#ffffff)] xl:border-l xl:border-slate-100">
+            <div className="media-studio-gallery flex min-h-0 flex-col bg-white xl:border-l xl:border-slate-100">
               <div className="flex h-16 items-center justify-between border-b border-slate-100 bg-white/72 px-5 backdrop-blur-md">
                 <div>
-                  <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-slate-500">
-                    Output Gallery
+                  <span className="text-xs font-semibold text-slate-500">
+                    Results
                   </span>
-                  <p className="mt-1 text-[11px] text-slate-400">
-                    Preview · History
-                  </p>
+                  
                 </div>
                 <div className="flex gap-2">
                   <span className="tool-chip bg-white shadow-sm">
@@ -2797,32 +2789,28 @@ export function MediaGenerationWorkspace() {
                 ref={galleryScrollRef}
                 className="media-studio-gallery-scroll flex-1 overflow-y-auto"
               >
-                <div className="border-b border-slate-100 bg-[linear-gradient(180deg,#f8fbff,#ffffff)] p-5 pb-5 shadow-sm">
+                <div className="border-b border-slate-100 bg-white p-5 pb-5 shadow-sm">
                   <div className="mb-3 flex items-center justify-between gap-3">
-                    <h3 className="text-[10px] font-bold uppercase tracking-[0.24em] text-marigold-400">
+                    <h3 className="text-[11px] font-semibold text-marigold-400">
                       Active Preview
                     </h3>
                     {primaryResult ? (
                       <span
-                        className={`rounded-full border px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] ${resultStatusTone(primaryResult.status)}`}
+                        className={`rounded-full border px-3 py-1 text-[11px] font-semibold capitalize ${resultStatusTone(primaryResult.status)}`}
                       >
-                        {primaryResult.type === "video_plan"
-                          ? "Plan"
-                          : primaryResult.type === "video"
-                            ? "Video"
-                            : "Image"}
+                        {primaryResult.type === "video_plan" ? "Plan" : primaryResult.type === "video" ? "Video" : "Image"}
                       </span>
                     ) : null}
                   </div>
                   {!primaryResult ? (
-                    <div className="flex h-[240px] items-center justify-center rounded-[24px] border border-dashed border-slate-300 bg-white/50 text-slate-400 shadow-sm">
+                    <div className="flex h-[240px] items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white/50 text-slate-400 shadow-sm">
                       <div className="text-center">
                         <ImageIcon className="mx-auto mb-2 h-8 w-8 opacity-50" />
-                        <p className="text-xs">Outputs appear here</p>
+                        <p className="text-xs">Results appear here</p>
                       </div>
                     </div>
                   ) : (
-                    <div className="rounded-[24px] border border-slate-200/80 bg-white p-2 shadow-sm">
+                    <div className="rounded-2xl border border-slate-200/80 bg-white p-2 shadow-sm">
                       {primaryResult.type === "image" &&
                       primaryResult.assetUrl &&
                       !brokenAssetIdSet.has(primaryResult.id) ? (
@@ -2855,7 +2843,7 @@ export function MediaGenerationWorkspace() {
                             <p className="text-xs font-medium">
                               Asset preview unavailable
                             </p>
-                            <p className="mt-1 text-[11px] text-slate-400">
+                            <p className="mt-1 text-xs text-slate-400">
                               Refresh history to reload this output.
                             </p>
                           </div>
@@ -2866,11 +2854,11 @@ export function MediaGenerationWorkspace() {
                           {primaryResult.prompt}
                         </p>
                         <div className="mt-2 flex flex-wrap gap-2">
-                          <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-500">
+                          <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-500">
                             {primaryResult.imageModelLabel ||
                               effectiveModeMeta.label}
                           </span>
-                          <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-500">
+                          <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-500">
                             {formatSavedAt(primaryResult.createdAt)}
                           </span>
                         </div>
@@ -2885,7 +2873,7 @@ export function MediaGenerationWorkspace() {
                 <div className="p-5 pb-10">
                   {results.length > 0 ? (
                     <div>
-                      <h3 className="mb-3 text-[10px] font-bold uppercase tracking-[0.24em] text-slate-400">
+                      <h3 className="mb-3 text-[11px] font-semibold text-slate-400">
                         Shared History
                       </h3>
                       <div className="grid grid-cols-2 gap-3">
@@ -2896,7 +2884,7 @@ export function MediaGenerationWorkspace() {
                             onClick={() =>
                               selectResult(r.id, { scrollToPreview: true })
                             }
-                            className={`group relative aspect-square w-full overflow-hidden rounded-[20px] border transition ${primaryResult?.id === r.id ? "border-marigold-400 ring-2 ring-marigold-100" : "border-slate-200 hover:border-slate-300"}`}
+                            className={`group relative aspect-square w-full overflow-hidden rounded-2xl border transition ${primaryResult?.id === r.id ? "border-marigold-400 ring-2 ring-marigold-100" : "border-slate-200 hover:border-slate-300"}`}
                           >
                             {r.type === "image" &&
                             r.assetUrl &&
@@ -2927,15 +2915,11 @@ export function MediaGenerationWorkspace() {
                                 )}
                               </div>
                             )}
-                            <div className="absolute left-2 top-2 rounded-full bg-black/55 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.18em] text-white">
-                              {r.type === "video_plan"
-                                ? "Plan"
-                                : r.type === "video"
-                                  ? "Video"
-                                  : "Image"}
+                            <div className="absolute left-2 top-2 rounded-full bg-black/55 px-2 py-1 text-[11px] font-semibold capitalize text-white">
+                              {r.type === "video_plan" ? "Plan" : r.type === "video" ? "Video" : "Image"}
                             </div>
                             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 p-2 opacity-0 transition-opacity group-hover:opacity-100">
-                              <p className="truncate text-[10px] font-medium text-white">
+                              <p className="truncate text-[11px] font-medium text-white">
                                 {r.prompt}
                               </p>
                             </div>
@@ -2947,7 +2931,7 @@ export function MediaGenerationWorkspace() {
                           {Array.from({ length: 4 }).map((_, index) => (
                             <div
                               key={index}
-                              className="aspect-square overflow-hidden rounded-[20px] border border-slate-200 bg-white p-2"
+                              className="aspect-square overflow-hidden rounded-2xl border border-slate-200 bg-white p-2"
                             >
                               <div className="skeleton h-full w-full rounded-[16px]" />
                             </div>

@@ -5,25 +5,20 @@ import { useEffect, useMemo, useState } from "react";
 import {
   ArrowUpRight,
   BookImage,
-  BookOpen,
   ChevronLeft,
   ChevronRight,
   Download,
-  FileStack,
   ImagePlus,
   LoaderCircle,
   Palette,
   RefreshCcw,
   Search,
-  Sparkles,
-  SwatchBook,
   Upload,
   Wand2,
   X,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { StudioWorkspaceHero } from "@/components/content-studio/StudioWorkspaceHero";
-import { WorkflowBridge } from "@/components/ui/WorkflowBridge";
 import { SLIDE_MANUAL_EDITOR_STORAGE_KEY } from "@/lib/slides-manual-editor";
 import {
   PDF_TEMPLATE_IDS,
@@ -32,7 +27,7 @@ import {
   type PdfTemplateId,
   getPdfTemplateEntries,
 } from "@/lib/pdf-templates";
-import { formatDateTime } from "@/lib/utils";
+import { formatDateTime, formatDay } from "@/lib/utils";
 import type { MatchColumns, PreviewResolution, Question } from "@/types/pdf";
 
 type WorkspaceStats = {
@@ -598,7 +593,7 @@ export function SlidesWorkspace() {
       id: `builtin:${template.id}`,
       source: "builtin" as const,
       title: template.name,
-      subtitle: `Theme preset · Layout: ${getLayoutFamilyLabel(template.id)}`,
+      subtitle: `Ready-made · Layout: ${getLayoutFamilyLabel(template.id)}`,
       badge: "Built-in Theme",
       config: buildCustomTemplate(template.id, template.name),
     }));
@@ -860,7 +855,7 @@ export function SlidesWorkspace() {
 
   const openManualEditor = () => {
     if (!previewPayload || !selectedDocument) {
-      toast.error("Select a deck before opening manual editor.");
+      toast.error("Choose a paper before opening the editor.");
       return;
     }
 
@@ -928,7 +923,7 @@ export function SlidesWorkspace() {
   const handleGenerateVisual = async () => {
     const prompt = visualPrompt.trim();
     if (!prompt) {
-      toast.error("Design brief likho pehle.");
+      toast.error("Describe the picture you want first.");
       return;
     }
 
@@ -954,7 +949,7 @@ export function SlidesWorkspace() {
       const data = await response.json();
       if (!response.ok) {
         throw new Error(
-          data.error || data.message || "Slide visual generate nahi ho paya.",
+          data.error || data.message || "The picture could not be made.",
         );
       }
 
@@ -974,7 +969,7 @@ export function SlidesWorkspace() {
       toast.error(
         error instanceof Error
           ? error.message
-          : "Slide visual generate nahi hua.",
+          : "The picture could not be made.",
       );
     } finally {
       setVisualGenerating(false);
@@ -986,42 +981,28 @@ export function SlidesWorkspace() {
   return (
     <div className="page-container page-container-studio">
       <StudioWorkspaceHero
-        theme="slides"
-        eyebrow="Institute Suite · Slides"
-        title="Slides Workspace"
-        description="Load a saved deck, tune settings, preview, and export PDF."
-        highlights={[
-          "Deck browser",
-          "Template lab",
-          "HD preview",
-          "Visualizer handoff",
-        ]}
+        title="Slides"
+        description="Open a saved paper, choose a look and export it as slides."
         actions={[
-          { href: "/content-studio", label: "Tool Hub", tone: "secondary" },
           {
             href: "/content-studio/extractor",
-            label: "Question Extractor",
-            tone: "ghost",
+            label: "Question extractor"
           },
           {
             href: selectedDocumentId
               ? `/content-studio/slides/visualize?documentId=${selectedDocumentId}`
               : "/content-studio/slides/visualize",
-            label: "Visualize Slides",
-            tone: "ghost",
+            label: "Visual slides"
           },
           {
             href: "/content-studio/media",
-            label: "Media Studio",
-            tone: "ghost",
+            label: "Media Studio"
           },
         ]}
-        helperText="Deck browser, theme controls, preview lane, and visualizer handoff."
-        compact
       />
 
       {/* ── Premium 3-panel workspace shell ── */}
-      <div className="mb-6 flex h-[calc(100dvh-112px)] min-h-[520px] flex-col overflow-hidden rounded-[32px] md:h-[78vh] md:min-h-[580px] border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
+      <div className="mb-6 flex h-[calc(100dvh-112px)] min-h-[520px] flex-col overflow-hidden rounded-2xl md:h-[calc(100dvh-196px)] md:min-h-[580px] border border-slate-200/80 bg-white shadow-[0_32px_90px_-54px_rgba(15,23,42,0.4)]">
 
         {/* Header bar */}
         <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-slate-100 bg-white px-3 py-3 sm:px-5">
@@ -1029,9 +1010,9 @@ export function SlidesWorkspace() {
             <BookImage className="h-4 w-4" />
           </div>
           <div className="min-w-0 flex-1 sm:flex-none">
-            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Slides Workspace</p>
+            
             <p className="line-clamp-1 text-sm font-bold text-slate-900">
-              {selectedDocumentCard?.title || "No document selected"}
+              {selectedDocumentCard?.title || "No paper chosen"}
             </p>
           </div>
 
@@ -1043,7 +1024,7 @@ export function SlidesWorkspace() {
             ].map((s) => (
               <span
                 key={s.label}
-                className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-600"
+                className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600"
               >
                 {s.value} {s.label}
               </span>
@@ -1052,7 +1033,7 @@ export function SlidesWorkspace() {
 
           <div className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto sm:flex-nowrap">
             <label className="hidden items-center gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 xl:flex">
-              <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">Lang</span>
+              <span className="text-[11px] font-semibold text-slate-400">Lang</span>
               <select
                 value={outputLanguageMode}
                 onChange={(event) => {
@@ -1100,7 +1081,7 @@ export function SlidesWorkspace() {
               disabled={!canPreview || previewLoading}
               className="btn btn-secondary text-xs"
             >
-              Manual Edit
+              Edit slides
             </button>
             <Link
               href={
@@ -1111,7 +1092,7 @@ export function SlidesWorkspace() {
               className="btn btn-ghost text-xs"
             >
               <ArrowUpRight className="mr-1.5 h-4 w-4" />
-              Visualize
+              Visual slides
             </Link>
           </div>
         </div>
@@ -1147,9 +1128,9 @@ export function SlidesWorkspace() {
         <div className="flex flex-1 overflow-hidden">
 
           {/* ── LEFT: Document Browser ── */}
-          <div className={`${mobilePane === "documents" ? "flex" : "hidden"} w-full shrink-0 flex-col overflow-hidden border-r border-slate-100 bg-[#f4f6f8] md:flex md:w-[240px] xl:w-[252px]`}>
+          <div className={`${mobilePane === "documents" ? "flex" : "hidden"} w-full shrink-0 flex-col overflow-hidden border-r border-slate-100 bg-slate-50 md:flex md:w-[240px] xl:w-[252px]`}>
             <div className="shrink-0 border-b border-slate-200/60 p-3">
-              <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.24em] text-slate-400">
+              <p className="mb-2 text-[11px] font-semibold text-slate-400">
                 Documents · {pagination.total}
               </p>
               <div className="relative">
@@ -1163,7 +1144,7 @@ export function SlidesWorkspace() {
                       setAppliedQuery(searchInput.trim());
                     }
                   }}
-                  placeholder="Search decks..."
+                  placeholder="Search papers"
                   className="h-9 w-full rounded-2xl border border-slate-200 bg-white pl-9 pr-3 text-xs text-slate-700 outline-none transition focus:border-marigold-300 focus:ring-2 focus:ring-marigold-100"
                 />
               </div>
@@ -1177,7 +1158,7 @@ export function SlidesWorkspace() {
                 </div>
               ) : documents.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-slate-200 bg-white/50 p-4 text-xs text-slate-500">
-                  No slide-ready documents. Use Extractor to save a deck first.
+                  No saved papers yet. Make one in the Question extractor first.
                 </div>
               ) : (
                 documents.map((document) => (
@@ -1197,16 +1178,16 @@ export function SlidesWorkspace() {
                     <p className="line-clamp-1 text-xs font-semibold text-slate-900">
                       {document.title}
                     </p>
-                    <p className="mt-0.5 line-clamp-1 text-[10px] text-slate-400">
-                      {document.subject} · {document.date}
+                    <p className="mt-0.5 line-clamp-1 text-[11px] text-slate-400">
+                      {document.subject} · {formatDay(document.date)}
                     </p>
                     <div className="mt-2 flex items-center justify-between">
-                      <span className="text-[10px] text-slate-400">
+                      <span className="text-[11px] text-slate-400">
                         {document.workspaceStats?.questionCount || 0} Q ·{" "}
                         {document.workspaceStats?.pageCount || 0} pg
                       </span>
                       <span
-                        className={`rounded-full border px-1.5 py-0.5 text-[9px] font-bold uppercase ${statusTone(document.workspaceStats?.extractionState)}`}
+                        className={`rounded-full border px-1.5 py-0.5 text-[11px] font-semibold capitalize ${statusTone(document.workspaceStats?.extractionState)}`}
                       >
                         {document.workspaceStats?.extractionState || "ready"}
                       </span>
@@ -1216,7 +1197,7 @@ export function SlidesWorkspace() {
               )}
             </div>
 
-            <div className="shrink-0 flex items-center justify-between border-t border-slate-200/60 bg-[#f4f6f8] px-3 py-2">
+            <div className="shrink-0 flex items-center justify-between border-t border-slate-200/60 bg-slate-50 px-3 py-2">
               <button
                 type="button"
                 onClick={() =>
@@ -1230,7 +1211,7 @@ export function SlidesWorkspace() {
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
-              <span className="text-[11px] font-semibold text-slate-500">
+              <span className="text-xs font-semibold text-slate-500">
                 {pagination.page} / {pagination.totalPages}
               </span>
               <button
@@ -1253,23 +1234,23 @@ export function SlidesWorkspace() {
           <div className={`${mobilePane === "preview" ? "flex" : mobilePane === "documents" ? "hidden md:flex" : "hidden"} min-w-0 flex-1 flex-col overflow-hidden bg-slate-950 xl:flex`}>
             <div className="shrink-0 flex items-center justify-between border-b border-white/10 px-4 py-2.5">
               <div className="flex items-center gap-2">
-                <span className="rounded-full bg-white/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-300">
+                <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-slate-300">
                   {selectedDocument
                     ? `${activeQuestionCount} slides · ${templateDraft.baseTemplateId}`
-                    : "No deck loaded"}
+                    : "No paper open"}
                 </span>
                 {previewGeneratedAt && !previewStale && (
-                  <span className="rounded-full bg-emerald-500/20 px-3 py-1 text-[10px] font-semibold text-emerald-400">
+                  <span className="rounded-full bg-emerald-500/20 px-3 py-1 text-[11px] font-semibold text-emerald-400">
                     Ready · {formatDateTime(previewGeneratedAt)}
                   </span>
                 )}
                 {previewStale && (
-                  <span className="rounded-full bg-amber-500/20 px-3 py-1 text-[10px] font-semibold text-amber-400">
-                    Stale — regenerate
+                  <span className="rounded-full bg-amber-500/20 px-3 py-1 text-[11px] font-semibold text-amber-400">
+                    Changed. Preview again
                   </span>
                 )}
               </div>
-              <span className="font-mono text-[10px] text-slate-600">{PREVIEW_RESOLUTION}</span>
+              <span className="font-mono text-[11px] text-slate-600">{PREVIEW_RESOLUTION}</span>
             </div>
 
             <div className="flex-1 overflow-hidden">
@@ -1296,12 +1277,12 @@ export function SlidesWorkspace() {
                   </div>
                   <div>
                     <h4 className="text-xl font-bold text-white">
-                      {selectedDocument ? "Preview your slide deck" : "Select a document"}
+                      {selectedDocument ? "Preview your slides" : "Select a document"}
                     </h4>
                     <p className="mt-2 max-w-xs text-sm leading-relaxed text-slate-400">
                       {selectedDocument
                         ? `${activeQuestionCount} slides ready. Click Preview in the toolbar.`
-                        : "Pick a saved deck from the left panel to start."}
+                        : "Choose a saved paper on the left to start."}
                     </p>
                   </div>
                   {selectedDocument && (
@@ -1311,7 +1292,7 @@ export function SlidesWorkspace() {
                       disabled={!canPreview || previewLoading}
                       className="rounded-2xl bg-marigold-500 px-6 py-2.5 text-sm font-semibold text-white hover:bg-marigold-400 disabled:opacity-50"
                     >
-                      Generate Preview
+                      Preview slides
                     </button>
                   )}
                 </div>
@@ -1320,23 +1301,23 @@ export function SlidesWorkspace() {
           </div>
 
           {/* ── RIGHT: Template / Colors / AI Visual ── */}
-          <div className={`${mobilePane === "theme" ? "flex flex-1" : "hidden"} w-full min-w-0 flex-col overflow-hidden border-l border-slate-100 bg-[#f9fafb] xl:flex xl:w-[320px] xl:flex-none xl:shrink-0`}>
+          <div className={`${mobilePane === "theme" ? "flex flex-1" : "hidden"} w-full min-w-0 flex-col overflow-hidden border-l border-slate-100 bg-slate-50 xl:flex xl:w-[320px] xl:flex-none xl:shrink-0`}>
             {/* Tab bar */}
             <div className="shrink-0 flex border-b border-slate-200/60 bg-white">
               {(["theme", "colors", "visual"] as const).map((tab) => {
                 const labels: Record<string, string> = {
                   theme: "Theme",
                   colors: "Colors",
-                  visual: "AI Visual",
+                  visual: "AI picture",
                 };
                 return (
                   <button
                     key={tab}
                     type="button"
                     onClick={() => setRightPanel(tab)}
-                    className={`flex-1 py-3 text-[11px] font-semibold uppercase tracking-[0.18em] transition ${
+                    className={`flex-1 py-3 text-xs font-semibold transition ${
                       rightPanel === tab
-                        ? "border-b-2 border-marigold-500 text-marigold-600"
+                        ? "border-b-2 border-marigold-500 text-marigold-700"
                         : "text-slate-400 hover:text-slate-600"
                     }`}
                   >
@@ -1351,7 +1332,7 @@ export function SlidesWorkspace() {
               <div className="flex flex-1 flex-col overflow-hidden">
                 <div className="shrink-0 flex items-center justify-between px-4 py-3">
                   <div>
-                    <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Template Studio</p>
+                    <p className="text-[11px] font-semibold text-slate-400">Look</p>
                     <p className="mt-0.5 line-clamp-1 text-sm font-bold text-slate-900">{templateDraft.name}</p>
                   </div>
                   <button
@@ -1400,7 +1381,7 @@ export function SlidesWorkspace() {
                   {/* Background image picker */}
                   <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3">
                     <p className="text-xs font-semibold text-slate-600">Background Image</p>
-                    <p className="text-[10px] leading-relaxed text-slate-400">
+                    <p className="text-[11px] leading-relaxed text-slate-400">
                       Left: institute name · Right: logo · Center: watermark
                     </p>
                     {templateDraft.backgroundImageUri ? (
@@ -1419,7 +1400,7 @@ export function SlidesWorkspace() {
                         </button>
                       </div>
                     ) : (
-                      <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 py-5 text-xs text-slate-500 transition hover:border-marigold-300 hover:text-marigold-600">
+                      <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 py-5 text-xs text-slate-500 transition hover:border-marigold-300 hover:text-marigold-700">
                         <ImagePlus className="h-5 w-5" />
                         Choose background image
                         <input
@@ -1444,7 +1425,7 @@ export function SlidesWorkspace() {
                   {/* Saved custom templates */}
                   {customTemplates.length > 0 && (
                     <div className="space-y-2">
-                      <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Saved</p>
+                      <p className="text-[11px] font-semibold text-slate-400">Saved</p>
                       {customTemplates.map((t) => {
                         const choiceId = `custom:${t.id}`;
                         return (
@@ -1466,7 +1447,7 @@ export function SlidesWorkspace() {
                               )}
                               <div className="min-w-0">
                                 <p className="line-clamp-1 text-xs font-semibold text-slate-900">{t.name}</p>
-                                <p className="text-[10px] text-slate-400">{getLayoutFamilyLabel(t.baseTemplateId)}</p>
+                                <p className="text-[11px] text-slate-400">{getLayoutFamilyLabel(t.baseTemplateId)}</p>
                               </div>
                             </div>
                           </button>
@@ -1477,7 +1458,7 @@ export function SlidesWorkspace() {
 
                   {/* 3 built-in presets */}
                   <div className="space-y-2">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Presets</p>
+                    <p className="text-[11px] font-semibold text-slate-400">Presets</p>
                     {(["professional", "simple", "board"] as const).map((pid) => {
                       const choiceId = `builtin:${pid}`;
                       const t = PDF_TEMPLATES[pid];
@@ -1538,7 +1519,7 @@ export function SlidesWorkspace() {
             {/* Colors tab */}
             {rightPanel === "colors" && (
               <div className="flex-1 overflow-y-auto p-4 space-y-3">
-                <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">Palette Editor</p>
+                <p className="text-[11px] font-semibold text-slate-400">Colours</p>
                 {(
                   [
                     ["pageBg", "Page Background"],
@@ -1579,7 +1560,7 @@ export function SlidesWorkspace() {
                     className="btn btn-primary w-full text-xs"
                   >
                     <Palette className="mr-1.5 h-3.5 w-3.5" />
-                    Save Palette
+                    Save colours
                   </button>
                 </div>
               </div>
@@ -1589,8 +1570,8 @@ export function SlidesWorkspace() {
             {rightPanel === "visual" && (
               <div className="flex flex-1 flex-col overflow-hidden">
                 <div className="shrink-0 px-4 py-3">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">AI Visual Dock</p>
-                  <p className="mt-0.5 text-sm font-bold text-slate-900">Slide art direction</p>
+                  <p className="text-[11px] font-semibold text-slate-400">Picture from AI</p>
+                  <p className="mt-0.5 text-sm font-bold text-slate-900">Describe the picture</p>
                 </div>
 
                 <div className="flex-1 space-y-3 overflow-y-auto px-4 pb-4">
@@ -1599,7 +1580,7 @@ export function SlidesWorkspace() {
                     onChange={(event) => setVisualPrompt(event.target.value)}
                     rows={4}
                     className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-xs text-slate-700 outline-none transition focus:border-marigold-300 focus:ring-2 focus:ring-marigold-100"
-                    placeholder="Describe the slide visual you want..."
+                    placeholder="For example: a simple diagram of a pulley"
                   />
                   <div className="flex items-center gap-2">
                     <label className="btn btn-ghost flex-1 cursor-pointer justify-center text-xs">
@@ -1631,7 +1612,7 @@ export function SlidesWorkspace() {
 
                   {visualIdeas.length === 0 ? (
                     <div className="rounded-xl border border-dashed border-slate-200 bg-white p-4 text-center text-xs text-slate-500">
-                      Generated slide visuals will appear here.
+                      Pictures you make appear here.
                     </div>
                   ) : (
                     <div className="grid grid-cols-2 gap-2">
@@ -1654,14 +1635,14 @@ export function SlidesWorkspace() {
                             )}
                           </div>
                           <div className="p-2">
-                            <p className="line-clamp-2 text-[10px] leading-relaxed text-slate-600">
+                            <p className="line-clamp-2 text-[11px] leading-relaxed text-slate-600">
                               {idea.prompt}
                             </p>
                             <a
                               href={idea.assetUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-marigold-600"
+                              className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-marigold-700"
                             >
                               Open <ArrowUpRight className="h-3 w-3" />
                             </a>
@@ -1676,42 +1657,6 @@ export function SlidesWorkspace() {
           </div>
         </div>
       </div>
-
-      <WorkflowBridge
-        title="Continue your workflow"
-        links={[
-          {
-            label: "Question Extractor",
-            href: "/content-studio/extractor",
-            icon: FileStack,
-            description: "Extract more questions from PDFs",
-          },
-          {
-            label: "Visualize Slides",
-            href: "/content-studio/slides/visualize",
-            icon: BookImage,
-            description: "Preview the full slide deck",
-          },
-          {
-            label: "Media Studio",
-            href: "/content-studio/media",
-            icon: Sparkles,
-            description: "Generate visuals for your deck",
-          },
-          {
-            label: "Library",
-            href: "/books",
-            icon: BookOpen,
-            description: "Open source books and references",
-          },
-          {
-            label: "Tool Hub",
-            href: "/content-studio",
-            icon: SwatchBook,
-            description: "Back to all studio tools",
-          },
-        ]}
-      />
     </div>
   );
 }

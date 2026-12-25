@@ -130,14 +130,14 @@ export function AddressLookupInput({
                 ) : null}
             </div>
 
-            {helperText ? <p className="mt-2 text-[11px] text-slate-500">{helperText}</p> : null}
+            {helperText ? <p className="mt-2 text-xs text-slate-500">{helperText}</p> : null}
 
             {hintParts.length ? (
                 <div className="mt-2 flex flex-wrap gap-2">
                     {hintParts.map((part) => (
                         <span
                             key={part}
-                            className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-semibold text-slate-600"
+                            className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-600"
                         >
                             {part}
                         </span>
@@ -164,7 +164,7 @@ export function AddressLookupInput({
                             >
                                 <p className="text-sm font-semibold text-slate-900">{suggestion.label}</p>
                                 {parts.length ? (
-                                    <p className="mt-1 text-[11px] text-slate-500">{parts.join(" · ")}</p>
+                                    <p className="mt-1 text-xs text-slate-500">{parts.join(" · ")}</p>
                                 ) : null}
                             </button>
                         );

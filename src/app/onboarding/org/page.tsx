@@ -218,7 +218,7 @@ export default function OrgOnboardingWizard() {
               Nexora by Sigma Fusion
             </span>
           </div>
-          <p className="text-slate-500 text-sm">{`Let's set up your organization workspace`}</p>
+          <p className="text-slate-500 text-sm">{`Let's set up your institute`}</p>
         </div>
 
         <div className="flex items-center gap-2 mb-8">
@@ -237,21 +237,20 @@ export default function OrgOnboardingWizard() {
             <div className="p-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
               <div className="flex items-center gap-3 mb-6">
                 <div className="w-10 h-10 rounded-2xl bg-marigold-50 flex items-center justify-center">
-                  <Building2 className="w-5 h-5 text-marigold-600" />
+                  <Building2 className="w-5 h-5 text-marigold-700" />
                 </div>
                 <div>
-                  <p className="text-xs text-slate-400 font-semibold uppercase tracking-widest">
+                  <p className="text-xs text-slate-400 font-semibold ">
                     Step 1 of 3
                   </p>
                   <h2 className="text-xl font-extrabold text-slate-900 leading-tight">
-                    Upload your organization logo
+                    Add your institute logo
                   </h2>
                 </div>
               </div>
 
               <p className="text-sm text-slate-500 mb-6">
-                This will appear across your workspace pages and help identify
-                your institute.
+                It appears on your pages, papers and slides.
               </p>
 
               <div
@@ -324,7 +323,7 @@ export default function OrgOnboardingWizard() {
                   <FileText className="w-5 h-5 text-emerald-600" />
                 </div>
                 <div>
-                  <p className="text-xs text-slate-400 font-semibold uppercase tracking-widest">
+                  <p className="text-xs text-slate-400 font-semibold ">
                     Step 2 of 3
                   </p>
                   <h2 className="text-xl font-extrabold text-slate-900 leading-tight">
@@ -360,13 +359,13 @@ export default function OrgOnboardingWizard() {
                 <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 space-y-4">
                   <div className="flex items-center gap-2 text-slate-600 mb-1">
                     <MapPin className="w-4 h-4" />
-                    <span className="text-xs font-bold uppercase tracking-wider">
+                    <span className="text-xs font-semibold ">
                       Location Setup
                     </span>
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5 ml-1">
+                    <label className="block text-xs font-semibold text-slate-400 mb-1.5 ml-1">
                       Indian Pincode
                     </label>
                     <div className="relative">
@@ -390,7 +389,7 @@ export default function OrgOnboardingWizard() {
                       </div>
                     </div>
                     {pincodeError && (
-                      <p className="text-[11px] text-red-500 mt-1 ml-1 font-medium">
+                      <p className="text-xs text-red-500 mt-1 ml-1 font-medium">
                         {pincodeError}
                       </p>
                     )}
@@ -399,7 +398,7 @@ export default function OrgOnboardingWizard() {
                   {locations && locations.length > 0 && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 animate-in fade-in duration-300">
                       <div>
-                        <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5 ml-1">
+                        <label className="block text-xs font-semibold text-slate-400 mb-1.5 ml-1">
                           Village / Area
                         </label>
                         <select
@@ -415,7 +414,7 @@ export default function OrgOnboardingWizard() {
                         </select>
                       </div>
                       <div>
-                        <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5 ml-1">
+                        <label className="block text-xs font-semibold text-slate-400 mb-1.5 ml-1">
                           District & State
                         </label>
                         <div className="w-full py-3 px-4 rounded-xl border border-slate-100 bg-slate-100/50 text-slate-500 text-sm font-medium truncate">
@@ -479,7 +478,7 @@ export default function OrgOnboardingWizard() {
               </div>
 
               <h2 className="text-2xl font-extrabold text-slate-900 mb-3">
-                Your workspace is ready!
+                Your institute is ready
               </h2>
               <p className="text-slate-500 text-sm mb-8 max-w-md mx-auto leading-relaxed italic">
                 {`"Nexora by Sigma Fusion is the complete operating system for
@@ -497,12 +496,12 @@ export default function OrgOnboardingWizard() {
           )}
         </div>
 
-        <p className="text-center text-[11px] text-slate-400 mt-6 font-medium">
-          POWERED BY{" "}
+        <p className="text-center text-xs text-slate-400 mt-6 font-medium">
+          Powered by{" "}
           <span className="text-slate-500 font-bold">
-            NEXORA BY SIGMA FUSION
+            Nexora by Sigma Fusion
           </span>{" "}
-          • INSTITUTE MANAGEMENT OPERATING SYSTEM
+
         </p>
       </div>
     </div>
