@@ -1,19 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import toast from "react-hot-toast";
-import {
-  Building2,
-  Eye,
-  EyeOff,
-  IdCard,
-  Loader2,
-  Lock,
-  Mail,
-} from "lucide-react";
+import { Building2, CircleAlert, Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
+import { LibraryRoom } from "./LibraryRoom";
 
 type SignInProvider = "google" | "credentials";
 
@@ -28,60 +21,49 @@ function GoogleMark() {
   );
 }
 
-function AccessCard() {
-  return (
-    <div className="relative w-full max-w-xs rounded-[10px] border border-parchment-line bg-parchment-card p-5 shadow-[0_30px_70px_-30px_rgba(23,35,63,0.4)]" style={{ animation: "cardIn 0.8s cubic-bezier(.2,.8,.2,1) both" }}>
-      <div className="flex items-center justify-between border-b border-dashed border-parchment-line pb-3">
-        <p className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-seal">Access Card</p>
-        <IdCard className="h-4 w-4 text-ink-soft" />
-      </div>
-      <div className="mt-4 flex items-center gap-3">
-        <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-parchment-deep font-display text-lg text-ink">N</div>
-        <div className="min-w-0">
-          <p className="truncate text-[13px] font-bold text-ink">Your Institute</p>
-          <p className="font-mono text-[10px] text-ink-soft">Role · detected on sign-in</p>
-        </div>
-      </div>
-      <div className="mt-4 flex items-center justify-between rounded-[6px] bg-parchment-deep px-3 py-2">
-        <span className="font-mono text-[10px] text-ink-soft">Status</span>
-        <span className="rounded-full bg-[#E7EFE3] px-2 py-0.5 text-[10px] font-bold text-forest">Ready to verify</span>
-      </div>
-    </div>
-  );
-}
+// Messages the sign-in service sends that people can act on. Anything else is technical.
+const SIGN_IN_ERRORS: Record<string, string> = {
+  "Invalid Organization ID": "We could not find that Organization ID. Check it with your institute.",
+  "Invalid username or password": "That username or password is not right. Please try again.",
+};
+
+const REDIRECT_ERRORS: Record<string, string> = {
+  AccessDenied: "This account has not been invited to Nexora. Contact your administrator.",
+  OAuthAccountNotLinked: "Use your organization credentials or ask an admin to link this account.",
+  Callback: "Sign-in could not complete. Please retry in a moment.",
+};
 
 function SignInContent() {
   const searchParams = useSearchParams();
+  const organizationRef = useRef<HTMLInputElement>(null);
   const [organizationId, setOrganizationId] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState<string | null>(REDIRECT_ERRORS[searchParams.get("error") || ""] || null);
+  const [verified, setVerified] = useState(false);
   const [loadingProvider, setLoadingProvider] = useState<SignInProvider | null>(null);
   const isBusy = loadingProvider !== null;
 
   useEffect(() => {
-    const error = searchParams.get("error");
-    if (error === "AccessDenied") {
-      toast.error("This account has not been invited to Nexora. Contact your administrator.");
-    } else if (error === "OAuthAccountNotLinked") {
-      toast.error("Use your organization credentials or ask an admin to link this account.");
-    } else if (error === "Callback") {
-      toast.error("Sign-in could not complete. Please retry in a moment.");
-    }
-  }, [searchParams]);
+    // On phones this would open the keyboard over the page.
+    if (window.matchMedia("(pointer: fine)").matches) organizationRef.current?.focus();
+  }, []);
 
   const handleGoogleSignIn = async () => {
+    setError(null);
     setLoadingProvider("google");
     try {
       await signIn("google", { callbackUrl: "/" });
     } catch {
-      toast.error("Google sign-in could not start. Please try again.");
+      setError("Google sign-in could not start. Please try again.");
       setLoadingProvider(null);
     }
   };
 
   const handleCredentialsSignIn = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setError(null);
     setLoadingProvider("credentials");
 
     try {
@@ -94,175 +76,132 @@ function SignInContent() {
       });
 
       if (response?.error) {
-        toast.error(response.error);
+        setError(SIGN_IN_ERRORS[response.error] || "Sign-in did not work. Please try again in a moment.");
         setLoadingProvider(null);
       } else if (response?.url) {
+        setVerified(true);
         window.location.href = response.url;
       } else {
         setLoadingProvider(null);
       }
     } catch {
-      toast.error("An unexpected error occurred.");
+      setError("Could not reach Nexora. Check your internet connection and try again.");
       setLoadingProvider(null);
     }
   };
 
-  return (
-    <main className="nexora-signin min-h-screen bg-parchment text-ink lg:grid lg:grid-cols-[0.92fr_1.08fr]">
-      <style>{`
-        @keyframes cardIn {
-          from { opacity: 0; transform: translateY(18px) scale(0.98); }
-          to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
-        }
-      `}</style>
+  const filled = { organization: organizationId.trim() !== "", username: username.trim() !== "", password: password !== "" };
 
-      <section className="relative hidden min-h-screen overflow-hidden bg-parchment-deep lg:block">
-        <div
-          className="pointer-events-none absolute inset-0 opacity-40"
-          style={{
-            backgroundImage: "linear-gradient(#E4D6B8 1px, transparent 1px)",
-            backgroundSize: "100% 40px",
-            maskImage: "linear-gradient(to bottom, black, transparent 88%)",
+  return (
+    <main className="nexora-signin min-h-screen">
+      <section className="si-photo">
+        <LibraryRoom
+          lights={{
+            left: filled.organization || isBusy,
+            right: filled.username || isBusy,
+            all: (filled.organization && filled.username && filled.password) || isBusy,
           }}
         />
-        <div className="relative z-10 flex min-h-screen flex-col justify-between p-12 xl:p-16">
-          <div className="flex items-center gap-3 text-ink">
-            <span className="grid h-12 w-12 place-items-center rounded-[8px] bg-ink font-display text-xl text-white">
-              N
-            </span>
-            <span>
-              <strong className="block font-display text-lg">Nexora by Sigma Fusion</strong>
-              <small className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-seal">
-                Institute management
-              </small>
-            </span>
-          </div>
-
-          <AccessCard />
-
-          <div className="max-w-xl">
-            <h1 className="font-display text-4xl leading-tight tracking-tight text-ink xl:text-5xl">
-              One login. The right workspace opens <em className="italic text-seal">automatically.</em>
-            </h1>
-            <p className="mt-5 max-w-lg text-base leading-7 text-ink-soft">
-              Nexora reads the role and permissions already saved on your account, then takes you directly to the correct workspace.
-            </p>
-          </div>
+        <Link href="/" className="si-brand" aria-label="Nexora home">
+          <b className="font-display">N</b>
+          <span>
+            <strong>Nexora</strong>
+            <span>by Sigma Fusion</span>
+          </span>
+        </Link>
+        <div className="si-words">
+          <h1 className="font-display">
+            One login. The right workspace opens <em>automatically.</em>
+          </h1>
+          <p>Admin, teacher or staff: Nexora already knows your role and takes you straight to your work.</p>
         </div>
       </section>
 
-      <section className="flex min-h-screen items-center justify-center overflow-y-auto px-5 py-8 sm:px-8 lg:px-12">
-        <div className="w-full max-w-lg">
-          <div className="mb-9 flex items-center gap-3 lg:hidden">
-            <span className="grid h-10 w-10 place-items-center rounded-[8px] bg-ink font-display text-white">N</span>
-            <span>
-              <strong className="block font-display text-sm">Nexora by Sigma Fusion</strong>
-              <small className="font-mono text-[10px] text-ink-soft">Institute management</small>
-            </span>
-          </div>
+      <section className="si-desk">
+        <div className="si-hang">
+          <span className="si-strap" aria-hidden="true" />
+          <div className="si-card" data-shake={error !== null}>
+            <div className="si-slot" aria-hidden="true" />
+            {verified && <p className="si-stamp font-display" role="status">Verified</p>}
+            <div className="si-body">
+              <h2 className="si-title font-display">Welcome back</h2>
+              <p className="si-lead">Sign in with the details your institute gave you.</p>
 
-          <h2 className="font-display text-3xl tracking-tight text-ink sm:text-4xl">Welcome back</h2>
-          <p className="mt-3 text-sm leading-6 text-ink-soft">
-            Sign in with the credentials provided by your institute.
-          </p>
+              {error && (
+                <p className="si-error" role="alert">
+                  <CircleAlert aria-hidden="true" />
+                  {error}
+                </p>
+              )}
 
-          <form onSubmit={handleCredentialsSignIn} className="mt-8 space-y-4 rounded-[10px] border border-parchment-line bg-parchment-card p-5 shadow-sm sm:p-6">
-            <div>
-              <label htmlFor="organizationId" className="mb-1.5 block text-sm font-bold text-ink">
-                Organization ID
-              </label>
-              <div className="relative">
-                <Building2 className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-soft" />
-                <input
-                  id="organizationId"
-                  value={organizationId}
-                  onChange={(event) => setOrganizationId(event.target.value)}
-                  required
-                  autoComplete="organization"
-                  autoFocus
-                  placeholder="e.g. 482931"
-                  className="w-full rounded-[6px] border border-parchment-line bg-parchment-deep py-3.5 pl-12 pr-4 text-sm text-ink outline-none transition placeholder:text-ink-soft/60 focus:border-marigold focus:bg-white focus:ring-2 focus:ring-marigold/20"
-                />
-              </div>
-            </div>
+              <form onSubmit={handleCredentialsSignIn} className="si-form">
+                <div className="si-field" data-filled={filled.organization}>
+                  <label htmlFor="organizationId">Organization ID</label>
+                  <div>
+                    <Building2 aria-hidden="true" />
+                    <input
+                      ref={organizationRef}
+                      id="organizationId"
+                      value={organizationId}
+                      onChange={(event) => setOrganizationId(event.target.value)}
+                      required
+                      autoComplete="organization"
+                      placeholder="e.g. 482931"
+                    />
+                  </div>
+                </div>
 
-            <div>
-              <label htmlFor="username" className="mb-1.5 block text-sm font-bold text-ink">
-                Username or email
-              </label>
-              <div className="relative">
-                <Mail className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-soft" />
-                <input
-                  id="username"
-                  value={username}
-                  onChange={(event) => setUsername(event.target.value)}
-                  required
-                  autoComplete="username"
-                  placeholder="name@institute.com"
-                  className="w-full rounded-[6px] border border-parchment-line bg-parchment-deep py-3.5 pl-12 pr-4 text-sm text-ink outline-none transition placeholder:text-ink-soft/60 focus:border-marigold focus:bg-white focus:ring-2 focus:ring-marigold/20"
-                />
-              </div>
-            </div>
+                <div className="si-field" data-filled={filled.username}>
+                  <label htmlFor="username">Username or email</label>
+                  <div>
+                    <Mail aria-hidden="true" />
+                    <input
+                      id="username"
+                      value={username}
+                      onChange={(event) => setUsername(event.target.value)}
+                      required
+                      autoComplete="username"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      placeholder="name@institute.com"
+                    />
+                  </div>
+                </div>
 
-            <div>
-              <label htmlFor="password" className="mb-1.5 block text-sm font-bold text-ink">
-                Password
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-soft" />
-                <input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  required
-                  autoComplete="current-password"
-                  placeholder="••••••••"
-                  className="w-full rounded-[6px] border border-parchment-line bg-parchment-deep py-3.5 pl-12 pr-12 text-sm text-ink outline-none transition placeholder:text-ink-soft/60 focus:border-marigold focus:bg-white focus:ring-2 focus:ring-marigold/20"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((visible) => !visible)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute inset-y-0 right-0 flex items-center pr-4 text-ink-soft hover:text-ink"
-                >
-                  {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                <div className="si-field" data-filled={filled.password}>
+                  <label htmlFor="password">Password</label>
+                  <div>
+                    <Lock aria-hidden="true" />
+                    <input
+                      id="password"
+                      type={showPassword ? "text" : "password"}
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                      required
+                      autoComplete="current-password"
+                    />
+                    <button type="button" className="si-eye" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? "Hide password" : "Show password"}>
+                      {showPassword ? <EyeOff /> : <Eye />}
+                    </button>
+                  </div>
+                </div>
+
+                <button type="submit" disabled={isBusy} className="si-btn si-btn-ink">
+                  {loadingProvider === "credentials" && <Loader2 className="animate-spin" />}
+                  {loadingProvider === "credentials" ? "Signing in…" : "Sign in to Nexora"}
                 </button>
-              </div>
+              </form>
+
+              <p className="si-or">or</p>
+
+              <button type="button" onClick={handleGoogleSignIn} disabled={isBusy} className="si-btn si-btn-line">
+                {loadingProvider === "google" ? <Loader2 className="animate-spin" /> : <GoogleMark />}
+                {loadingProvider === "google" ? "Opening Google…" : "Continue with Google"}
+              </button>
+
+              <p className="si-note">Access is by invitation from your institute.</p>
             </div>
-
-            <button
-              type="submit"
-              disabled={isBusy}
-              className="flex w-full items-center justify-center gap-2 rounded-[6px] bg-ink px-4 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-ink/90 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marigold"
-            >
-              {loadingProvider === "credentials" ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
-              {loadingProvider === "credentials" ? "Signing in…" : "Sign in to Nexora"}
-            </button>
-          </form>
-
-          <div className="my-6 flex items-center gap-3" aria-hidden="true">
-            <span className="h-px flex-1 bg-parchment-line" />
-            <span className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-ink-soft">or</span>
-            <span className="h-px flex-1 bg-parchment-line" />
           </div>
-
-          <button
-            type="button"
-            onClick={handleGoogleSignIn}
-            disabled={isBusy}
-            className="flex w-full items-center justify-center gap-3 rounded-[6px] border border-parchment-line bg-parchment-card px-4 py-3.5 text-sm font-bold text-ink shadow-sm transition hover:bg-parchment-deep disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marigold"
-          >
-            {loadingProvider === "google" ? <Loader2 className="h-5 w-5 animate-spin" /> : <GoogleMark />}
-            {loadingProvider === "google" ? "Opening Google…" : "Continue with Google"}
-          </button>
-
-          <p className="mt-6 text-center text-xs leading-5 text-ink-soft">
-            Access is invite-only. Your role and permissions are detected automatically after sign-in.
-          </p>
         </div>
       </section>
     </main>
