@@ -73,7 +73,7 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
         console.warn("[admin/users] Database unreachable:", (err as Error).message ?? err);
         return (
             <div className="page-container page-container-wide">
-                <AdminBanner photo="csmt-square" title="Access directory" />
+                <AdminBanner photo="classroom" title="Access directory" />
                 <DatabaseUnavailable retryHref="/admin/users" />
             </div>
         );
@@ -222,7 +222,7 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
     return (
         <div className="page-container page-container-wide">
             <AdminBanner
-                photo="csmt-square"
+                photo="classroom"
                 title={<>Everyone who can <em>sign in</em></>}
                 description="Invite people by their Google email, or give them a username and password if they do not use Google."
                 actions={<a href="#create-user" className="adm-banner-btn"><UserPlus aria-hidden="true" /> New user</a>}

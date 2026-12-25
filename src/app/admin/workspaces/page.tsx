@@ -140,7 +140,7 @@ export default async function AdminWorkspacesPage() {
         console.warn("[admin/workspaces] Database unreachable:", (err as Error).message ?? err);
         return (
             <div className="page-container page-container-wide">
-                <AdminBanner photo="university" title="Institutes" />
+                <AdminBanner photo="campus" title="Institutes" />
                 <DatabaseUnavailable retryHref="/admin/workspaces" />
             </div>
         );
@@ -265,7 +265,7 @@ export default async function AdminWorkspacesPage() {
     return (
         <div className="page-container page-container-wide">
             <AdminBanner
-                photo="university"
+                photo="campus"
                 title={<>The institutes <em>on Nexora</em></>}
                 description="Add an institute, set up its first admin, and choose which tools it can use. Its admin can then share only those tools with staff."
                 actions={<a href="#create-institute" className="adm-banner-btn"><Plus aria-hidden="true" /> New institute</a>}
@@ -303,7 +303,7 @@ export default async function AdminWorkspacesPage() {
                             </legend>
                             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                                 <Field label="Institute name" htmlFor="org-name">
-                                    <input id="org-name" name="name" required placeholder="Vidya Classes Dadar" className={adminInputClass} />
+                                    <input id="org-name" name="name" required placeholder="Greenfield Institute" className={adminInputClass} />
                                 </Field>
                                 <Field label="Institute type" htmlFor="org-type">
                                     <select id="org-type" name="orgType" className={adminInputClass}>
@@ -315,7 +315,7 @@ export default async function AdminWorkspacesPage() {
                                     </select>
                                 </Field>
                                 <Field label="Location" htmlFor="org-location">
-                                    <input id="org-location" name="location" placeholder="Dadar, Mumbai" className={adminInputClass} />
+                                    <input id="org-location" name="location" placeholder="City, state" className={adminInputClass} />
                                 </Field>
                                 <Field label="Primary contact" htmlFor="org-contact-name">
                                     <input id="org-contact-name" name="primaryContactName" placeholder="Director / owner name" className={adminInputClass} />
@@ -346,7 +346,7 @@ export default async function AdminWorkspacesPage() {
                                     <input id="org-admin-email" name="adminEmail" type="email" placeholder="admin@gmail.com" className={adminInputClass} autoComplete="off" />
                                 </Field>
                                 <Field label="Username" htmlFor="org-admin-username">
-                                    <input id="org-admin-username" name="adminUsername" placeholder="admin_dadar" className={`${adminInputClass} font-mono`} autoComplete="off" />
+                                    <input id="org-admin-username" name="adminUsername" placeholder="admin_greenfield" className={`${adminInputClass} font-mono`} autoComplete="off" />
                                 </Field>
                                 <Field label="Password" htmlFor="org-admin-password">
                                     <input id="org-admin-password" name="adminPassword" placeholder="Credential password" className={`${adminInputClass} font-mono`} autoComplete="off" />

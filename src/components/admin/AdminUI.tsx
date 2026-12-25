@@ -81,10 +81,10 @@ export function AdminHeader({
 }
 
 const BANNER_PHOTOS = {
-    "marine-drive": "50% 52%",
-    university: "50% 34%",
-    "city-roads": "50% 62%",
-    "csmt-square": "50% 40%",
+    library: "50% 12%",
+    campus: "50% 60%",
+    studio: "50% 34%",
+    classroom: "50% 52%",
 };
 
 /** Photo header for the system-admin pages (styles in app/admin/admin.css). */

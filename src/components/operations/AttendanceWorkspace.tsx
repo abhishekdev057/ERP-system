@@ -433,8 +433,8 @@ export function AttendanceWorkspace() {
                                                                 title={meta.label}
                                                                 onClick={() => setStudentStatus(student.id, status)}
                                                                 className={cn(
-                                                                    "h-10 min-w-[44px] rounded-lg border border-parchment-line bg-white px-2 text-sm font-bold transition sm:h-9",
-                                                                    active ? meta.active : meta.idle
+                                                                    "h-10 min-w-[44px] rounded-lg border px-2 text-sm font-bold transition sm:h-9",
+                                                                    active ? meta.active : cn("border-parchment-line bg-white", meta.idle)
                                                                 )}
                                                             >
                                                                 <span className="sm:hidden">{meta.label}</span>

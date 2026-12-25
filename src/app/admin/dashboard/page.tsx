@@ -302,7 +302,7 @@ export default function AdminDashboardPage() {
   if (!systemStatus) {
     return (
       <div className="page-container page-container-wide">
-        <AdminBanner photo="marine-drive" title="Platform health" actions={refreshButton} />
+        <AdminBanner photo="library" title="Platform health" actions={refreshButton} />
         <div className="surface flex max-w-lg flex-col items-start gap-3 p-6">
           <span className="grid h-11 w-11 place-items-center rounded-xl bg-seal-50 text-seal-600">
             <AlertTriangle className="h-5 w-5" aria-hidden="true" />
@@ -376,7 +376,7 @@ export default function AdminDashboardPage() {
   return (
     <div className="page-container page-container-wide">
       <AdminBanner
-        photo="marine-drive"
+        photo="library"
         title={overallHealthy ? <>Nexora is <em>running well</em></> : <>Needs a look: <em>{issues.join(", ")}</em></>}
         description={`Up for ${formatSeconds(platform.uptimeSeconds)}. This page checks the server every ${POLL_INTERVAL_MS / 1000} seconds while it is open.`}
         actions={

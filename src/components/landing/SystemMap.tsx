@@ -23,8 +23,8 @@ const SYSTEM_NODES: SystemNode[] = [
     { id: "teaching", label: "Teaching", description: "Slides, books and the smart whiteboard open from one place, and the board is saved when class ends.", ink: "iris", photo: "smartClass", position: "36% 70%", gives: ["Smart Whiteboard", "Slides", "Books"] },
     { id: "omr", label: "OMR results", description: "Photograph the answer sheets, check the bubbles Nexora is unsure about, and publish the marks.", ink: "seal", photo: "omr", position: "26% 50%", gives: ["Read the sheets", "Review doubtful answers", "Publish marks"] },
     { id: "content", label: "Media", description: "A lesson, result or notice becomes a poster or video with your logo, ready for every channel.", ink: "plum", photo: "studio", position: "46% 40%", gives: ["Create", "Schedule", "Publish"] },
-    { id: "parents", label: "Parent messages", description: "Notices and files go out on WhatsApp and Telegram, and WhatsApp replies come back to one inbox.", ink: "marigold", photo: "parent", position: "50% 40%", gives: ["Notices and files", "Campaigns", "Replies in one inbox"] },
-    { id: "website", label: "Institute website", description: "Programs, admissions and contact details on your own public site, built from your institute profile.", ink: "peacock", photo: "university", position: "50% 38%", gives: ["Admissions", "Programs", "Contact"], onRequest: true },
+    { id: "parents", label: "Parent messages", description: "Notices and files go out on WhatsApp and Telegram, and WhatsApp replies come back to one inbox.", ink: "marigold", photo: "writing", position: "30% 40%", gives: ["Notices and files", "Campaigns", "Replies in one inbox"] },
+    { id: "website", label: "Institute website", description: "Programs, admissions and contact details on your own public site, built from your institute profile.", ink: "peacock", photo: "campus", position: "50% 30%", gives: ["Admissions", "Programs", "Contact"], onRequest: true },
     { id: "apps", label: "Teacher and parent apps", description: "Mobile apps that use the same records your office already keeps in Nexora.", ink: "iris", photo: "teacher", position: "62% 30%", gives: ["Timetable and tasks", "Attendance", "Updates for parents"], onRequest: true },
 ];
 
@@ -61,8 +61,8 @@ export function SystemMap() {
     return (
         <div ref={rootRef} className="grid items-center gap-10 lg:grid-cols-[1.15fr_.85fr]">
             <div className="ld-map">
-                <div className="ld-map-ring ld-orbit" />
-                <div className="ld-map-ring ld-map-ring-inner ld-orbit-back" />
+                <div className="ld-map-ring" />
+                <div className="ld-map-ring ld-map-ring-inner" />
                 <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" aria-hidden="true">
                     {POINTS.map((point, pointIndex) => {
                         const active = pointIndex === index;

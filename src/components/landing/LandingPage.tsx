@@ -1,16 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
-import { ArrowRight, ClipboardCheck, Sparkles, Users } from "lucide-react";
+import { useRef, useState, type CSSProperties } from "react";
+import { ArrowRight, ClipboardCheck, MessageSquare, Users } from "lucide-react";
 import { AppIcon } from "@/components/apps/AppIcon";
-import { DeviceShowcase } from "@/components/landing/DeviceShowcase";
-import { HeroScene } from "@/components/landing/HeroScene";
+import { HeroStage } from "@/components/landing/HeroStage";
 import { Photo } from "@/components/landing/Photo";
-import { PhotoRibbon } from "@/components/landing/PhotoRibbon";
+import { StartSection } from "@/components/landing/StartSection";
 import { StopDemo, type DemoId } from "@/components/landing/StopDemo";
 import { SystemMap } from "@/components/landing/SystemMap";
-import { CARD, INK, INKS, INK_SOFT, LANE_INK, PARCHMENT, PARCHMENT_DEEP, PARCHMENT_LINE, SEAL, type InkName } from "@/components/landing/inks";
+import { TrustSection } from "@/components/landing/TrustSection";
+import { CARD, INK, INKS, INK_SOFT, LANE_INK, PARCHMENT, PARCHMENT_LINE, type InkName } from "@/components/landing/inks";
 import type { LandingPhotoId } from "@/components/landing/landing-photos";
 import { useLandingMotion } from "@/components/landing/use-landing-motion";
 import { APP_LANES, APP_REGISTRY, type AppLaneId } from "@/lib/app-registry";
@@ -50,15 +50,15 @@ const WORKFLOWS: Array<{
         icon: ClipboardCheck,
     },
     {
-        ink: "plum",
-        label: "Create and publish",
-        title: "One result or lesson becomes a post for every channel.",
-        body: "Make posters and videos that carry your institute’s logo, keep them in one gallery, and schedule them for YouTube, Instagram, Facebook and X.",
-        steps: ["Pick the topic", "Create the asset", "Review", "Schedule and publish"],
-        photo: "studio",
-        position: "40% 40%",
-        demo: "publish",
-        icon: Sparkles,
+        ink: "marigold",
+        label: "Keep parents informed",
+        title: "Results and notices reach parents where they already look.",
+        body: "Send a notice, a result or a file on WhatsApp and Telegram. When a parent replies on WhatsApp, the message lands in one inbox that your whole office can answer from.",
+        steps: ["Write the notice", "Add the numbers", "Send", "Answer replies"],
+        photo: "parent",
+        position: "50% 32%",
+        demo: "parents",
+        icon: MessageSquare,
     },
 ];
 
@@ -72,12 +72,7 @@ const LANE_PHOTO: Record<AppLaneId, { id: LandingPhotoId; position: string }> = 
     "create-publish": { id: "studio", position: "50% 40%" },
 };
 
-const STATS: Array<[number, string]> = [
-    [LISTED_APPS.length, "Tools in one system"],
-    [APP_LANES.length, "Clear work areas"],
-    [6, "Channels to publish on"],
-    [1, "Record per student"],
-];
+const NAV_LINKS = [["#trust", "Safety"], ["#workflows", "How it works"], ["#tools", "All tools"], ["#start", "Getting started"]];
 
 function BrandMark() {
     return (
@@ -106,66 +101,38 @@ export function LandingPage() {
             <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded focus:bg-ink focus:px-4 focus:py-3 focus:text-white">Skip to content</a>
 
             <header className="ld-nav">
-                <div className="mx-auto flex h-[68px] max-w-[1328px] items-center justify-between px-5 sm:px-6">
+                <div className="ld-wrap flex h-[72px] items-center justify-between">
                     <Link href="/" aria-label="Nexora home"><BrandMark /></Link>
                     <nav className="flex items-center" aria-label="Main">
-                        {[["#inside", "Look inside"], ["#system", "How it connects"], ["#workflows", "Workflows"], ["#tools", "All tools"]].map(([href, label]) => (
-                            <a key={href} href={href} className="hidden px-4 py-3 text-[14px] font-semibold transition hover:text-seal lg:block" style={{ color: INK }}>{label}</a>
+                        {NAV_LINKS.map(([href, label]) => (
+                            <a key={href} href={href} className="ld-nav-link">{label}</a>
                         ))}
-                        <Link href="/auth/signin" className="ld-btn ld-btn-ink ml-3">Enter Nexora <ArrowRight className="h-4 w-4" /></Link>
+                        <Link href="/auth/signin" className="ld-btn ld-btn-ink ml-4">Sign in</Link>
                     </nav>
                 </div>
             </header>
 
             <main id="main">
-                <section className="relative overflow-hidden px-5 pb-20 pt-28 sm:px-6 sm:pt-32 lg:pb-24">
-                    <div className="relative mx-auto grid max-w-7xl items-center gap-x-14 gap-y-14 lg:grid-cols-[1.04fr_.96fr]">
+                <section className="ld-hero">
+                    <div className="ld-wrap ld-hero-copy">
+                        <h1>Run your whole institute from one place.</h1>
                         <div>
-                            <h1 className="font-display text-[46px] font-semibold leading-[1.02] tracking-[-.028em] sm:text-[64px] lg:text-[74px]" style={{ color: INK }}>
-                                One command center.
-                                <br />
-                                <em style={{ color: SEAL }}>Every moving part in sync.</em>
-                            </h1>
-                            <p className="mt-7 max-w-[34rem] text-[18px] leading-[1.7]" style={{ color: INK_SOFT }}>
-                                Attendance, timetable, question papers, OMR results, student records and parent messages. One system for Mumbai’s coaching institutes and schools.
-                            </p>
-                            <div className="mt-9 flex flex-wrap gap-3">
-                                <Link href="/auth/signin" className="ld-btn ld-btn-ink ld-btn-lg">Open Command Center <ArrowRight className="h-[18px] w-[18px]" /></Link>
-                                <a href="#inside" className="ld-btn ld-btn-line ld-btn-lg">Look inside</a>
+                            <p>Attendance, timetables, question papers, OMR results, fees and parent messages, kept together for schools, colleges and coaching institutes.</p>
+                            <div className="mt-7 flex flex-wrap gap-3">
+                                <Link href="/auth/signin" className="ld-btn ld-btn-ink ld-btn-lg">Sign in to Nexora <ArrowRight className="h-[18px] w-[18px]" /></Link>
+                                <a href="#trust" className="ld-btn ld-btn-line ld-btn-lg">How your data is kept safe</a>
                             </div>
                         </div>
-                        <HeroScene />
                     </div>
+                    <HeroStage />
                 </section>
 
-                <section className="border-y" style={{ borderColor: PARCHMENT_LINE, backgroundColor: PARCHMENT_DEEP }}>
-                    <dl className="mx-auto grid max-w-7xl grid-cols-2 px-5 pt-10 sm:px-6 lg:grid-cols-4">
-                        {STATS.map(([value, label]) => (
-                            <div key={label} className="flex flex-col-reverse px-3 pb-6 text-center">
-                                <dt className="mt-1 text-[14px] font-medium" style={{ color: INK_SOFT }}>{label}</dt>
-                                <dd className="font-display text-[44px] font-semibold leading-none tabular-nums sm:text-[54px]" style={{ color: INK }} data-count={value}>{value}</dd>
-                            </div>
-                        ))}
-                    </dl>
-                    <PhotoRibbon />
-                </section>
+                <TrustSection />
 
-                <DeviceShowcase />
-
-                <section id="system" className="relative scroll-mt-16 overflow-hidden px-5 py-24 sm:px-6 lg:py-32">
-                    <div className="relative mx-auto max-w-7xl">
-                        <div data-reveal className="mx-auto mb-14 max-w-3xl text-center">
-                            <h2 className="font-display text-balance text-[36px] font-semibold leading-tight sm:text-[52px]" style={{ color: INK }}>Everything reports to <em style={{ color: SEAL }}>one Command Center</em></h2>
-                            <p className="mx-auto mt-4 max-w-xl text-[17px] leading-relaxed" style={{ color: INK_SOFT }}>Tap any part of the institute to see what it shares with the rest.</p>
-                        </div>
-                        <div data-reveal><SystemMap /></div>
-                    </div>
-                </section>
-
-                <section id="workflows" className="relative scroll-mt-16 overflow-hidden border-y py-24 lg:py-32" style={{ borderColor: PARCHMENT_LINE, backgroundColor: PARCHMENT_DEEP }}>
-                    <div className="mx-auto max-w-[1328px] px-5 sm:px-6">
-                        <h2 data-reveal className="font-display mb-16 max-w-3xl text-balance text-[36px] font-semibold leading-tight sm:text-[52px]" style={{ color: INK }}>Each job finishes where the next one begins</h2>
-                        <div className="space-y-24 lg:space-y-32">
+                <section id="workflows" className="ld-section ld-section-deep">
+                    <div className="ld-wrap">
+                        <h2 data-reveal className="ld-h2 mb-14 max-w-3xl">Each job finishes where the next one begins</h2>
+                        <div className="space-y-20 lg:space-y-28">
                             {WORKFLOWS.map((flow, index) => {
                                 const ink = INKS[flow.ink];
                                 const Icon = flow.icon;
@@ -179,13 +146,8 @@ export function LandingPage() {
                                             </p>
                                             <h3 className="font-display mt-5 text-balance text-[30px] font-semibold leading-[1.15] sm:text-[40px]" style={{ color: INK }}>{flow.title}</h3>
                                             <p className="mt-5 max-w-[34rem] text-[17px] leading-[1.75]" style={{ color: INK_SOFT }}>{flow.body}</p>
-                                            <ol className="mt-7 grid gap-2.5 sm:grid-cols-2">
-                                                {flow.steps.map((step, stepIndex) => (
-                                                    <li key={step} className="flex items-center gap-3 rounded-[8px] border px-4 py-3 text-[14px] font-bold" style={{ borderColor: PARCHMENT_LINE, backgroundColor: CARD, color: INK }}>
-                                                        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] text-white" style={{ backgroundColor: ink.main }}>{stepIndex + 1}</span>
-                                                        {step}
-                                                    </li>
-                                                ))}
+                                            <ol className="ld-flow-steps" style={{ "--ink": ink.main } as CSSProperties}>
+                                                {flow.steps.map((step) => <li key={step}>{step}</li>)}
                                             </ol>
                                         </div>
                                         <div data-reveal className={`ld-shot ${flip ? "lg:order-1" : ""}`} data-flip={flip}>
@@ -199,9 +161,19 @@ export function LandingPage() {
                     </div>
                 </section>
 
-                <section id="tools" className="relative scroll-mt-16 px-5 py-24 sm:px-6 lg:py-32">
-                    <div className="mx-auto max-w-7xl">
-                        <h2 data-reveal className="font-display max-w-3xl text-balance text-[36px] font-semibold leading-tight sm:text-[52px]" style={{ color: INK }}>A workspace for every responsibility</h2>
+                <section id="system" className="ld-section">
+                    <div className="ld-wrap">
+                        <div data-reveal className="mx-auto mb-14 max-w-3xl text-center">
+                            <h2 className="ld-h2">Everything reports to one Command Center</h2>
+                            <p className="mx-auto mt-4 max-w-xl text-[17px] leading-relaxed" style={{ color: INK_SOFT }}>Tap any part of the institute to see what it shares with the rest.</p>
+                        </div>
+                        <div data-reveal><SystemMap /></div>
+                    </div>
+                </section>
+
+                <section id="tools" className="ld-section !pt-0">
+                    <div className="ld-wrap">
+                        <h2 data-reveal className="ld-h2 max-w-3xl">A workspace for every responsibility</h2>
 
                         <div className="mt-10 flex flex-col gap-2 rounded-[10px] border p-2 sm:flex-row" role="group" aria-label="Choose a work area" style={{ borderColor: PARCHMENT_LINE, backgroundColor: CARD }}>
                             {APP_LANES.map((item) => {
@@ -245,20 +217,26 @@ export function LandingPage() {
                     </div>
                 </section>
 
-                <section className="ld-close px-5 pt-24 sm:px-6 md:py-32 lg:py-44">
-                    <div className="ld-close-photo"><Photo id="marineDrive" sizes="100vw" position="50% 42%" /></div>
-                    <div data-reveal className="relative mx-auto max-w-7xl text-white">
-                        <h2 className="font-display max-w-[13ch] text-[42px] font-semibold leading-[1.05] tracking-[-.02em] sm:text-[66px]">Mumbai moves fast. <em className="text-[#F0C462]">Your institute can too.</em></h2>
-                        <p className="mt-6 max-w-md text-[17px] leading-relaxed text-white/90">Sign in with the account your institute gave you, or continue with Google.</p>
-                        <Link href="/auth/signin" className="ld-btn ld-btn-gold ld-btn-lg mt-8">Enter Nexora <ArrowRight className="h-[18px] w-[18px]" /></Link>
+                <StartSection />
+
+                <section className="ld-close">
+                    <div className="ld-close-photo"><Photo id="reader" sizes="100vw" position="60% 34%" /></div>
+                    <div data-reveal className="ld-wrap">
+                        <h2>Take tomorrow’s roll call in Nexora.</h2>
+                        <p>Sign in with the account your institute gave you, or continue with Google.</p>
+                        <Link href="/auth/signin" className="ld-btn ld-btn-gold ld-btn-lg mt-8">Sign in to Nexora <ArrowRight className="h-[18px] w-[18px]" /></Link>
                     </div>
                 </section>
             </main>
 
-            <footer className="px-5 py-10 sm:px-6" style={{ backgroundColor: PARCHMENT }}>
-                <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-6">
+            <footer className="ld-footer">
+                <div className="ld-wrap">
                     <BrandMark />
-                    <p className="text-[13.5px]" style={{ color: INK_SOFT }}>© 2026 Sigma Fusion. All rights reserved.</p>
+                    <nav aria-label="Footer">
+                        {NAV_LINKS.map(([href, label]) => <a key={href} href={href}>{label}</a>)}
+                        <Link href="/auth/signin">Sign in</Link>
+                    </nav>
+                    <p className="ld-legal">© 2026 Sigma Fusion. All rights reserved.</p>
                 </div>
             </footer>
         </div>

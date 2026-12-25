@@ -342,7 +342,7 @@ export default function AdminAppRequestsPage() {
     return (
         <div className="page-container page-container-wide">
             <AdminBanner
-                photo="city-roads"
+                photo="studio"
                 title={counts.OPEN > 0 ? <>{counts.OPEN} request{counts.OPEN === 1 ? "" : "s"} <em>to build</em></> : <>No requests <em>waiting</em></>}
                 description="Apps and websites that institutes have asked for. When one is ready, share the file or link here and the institute connects it."
             />
