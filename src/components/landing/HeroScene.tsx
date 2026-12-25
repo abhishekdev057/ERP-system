@@ -1,4 +1,3 @@
-import { Check, FileText } from "lucide-react";
 import { Photo } from "@/components/landing/Photo";
 
 function Stamp() {
@@ -20,19 +19,16 @@ function Stamp() {
     );
 }
 
-/** Real photographs laid out like prints on a desk, with live slips of paper on top. */
+/** Mumbai's Rajabai Tower, with a print of a lecture hall and a live attendance slip on top. */
 export function HeroScene() {
     return (
         <div className="ld-hero">
             <div className="ld-layer ld-hero-main" style={{ "--depth": 5 } as React.CSSProperties}>
-                <Photo id="hero" sizes="(min-width: 1024px) 900px, 150vw" position="82% 60%" priority />
+                <Photo id="tower" sizes="(min-width: 1024px) 560px, 92vw" position="50% 30%" priority />
             </div>
 
-            <div className="ld-layer ld-print ld-print-omr" style={{ "--depth": 16 } as React.CSSProperties}>
-                <Photo id="omr" sizes="240px" position="30% 50%" priority />
-            </div>
-            <div className="ld-layer ld-print ld-print-parent" style={{ "--depth": 22 } as React.CSSProperties}>
-                <Photo id="parent" sizes="220px" position="50% 30%" priority />
+            <div className="ld-layer ld-print" style={{ "--depth": 16 } as React.CSSProperties}>
+                <Photo id="teaching" sizes="420px" position="12% 60%" priority />
             </div>
 
             <div className="ld-layer ld-slip ld-slip-roll" style={{ "--depth": 30 } as React.CSSProperties} aria-hidden="true">
@@ -42,12 +38,6 @@ export function HeroScene() {
                         <i key={index} data-mark={mark} style={{ animationDelay: `${0.7 + index * 0.09}s` }}>{mark}</i>
                     ))}
                 </div>
-            </div>
-
-            <div className="ld-layer ld-slip ld-slip-msg" style={{ "--depth": 26 } as React.CSSProperties} aria-hidden="true">
-                <FileText className="h-5 w-5 shrink-0" />
-                <p>Unit test 3 results.pdf<span>Sent on WhatsApp</span></p>
-                <Check className="h-4 w-4 shrink-0" />
             </div>
 
             <Stamp />

@@ -19,13 +19,13 @@ type SystemNode = {
 };
 
 const SYSTEM_NODES: SystemNode[] = [
-    { id: "records", label: "Student records", description: "Batch, fees, attendance, documents and conversations stay attached to one student, so nobody rebuilds the story in another file.", ink: "forest", photo: "frontDesk", position: "38% 40%", gives: ["Fees and documents", "Attendance history", "Past conversations"] },
-    { id: "teaching", label: "Teaching", description: "Slides, books and the smart whiteboard open from one place, and the board is saved when class ends.", ink: "iris", photo: "teaching", position: "58% 40%", gives: ["Smart Whiteboard", "Slides", "Books"] },
+    { id: "records", label: "Student records", description: "Batch, fees, attendance, documents and conversations stay attached to one student, so nobody rebuilds the story in another file.", ink: "forest", photo: "frontDesk", position: "36% 45%", gives: ["Fees and documents", "Attendance history", "Past conversations"] },
+    { id: "teaching", label: "Teaching", description: "Slides, books and the smart whiteboard open from one place, and the board is saved when class ends.", ink: "iris", photo: "smartClass", position: "36% 70%", gives: ["Smart Whiteboard", "Slides", "Books"] },
     { id: "omr", label: "OMR results", description: "Photograph the answer sheets, check the bubbles Nexora is unsure about, and publish the marks.", ink: "seal", photo: "omr", position: "26% 50%", gives: ["Read the sheets", "Review doubtful answers", "Publish marks"] },
     { id: "content", label: "Media", description: "A lesson, result or notice becomes a poster or video with your logo, ready for every channel.", ink: "plum", photo: "studio", position: "46% 40%", gives: ["Create", "Schedule", "Publish"] },
-    { id: "parents", label: "Parent messages", description: "Notices and files go out on WhatsApp and Telegram, and WhatsApp replies come back to one inbox.", ink: "marigold", photo: "parent", position: "50% 26%", gives: ["Notices and files", "Campaigns", "Replies in one inbox"] },
-    { id: "website", label: "Institute website", description: "Programs, admissions and contact details on your own public site, built from your institute profile.", ink: "peacock", photo: "heritage", gives: ["Admissions", "Programs", "Contact"], onRequest: true },
-    { id: "apps", label: "Teacher and parent apps", description: "Mobile apps that use the same records your office already keeps in Nexora.", ink: "iris", photo: "helping", position: "70% 30%", gives: ["Timetable and tasks", "Attendance", "Updates for parents"], onRequest: true },
+    { id: "parents", label: "Parent messages", description: "Notices and files go out on WhatsApp and Telegram, and WhatsApp replies come back to one inbox.", ink: "marigold", photo: "parent", position: "50% 40%", gives: ["Notices and files", "Campaigns", "Replies in one inbox"] },
+    { id: "website", label: "Institute website", description: "Programs, admissions and contact details on your own public site, built from your institute profile.", ink: "peacock", photo: "university", position: "50% 38%", gives: ["Admissions", "Programs", "Contact"], onRequest: true },
+    { id: "apps", label: "Teacher and parent apps", description: "Mobile apps that use the same records your office already keeps in Nexora.", ink: "iris", photo: "teacher", position: "62% 30%", gives: ["Timetable and tasks", "Attendance", "Updates for parents"], onRequest: true },
 ];
 
 // Node centres on a circle, starting at the top, in percent of the square.

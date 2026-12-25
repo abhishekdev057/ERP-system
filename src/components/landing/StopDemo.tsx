@@ -1,6 +1,7 @@
 import type { ComponentType, CSSProperties, ReactNode } from "react";
-import { Check, FileText, Instagram, Facebook, Youtube, Bus } from "lucide-react";
-import type { DayStopId } from "@/components/landing/day-stops";
+import { Check, FileText, Instagram, Facebook, Youtube } from "lucide-react";
+
+export type DemoId = "attendance" | "paper" | "omr" | "desk" | "publish" | "parents";
 
 // Small working-looking samples of each tool. They are illustrations, so the
 // whole block is hidden from assistive tech; the text beside them says it all.
@@ -16,23 +17,6 @@ function Panel({ title, meta, children }: { title: string; meta?: ReactNode; chi
             </div>
             {children}
         </div>
-    );
-}
-
-function BusDemo() {
-    const stops = ["Station Road", "Gandhi Chowk", "Civil Lines", "Campus"];
-    return (
-        <Panel title="Route 2, morning" meta={<><Bus className="h-3.5 w-3.5" /> 16 riders</>}>
-            <div className="ld-route">
-                <span className="ld-route-line"><span /></span>
-                {stops.map((stop, index) => (
-                    <span key={stop} className="ld-route-stop ld-step" style={step(index * 3)}>
-                        <i />
-                        {stop}
-                    </span>
-                ))}
-            </div>
-        </Panel>
     );
 }
 
@@ -52,25 +36,6 @@ function AttendanceDemo() {
                     );
                 })}
             </div>
-        </Panel>
-    );
-}
-
-function BoardDemo() {
-    return (
-        <Panel title="Board 4: Projectile motion" meta="Saved">
-            <svg viewBox="0 0 400 150" className="ld-board">
-                <path pathLength={1} className="ld-draw" style={step(0)} d="M34 128 H372 M34 128 V18" stroke="#17233F" />
-                <path pathLength={1} className="ld-draw" style={step(4)} d="M34 128 C 110 2, 232 2, 312 128" stroke="#A6392C" strokeWidth="3.5" />
-                <path pathLength={1} className="ld-draw" style={step(9)} d="M34 128 L88 58 M88 58 l-13 6 M88 58 l-3 14" stroke="#41508F" />
-                <path pathLength={1} className="ld-draw" style={step(12)} d="M173 38 V128" stroke="#C1861F" strokeDasharray="none" />
-                <g className="ld-step" style={step(14)} fontFamily="var(--font-display), Georgia, serif" fontStyle="italic" fontSize="17" fill="#17233F">
-                    <text x="62" y="52">u</text>
-                    <text x="62" y="122">θ</text>
-                    <text x="182" y="88">H</text>
-                    <text x="268" y="34">R = u² sin 2θ / g</text>
-                </g>
-            </svg>
         </Panel>
     );
 }
@@ -178,18 +143,16 @@ function ParentsDemo() {
                     <span className="ld-file"><FileText className="h-4 w-4" /> Unit test 3 results.pdf</span>
                     Unit test 3 results are out. The next test is on Monday.
                 </p>
-                <p className="ld-step" data-from="parent" style={step(9)} lang="hi">
-                    धन्यवाद सर, मिल गया।
+                <p className="ld-step" data-from="parent" style={step(9)} lang="mr">
+                    धन्यवाद सर, निकाल मिळाला.
                 </p>
             </div>
         </Panel>
     );
 }
 
-const DEMOS: Record<DayStopId, ComponentType> = {
-    bus: BusDemo,
+const DEMOS: Record<DemoId, ComponentType> = {
     attendance: AttendanceDemo,
-    teach: BoardDemo,
     paper: PaperDemo,
     omr: OmrDemo,
     desk: DeskDemo,
@@ -197,7 +160,7 @@ const DEMOS: Record<DayStopId, ComponentType> = {
     parents: ParentsDemo,
 };
 
-export function StopDemo({ id }: { id: DayStopId }) {
+export function StopDemo({ id }: { id: DemoId }) {
     const Demo = DEMOS[id];
     return <Demo />;
 }

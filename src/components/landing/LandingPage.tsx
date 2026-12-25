@@ -4,15 +4,12 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { ArrowRight, ClipboardCheck, Sparkles, Users } from "lucide-react";
 import { AppIcon } from "@/components/apps/AppIcon";
-import { DayTour } from "@/components/landing/DayTour";
 import { DeviceShowcase } from "@/components/landing/DeviceShowcase";
-import { Doodle } from "@/components/landing/Doodle";
 import { HeroScene } from "@/components/landing/HeroScene";
 import { Photo } from "@/components/landing/Photo";
 import { PhotoRibbon } from "@/components/landing/PhotoRibbon";
-import { StopDemo } from "@/components/landing/StopDemo";
+import { StopDemo, type DemoId } from "@/components/landing/StopDemo";
 import { SystemMap } from "@/components/landing/SystemMap";
-import type { DayStopId } from "@/components/landing/day-stops";
 import { CARD, INK, INKS, INK_SOFT, LANE_INK, PARCHMENT, PARCHMENT_DEEP, PARCHMENT_LINE, SEAL, type InkName } from "@/components/landing/inks";
 import type { LandingPhotoId } from "@/components/landing/landing-photos";
 import { useLandingMotion } from "@/components/landing/use-landing-motion";
@@ -27,7 +24,7 @@ const WORKFLOWS: Array<{
     steps: string[];
     photo: LandingPhotoId;
     position?: string;
-    demo: DayStopId;
+    demo: DemoId;
     icon: typeof Users;
 }> = [
     {
@@ -112,7 +109,7 @@ export function LandingPage() {
                 <div className="mx-auto flex h-[68px] max-w-[1328px] items-center justify-between px-5 sm:px-6">
                     <Link href="/" aria-label="Nexora home"><BrandMark /></Link>
                     <nav className="flex items-center" aria-label="Main">
-                        {[["#inside", "Look inside"], ["#system", "How it connects"], ["#day", "A day on Nexora"], ["#tools", "All tools"]].map(([href, label]) => (
+                        {[["#inside", "Look inside"], ["#system", "How it connects"], ["#workflows", "Workflows"], ["#tools", "All tools"]].map(([href, label]) => (
                             <a key={href} href={href} className="hidden px-4 py-3 text-[14px] font-semibold transition hover:text-seal lg:block" style={{ color: INK }}>{label}</a>
                         ))}
                         <Link href="/auth/signin" className="ld-btn ld-btn-ink ml-3">Enter Nexora <ArrowRight className="h-4 w-4" /></Link>
@@ -121,8 +118,7 @@ export function LandingPage() {
             </header>
 
             <main id="main">
-                <section className="ld-paper relative overflow-hidden px-5 pb-20 pt-28 sm:px-6 sm:pt-32 lg:pb-24">
-                    <Doodle name="atom" className="absolute left-[45%] top-[112px] hidden w-[120px] opacity-70 lg:block" color={INKS.iris.main} />
+                <section className="relative overflow-hidden px-5 pb-20 pt-28 sm:px-6 sm:pt-32 lg:pb-24">
                     <div className="relative mx-auto grid max-w-7xl items-center gap-x-14 gap-y-14 lg:grid-cols-[1.04fr_.96fr]">
                         <div>
                             <h1 className="font-display text-[46px] font-semibold leading-[1.02] tracking-[-.028em] sm:text-[64px] lg:text-[74px]" style={{ color: INK }}>
@@ -131,7 +127,7 @@ export function LandingPage() {
                                 <em style={{ color: SEAL }}>Every moving part in sync.</em>
                             </h1>
                             <p className="mt-7 max-w-[34rem] text-[18px] leading-[1.7]" style={{ color: INK_SOFT }}>
-                                Attendance, timetable, question papers, OMR results, student records and parent messages. One system for coaching institutes and schools.
+                                Attendance, timetable, question papers, OMR results, student records and parent messages. One system for Mumbai’s coaching institutes and schools.
                             </p>
                             <div className="mt-9 flex flex-wrap gap-3">
                                 <Link href="/auth/signin" className="ld-btn ld-btn-ink ld-btn-lg">Open Command Center <ArrowRight className="h-[18px] w-[18px]" /></Link>
@@ -156,9 +152,7 @@ export function LandingPage() {
 
                 <DeviceShowcase />
 
-                <section id="system" className="ld-paper relative scroll-mt-16 overflow-hidden px-5 py-24 sm:px-6 lg:py-32">
-                    <Doodle name="book" className="absolute left-[4%] top-20 hidden w-[170px] opacity-70 xl:block" color={INKS.seal.main} />
-                    <Doodle name="flask" className="absolute right-[5%] top-16 hidden w-[112px] opacity-70 xl:block" color={INKS.peacock.main} />
+                <section id="system" className="relative scroll-mt-16 overflow-hidden px-5 py-24 sm:px-6 lg:py-32">
                     <div className="relative mx-auto max-w-7xl">
                         <div data-reveal className="mx-auto mb-14 max-w-3xl text-center">
                             <h2 className="font-display text-balance text-[36px] font-semibold leading-tight sm:text-[52px]" style={{ color: INK }}>Everything reports to <em style={{ color: SEAL }}>one Command Center</em></h2>
@@ -205,18 +199,7 @@ export function LandingPage() {
                     </div>
                 </section>
 
-                <section id="day" className="ld-paper relative scroll-mt-16 pt-24 lg:pt-32">
-                    <Doodle name="bell" className="absolute right-[8%] top-24 hidden w-[132px] opacity-80 lg:block" color={INKS.marigold.main} />
-                    <div className="mx-auto max-w-[1328px] px-5 sm:px-6">
-                        <div data-reveal>
-                            <h2 className="font-display max-w-2xl text-balance text-[36px] font-semibold leading-tight sm:text-[52px]" style={{ color: INK }}>A day on Nexora, <em style={{ color: SEAL }}>from first bus to last message</em></h2>
-                            <p className="mt-4 max-w-xl text-[17px] leading-relaxed" style={{ color: INK_SOFT }}>Scroll and watch the clock.</p>
-                        </div>
-                    </div>
-                    <DayTour />
-                </section>
-
-                <section id="tools" className="relative scroll-mt-16 border-t px-5 py-24 sm:px-6 lg:py-32" style={{ borderColor: PARCHMENT_LINE, backgroundColor: PARCHMENT_DEEP }}>
+                <section id="tools" className="relative scroll-mt-16 px-5 py-24 sm:px-6 lg:py-32">
                     <div className="mx-auto max-w-7xl">
                         <h2 data-reveal className="font-display max-w-3xl text-balance text-[36px] font-semibold leading-tight sm:text-[52px]" style={{ color: INK }}>A workspace for every responsibility</h2>
 
@@ -263,9 +246,9 @@ export function LandingPage() {
                 </section>
 
                 <section className="ld-close px-5 pt-24 sm:px-6 md:py-32 lg:py-44">
-                    <div className="ld-close-photo"><Photo id="misty" sizes="100vw" position="62% 60%" /></div>
+                    <div className="ld-close-photo"><Photo id="marineDrive" sizes="100vw" position="50% 42%" /></div>
                     <div data-reveal className="relative mx-auto max-w-7xl text-white">
-                        <h2 className="font-display max-w-[13ch] text-[42px] font-semibold leading-[1.05] tracking-[-.02em] sm:text-[66px]">They walk in to learn. <em className="text-[#F0C462]">Nexora handles the rest.</em></h2>
+                        <h2 className="font-display max-w-[13ch] text-[42px] font-semibold leading-[1.05] tracking-[-.02em] sm:text-[66px]">Mumbai moves fast. <em className="text-[#F0C462]">Your institute can too.</em></h2>
                         <p className="mt-6 max-w-md text-[17px] leading-relaxed text-white/90">Sign in with the account your institute gave you, or continue with Google.</p>
                         <Link href="/auth/signin" className="ld-btn ld-btn-gold ld-btn-lg mt-8">Enter Nexora <ArrowRight className="h-[18px] w-[18px]" /></Link>
                     </div>

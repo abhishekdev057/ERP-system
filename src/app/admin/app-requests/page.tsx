@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { AppIcon } from "@/components/apps/AppIcon";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { AdminEmpty, AdminHeader, Pill, adminInputClass, formatAdminDate, type AdminTone } from "@/components/admin/AdminUI";
+import { AdminEmpty, AdminBanner, Pill, adminInputClass, formatAdminDate, type AdminTone } from "@/components/admin/AdminUI";
 import { TOOL_REGISTRY } from "@/lib/tool-registry";
 import { fetchUploadWithRetry } from "@/lib/client-upload";
 import { cn } from "@/lib/utils";
@@ -55,30 +55,36 @@ const STATUS_META: Record<RequestStatus, { label: string; tone: AdminTone; icon:
     REJECTED: { label: "Declined", tone: "danger", icon: XCircle },
 };
 
-type FilterId = "OPEN" | "DELIVERED" | "CONNECTED" | "REJECTED" | "ALL";
+type FilterId = RequestStatus | "OPEN" | "ALL";
 
-const FILTERS: Array<{ id: FilterId; label: string; match: (status: RequestStatus) => boolean }> = [
-    { id: "OPEN", label: "Needs action", match: (status) => status === "REQUESTED" || status === "IN_PROGRESS" },
-    { id: "DELIVERED", label: "Delivered", match: (status) => status === "DELIVERED" },
-    { id: "CONNECTED", label: "Connected", match: (status) => status === "CONNECTED" },
-    { id: "REJECTED", label: "Declined", match: (status) => status === "REJECTED" },
-    { id: "ALL", label: "All", match: () => true },
+const PIPELINE_STEPS: Array<{ id: RequestStatus; hint: string }> = [
+    { id: "REQUESTED", hint: "Not started yet" },
+    { id: "IN_PROGRESS", hint: "Being built" },
+    { id: "DELIVERED", hint: "With the institute" },
+    { id: "CONNECTED", hint: "In use" },
 ];
+
+const OTHER_FILTERS: Array<{ id: FilterId; label: string }> = [
+    { id: "OPEN", label: "Needs you" },
+    { id: "ALL", label: "All" },
+    { id: "REJECTED", label: "Declined" },
+];
+
+function matchesFilter(status: RequestStatus, filter: FilterId) {
+    if (filter === "ALL") return true;
+    if (filter === "OPEN") return status === "REQUESTED" || status === "IN_PROGRESS";
+    return status === filter;
+}
 
 function PipelineSteps({ status }: { status: RequestStatus }) {
     if (status === "REJECTED") return null;
     const currentIndex = PIPELINE.indexOf(status);
     return (
-        <ol className="flex items-center gap-1" aria-label={`Progress: ${STATUS_META[status].label}`}>
+        <ol className="adm-steps" data-finished={status === "CONNECTED"}>
             {PIPELINE.map((step, index) => (
-                <li
-                    key={step}
-                    title={STATUS_META[step].label}
-                    className={cn(
-                        "h-1.5 w-6 rounded-full sm:w-8",
-                        index <= currentIndex ? (status === "CONNECTED" ? "bg-emerald-500" : "bg-marigold-500") : "bg-parchment-deep"
-                    )}
-                />
+                <li key={step} data-done={index < currentIndex} data-now={index === currentIndex} aria-current={index === currentIndex ? "step" : undefined}>
+                    {STATUS_META[step].label}
+                </li>
             ))}
         </ol>
     );
@@ -127,7 +133,7 @@ function DeliverForm({
                     <span className="text-xs font-bold text-ink">
                         {busy && fileName ? `Uploading ${fileName}…` : "Upload build file"}
                     </span>
-                    <span className="text-[11px] text-ink-soft">APK, IPA, ZIP or installer</span>
+                    <span className="text-[13px] text-ink-soft">APK, IPA, ZIP or installer</span>
                     <input
                         type="file"
                         className="sr-only"
@@ -143,7 +149,7 @@ function DeliverForm({
                     />
                 </label>
 
-                <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-ink-soft lg:flex-col">
+                <div className="flex items-center gap-2 text-sm text-ink-soft lg:flex-col">
                     <span className="h-px flex-1 bg-parchment-line lg:h-auto lg:w-px" />
                     or
                     <span className="h-px flex-1 bg-parchment-line lg:h-auto lg:w-px" />
@@ -186,13 +192,7 @@ function DeliverForm({
 function RequestsSkeleton() {
     return (
         <div className="page-container page-container-wide" aria-busy="true" aria-label="Loading requests">
-            <div className="page-header">
-                <div className="w-full max-w-xl space-y-3">
-                    <div className="h-3 w-40 animate-pulse rounded bg-parchment-deep" />
-                    <div className="h-9 w-80 max-w-full animate-pulse rounded-lg bg-parchment-deep" />
-                    <div className="h-3 w-full animate-pulse rounded bg-parchment-deep" />
-                </div>
-            </div>
+            <div className="adm-banner h-[200px] animate-pulse" />
             <div className="space-y-3">
                 {Array.from({ length: 3 }).map((_, index) => (
                     <div key={index} className="surface h-32 animate-pulse" />
@@ -212,8 +212,7 @@ export default function AdminAppRequestsPage() {
     const [busyId, setBusyId] = useState<string | null>(null);
     const [deliveringId, setDeliveringId] = useState<string | null>(null);
     const [decliningRequest, setDecliningRequest] = useState<AppRequestRecord | null>(null);
-    const [filter, setFilter] = useState<FilterId>("OPEN");
-    const [filterTouched, setFilterTouched] = useState(false);
+    const [pickedFilter, setPickedFilter] = useState<FilterId | null>(null);
 
     useEffect(() => {
         if (status === "unauthenticated" || (status === "authenticated" && !isAdmin)) {
@@ -248,17 +247,16 @@ export default function AdminAppRequestsPage() {
 
     const counts = useMemo(() => {
         const result = {} as Record<FilterId, number>;
-        for (const entry of FILTERS) result[entry.id] = requests.filter((request) => entry.match(request.status)).length;
+        for (const id of [...STATUS_ORDER, "OPEN", "ALL"] as FilterId[]) result[id] = requests.filter((request) => matchesFilter(request.status, id)).length;
         return result;
     }, [requests]);
 
-    // Land on "All" instead of an empty "Needs action" tab when nothing is open.
-    const activeFilter: FilterId = !filterTouched && counts.OPEN === 0 ? "ALL" : filter;
+    // Start on what needs work, or on everything when nothing does.
+    const activeFilter: FilterId = pickedFilter ?? (counts.OPEN > 0 ? "OPEN" : "ALL");
 
     const visible = useMemo(() => {
-        const matcher = FILTERS.find((entry) => entry.id === activeFilter)?.match || (() => true);
         return requests
-            .filter((request) => matcher(request.status))
+            .filter((request) => matchesFilter(request.status, activeFilter))
             .sort(
                 (a, b) =>
                     STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) ||
@@ -343,17 +341,10 @@ export default function AdminAppRequestsPage() {
 
     return (
         <div className="page-container page-container-wide">
-            <AdminHeader
-                icon={Hammer}
-                title="App & website requests"
-                description="Custom mobile apps and websites that institutes have asked for. Move each one from Requested → In progress → Ready to download; the institute marks it Connected once it's set up."
-                meta={
-                    <>
-                        <Pill tone={counts.OPEN > 0 ? "brand" : "neutral"} icon={Clock3}>{counts.OPEN} need action</Pill>
-                        <Pill tone="warn" icon={Upload}>{counts.DELIVERED} awaiting connection</Pill>
-                        <Pill tone="ok" icon={CheckCircle2}>{counts.CONNECTED} connected</Pill>
-                    </>
-                }
+            <AdminBanner
+                photo="city-roads"
+                title={counts.OPEN > 0 ? <>{counts.OPEN} request{counts.OPEN === 1 ? "" : "s"} <em>to build</em></> : <>No requests <em>waiting</em></>}
+                description="Apps and websites that institutes have asked for. When one is ready, share the file or link here and the institute connects it."
             />
 
             {loadFailed ? (
@@ -362,33 +353,30 @@ export default function AdminAppRequestsPage() {
                 <AdminEmpty icon={Inbox} title="No requests yet" description="When an institute asks for a custom app or website from its Apps & website page, it shows up here." />
             ) : (
                 <div className="flex flex-col gap-4">
-                    <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="Filter requests">
-                        {FILTERS.map((entry) => {
-                            const active = activeFilter === entry.id;
-                            return (
-                                <button
-                                    key={entry.id}
-                                    type="button"
-                                    role="tab"
-                                    aria-selected={active}
-                                    onClick={() => {
-                                        setFilter(entry.id);
-                                        setFilterTouched(true);
-                                    }}
-                                    className={cn(
-                                        "inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border px-3 text-xs font-bold transition",
-                                        active
-                                            ? "border-ink bg-ink text-white"
-                                            : "border-parchment-line bg-white text-ink-soft hover:border-marigold-300 hover:text-ink"
-                                    )}
-                                >
-                                    {entry.label}
-                                    <span className={cn("rounded px-1.5 py-0.5 text-[10px]", active ? "bg-white/15" : "bg-parchment-deep")}>
-                                        {counts[entry.id]}
-                                    </span>
-                                </button>
-                            );
-                        })}
+                    <div className="adm-pipe" role="group" aria-label="Filter by step">
+                        {PIPELINE_STEPS.map((step) => (
+                            <button key={step.id} type="button" aria-pressed={activeFilter === step.id} onClick={() => setPickedFilter(step.id)}>
+                                <b>{counts[step.id]}</b>
+                                <span>{STATUS_META[step.id].label}</span>
+                                <small>{step.hint}</small>
+                            </button>
+                        ))}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                        {OTHER_FILTERS.map((entry) => (
+                            <button
+                                key={entry.id}
+                                type="button"
+                                aria-pressed={activeFilter === entry.id}
+                                onClick={() => setPickedFilter(entry.id)}
+                                className={cn(
+                                    "inline-flex h-10 items-center gap-2 rounded-lg border px-4 text-sm font-bold transition",
+                                    activeFilter === entry.id ? "border-ink bg-ink text-white" : "border-parchment-line bg-white text-ink hover:border-ink"
+                                )}
+                            >
+                                {entry.label} <span className="font-medium opacity-75">{counts[entry.id]}</span>
+                            </button>
+                        ))}
                     </div>
 
                     {visible.length === 0 ? (
@@ -401,31 +389,29 @@ export default function AdminAppRequestsPage() {
                                 const isWebsite = request.toolId === "institute-website";
                                 const isOpen = request.status === "REQUESTED" || request.status === "IN_PROGRESS";
                                 return (
-                                    <li key={request.id} className="surface p-4 sm:p-5">
+                                    <li key={request.id} className="surface p-5 sm:p-7">
                                         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                                             <div className="flex min-w-0 items-start gap-3">
-                                                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-parchment-line bg-parchment text-ink">
-                                                    <AppIcon appId={request.toolId} className="h-5 w-5" />
+                                                <span className="adm-icon">
+                                                    <AppIcon appId={request.toolId} />
                                                 </span>
                                                 <div className="min-w-0">
-                                                    <p className="text-sm font-bold text-ink sm:text-base">
+                                                    <p className="font-display text-xl font-semibold leading-tight text-ink sm:text-[22px]">
                                                         {TOOL_LABEL_BY_ID.get(request.toolId) || request.toolId}
                                                     </p>
-                                                    <p className="mt-0.5 text-xs leading-5 text-ink-soft">
+                                                    <p className="mt-1 text-sm leading-5 text-ink-soft">
                                                         <span className="font-semibold text-ink">{request.organization.name}</span>
-                                                        {" · "}requested {formatAdminDate(request.requestedAt)}
+                                                        {", asked on"} {formatAdminDate(request.requestedAt)}
                                                         {request.requestedBy?.name ? ` by ${request.requestedBy.name}` : ""}
                                                     </p>
                                                 </div>
                                             </div>
-                                            <div className="flex shrink-0 items-center gap-3 pl-14 sm:flex-col sm:items-end sm:gap-2 sm:pl-0">
-                                                <Pill tone={meta.tone} icon={meta.icon}>{meta.label}</Pill>
-                                                <PipelineSteps status={request.status} />
-                                            </div>
+                                            {request.status === "REJECTED" ? <Pill tone={meta.tone} icon={meta.icon} className="self-start">{meta.label}</Pill> : null}
                                         </div>
+                                        <PipelineSteps status={request.status} />
 
                                         {request.note ? (
-                                            <blockquote className="mt-3 rounded-lg border-l-2 border-marigold-300 bg-parchment/60 px-3 py-2 text-xs italic leading-5 text-ink-soft">
+                                            <blockquote className="mt-5 rounded-xl bg-parchment-deep/70 px-4 py-3 text-[15px] leading-6 text-ink">
                                                 &ldquo;{request.note}&rdquo;
                                             </blockquote>
                                         ) : null}
@@ -433,7 +419,7 @@ export default function AdminAppRequestsPage() {
                                         {isWebsite && request.organization.websiteDomain ? (
                                             <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-parchment-line bg-white px-3 py-2">
                                                 <Globe className="h-4 w-4 shrink-0 text-marigold-600" aria-hidden="true" />
-                                                <span className="min-w-0 break-all text-xs font-bold text-ink">{request.organization.websiteDomain}</span>
+                                                <span className="min-w-0 break-all text-sm font-bold text-ink">{request.organization.websiteDomain}</span>
                                                 {request.organization.websiteDomainStatus === "active" ? (
                                                     <Pill tone="ok">Domain active</Pill>
                                                 ) : (
@@ -454,7 +440,7 @@ export default function AdminAppRequestsPage() {
                                         ) : null}
 
                                         {(request.status === "DELIVERED" || request.status === "CONNECTED") && request.downloadUrl ? (
-                                            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-2 text-xs">
+                                            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-2 text-sm">
                                                 <a
                                                     href={request.downloadUrl}
                                                     target="_blank"
@@ -470,14 +456,14 @@ export default function AdminAppRequestsPage() {
                                         ) : null}
 
                                         {request.credentialsNote && request.status !== "REJECTED" ? (
-                                            <p className="mt-2 text-xs leading-5 text-ink-soft">
+                                            <p className="mt-3 text-sm leading-6 text-ink-soft">
                                                 <span className="font-bold text-ink">Setup notes: </span>
                                                 {request.credentialsNote}
                                             </p>
                                         ) : null}
 
                                         {request.status === "REJECTED" && request.adminNote ? (
-                                            <p className="mt-2 text-xs leading-5 text-seal-700">{request.adminNote}</p>
+                                            <p className="mt-3 text-sm leading-6 text-seal-700">{request.adminNote}</p>
                                         ) : null}
 
                                         {isOpen ? (
@@ -505,7 +491,7 @@ export default function AdminAppRequestsPage() {
                                                     type="button"
                                                     disabled={busy}
                                                     onClick={() => setDecliningRequest(request)}
-                                                    className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-[10px] px-3 text-xs font-bold text-seal-600 transition hover:bg-seal-50 hover:text-seal-700 disabled:opacity-60 sm:ml-auto"
+                                                    className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-[10px] px-3 text-sm font-bold text-seal-600 transition hover:bg-seal-50 hover:text-seal-700 disabled:opacity-60 sm:ml-auto"
                                                 >
                                                     <XCircle className="h-3.5 w-3.5" aria-hidden="true" /> Decline
                                                 </button>

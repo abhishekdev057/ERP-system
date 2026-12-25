@@ -80,6 +80,58 @@ export function AdminHeader({
     );
 }
 
+const BANNER_PHOTOS = {
+    "marine-drive": "50% 52%",
+    university: "50% 34%",
+    "city-roads": "50% 62%",
+    "csmt-square": "50% 40%",
+};
+
+/** Photo header for the system-admin pages (styles in app/admin/admin.css). */
+export function AdminBanner({
+    photo,
+    title,
+    description,
+    actions,
+    stats = [],
+}: {
+    photo: keyof typeof BANNER_PHOTOS;
+    title: ReactNode;
+    description?: ReactNode;
+    actions?: ReactNode;
+    stats?: Array<{ label: string; value: ReactNode }>;
+}) {
+    return (
+        <header className="adm-banner">
+            {/* eslint-disable-next-line @next/next/no-img-element -- already-resized local webp */}
+            <img
+                src={`/admin/${photo}-900.webp`}
+                srcSet={`/admin/${photo}-900.webp 900w, /admin/${photo}-1800.webp 1800w`}
+                sizes="(min-width: 1024px) 1480px, 180vw"
+                alt=""
+                style={{ objectPosition: BANNER_PHOTOS[photo] }}
+            />
+            <div className="adm-banner-top">
+                <div className="min-w-0">
+                    <h1>{title}</h1>
+                    {description ? <p className="adm-banner-text">{description}</p> : null}
+                </div>
+                {actions ? <div className="adm-banner-actions">{actions}</div> : null}
+            </div>
+            {stats.length > 0 ? (
+                <dl>
+                    {stats.map((stat) => (
+                        <div key={stat.label}>
+                            <dt>{stat.label}</dt>
+                            <dd>{stat.value}</dd>
+                        </div>
+                    ))}
+                </dl>
+            ) : null}
+        </header>
+    );
+}
+
 export function Pill({
     tone = "neutral",
     icon: Icon,
@@ -97,7 +149,7 @@ export function Pill({
         <span
             title={title}
             className={cn(
-                "inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-bold leading-none",
+                "inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-bold leading-none",
                 PILL_TONES[tone],
                 className
             )}
@@ -138,7 +190,7 @@ export function StatTile({
             style={{ "--card-accent": ACCENTS[tone] } as CSSProperties}
         >
             <div className="flex items-start justify-between gap-3">
-                <p className="text-[10px] font-extrabold uppercase leading-4 tracking-[0.14em] text-ink-soft">
+                <p className="text-[13px] font-semibold leading-5 text-ink-soft">
                     {label}
                 </p>
                 <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-lg", ICON_TONES[tone])}>
@@ -215,7 +267,7 @@ export function MetricCard({
 }) {
     return (
         <div className={cn("flex min-w-0 flex-col rounded-xl border border-parchment-line bg-parchment/60 p-4", className)}>
-            <p className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.14em] text-ink-soft">
+            <p className="flex items-center gap-2 text-[13px] font-semibold text-ink-soft">
                 {Icon ? <Icon className="h-3.5 w-3.5" aria-hidden="true" /> : null}
                 {label}
             </p>
@@ -271,7 +323,7 @@ export function KeyValueGrid({
         >
             {items.map((item) => (
                 <div key={item.label} className="min-w-0">
-                    <dt className="truncate text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">
+                    <dt className="truncate text-[13px] text-ink-soft">
                         {item.label}
                     </dt>
                     <dd className="mt-0.5 truncate text-sm font-bold text-ink">{item.value}</dd>
@@ -284,7 +336,7 @@ export function KeyValueGrid({
 export function SectionLabel({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
     return (
         <div className="flex items-center justify-between gap-3">
-            <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-ink-soft">{children}</p>
+            <p className="text-[13px] font-semibold text-ink-soft">{children}</p>
             {aside}
         </div>
     );
@@ -351,11 +403,11 @@ export function Field({
 }) {
     return (
         <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
-            <label htmlFor={htmlFor} className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-soft">
+            <label htmlFor={htmlFor} className="text-[13px] font-semibold text-ink">
                 {label}
             </label>
             {children}
-            {hint ? <p className="text-[11px] leading-4 text-ink-soft">{hint}</p> : null}
+            {hint ? <p className="text-xs leading-5 text-ink-soft">{hint}</p> : null}
         </div>
     );
 }

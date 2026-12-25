@@ -3,10 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { BookOpen, CalendarCheck2, CalendarDays, FileSearch, GraduationCap, MessageSquare, ScanLine, Sparkles } from "lucide-react";
 import { Photo } from "@/components/landing/Photo";
-import { StopDemo } from "@/components/landing/StopDemo";
-import type { DayStopId } from "@/components/landing/day-stops";
+import { StopDemo, type DemoId } from "@/components/landing/StopDemo";
 
-const SCREENS: Array<{ id: DayStopId; tab: string; title: string; note: string }> = [
+const SCREENS: Array<{ id: DemoId; tab: string; title: string; note: string }> = [
     { id: "attendance", tab: "Attendance", title: "Attendance", note: "Mark who is missing, then mark the rest present in one tap." },
     { id: "paper", tab: "Question papers", title: "Question Extractor", note: "Questions picked out of a PDF, in both languages." },
     { id: "omr", tab: "OMR results", title: "OMR Evaluation", note: "Wrong answers and the correct key, side by side." },
@@ -28,7 +27,7 @@ const PERIODS = [
     ["8:00", "Physics", "Room 2"],
     ["9:00", "Chemistry", "Room 2"],
     ["10:15", "Biology", "Lab"],
-    ["11:15", "Hindi", "Room 5"],
+    ["11:15", "Marathi", "Room 5"],
 ];
 
 export function DeviceShowcase() {

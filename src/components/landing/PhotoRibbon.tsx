@@ -1,7 +1,7 @@
 import { Photo } from "@/components/landing/Photo";
 import type { LandingPhotoId } from "@/components/landing/landing-photos";
 
-const RIBBON: LandingPhotoId[] = ["girls", "trio", "friends", "blazers", "helping", "ribbons", "heritage", "writing", "chalkboard", "listening"];
+const RIBBON: LandingPhotoId[] = ["csmt", "smartClass", "walking", "girls", "seaLink", "friends", "teacher", "blazers", "university", "writing", "ribbons"];
 
 export function PhotoRibbon() {
     return (
@@ -12,7 +12,7 @@ export function PhotoRibbon() {
                     <ul key={String(copy)} aria-hidden={copy}>
                         {RIBBON.map((id) => (
                             <li key={id}>
-                                <Photo id={id} sizes="340px" decorative={copy} position={id === "chalkboard" ? "50% 48%" : undefined} />
+                                <Photo id={id} sizes="340px" decorative={copy} position={id === "university" ? "50% 34%" : id === "walking" ? "50% 56%" : undefined} />
                             </li>
                         ))}
                     </ul>

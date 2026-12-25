@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import UserAvatar from "@/components/ui/UserAvatar";
 import { ConfirmSubmitButton, CopyButton, SubmitButton } from "@/components/admin/AdminActions";
+import { useOpenOnHash } from "@/components/admin/OpenOnHash";
 import { AdminEmpty, Field, adminInputClass, formatAdminDate } from "@/components/admin/AdminUI";
 import { cn } from "@/lib/utils";
 
@@ -91,7 +92,7 @@ export function RoleSelect({
                 title={locked ? "You can't change your own role" : "Change role"}
                 onChange={(event) => event.target.form?.requestSubmit()}
                 disabled={locked}
-                className={cn(adminInputClass, "h-9 min-w-[140px] cursor-pointer pr-8 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-70")}
+                className={cn(adminInputClass, "h-10 min-w-[164px] cursor-pointer pr-8 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-70")}
             >
                 <option value="MEMBER">Member</option>
                 <option value="ORG_ADMIN">Org admin</option>
@@ -120,7 +121,7 @@ function DeleteUserForm({ userId, userName, action }: { userId: string; userName
 
 function SelfBadge() {
     return (
-        <span className="rounded-full bg-marigold-100 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.12em] text-marigold-700">
+        <span className="rounded-full bg-marigold-100 px-2 py-0.5 text-xs font-bold text-marigold-700">
             You
         </span>
     );
@@ -131,7 +132,7 @@ function Credentials({ user }: { user: AdminDirectoryUser }) {
 
     if (!user.visiblePassword) {
         return (
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-soft">
+            <span className="inline-flex items-center gap-1.5 text-sm text-ink-soft">
                 <Mail className="h-3.5 w-3.5" aria-hidden="true" /> Google sign-in
             </span>
         );
@@ -139,11 +140,11 @@ function Credentials({ user }: { user: AdminDirectoryUser }) {
 
     return (
         <div className="flex min-w-0 flex-col gap-1">
-            <span className="inline-flex w-fit max-w-full items-center gap-1 rounded-md bg-parchment-deep px-2 py-1 font-mono text-[11px] text-ink">
+            <span className="inline-flex w-fit max-w-full items-center gap-1 rounded-md bg-parchment-deep px-2 py-1 font-mono text-[13px] text-ink">
                 <span className="truncate">{user.username}</span>
                 {user.username ? <CopyButton text={user.username} label="Copy username" className="h-5 px-1" /> : null}
             </span>
-            <span className="inline-flex w-fit max-w-full items-center gap-1 rounded-md bg-marigold-50 px-2 py-1 font-mono text-[11px] text-marigold-800">
+            <span className="inline-flex w-fit max-w-full items-center gap-1 rounded-md bg-marigold-50 px-2 py-1 font-mono text-[13px] text-marigold-800">
                 <Key className="h-3 w-3 shrink-0" aria-hidden="true" />
                 <span className="truncate">{revealed ? user.visiblePassword : "••••••••"}</span>
                 <button
@@ -171,30 +172,31 @@ function Institute({ user }: { user: AdminDirectoryUser }) {
                 <Building2 className="h-3.5 w-3.5 shrink-0 text-ink-soft" aria-hidden="true" />
                 <span className="truncate">{user.organizationName}</span>
             </p>
-            <p className="mt-0.5 pl-5 font-mono text-[11px] text-ink-soft">ID {user.organizationId}</p>
+            <p className="mt-0.5 pl-5 text-[13px] text-ink-soft">ID {user.organizationId}</p>
         </div>
     );
 }
 
 function Identity({ user, isSelf }: { user: AdminDirectoryUser; isSelf: boolean }) {
-    const designation = formatDesignation(user.designation);
+    // The role already says "admin".
+    const designation = user.designation === "ADMIN" ? "" : formatDesignation(user.designation);
     return (
         <div className="flex min-w-0 items-center gap-3">
             <UserAvatar
                 src={user.image}
                 name={user.name}
                 email={user.email || user.username}
-                sizeClass="h-10 w-10"
+                sizeClass="h-11 w-11"
                 className="shrink-0 border border-parchment-line"
             />
             <div className="min-w-0">
-                <p className="flex min-w-0 items-center gap-2 text-sm font-bold text-ink">
+                <p className="flex min-w-0 items-center gap-2 text-[15px] font-bold text-ink">
                     <span className="truncate">{user.name || "Unnamed user"}</span>
                     {isSelf ? <SelfBadge /> : null}
                 </p>
-                <p className="truncate text-xs text-ink-soft">{user.email || user.username || "No login ID"}</p>
+                <p className="truncate text-[13px] text-ink-soft">{user.email || user.username || "No login ID"}</p>
                 {designation ? (
-                    <p className="mt-0.5 truncate text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft/80">{designation}</p>
+                    <p className="mt-0.5 truncate text-[13px] text-ink-soft">{designation}</p>
                 ) : null}
             </div>
         </div>
@@ -260,14 +262,14 @@ export function UsersDirectory({
                                     aria-selected={active}
                                     onClick={() => setRoleFilter(filter.id)}
                                     className={cn(
-                                        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold transition",
+                                        "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-[13px] font-bold transition",
                                         active
                                             ? "border-ink bg-ink text-white"
                                             : "border-parchment-line bg-white text-ink-soft hover:border-marigold-300 hover:text-ink"
                                     )}
                                 >
                                     {filter.label}
-                                    <span className={cn("rounded px-1 text-[10px]", active ? "bg-white/15" : "bg-parchment-deep")}>
+                                    <span className={cn("rounded px-1.5 text-xs", active ? "bg-white/15" : "bg-parchment-deep")}>
                                         {roleCounts[filter.id] || 0}
                                     </span>
                                 </button>
@@ -282,7 +284,7 @@ export function UsersDirectory({
                             value={query}
                             onChange={(event) => setQuery(event.target.value)}
                             placeholder="Name, email, institute or ID"
-                            className={cn(adminInputClass, "h-9 pl-9 pr-8")}
+                            className={cn(adminInputClass, "h-10 pl-9 pr-8")}
                         />
                         {query ? (
                             <button
@@ -303,7 +305,7 @@ export function UsersDirectory({
                     <AdminEmpty
                         icon={Search}
                         title={users.length === 0 ? "No users yet" : "No users match"}
-                        description={users.length === 0 ? "Provision the first account with the form above." : "Try a different name, email or institute ID, or clear the role filter."}
+                        description={users.length === 0 ? "Add the first account with the form above." : "Try a different name, email or institute ID, or clear the role filter."}
                     />
                 </div>
             ) : (
@@ -312,7 +314,7 @@ export function UsersDirectory({
                     <div className="hidden md:block">
                         <table className="w-full table-fixed text-left">
                             <thead className="bg-parchment/70">
-                                <tr className="text-[10px] font-extrabold uppercase tracking-[0.12em] text-ink-soft">
+                                <tr className="text-[13px] font-bold text-ink">
                                     <th scope="col" className="w-[32%] px-5 py-3">User</th>
                                     <th scope="col" className="w-[24%] px-3 py-3">Institute</th>
                                     <th scope="col" className="w-[22%] px-3 py-3">Sign-in</th>
@@ -332,7 +334,7 @@ export function UsersDirectory({
                                             <td className="px-3 py-3.5">
                                                 <RoleSelect userId={user.id} role={user.role} isSelf={isSelf} action={changeRoleAction} />
                                             </td>
-                                            <td className="hidden px-3 py-3.5 text-xs text-ink-soft lg:table-cell">{formatAdminDate(user.createdAt)}</td>
+                                            <td className="hidden px-3 py-3.5 text-[13px] text-ink-soft lg:table-cell">{formatAdminDate(user.createdAt)}</td>
                                             <td className="px-3 py-3.5 text-right">
                                                 {isSelf ? (
                                                     <span className="inline-grid h-9 w-9 place-items-center text-ink-soft/50" title="You can't delete your own account">
@@ -367,7 +369,7 @@ export function UsersDirectory({
                                         <div className="min-w-0">
                                             <RoleSelect userId={user.id} role={user.role} isSelf={isSelf} action={changeRoleAction} />
                                         </div>
-                                        <p className="self-center text-right text-[11px] text-ink-soft">Joined {formatAdminDate(user.createdAt)}</p>
+                                        <p className="self-center text-right text-[13px] text-ink-soft">Joined {formatAdminDate(user.createdAt)}</p>
                                     </div>
                                 </li>
                             );
@@ -389,6 +391,10 @@ export function UserCreationForm({
     defaultOpen?: boolean;
 }) {
     const [open, setOpen] = useState(defaultOpen);
+    useOpenOnHash("create-user", () => {
+        setOpen(true);
+        document.getElementById("create-user")?.scrollIntoView({ block: "start" });
+    });
     const [mode, setMode] = useState<"email" | "credentials">("email");
     const [role, setRole] = useState<Role>("MEMBER");
     const [generatedUsername, setGeneratedUsername] = useState("");
@@ -405,7 +411,7 @@ export function UserCreationForm({
     };
 
     return (
-        <section className="surface overflow-hidden">
+        <section id="create-user" className="surface scroll-mt-24 overflow-hidden">
             <button
                 type="button"
                 onClick={() => setOpen((value) => !value)}
@@ -417,9 +423,9 @@ export function UserCreationForm({
                         <UserPlus className="h-4 w-4" aria-hidden="true" />
                     </span>
                     <span className="min-w-0">
-                        <span className="block text-base font-bold leading-tight text-ink">Provision a new user</span>
+                        <span className="block text-base font-bold leading-tight text-ink">Add a user</span>
                         <span className="mt-0.5 block text-xs text-ink-soft">
-                            Google sign-in by email, or institute-ID credentials.
+                            With a Google email, or with a username and password.
                         </span>
                     </span>
                 </span>
@@ -431,8 +437,8 @@ export function UserCreationForm({
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div className="inline-flex w-full rounded-xl border border-parchment-line bg-parchment p-1 sm:w-auto" role="tablist" aria-label="Sign-in method">
                             {[
-                                { id: "email" as const, label: "Email login", icon: Mail },
-                                { id: "credentials" as const, label: "Auto-credentials", icon: Key },
+                                { id: "email" as const, label: "Google email", icon: Mail },
+                                { id: "credentials" as const, label: "Username and password", icon: Key },
                             ].map((option) => {
                                 const Icon = option.icon;
                                 const active = mode === option.id;
@@ -454,7 +460,7 @@ export function UserCreationForm({
                             })}
                         </div>
                         <p className="text-xs leading-5 text-ink-soft sm:max-w-sm sm:text-right">
-                            Org admins receive institute-level tools. Members start locked until their org admin grants modules.
+                            Org admins get every tool their institute has. Members start with none until their admin shares some.
                         </p>
                     </div>
 
@@ -484,7 +490,7 @@ export function UserCreationForm({
                             </select>
                         </Field>
                         <Field label="Full name" htmlFor="new-user-name">
-                            <input id="new-user-name" type="text" name="name" className={adminInputClass} placeholder="Asha Sharma" autoComplete="off" />
+                            <input id="new-user-name" type="text" name="name" className={adminInputClass} placeholder="Sneha Kulkarni" autoComplete="off" />
                         </Field>
                         <Field label="Member type" htmlFor="new-user-designation">
                             <select id="new-user-designation" name="designation" className={adminInputClass} defaultValue="">
@@ -497,7 +503,7 @@ export function UserCreationForm({
 
                     {mode === "email" ? (
                         <Field label="Google account email" htmlFor="new-user-email" hint="The user signs in with this Google account." className="sm:max-w-md">
-                            <input id="new-user-email" type="email" name="email" required className={adminInputClass} placeholder="asha@institute.com" autoComplete="off" />
+                            <input id="new-user-email" type="email" name="email" required className={adminInputClass} placeholder="sneha@institute.com" autoComplete="off" />
                         </Field>
                     ) : (
                         <div className="rounded-xl border border-dashed border-parchment-line bg-parchment/50 p-4">
@@ -532,7 +538,7 @@ export function UserCreationForm({
                                     <RefreshCw className="h-4 w-4" aria-hidden="true" /> Generate
                                 </button>
                             </div>
-                            <p className="mt-3 text-[11px] text-ink-soft">
+                            <p className="mt-3 text-[13px] leading-5 text-ink-soft">
                                 Users sign in with the institute ID + this username and password. The password stays visible to system admins in the directory.
                             </p>
                         </div>

@@ -207,6 +207,7 @@ export default function AppNavbar() {
 
     if (hiddenRoute || status !== "authenticated" || !session?.user) return null;
 
+    const side = role === "SYSTEM_ADMIN" ? "admin" : undefined;
     const home = getRoleHome(role, session.user.onboardingDone !== false);
     const userName = session.user.name || session.user.email?.split("@")[0] || "Nexora user";
 
@@ -221,7 +222,16 @@ export default function AppNavbar() {
             </Link>
 
             <nav className="nx-sidebar-nav" aria-label="Primary navigation">
-                {navGroups.map((group) => {
+                {role === "SYSTEM_ADMIN" ? navGroups.flatMap((group) => group.children).map((item) => {
+                    const Icon = item.icon;
+                    const active = activeItem?.id === item.id;
+                    return (
+                        <Link key={item.id} href={item.href} className={active ? "is-active" : ""} aria-current={active ? "page" : undefined}>
+                            <Icon aria-hidden="true" />
+                            <span>{item.label}</span>
+                        </Link>
+                    );
+                }) : navGroups.map((group) => {
                     const GroupIcon = group.icon;
                     const expanded = expandedGroups[group.id] !== false;
                     const groupActive = group.children.some((item) => item.id === activeItem?.id);
@@ -298,7 +308,7 @@ export default function AppNavbar() {
 
     return (
         <>
-            <aside className="nx-sidebar">{navigation}</aside>
+            <aside className="nx-sidebar" data-side={side}>{navigation}</aside>
 
             <header className="nx-topbar">
                 <button
@@ -350,7 +360,7 @@ export default function AppNavbar() {
                         onClick={() => setMobileOpen(false)}
                         aria-label="Close navigation"
                     />
-                    <aside className="nx-mobile-drawer">
+                    <aside className="nx-mobile-drawer" data-side={side}>
                         <button
                             type="button"
                             className="nx-mobile-close"

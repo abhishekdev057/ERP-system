@@ -5,9 +5,9 @@ import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
-import { AlertTriangle, Building2, KeyRound, Mail, ShieldCheck, UserCog } from "lucide-react";
+import { AlertTriangle, UserPlus } from "lucide-react";
 import { UserCreationForm, UsersDirectory, type AdminDirectoryUser } from "./client-actions";
-import { AdminHeader, DatabaseUnavailable, Pill } from "@/components/admin/AdminUI";
+import { AdminBanner, DatabaseUnavailable } from "@/components/admin/AdminUI";
 
 type AdminUsersPageProps = {
     searchParams?: {
@@ -73,7 +73,7 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
         console.warn("[admin/users] Database unreachable:", (err as Error).message ?? err);
         return (
             <div className="page-container page-container-wide">
-                <AdminHeader icon={UserCog} title="Access directory" />
+                <AdminBanner photo="csmt-square" title="Access directory" />
                 <DatabaseUnavailable retryHref="/admin/users" />
             </div>
         );
@@ -221,19 +221,17 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
 
     return (
         <div className="page-container page-container-wide">
-            <AdminHeader
-                icon={UserCog}
-                title="Access directory"
-                description="Every account on the platform. Invite people by Google email, or issue institute-ID credentials for staff and students without Google accounts."
-                meta={
-                    <>
-                        <Pill tone="brand" icon={UserCog}>{users.length} users</Pill>
-                        <Pill icon={Building2}>{organizations.length} institutes</Pill>
-                        <Pill icon={ShieldCheck}>{systemAdminCount} system admin{systemAdminCount === 1 ? "" : "s"}</Pill>
-                        <Pill icon={KeyRound}>{credentialUserCount} credential logins</Pill>
-                        <Pill icon={Mail}>{users.length - credentialUserCount} Google logins</Pill>
-                    </>
-                }
+            <AdminBanner
+                photo="csmt-square"
+                title={<>Everyone who can <em>sign in</em></>}
+                description="Invite people by their Google email, or give them a username and password if they do not use Google."
+                actions={<a href="#create-user" className="adm-banner-btn"><UserPlus aria-hidden="true" /> New user</a>}
+                stats={[
+                    { label: "Users", value: users.length },
+                    { label: "System admins", value: systemAdminCount },
+                    { label: "Google sign-in", value: users.length - credentialUserCount },
+                    { label: "Username and password", value: credentialUserCount },
+                ]}
             />
 
             <div className="flex flex-col gap-6">

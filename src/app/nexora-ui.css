@@ -3730,3 +3730,17 @@ body:has(.nx-sidebar) .app-main > div > .page-container {
     height: 100%;
     object-fit: contain;
 }
+
+/* System administrators get an ink sidebar, so it is always clear which side of Nexora they are on. */
+:is(.nx-sidebar, .nx-mobile-drawer)[data-side="admin"] { border-color: #17233f; background: #17233f; }
+[data-side="admin"] :is(.nx-brand, .nx-brand-copy strong, .nx-sidebar-user strong) { color: #fff; }
+[data-side="admin"] :is(.nx-brand-copy small, .nx-sidebar-user small) { color: rgba(255, 255, 255, 0.74); font-size: 0.75rem; letter-spacing: 0; text-transform: none; }
+[data-side="admin"] .nx-brand-mark { border: 0; background: #edb53f; color: #17233f; box-shadow: none; }
+[data-side="admin"] .nx-sidebar-nav > a { min-height: 46px; color: rgba(255, 255, 255, 0.84); font-size: 0.94rem; }
+[data-side="admin"] .nx-sidebar-nav > a:hover { background: rgba(255, 255, 255, 0.09); color: #fff; }
+[data-side="admin"] .nx-sidebar-nav > a.is-active { background: #edb53f; color: #17233f; }
+[data-side="admin"] .nx-sidebar-nav > a.is-active::before { display: none; }
+[data-side="admin"] .nx-sidebar-footer { border-color: rgba(255, 255, 255, 0.16); }
+[data-side="admin"] .nx-sidebar-user { background: rgba(255, 255, 255, 0.09); }
+[data-side="admin"] .nx-sidebar-profile:hover strong { color: #f0c462; }
+[data-side="admin"] .nx-sidebar-user > button { color: rgba(255, 255, 255, 0.8); }
